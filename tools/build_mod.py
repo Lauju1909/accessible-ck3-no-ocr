@@ -1,0 +1,289 @@
+"""Genera un experimento local de navegación; no distribuye archivos de CK3."""
+from __future__ import annotations
+import argparse
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import uuid
+from gui_source import Block, apply_edits, parse
+
+ROOT = Path(__file__).resolve().parents[1]
+GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
+HASHES = {
+    'binaries/ck3.exe': '2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86',
+    'game/gui/frontend_main.gui': 'F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614',
+    'game/gui/shortcuts.shortcuts': 'A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D',
+}
+ORDER = ('continue', 'new', 'load', 'host', 'join', 'exit', 'achievements', 'encyclopedia', 'credits', 'account', 'settings')
+NAMES = {'continue_button': 'continue', 'continue_button_disabled': 'continue', 'new_game_button': 'new', 'load_game_button': 'load', 'load_game_button_disabled': 'load', 'host_button': 'host', 'join_button': 'join', 'exit_game_button': 'exit'}
+GROUPS = {'[OpenAchievements]': 'achievements', '[ToggleEncyclopedia]': 'encyclopedia', '[FrontEndMainView.OnCredits]': 'credits', '[FrontEndMainView.OnLogin]': 'account', '[FrontEndMainView.OnSettings]': 'settings'}
+
+@dataclass(frozen=True)
+class Control:
+    block: Block
+    logical_id: str
+    identity: str
+    section: str
+    label: str
+    enabled: str
+    description: str
+    line: int
+
+
+def expression(value: str, *, localized: bool = False) -> str:
+    if value.startswith('[') and value.endswith(']'):
+        return value[1:-1]
+    if "'" in value or '\n' in value:
+        raise ValueError(f'Valor no admitido: {value!r}')
+    if localized:
+        return f"Localize('{value}')"
+    if value in ('yes', 'no'):
+        return f"'(bool){value}'"
+    raise ValueError(f'Expresión no admitida: {value}')
+
+
+def concatenate(parts: list[str]) -> str:
+    if not parts:
+        return "''"
+    result = parts[-1]
+    for part in reversed(parts[:-1]):
+        result = f'Concatenate({part}, {result})'
+    return result
+
+
+def controls(source: str, document: Block) -> list[Control]:
+    result: list[Control] = []
+    for block in document.descendants():
+        logical = NAMES.get(block.get('name') or '') if block.kind == 'button_frontend' else None
+        if block.kind == 'button_group':
+            logical = GROUPS.get(block.get('onclick') or '')
+        if logical is None:
+            continue
+        label = block.get('text')
+        if label is None:
+            labels = [n.get('text') for n in block.descendants() if n.kind == 'text_single' and n.get('text')]
+            if len(labels) != 1:
+                raise ValueError(f'Etiqueta no única: {logical}')
+            label = labels[0]
+        assert label is not None
+        enabled: list[str] = []
+        ancestor: Block | None = block
+        while ancestor is not None:
+            condition = ancestor.get('enabled')
+            if condition is not None:
+                enabled.append(expression(condition))
+            ancestor = ancestor.parent
+        available = "'(bool)yes'"
+        for condition in enabled:
+            available = f'And({available}, {condition})'
+        callback = next((p.value for p in block.properties if p.key == 'onclick'), '')
+        identity = block.get('name') or f'aac_original_{logical}'
+        if logical in ('host', 'join'):
+            identity += '_login' if callback == '[FrontEndMainView.OnLogin]' else '_online'
+        section = 'single' if logical in ORDER[:3] else 'multi' if logical in ORDER[3:5] else 'utilities'
+        tooltip = block.get('tooltip')
+        result.append(Control(block, logical, identity, section, expression(label, localized=True), available,
+                              expression(tooltip, localized=True) if tooltip else "''", source.count('\n', 0, block.opening)+1))
+    expected = {'continue': 2, 'new': 1, 'load': 2, 'host': 2, 'join': 2, 'exit': 1, 'achievements': 1, 'encyclopedia': 1, 'credits': 1, 'account': 1, 'settings': 1}
+    actual = {key: sum(c.logical_id == key for c in result) for key in ORDER}
+    if actual != expected:
+        raise ValueError(f'Inventario incompatible: {actual}')
+    return result
+
+
+def focus_expression(direction: int) -> str:
+    value = "GetVariableSystem.Get('aac_focus')"
+    for index, logical in reversed(list(enumerate(ORDER))):
+        target = ORDER[max(0, min(len(ORDER)-1, index + direction))]
+        value = f"Select_CString(GetVariableSystem.HasValue('aac_focus', '{logical}'), '{target}', {value})"
+    return value
+
+
+def annotation(control: Control, session: str) -> str:
+    # Emite desde un hijo del control original: conserva su contexto y visibilidad heredada.
+    # La etiqueta y habilitación proceden de las propiedades originales verificadas.
+    message = concatenate([
+        f"'help help AAC1|{session}|main|'", "GetVariableSystem.Get('aac_generation')", "'|'",
+        "GetVariableSystem.Get('aac_revision')", f"'|{control.logical_id}|{control.identity}|{control.section}|'",
+        f"Select_CString({control.enabled}, 'enabled', 'disabled')", "'|'", control.label,
+        "'|'", f"Select_CString({control.enabled}, '', {control.description})", "'|AAC_END|'",
+        "' " + 'x'*8192 + "'",
+    ])
+    return f'''
+    widget = {{
+        name = "aac_focus_{control.identity}"
+        size = {{ 100% 100% }}
+        alwaystransparent = yes
+        visible = "[And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.HasValue('aac_focus', '{control.logical_id}'))]"
+        background = {{ color = {{ 1 0.8 0.1 0.25 }} }}
+        widget = {{
+            name = "aac_publish_{control.identity}"
+            size = {{ 1 1 }}
+            alwaystransparent = yes
+            visible = "[GetVariableSystem.Exists('aac_transport_pulse')]"
+            state = {{
+                name = _show
+                duration = 0.01
+                on_finish = "[GetVariableSystem.Set('aac_pending', Select_CString(And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.HasValue('aac_focus', '{control.logical_id}')), {message}, GetVariableSystem.Get('aac_pending')))]"
+            }}
+        }}
+    }}
+'''
+
+
+TRANSPORT = '''widget = {
+    name = aac_transport
+    size = { 1 1 }
+    alwaystransparent = yes
+    state = {
+        name = aac_transport_off
+        trigger_on_create = yes
+        duration = 0.05
+        next = aac_transport_on
+        on_finish = "[GetVariableSystem.Clear('aac_transport_pulse')]"
+        on_finish = "[GetVariableSystem.Clear('aac_emitting')]"
+    }
+    state = {
+        name = aac_transport_on
+        duration = 0.05
+        next = aac_transport_off
+        on_finish = "[GetVariableSystem.Set('aac_transport_pulse', 'yes')]"
+    }
+    widget = {
+        name = aac_single_emitter
+        size = { 1 1 }
+        alwaystransparent = yes
+        visible = "[And(Not(GetVariableSystem.Exists('aac_emitting')), And(GetVariableSystem.Exists('aac_transport_pulse'), And(GetVariableSystem.Exists('aac_active'), And(GetVariableSystem.Exists('aac_pending'), Not(GetVariableSystem.HasValue('aac_dispatch', GetVariableSystem.Get('aac_pending')))))))]"
+        state = {
+            name = _show
+            duration = 0.01
+            on_finish = "[GetVariableSystem.Set('aac_emitting', 'yes')]"
+            on_finish = "[GetVariableSystem.Set('aac_dispatch', GetVariableSystem.Get('aac_pending'))]"
+            on_finish = "[GetVariableSystem.Clear('aac_pending')]"
+            on_finish = "[ExecuteConsoleCommand(GetVariableSystem.Get('aac_dispatch'))]"
+        }
+    }
+}
+'''
+
+def navigation(test: bool) -> str:
+    # En la versión verificada, las mutaciones en on_start avanzaban dos veces.
+    # on_finish con duración explícita se verifica mediante el recorrido vivo.
+    content = '''
+    state = {
+        name = aac_initialize
+        on_start = "[GetVariableSystem.Clear('aac_focus')]"
+        on_start = "[GetVariableSystem.Clear('aac_active')]"
+        on_start = "[GetVariableSystem.Clear('aac_pending')]"
+        on_start = "[GetVariableSystem.Clear('aac_dispatch')]"
+        trigger_on_create = yes
+        duration = 1
+        on_finish = "[GetVariableSystem.Set('aac_generation', Concatenate(GetVariableSystem.Get('aac_generation'), 'g'))]"
+        on_finish = "[GetVariableSystem.Set('aac_revision', 'r')]"
+        on_finish = "[GetVariableSystem.Set('aac_focus', 'continue')]"
+        on_finish = "[GetVariableSystem.Set('aac_active', 'yes')]"
+    }
+'''
+    for direction, delta in [('up', -1), ('down', 1)]:
+        content += f'''
+    state = {{
+        name = aac_move_{direction}
+        duration = 0.01
+        on_finish = "[GetVariableSystem.Set('aac_generation', Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*1024}'), Concatenate(GetVariableSystem.Get('aac_generation'), 'g'), GetVariableSystem.Get('aac_generation')))]"
+        on_finish = "[GetVariableSystem.Set('aac_revision', Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*1024}'), 'r', Concatenate(GetVariableSystem.Get('aac_revision'), 'r')))]"
+        on_finish = "[GetVariableSystem.Set('aac_focus', {focus_expression(delta)})]"
+    }}
+    button = {{
+        name = aac_key_{direction}
+        size = {{ 1 1 }}
+        alpha = 0
+        enabled = "[And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.Exists('aac_focus'))]"
+        shortcut = _{direction}
+        onclick = "[PdxGuiWidget.AccessParent.TriggerAnimation('aac_move_{direction}')]"
+    }}
+'''
+    content += '''
+    button = {
+        name = aac_block_confirm
+        size = { 1 1 }
+        alpha = 0
+        enabled = "[GetVariableSystem.Exists('aac_active')]"
+        shortcut = confirm
+        shortcut = confirm_2
+        onclick = "[NOP]"
+    }
+'''
+    if test:
+        content = content.replace('name = aac_initialize', 'name = aac_initialize\n        next = aac_test_1')
+        for i in range(1, 24):
+            direction = 'down' if 2 <= i <= 12 else 'up'
+            start = ''
+            next_state = f'next = aac_test_{i+1}' if i < 23 else ''
+            content += f'''
+    state = {{
+        name = aac_test_{i}
+        {start}
+        {next_state}
+        duration = {3 if i == 1 else 1}
+        on_finish = "[PdxGuiWidget.TriggerAnimation('aac_move_{direction}')]"
+    }}
+'''
+    return content
+
+
+def generate(game: Path, output: Path, session: str, test: bool) -> dict[str, object]:
+    uuid.UUID(session)
+    allowed = {'gui/frontend_main.gui', 'descriptor.mod', 'aac-manifest.json'}
+    unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
+    if unexpected:
+        raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
+    for relative, expected in HASHES.items():
+        if hashlib.sha256((game/relative).read_bytes()).hexdigest().upper() != expected:
+            raise ValueError(f'Contrato de versión no reconocido: {relative}')
+    source = (game/'game/gui/frontend_main.gui').read_text(encoding='utf-8-sig')
+    tree = parse(source)
+    roots = [b for b in tree.children if b.get('name') == 'mainmenu_panel_bottom']
+    if len(roots) != 1:
+        raise ValueError('Raíz de menú no única')
+    root = roots[0]
+    inventory = controls(source, tree)
+    edits: list[tuple[int, int, str]] = [(root.closing, root.closing, navigation(test) + TRANSPORT)]
+    for control in inventory:
+        edits.append((control.block.closing, control.block.closing, annotation(control, session)))
+    # Todas las acciones originales suspenden el cursor antes de abrir otra superficie.
+    for block in tree.descendants():
+        callbacks = [p for p in block.properties if p.key == 'onclick']
+        if callbacks:
+            edits.append((callbacks[0].start, callbacks[0].start,
+                          'onclick = "[GetVariableSystem.Clear(\'aac_active\')]"\n'))
+        for prop in block.properties:
+            if prop.key == 'shortcut' and prop.value in ('confirm', 'confirm_2'):
+                edits.append((prop.start, prop.end, '# Confirmación desactivada en el prototipo de lectura.'))
+    for state in root.children:
+        if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
+            action = "GetVariableSystem.Set('aac_active', 'yes')" if state.get('name') == '_show' else "GetVariableSystem.Clear('aac_active')"
+            edits.append((state.closing, state.closing, f'\non_start = "[{action}]"\n'))
+    result = apply_edits(source, edits)
+    # Los callbacks de CK3 deben permanecer, con su orden local intacto.
+    for control in inventory:
+        for prop in control.block.properties:
+            if prop.key == 'onclick' and prop.value not in result:
+                raise ValueError('Se perdió un callback nativo')
+    (output/'gui').mkdir(parents=True, exist_ok=True)
+    (output/'gui/frontend_main.gui').write_text(result, encoding='utf-8-sig')
+    (output/'descriptor.mod').write_text('version="0.1.1-experimental"\nname="Alfred\'s Accessible CK3"\nsupported_version="1.19.0.6"\ntags={ "Utilities" }\n', encoding='utf-8')
+    manifest: dict[str, object] = {'session': session, 'version': '0.1.1-experimental', 'test_navigation': test, 'hashes': HASHES,
+        'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
+    (output/'aac-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
+    return manifest
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--game', type=Path, default=GAME)
+    parser.add_argument('--output', type=Path, default=ROOT/'out/menu-v0.1')
+    parser.add_argument('--session', default=str(uuid.uuid4()))
+    parser.add_argument('--test-navigation', action='store_true')
+    args = parser.parse_args()
+    data = generate(args.game, args.output, args.session, args.test_navigation)
+    print(json.dumps({'output': str(args.output), 'session': data['session'], 'controls': len(data['controls'])}))

@@ -1,0 +1,479 @@
+{
+  "game": "1.19.0.6",
+  "generated_gui_sha256": "35A1B992FBABD029BA4BBD5BD09FBAC8B99227B74928742F6BAFE7B683803C2E",
+  "records": [
+    {
+      "monotonic": 1533181.015,
+      "utc": "2026-09-22T21:33:59Z",
+      "event": "start",
+      "pid": 40008,
+      "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+      "diagnostic": true,
+      "offset": 0
+    },
+    {
+      "monotonic": 1533252.25,
+      "utc": "2026-09-22T21:35:10Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 2,
+        "logical_id": "continue",
+        "identity": "continue_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Continuar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533253.25,
+      "utc": "2026-09-22T21:35:11Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 3,
+        "logical_id": "new",
+        "identity": "new_game_button",
+        "section": "single",
+        "enabled": true,
+        "name": "Nueva partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533254.171,
+      "utc": "2026-09-22T21:35:12Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 4,
+        "logical_id": "load",
+        "identity": "load_game_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Cargar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533255.25,
+      "utc": "2026-09-22T21:35:13Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 5,
+        "logical_id": "host",
+        "identity": "host_button_login",
+        "section": "multi",
+        "enabled": true,
+        "name": "Organizar partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533256.203,
+      "utc": "2026-09-22T21:35:14Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 6,
+        "logical_id": "join",
+        "identity": "join_button_login",
+        "section": "multi",
+        "enabled": true,
+        "name": "Unirse a partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533257.203,
+      "utc": "2026-09-22T21:35:15Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 7,
+        "logical_id": "exit",
+        "identity": "exit_game_button",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Salir a escritorio",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533258.343,
+      "utc": "2026-09-22T21:35:16Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 8,
+        "logical_id": "achievements",
+        "identity": "aac_original_achievements",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Logros",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533259.25,
+      "utc": "2026-09-22T21:35:17Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 9,
+        "logical_id": "encyclopedia",
+        "identity": "aac_original_encyclopedia",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Enciclopedia",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533260.187,
+      "utc": "2026-09-22T21:35:18Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 10,
+        "logical_id": "credits",
+        "identity": "aac_original_credits",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Créditos",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533261.187,
+      "utc": "2026-09-22T21:35:19Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 11,
+        "logical_id": "account",
+        "identity": "aac_original_account",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Cuenta",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533262.265,
+      "utc": "2026-09-22T21:35:20Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 12,
+        "logical_id": "settings",
+        "identity": "aac_original_settings",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Configuración",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533263.203,
+      "utc": "2026-09-22T21:35:21Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 13,
+        "logical_id": "settings",
+        "identity": "aac_original_settings",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Configuración",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533264.156,
+      "utc": "2026-09-22T21:35:22Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 14,
+        "logical_id": "account",
+        "identity": "aac_original_account",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Cuenta",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533265.218,
+      "utc": "2026-09-22T21:35:23Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 15,
+        "logical_id": "credits",
+        "identity": "aac_original_credits",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Créditos",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533266.156,
+      "utc": "2026-09-22T21:35:24Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 16,
+        "logical_id": "encyclopedia",
+        "identity": "aac_original_encyclopedia",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Enciclopedia",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533267.234,
+      "utc": "2026-09-22T21:35:25Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 17,
+        "logical_id": "achievements",
+        "identity": "aac_original_achievements",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Logros",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533268.312,
+      "utc": "2026-09-22T21:35:26Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 18,
+        "logical_id": "exit",
+        "identity": "exit_game_button",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Salir a escritorio",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533269.296,
+      "utc": "2026-09-22T21:35:27Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 19,
+        "logical_id": "join",
+        "identity": "join_button_login",
+        "section": "multi",
+        "enabled": true,
+        "name": "Unirse a partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533270.234,
+      "utc": "2026-09-22T21:35:28Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 20,
+        "logical_id": "host",
+        "identity": "host_button_login",
+        "section": "multi",
+        "enabled": true,
+        "name": "Organizar partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533271.421,
+      "utc": "2026-09-22T21:35:29Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 21,
+        "logical_id": "load",
+        "identity": "load_game_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Cargar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533272.203,
+      "utc": "2026-09-22T21:35:30Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 22,
+        "logical_id": "new",
+        "identity": "new_game_button",
+        "section": "single",
+        "enabled": true,
+        "name": "Nueva partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533273.218,
+      "utc": "2026-09-22T21:35:31Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 23,
+        "logical_id": "continue",
+        "identity": "continue_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Continuar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1533274.234,
+      "utc": "2026-09-22T21:35:32Z",
+      "event": "snapshot",
+      "item": {
+        "session": "1b06bc0d-5f1c-4fda-bad3-5a3e2ea41402",
+        "window": "main",
+        "generation": 1,
+        "revision": 24,
+        "logical_id": "continue",
+        "identity": "continue_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Continuar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    }
+  ],
+  "engine_error_log_bytes": 0,
+  "source": "runtime/probe/reader-arrows.jsonl",
+  "method": "Arriba, once Abajo y once Arriba mediante callbacks internos; no teclas físicas.",
+  "initial_automatic_announcement": "pendiente; la primera intención Arriba sí produce Continuar"
+}

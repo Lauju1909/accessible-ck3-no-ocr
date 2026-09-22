@@ -1,0 +1,186 @@
+﻿$ErrorActionPreference = 'Stop'
+# Cargar la utilidad de este host, incluso si el BAT hereda PSModulePath de PowerShell 7.
+Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
+$script:DevId = 'alfreds-accessible-ck3'
+$script:ManagedFiles = @('gui/frontend_main.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
+
+function Resolve-DevUserDir([string]$UserDir) {
+    if (-not $UserDir) {
+        $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
+        if (-not $documents) { throw 'Windows no pudo resolver Documentos.' }
+        $UserDir = Join-Path $documents 'Paradox Interactive/Crusader Kings III'
+    }
+    return [IO.Path]::GetFullPath($UserDir).TrimEnd('\','/')
+}
+function Assert-NoLinks([string]$Path) {
+    $cursor = [IO.Path]::GetFullPath($Path)
+    while ($cursor) {
+        if (Test-Path -LiteralPath $cursor) {
+            if ((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                if (-not ('AacDevPathInfo' -as [type])) { Add-Type -Path "$PSScriptRoot/DevPathInfo.cs" }
+                if (-not [AacDevPathInfo]::IsCloudPlaceholder($cursor)) { throw "Destino con enlace o junction no admitido: $cursor" }
+            }
+        }
+        $parent = Split-Path $cursor -Parent
+        if ($parent -eq $cursor) { break }
+        $cursor = $parent
+    }
+}
+function Get-DevPaths([string]$UserDir) {
+    $root = Resolve-DevUserDir $UserDir
+    Assert-NoLinks $root
+    $target = Join-Path $root "mod/$script:DevId"
+    return @{ Root=$root; Target=$target; Descriptor=(Join-Path $root "mod/$script:DevId.mod"); Config=(Join-Path $root 'dlc_load.json'); Receipt=(Join-Path $target '.aac-dev-install.json') }
+}
+function Get-HashOrNull([string]$Path) {
+    if (Test-Path -LiteralPath $Path -PathType Leaf) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
+    if (Test-Path -LiteralPath $Path) { throw "Se esperaba un archivo: $Path" }
+    return $null
+}
+function Read-DevReceipt($Paths) {
+    Assert-NoLinks $Paths.Receipt
+    if (-not (Test-Path -LiteralPath $Paths.Receipt)) { return $null }
+    $receipt = Get-Content -LiteralPath $Paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($receipt.schema -ne 1 -or $receipt.owner -ne $script:DevId -or $receipt.user_dir -ne $Paths.Root) { throw 'Manifiesto de instalación ajeno o incompatible.' }
+    $names = @($receipt.files.PSObject.Properties.Name)
+    if (@(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count) { throw 'Inventario de instalación incompatible.' }
+    foreach ($relative in $script:ManagedFiles) {
+        $path = Join-Path $Paths.Target $relative
+        Assert-NoLinks $path
+        $hash = Get-HashOrNull $path
+        if ($hash -and $hash -ne $receipt.files.$relative) { throw "Archivo instalado modificado; se conserva: $path" }
+    }
+    Assert-NoLinks $Paths.Descriptor
+    $hash = Get-HashOrNull $Paths.Descriptor
+    if ($hash -and $hash -ne $receipt.descriptor_hash) { throw 'El descriptor instalado fue modificado; se conserva.' }
+    return $receipt
+}
+function Read-DevConfig([string]$Path) {
+    if (Test-Path -LiteralPath $Path) {
+        $config = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($null -eq $config -or $config -isnot [pscustomobject]) { throw 'dlc_load.json no es un objeto válido.' }
+        if (-not $config.PSObject.Properties['enabled_mods'] -or $config.enabled_mods -isnot [array]) { throw 'enabled_mods no es una lista; no se modifica la configuración.' }
+        foreach ($entry in $config.enabled_mods) { if ($entry -isnot [string]) { throw 'enabled_mods contiene un valor no textual.' } }
+        return $config
+    }
+    return [pscustomobject]@{ enabled_mods=@(); disabled_dlcs=@() }
+}
+# Transacción acotada: solo archivos explícitos, con copia en memoria para revertir errores.
+function Invoke-DevTransaction($Changes) {
+    $before = @{}
+    $createdDirs = [Collections.Generic.List[string]]::new()
+    foreach ($path in $Changes.Keys) {
+        Assert-NoLinks $path
+        $null = Get-HashOrNull $path
+        $before[$path] = if (Test-Path -LiteralPath $path) { ,([IO.File]::ReadAllBytes($path)) } else { $null }
+    }
+    try {
+        foreach ($path in $Changes.Keys) {
+            if ($null -eq $Changes[$path]) {
+                if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+            } else {
+                $missing = [Collections.Generic.List[string]]::new()
+                $parent = Split-Path $path -Parent
+                while (-not (Test-Path -LiteralPath $parent)) { $missing.Add($parent); $parent = Split-Path $parent -Parent }
+                for ($i=$missing.Count-1; $i -ge 0; $i--) { [IO.Directory]::CreateDirectory($missing[$i]) | Out-Null; $createdDirs.Add($missing[$i]) }
+                [IO.File]::WriteAllBytes($path, [byte[]]$Changes[$path])
+            }
+        }
+    } catch {
+        $failure = $_
+        $rollbackErrors = [Collections.Generic.List[string]]::new()
+        foreach ($path in $before.Keys) {
+            try {
+                if ($null -eq $before[$path]) {
+                    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+                } else {
+                    $unchanged = (Test-Path -LiteralPath $path) -and ([Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) -ceq [Convert]::ToBase64String([byte[]]$before[$path]))
+                    if (-not $unchanged) { [IO.File]::WriteAllBytes($path, [byte[]]$before[$path]) }
+                }
+            } catch { $rollbackErrors.Add("${path}: $($_.Exception.Message)") }
+        }
+        if ($rollbackErrors.Count) { throw "Fallo: $failure. Reversión incompleta: $($rollbackErrors -join '; ')" }
+        foreach ($dir in ($createdDirs | Sort-Object Length -Descending)) {
+            if ((Test-Path -LiteralPath $dir) -and -not @(Get-ChildItem -LiteralPath $dir -Force).Count) { [IO.Directory]::Delete($dir) }
+        }
+        throw $failure
+    }
+}
+function ConvertTo-DevBytes($Value) { return ,([Text.Encoding]::UTF8.GetBytes(($Value | ConvertTo-Json -Depth 12))) }
+
+function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [string]$GameRoot) {
+    $paths = Get-DevPaths $UserDir
+    $game = [IO.Path]::GetFullPath($GameRoot).TrimEnd('\','/')
+    if ($paths.Root -eq $game -or $paths.Root.StartsWith($game+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'El perfil de usuario no puede estar dentro de la instalación base.' }
+    $receipt = Read-DevReceipt $paths
+    if (-not $receipt) {
+        if ((Test-Path -LiteralPath $paths.Descriptor) -or ((Test-Path -LiteralPath $paths.Target) -and @(Get-ChildItem -LiteralPath $paths.Target -Force).Count)) { throw 'El destino ya existe sin un manifiesto propio; no se sobrescribe.' }
+    }
+    Assert-NoLinks $paths.Config
+    $config = Read-DevConfig $paths.Config
+    $configHash = Get-HashOrNull $paths.Config
+    $configBefore = if ($configHash) { [Convert]::ToBase64String([IO.File]::ReadAllBytes($paths.Config)) } else { $null }
+    $entry = "mod/$script:DevId.mod"
+    $added = @($config.enabled_mods) -notcontains $entry
+    if ($added) { $config.enabled_mods = @($config.enabled_mods) + $entry }
+    $changes = [ordered]@{}
+    $hashes = [ordered]@{}
+    foreach ($relative in $script:ManagedFiles) {
+        $source = if ($relative.StartsWith('aac-runtime/')) { Join-Path $Repo $relative.Substring(12) } else { Join-Path $Payload $relative }
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Falta el archivo: $source" }
+        $bytes = [IO.File]::ReadAllBytes($source)
+        $changes[(Join-Path $paths.Target $relative)] = $bytes
+        $hashes[$relative] = (Get-FileHash -LiteralPath $source).Hash
+    }
+    $descriptor = [IO.File]::ReadAllText((Join-Path $Payload 'descriptor.mod')) + "path=`"$($paths.Target.Replace('\','/'))`"`n"
+    if ($paths.Target.Contains('"')) { throw 'Ruta no admitida por el descriptor.' }
+    $changes[$paths.Descriptor] = [Text.Encoding]::UTF8.GetBytes($descriptor)
+    $configBytes = if ($added) { ConvertTo-DevBytes $config } elseif ($configHash) { [IO.File]::ReadAllBytes($paths.Config) } else { ConvertTo-DevBytes $config }
+    if ($added -or -not $configHash) { $changes[$paths.Config] = $configBytes }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $newReceipt = [ordered]@{
+            schema=1; owner=$script:DevId; user_dir=$paths.Root; game_root=$game; files=$hashes
+            descriptor_hash=([BitConverter]::ToString($sha.ComputeHash($changes[$paths.Descriptor])).Replace('-',''))
+            original_config=$configBefore; restore_exact=$true; added_activation=$added
+            config_hash=([BitConverter]::ToString($sha.ComputeHash([byte[]]$configBytes)).Replace('-',''))
+        }
+        if ($receipt) {
+            $newReceipt.original_config = $receipt.original_config
+            $newReceipt.restore_exact = $receipt.restore_exact -and ($configHash -eq $receipt.config_hash)
+            $newReceipt.added_activation = $receipt.added_activation -or $added
+        }
+        $changes[$paths.Receipt] = ConvertTo-DevBytes $newReceipt
+        Invoke-DevTransaction $changes
+    } finally { $sha.Dispose() }
+    Write-Output "Instalado y registrado en dlc_load.json: $($paths.Target)"
+}
+function Uninstall-DevPayload([string]$UserDir) {
+    $paths = Get-DevPaths $UserDir
+    $receipt = Read-DevReceipt $paths
+    if (-not $receipt) { Write-Output 'No hay una instalación gestionada que retirar.'; return }
+    Assert-NoLinks $paths.Config
+    $configHash = Get-HashOrNull $paths.Config
+    $changes = [ordered]@{}
+    foreach ($relative in $script:ManagedFiles) { $changes[(Join-Path $paths.Target $relative)] = $null }
+    $changes[$paths.Descriptor] = $null
+    if ($receipt.restore_exact -and $configHash -eq $receipt.config_hash) {
+        $changes[$paths.Config] = if ($null -ne $receipt.original_config) { [Convert]::FromBase64String($receipt.original_config) } else { $null }
+    } elseif ($configHash -and $receipt.added_activation) {
+        $config = Read-DevConfig $paths.Config
+        $entry = "mod/$script:DevId.mod"
+        if (@($config.enabled_mods) -contains $entry) {
+            $config.enabled_mods = @($config.enabled_mods | Where-Object { $_ -ne $entry })
+            $changes[$paths.Config] = ConvertTo-DevBytes $config
+        }
+    }
+    $changes[$paths.Receipt] = $null
+    Invoke-DevTransaction $changes
+    # Solo directorios conocidos vacíos; nunca un borrado recursivo del destino.
+    foreach ($relative in @('aac-runtime/companion/__pycache__','aac-runtime/companion','aac-runtime/mod','aac-runtime','gui','')) {
+        $dir = if ($relative) { Join-Path $paths.Target $relative } else { $paths.Target }
+        Assert-NoLinks $dir
+        if ((Test-Path -LiteralPath $dir) -and -not @(Get-ChildItem -LiteralPath $dir -Force).Count) { [IO.Directory]::Delete($dir) }
+    }
+    Write-Output 'Instalación retirada. Los archivos ajenos, partidas y registros se conservan.'
+}

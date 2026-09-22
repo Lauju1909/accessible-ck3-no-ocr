@@ -1,0 +1,128 @@
+"""Lector del transporte de desarrollo. No envía teclas ni órdenes al juego."""
+from __future__ import annotations
+import argparse
+import ctypes
+from ctypes import wintypes
+from dataclasses import asdict
+import json
+from pathlib import Path
+import threading
+import time
+from protocol import Decoder, Focus, Item
+from speech import Speech
+
+class GameProcess:
+    def __init__(self, pid: int) -> None:
+        self.pid = pid
+        self.user = ctypes.WinDLL('user32', use_last_error=True)
+        self.kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        self.user.GetForegroundWindow.argtypes = []
+        self.user.GetForegroundWindow.restype = wintypes.HWND
+        self.user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        self.user.GetWindowThreadProcessId.restype = wintypes.DWORD
+        self.kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        self.kernel.OpenProcess.restype = wintypes.HANDLE
+        self.kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        self.kernel.WaitForSingleObject.restype = wintypes.DWORD
+        self.kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        self.kernel.CloseHandle.restype = wintypes.BOOL
+        self.handle = self.kernel.OpenProcess(0x00100000, False, pid)
+        if not self.handle:
+            raise OSError(ctypes.get_last_error(), 'No se puede observar el proceso de CK3')
+
+    def alive(self) -> bool:
+        return self.kernel.WaitForSingleObject(self.handle, 0) == 258
+
+    def foreground(self) -> bool:
+        pid = wintypes.DWORD()
+        self.user.GetWindowThreadProcessId(self.user.GetForegroundWindow(), ctypes.byref(pid))
+        return pid.value == self.pid
+
+    def close(self) -> None:
+        self.kernel.CloseHandle(self.handle)
+
+class Recorder:
+    def __init__(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.file = path.open('a', encoding='utf-8', buffering=1)
+        self.lock = threading.Lock()
+
+    def write(self, record: dict[str, object]) -> None:
+        record = {'monotonic': time.monotonic(), 'utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), **record}
+        with self.lock:
+            self.file.write(json.dumps(record, ensure_ascii=False)+'\n')
+
+    def close(self) -> None:
+        self.file.close()
+
+
+def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path) -> None:
+    manifest = json.loads(manifest_file.read_text(encoding='utf-8-sig'))
+    identities = {c['identity']: (c['logical_id'], c['section']) for c in manifest['controls']}
+    decoder = Decoder(manifest['session'], identities)
+    focus = Focus()
+    recorder = Recorder(audit)
+    process = GameProcess(pid)
+    speech = None if diagnostic else Speech(Path(__file__).resolve().parents[1]/'mod', recorder.write)
+    offset = log.stat().st_size if log.exists() else 0
+    active = False
+    last_item: Item | None = None
+    last_spoken: tuple[object, ...] | None = None
+    recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
+    try:
+        while process.alive():
+            current_active = process.foreground()
+            if active and not current_active:
+                if speech:
+                    speech.silence()
+                recorder.write({'event': 'foreground_lost'})
+            if not active and current_active:
+                recorder.write({'event': 'foreground_gained'})
+                # Se espera una nueva instantánea; no se repite información anterior a un modal.
+                last_item = None
+                last_spoken = None
+            active = current_active
+            if log.exists():
+                if log.stat().st_size < offset:
+                    offset = 0
+                    decoder.pending = b''
+                    focus = Focus()
+                    last_item = None
+                    recorder.write({'event': 'log_restarted'})
+                    if speech and active:
+                        speech.say('Se ha reiniciado la conexión con el menú.')
+                with log.open('rb') as stream:
+                    stream.seek(offset)
+                    chunk = stream.read(1024*1024)
+                    offset += len(chunk)
+                for item in decoder.feed(chunk):
+                    if focus.accept(item):
+                        last_item = item
+                        recorder.write({'event': 'snapshot', 'item': asdict(item), 'foreground': active})
+                for error in decoder.errors:
+                    recorder.write({'event': 'protocol_error', 'error': error})
+                decoder.errors.clear()
+            if last_item is not None:
+                # El último control recibido reemplaza los intermedios del mismo bloque del log.
+                key = (last_item.generation, last_item.identity, last_item.name, last_item.enabled, last_item.description)
+                if active and speech and key != last_spoken:
+                    speech.say(last_item.speech)
+                    last_spoken = key
+                last_item = None
+            time.sleep(0.025)
+        recorder.write({'event': 'game_disconnected'})
+    finally:
+        if speech:
+            speech.close('Conexión con Crusader Kings cerrada.' if active and not process.alive() else '')
+        process.close()
+        recorder.close()
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--log', type=Path, required=True)
+    parser.add_argument('--manifest', type=Path, required=True)
+    parser.add_argument('--pid', type=int, required=True)
+    parser.add_argument('--audit', type=Path, required=True)
+    parser.add_argument('--diagnostic', action='store_true')
+    args = parser.parse_args()
+    run(args.log, args.manifest, args.pid, args.diagnostic, args.audit)

@@ -1,0 +1,21 @@
+{
+  "session_log": "11344a0f-aa80-4566-9a8b-fbf30ee4a741",
+  "accepted": 20,
+  "rejected": 0,
+  "seen": [
+    "load",
+    "continue",
+    "join",
+    "achievements",
+    "credits",
+    "settings"
+  ],
+  "missing": [
+    "new",
+    "host",
+    "exit",
+    "encyclopedia",
+    "account"
+  ],
+  "player_confirmed_voice": true
+}

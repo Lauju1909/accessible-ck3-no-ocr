@@ -1,0 +1,130 @@
+﻿$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+. "$repo/tools/dev-common.ps1"
+$testRoot = Join-Path $repo ('runtime/dev-install-tests/' + [Guid]::NewGuid().ToString())
+$payload = Join-Path $testRoot 'payload'
+$game = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III'
+& python -B "$repo/tools/build_mod.py" --output $payload --game $game
+if ($LASTEXITCODE -ne 0) { throw 'No se generó el payload de prueba.' }
+$script:passed = 0
+function Assert-True($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
+function Assert-Throws([scriptblock]$Action, [string]$Message) {
+    $failed = $false
+    try { & $Action | Out-Null } catch { $failed = $true }
+    Assert-True $failed $Message
+}
+function Test-Case([string]$Name, [scriptblock]$Action) {
+    & $Action
+    $script:passed++
+    Write-Output "OK: $Name"
+}
+function Install-Test([string]$Dir) { Install-DevPayload -Payload $payload -Repo $repo -UserDir $Dir -GameRoot $game | Out-Null }
+
+Test-Case 'instalar, actualizar y desinstalar restaura bytes y conserva archivos ajenos' {
+    $dir = Join-Path $testRoot 'perfil con espacios y ñ'
+    [IO.Directory]::CreateDirectory($dir) | Out-Null
+    $config = Join-Path $dir 'dlc_load.json'
+    $original = '{ "enabled_mods": ["mod/otro.mod"], "disabled_dlcs": ["dlc_prueba"], "extra": 7 }'
+    [IO.File]::WriteAllText($config, $original)
+    [IO.File]::WriteAllText((Join-Path $dir 'partida.ck3'), 'partida ajena')
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $current = Read-DevConfig $config
+    Assert-True (@($current.enabled_mods).Count -eq 2) 'No activado correctamente.'
+    Assert-True ($current.extra -eq 7) 'Se perdió un campo ajeno.'
+    [IO.File]::WriteAllText((Join-Path $paths.Target 'nota-ajena.txt'), 'conservar')
+    Install-Test $dir
+    $current = Read-DevConfig $config
+    Assert-True (@($current.enabled_mods).Count -eq 2) 'Reinstalar duplicó la entrada.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True ([IO.File]::ReadAllText($config) -ceq $original) 'No se restauraron los bytes originales.'
+    Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target 'nota-ajena.txt')) 'Se borró un archivo ajeno.'
+    Assert-True (Test-Path -LiteralPath (Join-Path $dir 'partida.ck3')) 'Se borró una partida.'
+    Assert-True (-not (Test-Path -LiteralPath $paths.Descriptor)) 'Quedó el descriptor instalado.'
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'perfil nuevo vuelve a estar sin dlc_load.json' {
+    $dir = Join-Path $testRoot 'nuevo'
+    Install-Test $dir
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $dir 'dlc_load.json'))) 'No retiró la configuración que creó.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $dir 'mod/alfreds-accessible-ck3'))) 'Quedaron archivos gestionados.'
+}
+Test-Case 'cambios de mods posteriores sobreviven a actualización y desinstalación' {
+    $dir = Join-Path $testRoot 'edicion-config'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $config = Read-DevConfig $paths.Config
+    $config.enabled_mods += 'mod/nuevo-del-jugador.mod'
+    $config.disabled_dlcs = @('conservar')
+    [IO.File]::WriteAllBytes($paths.Config, (ConvertTo-DevBytes $config))
+    Install-Test $dir
+    Uninstall-DevPayload $dir | Out-Null
+    $config = Read-DevConfig $paths.Config
+    Assert-True (@($config.enabled_mods).Count -eq 1 -and $config.enabled_mods[0] -eq 'mod/nuevo-del-jugador.mod') 'Se perdió el mod posterior.'
+    Assert-True ($config.disabled_dlcs[0] -eq 'conservar') 'Se perdió la configuración posterior.'
+}
+Test-Case 'archivos gestionados editados detienen actualización y desinstalación' {
+    $dir = Join-Path $testRoot 'editado'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $file = Join-Path $paths.Target 'gui/frontend_main.gui'
+    $before = [IO.File]::ReadAllBytes($file)
+    [IO.File]::AppendAllText($file, '# cambio local')
+    $configHash = Get-HashOrNull $paths.Config
+    Assert-Throws { Install-Test $dir } 'Sobrescribió un archivo modificado.'
+    Assert-Throws { Uninstall-DevPayload $dir } 'Borró un archivo modificado.'
+    Assert-True ((Get-HashOrNull $paths.Config) -eq $configHash) 'Modificó configuración al rechazar.'
+    [IO.File]::WriteAllBytes($file,$before)
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'destino ajeno y JSON inválido fallan antes de copiar' {
+    $dir = Join-Path $testRoot 'ajeno'
+    $paths = Get-DevPaths $dir
+    [IO.Directory]::CreateDirectory($paths.Target) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $paths.Target 'ajeno.txt'), 'no tocar')
+    Assert-Throws { Install-Test $dir } 'Sobrescribió un destino ajeno.'
+    Assert-True (-not (Test-Path -LiteralPath $paths.Config)) 'Creó configuración al rechazar.'
+    $dir = Join-Path $testRoot 'json-invalido'
+    [IO.Directory]::CreateDirectory($dir) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $dir 'dlc_load.json'), '{ error')
+    Assert-Throws { Install-Test $dir } 'Aceptó JSON inválido.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $dir 'mod'))) 'Copió archivos antes de validar JSON.'
+}
+Test-Case 'un inventario alterado no permite salir del destino' {
+    $dir = Join-Path $testRoot 'manifiesto-alterado'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $original = [IO.File]::ReadAllBytes($paths.Receipt)
+    $receipt = Get-Content -LiteralPath $paths.Receipt -Raw | ConvertFrom-Json
+    $receipt.files | Add-Member -NotePropertyName '../../ajeno.txt' -NotePropertyValue 'BAD'
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    Assert-Throws { Uninstall-DevPayload $dir } 'Aceptó un inventario con escape de ruta.'
+    [IO.File]::WriteAllBytes($paths.Receipt,$original)
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'revierte archivos ya escritos si falla una escritura posterior' {
+    $dir = Join-Path $testRoot 'rollback'
+    [IO.Directory]::CreateDirectory($dir) | Out-Null
+    $blocked = Join-Path $dir 'solo-lectura.txt'
+    $created = Join-Path $dir 'nuevo.txt'
+    [IO.File]::WriteAllText($blocked, 'original')
+    (Get-Item -LiteralPath $blocked).IsReadOnly = $true
+    try {
+        $changes = [ordered]@{}
+        $changes[$created] = [Text.Encoding]::UTF8.GetBytes('nuevo')
+        $changes[$blocked] = [Text.Encoding]::UTF8.GetBytes('cambio')
+        Assert-Throws { Invoke-DevTransaction $changes } 'No comunicó el fallo de escritura.'
+        Assert-True (-not (Test-Path -LiteralPath $created)) 'No revirtió el archivo recién creado.'
+        Assert-True ([IO.File]::ReadAllText($blocked) -ceq 'original') 'Alteró el archivo original.'
+    } finally { (Get-Item -LiteralPath $blocked).IsReadOnly = $false }
+}
+Test-Case 'rechaza junctions sin tocar su destino' {
+    $outside = Join-Path $testRoot 'destino-enlace'
+    $linked = Join-Path $testRoot 'perfil-enlazado'
+    [IO.Directory]::CreateDirectory($outside) | Out-Null
+    New-Item -ItemType Junction -Path $linked -Target $outside | Out-Null
+    Assert-Throws { Install-Test $linked } 'Aceptó un destino redirigido mediante junction.'
+    Assert-True (-not @(Get-ChildItem -LiteralPath $outside -Force).Count) 'Escribió a través de un enlace.'
+}
+Write-Output "$script:passed pruebas de instalación aprobadas. Evidencia aislada: $testRoot"

@@ -1,0 +1,37 @@
+{
+  "date": "2026-09-23",
+  "game_version": "1.19.0.6",
+  "mod_version": "0.1.1-experimental",
+  "session_log": "41a3011f-10ab-4926-9fcd-6d262e4e3632",
+  "player_report": "Se anunció todo, incluido el anuncio automático al inicio del juego.",
+  "screen_reader": "NVDA",
+  "automatic_first": {
+    "logical_id": "continue",
+    "revision": 1,
+    "enabled": false,
+    "speech": "Continuar. No disponible. No se encontraron partidas guardadas"
+  },
+  "first_complete_forward_order": [
+    "continue",
+    "new",
+    "load",
+    "host",
+    "join",
+    "exit",
+    "achievements",
+    "encyclopedia",
+    "credits",
+    "account",
+    "settings"
+  ],
+  "snapshots": 37,
+  "accepted_tolk_outputs": 32,
+  "rejected_tolk_outputs": 0,
+  "protocol_errors": 0,
+  "speech_errors": 0,
+  "revisions_strictly_increasing": true,
+  "own_console_collisions": 0,
+  "game_disconnected_cleanly": true,
+  "coverage": "Anuncio automático inicial, navegación física por las once opciones, estados y motivos, y salida Tolk mediante NVDA.",
+  "not_covered": "Activación, modales, retorno y recuperación del foco, resaltado visual y áreas ajenas al panel principal."
+}

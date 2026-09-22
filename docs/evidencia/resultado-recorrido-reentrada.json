@@ -1,0 +1,43 @@
+{
+  "passed": false,
+  "scope": "Solo recorrido automático interno; no acredita teclas, activación ni audición.",
+  "source": "runtime\\probe\\reader-guard.jsonl",
+  "expected": [
+    "continue",
+    "new",
+    "load",
+    "host",
+    "join",
+    "exit",
+    "achievements",
+    "encyclopedia",
+    "credits",
+    "account",
+    "settings",
+    "account",
+    "credits",
+    "encyclopedia",
+    "achievements",
+    "exit",
+    "join",
+    "host",
+    "load",
+    "new",
+    "continue"
+  ],
+  "observed": [
+    "load",
+    "join",
+    "exit",
+    "credits",
+    "settings",
+    "credits",
+    "achievements",
+    "join",
+    "host",
+    "load",
+    "continue"
+  ],
+  "snapshots": 11,
+  "protocol_errors": []
+}

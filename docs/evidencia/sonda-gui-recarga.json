@@ -1,0 +1,316 @@
+{
+  "errors": [
+    "[05:06:14][E][jomini_map_masks.cpp:136]: Failed to reload jomini-map-mask manifest at path: /manifest.json",
+    "ErrorMsg: Expected member (masks), near: {\"session\":\"e8473052-196b-479a-9bc7-bfe61adc3dc9\",\"version\":\"0.1.0-experimental\",\"test_navigation\":true,\"hashes\":{\"binaries/ck3.exe\":\"2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86\",\"game/gui/frontend_main.gui\":\"F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614\",\"game/gui/shortcuts.shortcuts\":\"A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D\"},\"controls\":[{\"logical_id\":\"continue\",\"identity\":\"continue_button_disabled\",\"section\":\"single\",\"source\":\"game/gui/frontend_main.gui:655\"},{\"logical_id\":\"continue\",\"identity\":\"continue_button\",\"section\":\"single\",\"source\":\"game/gui/frontend_main.gui:667\"},{\"logical_id\":\"new\",\"identity\":\"new_game_button\",\"section\":\"single\",\"source\":\"game/gui/frontend_main.gui:777\"},{\"logical_id\":\"load\",\"identity\":\"load_game_button_disabled\",\"section\":\"single\",\"source\":\"game/gui/frontend_main.gui:797\"},{\"logical_id\":\"load\",\"identity\":\"load_game_button\",\"section\":\"single\",\"source\":\"game/gui/frontend_main.gui:809\"},{\"logical_id\":\"host\",\"identity\":\"host_button_online\",\"section\":\"multi\",\"source\":\"game/gui/frontend_main.gui:847\"},{\"logical_id\":\"join\",\"identity\":\"join_button_online\",\"section\":\"multi\",\"source\":\"game/gui/frontend_main.gui:868\"},{\"logical_id\":\"host\",\"identity\":\"host_button_login\",\"section\":\"multi\",\"source\":\"game/gui/frontend_main.gui:894\"},{\"logical_id\":\"join\",\"identity\":\"join_button_login\",\"section\":\"multi\",\"source\":\"game/gui/frontend_main.gui:919\"},{\"logical_id\":\"exit\",\"identity\":\"exit_game_button\",\"section\":\"utilities\",\"source\":\"game/gui/frontend_main.gui:947\"},{\"logical_id\":\"achievements\",\"identity\":\"aac_original_achievements\",\"section\":\"utilities\",\"source\":\"game/gui/frontend_main.gui:972\"},{\"logical_id\":\"encyclopedia\",\"identity\":\"aac_original_encyclopedia\",\"section\":\"utilities\",\"source\":\"game/gui/frontend_main.gui:1001\"},{\"logical_id\":\"credits\",\"identity\":\"aac_original_credits\",\"section\":\"utilities\",\"source\":\"game/gui/frontend_main.gui:1027\"},{\"logical_id\":\"account\",\"identity\":\"aac_original_account\",\"section\":\"utilities\",\"source\":\"game/gui/frontend_main.gui:1059\"},{\"logical_id\":\"settings\",\"identity\":\"aac_original_settings\",\"section\":\"utilities\",\"source\":\"game/gui/frontend_main.gui:1088\"}]}",
+    "[05:06:18][E][pdx_gui_shortcut_manager.cpp:408]: Failed finding shortcutname 'aac_up'",
+    "[05:06:18][E][pdx_gui_shortcut_manager.cpp:408]: Failed finding shortcutname 'aac_down'",
+    "[05:09:04][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:05][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:05][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:06][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:07][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:07][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:08][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:09][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:16][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:17][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:17][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:18][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:18][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:19][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[05:09:20][E][console.cpp:1245]: You can't add new commands while the console is still running commands."
+  ],
+  "snapshots": [
+    {
+      "monotonic": 1528085.75,
+      "utc": "2026-09-22T20:09:04Z",
+      "event": "start",
+      "pid": 40264,
+      "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+      "diagnostic": true,
+      "offset": 333543
+    },
+    {
+      "monotonic": 1528086.703,
+      "utc": "2026-09-22T20:09:05Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 2,
+        "logical_id": "new",
+        "identity": "new_game_button",
+        "section": "single",
+        "enabled": true,
+        "name": "Nueva partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528086.812,
+      "utc": "2026-09-22T20:09:05Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 3,
+        "logical_id": "load",
+        "identity": "load_game_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Cargar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528087.828,
+      "utc": "2026-09-22T20:09:06Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 5,
+        "logical_id": "join",
+        "identity": "join_button_login",
+        "section": "multi",
+        "enabled": true,
+        "name": "Unirse a partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528088.718,
+      "utc": "2026-09-22T20:09:07Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 6,
+        "logical_id": "exit",
+        "identity": "exit_game_button",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Salir a escritorio",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528088.843,
+      "utc": "2026-09-22T20:09:07Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 7,
+        "logical_id": "achievements",
+        "identity": "aac_original_achievements",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Logros",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528089.781,
+      "utc": "2026-09-22T20:09:08Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 9,
+        "logical_id": "credits",
+        "identity": "aac_original_credits",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Créditos",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528090.828,
+      "utc": "2026-09-22T20:09:09Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 11,
+        "logical_id": "settings",
+        "identity": "aac_original_settings",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Configuración",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528097.875,
+      "utc": "2026-09-22T20:09:16Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 25,
+        "logical_id": "account",
+        "identity": "aac_original_account",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Cuenta",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528098.875,
+      "utc": "2026-09-22T20:09:17Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 26,
+        "logical_id": "encyclopedia",
+        "identity": "aac_original_encyclopedia",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Enciclopedia",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528099.0,
+      "utc": "2026-09-22T20:09:17Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 27,
+        "logical_id": "achievements",
+        "identity": "aac_original_achievements",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Logros",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528099.906,
+      "utc": "2026-09-22T20:09:18Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 28,
+        "logical_id": "exit",
+        "identity": "exit_game_button",
+        "section": "utilities",
+        "enabled": true,
+        "name": "Salir a escritorio",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528100.031,
+      "utc": "2026-09-22T20:09:18Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 29,
+        "logical_id": "join",
+        "identity": "join_button_login",
+        "section": "multi",
+        "enabled": true,
+        "name": "Unirse a partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528100.968,
+      "utc": "2026-09-22T20:09:19Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 31,
+        "logical_id": "load",
+        "identity": "load_game_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Cargar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 1528101.953,
+      "utc": "2026-09-22T20:09:20Z",
+      "event": "snapshot",
+      "item": {
+        "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+        "window": "main",
+        "generation": 4,
+        "revision": 33,
+        "logical_id": "continue",
+        "identity": "continue_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Continuar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    }
+  ],
+  "session": "b8c8c5e5-6be4-4fe2-aa30-91cbcdcfc9df",
+  "status": "Hot reload: productor español comprobado, pero coexisten emisores antiguos y aparecen colisiones. Requiere arranque limpio."
+}

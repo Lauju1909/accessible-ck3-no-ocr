@@ -1,0 +1,40 @@
+{
+  "result": "Sonda GUI real: etiquetas y estados evaluados; primera prueba con colisiones de emisión. No acredita teclas físicas ni voz.",
+  "date": "2026-09-23",
+  "snapshots": [
+    "[04:57:01][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|r|continue|continue_button_disabled|single|disabled|Continue|No Save Game found|AAC_END|",
+    "[04:57:02][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrr|new|new_game_button|single|enabled|New Game||AAC_END|",
+    "[04:57:02][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrr|load|load_game_button_disabled|single|disabled|Load|No Save Game found|AAC_END|",
+    "[04:57:03][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrr|host|host_button_login|multi|enabled|Host Game||AAC_END|",
+    "[04:57:03][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrr|host|host_button_login|multi|enabled|Host Game||AAC_END|",
+    "[04:57:03][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrr|join|join_button_login|multi|enabled|Join Game||AAC_END|",
+    "[04:57:04][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrr|exit|exit_game_button|utilities|enabled|Exit to Desktop||AAC_END|",
+    "[04:57:04][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrr|exit|exit_game_button|utilities|enabled|Exit to Desktop||AAC_END|",
+    "[04:57:04][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrr|achievements|aac_original_achievements|utilities|enabled|Achievements||AAC_END|",
+    "[04:57:05][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrr|encyclopedia|aac_original_encyclopedia|utilities|enabled|Encyclopedia||AAC_END|",
+    "[04:57:05][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrr|encyclopedia|aac_original_encyclopedia|utilities|enabled|Encyclopedia||AAC_END|",
+    "[04:57:05][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrr|credits|aac_original_credits|utilities|enabled|Credits||AAC_END|",
+    "[04:57:06][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrr|account|aac_original_account|utilities|enabled|Account||AAC_END|",
+    "[04:57:06][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrr|account|aac_original_account|utilities|enabled|Account||AAC_END|",
+    "[04:57:06][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrr|settings|aac_original_settings|utilities|enabled|Settings||AAC_END|",
+    "[04:57:13][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrr|account|aac_original_account|utilities|enabled|Account||AAC_END|",
+    "[04:57:13][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrr|credits|aac_original_credits|utilities|enabled|Credits||AAC_END|",
+    "[04:57:14][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrr|encyclopedia|aac_original_encyclopedia|utilities|enabled|Encyclopedia||AAC_END|",
+    "[04:57:14][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrr|achievements|aac_original_achievements|utilities|enabled|Achievements||AAC_END|",
+    "[04:57:15][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrr|exit|exit_game_button|utilities|enabled|Exit to Desktop||AAC_END|",
+    "[04:57:15][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrr|join|join_button_login|multi|enabled|Join Game||AAC_END|",
+    "[04:57:16][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|host|host_button_login|multi|enabled|Host Game||AAC_END|",
+    "[04:57:16][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|load|load_game_button_disabled|single|disabled|Load|No Save Game found|AAC_END|",
+    "[04:57:17][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|new|new_game_button|single|enabled|New Game||AAC_END|",
+    "[04:57:17][D][console.cpp:1164]: Running console command: help help AAC1|d53c55cc-7fd4-47a1-b5b0-189f93734359|main|gg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|continue|continue_button_disabled|single|disabled|Continue|No Save Game found|AAC_END|"
+  ],
+  "errors": [
+    "[04:57:02][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[04:57:05][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[04:57:06][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[04:57:13][E][console.cpp:1245]: You can't add new commands while the console is still running commands.",
+    "[04:57:16][E][console.cpp:1245]: You can't add new commands while the console is still running commands."
+  ],
+  "version": "1.19.0.6",
+  "exe_sha256": "2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86"
+}
