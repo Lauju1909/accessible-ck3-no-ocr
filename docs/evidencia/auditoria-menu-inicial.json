@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "project": "Alfred's Accessible CK3",
+  "date": "2026-09-23",
+  "kind": "observed_accessibility_audit",
+  "scope": "Main menu only; not a runtime widget inventory",
+  "game": {
+    "version": "1.19.0.6 (Scribe)",
+    "exe_sha256": "2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86",
+    "window_title": "Crusader Kings III",
+    "window_class": "SDL_app",
+    "observed_language": "spanish",
+    "observed_client_size": [1920, 1080]
+  },
+  "method": {
+    "tools": ["Computer Use accessibility tree", "Microsoft Inspect: UI Automation mode", "Microsoft Inspect: MSAA mode"],
+    "inspect_process_path_returned_by_tool": "C:\\Program Files\\Microsoft SDKs\\Windows\\v7.1\\Bin\\x64\\Inspect.exe",
+    "ocr_used": false,
+    "note": "UIA/MSAA properties transcribed from Inspect; screenshot inspection was diagnostic only. No screenshot-based runtime adapter was implemented."
+  },
+  "computer_use_tree": "0 pane Crusader Kings III",
+  "uia": {
+    "control_type": "UIA_PaneControlTypeId",
+    "framework_id": "Win32",
+    "first_child": null,
+    "last_child": null,
+    "children_description": "Container has no children",
+    "invoke_pattern_available": false,
+    "text_pattern_available": false,
+    "value_pattern_available": false,
+    "legacy_iaccessible_pattern_available": true,
+    "provider_observation": "Microsoft MSAA/HWND proxies"
+  },
+  "msaa": {
+    "name": "Crusader Kings III",
+    "role": "client (0xA)",
+    "implementation": "Local oleacc proxy",
+    "child_count": 0,
+    "default_action": null,
+    "value": null,
+    "first_child": null,
+    "last_child": null
+  },
+  "input_observation": {
+    "sent_keys": ["Down", "0"],
+    "observed_effect": "No option focus or settings window observed",
+    "game_input_delivery_validated": false,
+    "conclusion": "Inconclusive about native key handling; do not infer shortcuts are broken."
+  },
+  "conclusion": "The observed existing UIA/MSAA surface is insufficient for reading and focusing individual main-menu controls. Investigate an internal GUI adapter.",
+  "not_tested": ["Internal GUI widget access", "Native focus API", "Native activation dispatch", "Integrated Tolk announcements", "Other screens or game versions"]
+}
