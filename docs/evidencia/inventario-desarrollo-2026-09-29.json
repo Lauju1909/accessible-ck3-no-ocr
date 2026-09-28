@@ -1,0 +1,85 @@
+{
+  "date": "2026-09-29",
+  "scope": "Inventario local y revisión del código/evidencia; sin arranque de CK3 ni cambios de instalación",
+  "project": "Alfred's Accessible CK3",
+  "git_head": "8024c98",
+  "preexisting_uncommitted_work": true,
+  "game": {
+    "root": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Crusader Kings III",
+    "version": "1.19.0.6 (Scribe)",
+    "steam_build": "23530548",
+    "branch": "public",
+    "gui_file_count": 373,
+    "sha256": {
+      "binaries/ck3.exe": "2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86",
+      "game/gui/frontend_main.gui": "F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614",
+      "game/gui/frontend_bookmarks.gui": "C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267",
+      "game/gui/shared/buttons.gui": "CDAB9E56D05CDED3F636BE5AFEF85D14E4D16D851F42A6AAB2719AA4A8F06525",
+      "game/gui/shortcuts.shortcuts": "A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D"
+    },
+    "matches_generator_contract": true,
+    "running_at_audit": false
+  },
+  "installed_mod": {
+    "version": "0.1.4-experimental",
+    "session": "e053623e-b5c3-4ea8-91d0-880f9a839e08",
+    "test_navigation": false,
+    "control_variants": 15,
+    "logical_menu_options": 11,
+    "reading_controls": 6,
+    "profile": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III"
+  },
+  "latest_reader_log": {
+    "session_from_start_event": "e053623e-b5c3-4ea8-91d0-880f9a839e08",
+    "recorded_date_utc": "2026-09-23",
+    "bytes": 31358,
+    "snapshots": 16,
+    "tolk_outputs": 15,
+    "key_events": 42,
+    "windows": ["main", "tutorial"],
+    "tutorial_enter_attempts": 2,
+    "tutorial_escape_attempts": 3,
+    "observed_engine_shortcut_recipient": false,
+    "snapshot_context_may_be_stale": true,
+    "historical_summary_session_was_null": true
+  },
+  "tools": {
+    "python": {"version": "3.12.0", "verification": "Ejecutable y 30 pruebas"},
+    "git": {"version": "2.53.0.windows.1", "verification": "--version"},
+    "ripgrep": {"version": "15.2.0", "verification": "--version"},
+    "vscode": {"version": "1.133.0", "verification": "Registro y ejecutable localizado"},
+    "nvda": {"version": "2025.3.2", "file_version": "2025.3.2.53588", "running": true},
+    "inspect": {"present": true, "sdk_directory": "10.0.26100.0", "file_version": "7.2.0.0"},
+    "accessibility_insights": {"present": true, "version": "1.1.2924.1", "path": "C:\\Program Files (x86)\\AccessibilityInsights\\1.1\\AccessibilityInsights.exe", "previous_use_in_project_verified": false},
+    "visual_studio": {"editions": ["Community", "BuildTools"], "version": "18.2.1", "verification": "vswhere y archivos"},
+    "msvc": {"directory_version": "14.50.35717", "cl_file_version": "19.50.35723.0", "target": "Hostx64/x64", "compilation_executed_in_this_audit": false},
+    "windows_sdk_directories": ["10.0.14393.0", "10.0.15063.0", "10.0.16299.0", "10.0.17134.0", "10.0.19041.0", "10.0.26100.0"],
+    "cmake": {"version": "4.1.1-msvc1", "verification": "--version por ruta de Visual Studio"},
+    "ninja": {"version": "1.12.1", "verification": "--version por ruta de Visual Studio"},
+    "dotnet_sdks": ["8.0.425", "10.0.401"],
+    "windbg_cdb": {"present": true, "version": "6.12.0002.633", "ck3_suitability_tested": false},
+    "java_jdk": {"version": "24.0.1", "verification": "Registro"},
+    "cwtools": {"found_in_vscode_or_insiders_extensions": false},
+    "ghidra_x64dbg": {"found": false, "search_scope": "PATH, registro HKLM/HKCU y nombres inmediatos de carpetas de programas y repositorios; no descarta otras ubicaciones portables"},
+    "minhook": {"dependency_of_current_project": false},
+    "ck3_gui_editor": {"resources_present": true, "path_relative_to_game": "clausewitz/gui/gui_editor", "live_use_or_screen_reader_access_verified": false}
+  },
+  "local_dll_sha256": {
+    "mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+    "mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09"
+  },
+  "next_diagnostic_candidates": {
+    "source": "runtime/probe/logs/data_types/data_types_gui.txt",
+    "exported_names": ["PdxGuiWidget.GetRawShortcut", "PdxGuiWidget.GetShortcut"],
+    "context_and_return_semantics_need_live_verification": true,
+    "purpose": "Distinguir entrada Windows, atajo del control/bloqueador, callback alcanzado y transición observada"
+  },
+  "verification": {
+    "command": "python -B -m unittest discover -s tests -v",
+    "tests_run": 30,
+    "passed": 30,
+    "failed": 0,
+    "new_live_keyboard_or_voice_validation": false,
+    "installer_and_log_tests_rerun": false
+  }
+}

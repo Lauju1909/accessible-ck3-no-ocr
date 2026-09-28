@@ -1,0 +1,49 @@
+{
+  "date": "2026-09-23",
+  "base_commit": "8024c9811c414d3c230a94686e3869acba0eefae",
+  "game_version": "1.19.0.6 (Scribe)",
+  "session": "f72d3928-f216-401d-af6e-619a028ec672",
+  "started": "2026-09-23T07:25:08.9844808+09:00",
+  "ended": "2026-09-23T07:34:16.7779782+09:00",
+  "process_id": 32288,
+  "profile": "D:\\repos\\ck3\\runtime\\new-game-probe\\f72d3928-f216-401d-af6e-619a028ec672",
+  "payload": "D:\\repos\\ck3\\out\\new-game-probe\\f72d3928-f216-401d-af6e-619a028ec672",
+  "mode": "Sonda interna, perfil aislado español, proceso iniciado con WindowStyle Hidden, sin compañera de voz",
+  "expected": "Un mensaje AAC_RESEARCH1 con contexto GameSetup evaluado tras ejecutar OnNewGame desde un hijo del botón original",
+  "result": "NO_COMPROBADO",
+  "main_messages": [
+    "Running console command: help help AAC1|f72d3928-f216-401d-af6e-619a028ec672|main|g|r|continue|continue_button_disabled|single|disabled|Continuar|No se encontraron partidas guardadas|AAC_END|"
+  ],
+  "research_messages": [],
+  "error_log_bytes": 0,
+  "debug_log_bytes": 333115,
+  "generated_main_sha256": "DD7AAAE6C610DD40BDF799A9C4F871400FD9D71AFB83BD3055106BAFBCA847F5",
+  "generated_bookmarks_sha256": "C43D296B6709A8FF163C46B93BD4785CDF41EE7215E4BCF74BBBB4A7ED445DC9",
+  "source_hashes": {
+    "binaries/ck3.exe": "2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86",
+    "game/gui/frontend_main.gui": "F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614",
+    "game/gui/shortcuts.shortcuts": "A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D",
+    "game/gui/frontend_bookmarks.gui": "C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267",
+    "game/gui/game_rules.gui": "150EF9166A4CAC8433643B99762604D05E674F495655FF520B77F739B43E8521",
+    "game/gui/multiplayer_lobby.gui": "DA5CFBBC695FE480E814EA6580A811B7719AB08E5A0359FBBB9EC98934425F17",
+    "game/gui/window_lobby_helper.gui": "F4B5DB408E3E60AB749049DE0E738E818062967BBE45A081EDD049AC5A562D76",
+    "game/gui/window_ruler_designer.gui": "C5761FD395E0C3D7FDF320DDE41DA900928F0A2EB217524E25348CCCC07ABDC9",
+    "game/common/bookmarks/groups/00_bookmark_groups.txt": "54B025E71AE5E09770B835B19F15936FE61C23DB408125DDD44CCF9E4D29F381"
+  },
+  "tests": {
+    "command": "python -B -m unittest discover -s tests -v",
+    "passed": 15,
+    "failed": 0
+  },
+  "observation": "Se recibió la instantánea inicial de Continuar. No se recibió el marcador de Nueva partida durante la observación. No se localizó el fallo entre visibilidad/temporización del callback, apertura y publicación del contexto. Error.log vacío no demuestra ejecución correcta ni ausencia de mensajes pendientes de vaciar.",
+  "cleanup": "Se detuvo únicamente el PID creado para esta prueba tras verificar nombre y -userdir. Se conservaron perfil y payload locales. No se instaló en el perfil habitual.",
+  "not_proven": [
+    "Apertura efectiva de Nueva partida",
+    "Datos evaluados de GameSetup en esa pantalla",
+    "Captura física de Intro y flechas",
+    "Identidad de filas de personajes",
+    "Modal y retorno con restauración de foco",
+    "Audición o braille",
+    "Inicio de campaña"
+  ]
+}

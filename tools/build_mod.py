@@ -7,10 +7,17 @@ import json
 from pathlib import Path
 import uuid
 from gui_source import Block, apply_edits, parse
+from tutorial import adapt_tutorial, contracts
+from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
+from shortcut_diagnostics import TARGETS, STATES, EXPERIMENTS, instrument, transport
+
+VERSION = '0.1.6-experimental'
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
 HASHES = {
+    BOOKMARKS: BOOKMARKS_HASH,
+    'game/gui/shared/buttons.gui': 'CDAB9E56D05CDED3F636BE5AFEF85D14E4D16D851F42A6AAB2719AA4A8F06525',
     'binaries/ck3.exe': '2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86',
     'game/gui/frontend_main.gui': 'F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614',
     'game/gui/shortcuts.shortcuts': 'A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D',
@@ -132,40 +139,7 @@ def annotation(control: Control, session: str) -> str:
 '''
 
 
-TRANSPORT = '''widget = {
-    name = aac_transport
-    size = { 1 1 }
-    alwaystransparent = yes
-    state = {
-        name = aac_transport_off
-        trigger_on_create = yes
-        duration = 0.05
-        next = aac_transport_on
-        on_finish = "[GetVariableSystem.Clear('aac_transport_pulse')]"
-        on_finish = "[GetVariableSystem.Clear('aac_emitting')]"
-    }
-    state = {
-        name = aac_transport_on
-        duration = 0.05
-        next = aac_transport_off
-        on_finish = "[GetVariableSystem.Set('aac_transport_pulse', 'yes')]"
-    }
-    widget = {
-        name = aac_single_emitter
-        size = { 1 1 }
-        alwaystransparent = yes
-        visible = "[And(Not(GetVariableSystem.Exists('aac_emitting')), And(GetVariableSystem.Exists('aac_transport_pulse'), And(GetVariableSystem.Exists('aac_active'), And(GetVariableSystem.Exists('aac_pending'), Not(GetVariableSystem.HasValue('aac_dispatch', GetVariableSystem.Get('aac_pending')))))))]"
-        state = {
-            name = _show
-            duration = 0.01
-            on_finish = "[GetVariableSystem.Set('aac_emitting', 'yes')]"
-            on_finish = "[GetVariableSystem.Set('aac_dispatch', GetVariableSystem.Get('aac_pending'))]"
-            on_finish = "[GetVariableSystem.Clear('aac_pending')]"
-            on_finish = "[ExecuteConsoleCommand(GetVariableSystem.Get('aac_dispatch'))]"
-        }
-    }
-}
-'''
+TRANSPORT = transport()
 
 def navigation(test: bool) -> str:
     # En la versión verificada, las mutaciones en on_start avanzaban dos veces.
@@ -181,8 +155,9 @@ def navigation(test: bool) -> str:
         duration = 1
         on_finish = "[GetVariableSystem.Set('aac_generation', Concatenate(GetVariableSystem.Get('aac_generation'), 'g'))]"
         on_finish = "[GetVariableSystem.Set('aac_revision', 'r')]"
-        on_finish = "[GetVariableSystem.Set('aac_focus', 'continue')]"
+        on_finish = "[GetVariableSystem.Set('aac_focus', Select_CString(GetVariableSystem.Exists('aac_return_main'), 'new', 'continue'))]"
         on_finish = "[GetVariableSystem.Set('aac_active', 'yes')]"
+        on_finish = "[GetVariableSystem.Clear('aac_return_main')]"
     }
 '''
     for direction, delta in [('up', -1), ('down', 1)]:
@@ -208,8 +183,15 @@ def navigation(test: bool) -> str:
         name = aac_block_confirm
         size = { 1 1 }
         alpha = 0
-        enabled = "[GetVariableSystem.Exists('aac_active')]"
+        enabled = "[And(GetVariableSystem.Exists('aac_active'), Not(GetVariableSystem.HasValue('aac_focus', 'new')))]"
         shortcut = confirm
+        onclick = "[NOP]"
+    }
+    button = {
+        name = aac_block_alt_confirm
+        size = { 1 1 }
+        alpha = 0
+        enabled = "[GetVariableSystem.Exists('aac_active')]"
         shortcut = confirm_2
         onclick = "[NOP]"
     }
@@ -232,9 +214,12 @@ def navigation(test: bool) -> str:
     return content
 
 
-def generate(game: Path, output: Path, session: str, test: bool) -> dict[str, object]:
+def generate(game: Path, output: Path, session: str, test: bool,
+             experiment: str = 'baseline') -> dict[str, object]:
     uuid.UUID(session)
-    allowed = {'gui/frontend_main.gui', 'descriptor.mod', 'aac-manifest.json'}
+    if experiment not in EXPERIMENTS or (test and experiment != 'baseline'):
+        raise ValueError('Variante de teclado incompatible con navegación automática.')
+    allowed = {'gui/frontend_bookmarks.gui', 'gui/frontend_main.gui', 'descriptor.mod', 'aac-manifest.json'}
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
         raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
@@ -251,6 +236,12 @@ def generate(game: Path, output: Path, session: str, test: bool) -> dict[str, ob
     edits: list[tuple[int, int, str]] = [(root.closing, root.closing, navigation(test) + TRANSPORT)]
     for control in inventory:
         edits.append((control.block.closing, control.block.closing, annotation(control, session)))
+    new_button = next(c for c in inventory if c.logical_id == 'new')
+    native_actions = [p.value for p in new_button.block.properties if p.key == 'onclick']
+    if native_actions != ['[FrontEndMainView.OnNewGame]']:
+        raise ValueError('La acción original de Nueva partida ha cambiado.')
+    edits.append((new_button.block.closing, new_button.block.closing,
+                  f'\nshortcut = "{NEW_GAME_SHORTCUT}"\n'))
     # Todas las acciones originales suspenden el cursor antes de abrir otra superficie.
     for block in tree.descendants():
         callbacks = [p for p in block.properties if p.key == 'onclick']
@@ -263,7 +254,18 @@ def generate(game: Path, output: Path, session: str, test: bool) -> dict[str, ob
     for state in root.children:
         if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
             action = "GetVariableSystem.Set('aac_active', 'yes')" if state.get('name') == '_show' else "GetVariableSystem.Clear('aac_active')"
-            edits.append((state.closing, state.closing, f'\non_start = "[{action}]"\n'))
+            if state.get('name') == '_show':
+                actions = [
+                    "GetVariableSystem.Set('aac_generation', Select_CString(GetVariableSystem.Exists('aac_return_main'), Concatenate(GetVariableSystem.Get('aac_generation'), 'g'), GetVariableSystem.Get('aac_generation')))",
+                    "GetVariableSystem.Set('aac_revision', Select_CString(GetVariableSystem.Exists('aac_return_main'), 'r', GetVariableSystem.Get('aac_revision')))",
+                    "GetVariableSystem.Set('aac_focus', Select_CString(GetVariableSystem.Exists('aac_return_main'), 'new', GetVariableSystem.Get('aac_focus')))",
+                    "GetVariableSystem.Set('aac_pending', Select_CString(GetVariableSystem.Exists('aac_return_main'), '', GetVariableSystem.Get('aac_pending')))",
+                    "GetVariableSystem.Set('aac_dispatch', Select_CString(GetVariableSystem.Exists('aac_return_main'), '', GetVariableSystem.Get('aac_dispatch')))",
+                    action,
+                ]
+                edits.append((state.closing, state.closing, '\n' + '\n'.join(f'on_finish = "[{a}]"' for a in actions) + '\n'))
+            else:
+                edits.append((state.closing, state.closing, f'\non_start = "[{action}]"\n'))
     result = apply_edits(source, edits)
     # Los callbacks de CK3 deben permanecer, con su orden local intacto.
     for control in inventory:
@@ -271,9 +273,16 @@ def generate(game: Path, output: Path, session: str, test: bool) -> dict[str, ob
             if prop.key == 'onclick' and prop.value not in result:
                 raise ValueError('Se perdió un callback nativo')
     (output/'gui').mkdir(parents=True, exist_ok=True)
-    (output/'gui/frontend_main.gui').write_text(result, encoding='utf-8-sig')
-    (output/'descriptor.mod').write_text('version="0.1.1-experimental"\nname="Alfred\'s Accessible CK3"\nsupported_version="1.19.0.6"\ntags={ "Utilities" }\n', encoding='utf-8')
-    manifest: dict[str, object] = {'session': session, 'version': '0.1.1-experimental', 'test_navigation': test, 'hashes': HASHES,
+    (output/'gui/frontend_main.gui').write_text(instrument(result, 'main', session), encoding='utf-8-sig')
+    bookmarks = (game/BOOKMARKS).read_text(encoding='utf-8-sig')
+    adapted = adapt_tutorial(protect_bookmarks(bookmarks), session, TRANSPORT)
+    (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment), encoding='utf-8-sig')
+    (output/'descriptor.mod').write_text(f'version="{VERSION}"\nname="Alfred\'s Accessible CK3"\nsupported_version="1.19.0.6"\ntags={{ "Utilities" }}\n', encoding='utf-8')
+    diagnostics = {'protocol': 'AACD1', 'experiment': experiment,
+                   'targets': [t.identity for t in TARGETS] + list(STATES),
+                   'shortcut_queries': 'unvalidated', 'counter_limit': 256,
+                   'guard_policy': 'fixed-shortcuts-live-enabled-v1'}
+    manifest: dict[str, object] = {'session': session, 'version': VERSION, 'test_navigation': test, 'hashes': HASHES, 'reading_controls': contracts(), 'gui_diagnostics': diagnostics,
         'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
     (output/'aac-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     return manifest

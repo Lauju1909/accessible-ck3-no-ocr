@@ -1,8 +1,14 @@
-# Alfred's Accessible CK3 — 0.1.1 experimental
+# Alfred's Accessible CK3 — 0.1.6 experimental confirmada
+
+**0.1.6 instalada y confirmada por el jugador con lector:** Intro sobre Cerrar alcanza el botón original, desaparece la bienvenida, se anuncia el escenario/fecha y Atrás recupera Nueva partida. Intro sobre el resumen permanece bloqueado, protegiendo Empezar. Alt+C conserva su protección independiente. [Implementación, regla de cesión y resultado](docs/cesion-atajos-0.1.6.md).
+
+La sesión confirmada es `14910ed8-30e6-4597-9ea3-609231eafa6b`. Contiene el recorrido completo por Intro y dos retornos, sin errores de protocolo. No contiene Escape; esa variante de cierre sigue pendiente. [Evidencia](docs/evidencia/validacion-jugador-0.1.6.json).
 
 Navegación y lectura de las once opciones del panel principal de CK3, vinculadas a los controles originales y sus estados. No usa OCR, coordenadas ni servicios de IA.
 
-La salida por Tolk/NVDA, el anuncio automático inicial y el recorrido de las once opciones están confirmados por el jugador. La activación accesible sigue pendiente: todavía no es un recorrido jugable completo.
+Estado revisado el 2026-09-29: la salida por Tolk/NVDA, el anuncio automático, las once opciones del menú y el recorrido por Intro hasta cerrar la bienvenida y volver están confirmados por el jugador. Escape, fichas de personajes e inicio del tutorial siguen pendientes. Véase el [estado actual y las herramientas verificadas](docs/estado-y-herramientas-2026-09-29.md).
+
+**Problema resuelto para Intro:** en 0.1.5 el bloqueador seguía capturando la tecla aunque su `shortcut` dinámico intentara liberarla. 0.1.6 mantiene el atajo fijo y deshabilita el receptor competidor mediante `enabled`. Esta regla queda registrada en `AGENTS.md` y cubierta por una prueba con los estados reales del fallo.
 
 ## Usar la instalación de desarrollo
 
@@ -18,7 +24,15 @@ Al aparecer el menú se anuncia automáticamente Continuar. Usa Abajo/Arriba par
 
 Continuar → Nueva partida → Cargar → Organizar partida → Unirse a partida → Salir a escritorio → Logros → Enciclopedia → Créditos → Cuenta → Configuración.
 
-Se incluyen las opciones deshabilitadas y su motivo. El cursor se detiene en los extremos. **Intro y Alt+C permanecen bloqueados** en este menú: la activación accesible no está implementada.
+Se incluyen las opciones deshabilitadas y su motivo. El cursor se detiene en los extremos. **Intro está vinculado al botón original de Nueva partida cuando esa sea la opción seleccionada**. Una sesión anterior necesitó dos intentos; la última abrió al primero. Falta comprobar fiabilidad repetida. Para el resto del menú, Intro sigue bloqueado; Alt+C permanece bloqueado. En la pantalla siguiente se han retirado de Empezar los atajos Intro/Alt+C.
+
+En la bienvenida, Arriba/Abajo recorren título, introducción, recomendación y Cerrar. Para repetir, vuelve a enfocar el texto o pulsa la flecha hacia el extremo cuando ya estés en él. **Intro sobre Cerrar está confirmado.** Escape sigue pendiente de una prueba separada.
+
+Tras cerrar se anuncia escenario/fecha. Abajo enfoca Atrás e Intro regresa al menú y recupera Nueva partida; el jugador confirmó esta secuencia dos veces. Las fichas de personajes y el inicio del tutorial aún no están adaptados.
+
+El registro incluye `key_input` para las cuatro flechas, Intro y Escape cuando CK3 está en primer plano: pulsación/liberación, repetición, modificadores, hora y última instantánea conocida. No registra texto escrito ni teclas de otras aplicaciones.
+
+Los registros se reinician antes de cada arranque con `dev_start.bat`. El diagnóstico compacto de la ejecución actual está en `aac-dev-logs/current/reader.jsonl`, dentro del perfil del juego.
 
 ## Prueba aislada
 
@@ -26,12 +40,18 @@ Se incluyen las opciones deshabilitadas y su motivo. El cursor se detiene en los
 
 ## Estado y comprobaciones
 
-- Trece pruebas de lógica, protocolo, generación y salida al lector; ocho pruebas del instalador, además del recorrido de ambos BAT.
+- 0.1.6: 45 pruebas Python y 15 de instalación en perfiles desechables aprobadas; después instalada por el usuario y confirmada con lector. La sesión registra 27 pulsaciones completas, 27 instantáneas, 27 salidas Tolk aceptadas y cobertura de los 14 destinos diagnósticos. [Evidencia viva](docs/evidencia/validacion-jugador-0.1.6.json).
+
+- Preparación 0.1.5: 39 pruebas Python, 15 de instalación en perfiles desechables y seis de registros aprobadas. Payload local en `out/diagnostico-0.1.5`; [evidencia de preparación](docs/evidencia/diagnostico-despacho-0.1.5.json). La revisión posterior de `e4398166` acredita los primeros marcadores vivos en el menú; [evidencia parcial de ejecución](docs/evidencia/revision-viva-e4398166-0.1.5.json).
+
+- Treinta pruebas de código aprobadas de nuevo el 2026-09-29. Doce pruebas del instalador y seis de reinicio de logs constan aprobadas en la entrega anterior; no se repitieron en esa revisión.
+- Sonda final del tutorial: ocho instantáneas en el orden esperado, desde Continuar hasta recuperar Nueva partida tras el cierre y regreso; cero errores y duplicados. La prueba física posterior falló al cerrar: el éxito de esta sonda no acredita los atajos.
 - Recorrido real del motor: una intención Arriba, once Abajo y once Arriba. Se recibieron las 21 posiciones esperadas de ida y vuelta, con repeticiones acotadas en los extremos; cero errores de protocolo y cero colisiones de consola.
 - La sesión real del jugador produjo 37 instantáneas con revisiones crecientes y 32 salidas Tolk aceptadas, sin rechazos ni errores. El jugador confirmó la audición de las once opciones y del anuncio automático inicial.
-- Pendientes: activación nativa, abrir Cargar/Configuración, leer un dato vivo y volver; modales, recuperación del foco y resaltado visual.
+- La sesión `e4398166` registra 32 eventos de teclado, 15 instantáneas, 14 salidas Tolk aceptadas y 64 diagnósticos. Intro/Escape ejecutaron los bloqueadores, sin callback de cierre ni salida del tutorial. [Evidencia](docs/evidencia/cierre-e4398166-0.1.5.json). La última instantánea recibida puede estar atrasada; esta instrumentación añade el contexto capturado dentro del callback.
+- Pendientes: validar Escape por separado, tecla mantenida, modificadores, pérdida de primer plano y nueva sesión; fichas e inicio del tutorial, Cargar/Configuración y demás modales.
 
-Solo cubre las once opciones del panel principal. Personaje de la semana, suscripciones, DLC, redes y otras pantallas siguen fuera de esta cobertura. No se promete compatibilidad con otras versiones, mods, lectores, logros, Ironman o multijugador.
+La cobertura confirmada por el jugador incluye las once opciones del panel principal y el recorrido por Intro de Nueva partida → bienvenida → Cerrar → resumen → Atrás → Nueva partida. Personaje de la semana, selección de personajes, inicio del tutorial, suscripciones, DLC, redes y otras pantallas siguen fuera de esta cobertura. No se promete compatibilidad con otras versiones, mods, lectores, logros, Ironman o multijugador.
 
 ## Desarrollo y evidencia
 
@@ -49,5 +69,8 @@ El transporte sigue siendo experimental: mensajes semánticos propios en el rast
 - [Diagnóstico y corrección de Tolk](docs/diagnostico-tolk.md)
 - [Validación del jugador](docs/evidencia/validacion-jugador-menu-2026-09-23.json)
 - [Investigación y resultados anteriores](docs/primera-version-menu.md)
+- [Investigación de Nueva partida y contratos pendientes](docs/nueva-partida.md) — incluye una sonda aislada y el cambio 0.1.2 de Intro; el jugador aportó una captura del destino con el diálogo del tutorial.
+
+- [Investigación del diálogo de bienvenida al tutorial](docs/tutorial-bienvenida.md) — fuentes nativas de lectura, cierre, personajes y plan de validación.
 
 Se reutilizan las DLL locales existentes. No redistribuirlas sin resolver su procedencia y obligaciones de licencia, ni redistribuir los archivos completos generados desde CK3.

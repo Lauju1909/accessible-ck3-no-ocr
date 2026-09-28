@@ -1,0 +1,150 @@
+"""AACD1: diagnóstico propio del motor, separado del foco y de la voz."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import re
+
+PREFIX = b'Running console command: help help AACD1|'
+END = b'|AAC_DEND|'
+MAX_MESSAGE = 32768
+
+
+@dataclass(frozen=True)
+class EngineContext:
+    generation: int
+    revision: int
+    window: str
+    main_focus: str
+    tutorial_focus: str
+    bookmarks_focus: str
+    main_active: bool
+    bookmarks_active: bool
+    tutorial_prompt: bool | None
+
+
+def parse_context(fields: list[str]) -> EngineContext:
+    if len(fields) != 9:
+        raise ValueError('Contexto AACD1 incompleto.')
+    generation, revision, window, main, tutorial, bookmarks, main_active, bm_active, modal = fields
+    if not re.fullmatch('g{0,256}', generation) or not re.fullmatch('r{0,4096}', revision):
+        raise ValueError('Generación o revisión AACD1 inválida.')
+    if window not in ('', 'main', 'tutorial', 'bookmarks'):
+        raise ValueError('Ventana AACD1 inválida.')
+    for focus in (main, tutorial, bookmarks):
+        if not re.fullmatch('[a-z_]{0,64}', focus):
+            raise ValueError('Foco AACD1 inválido.')
+    if main_active not in ('0', '1') or bm_active not in ('0', '1') or modal not in ('0', '1', 'unknown'):
+        raise ValueError('Estado del motor AACD1 inválido.')
+    return EngineContext(len(generation), len(revision), window, main, tutorial, bookmarks,
+                         main_active == '1', bm_active == '1', None if modal == 'unknown' else modal == '1')
+
+
+@dataclass(frozen=True)
+class GuiDiagnostic:
+    session: str
+    target: str
+    callback_count: int
+    counter_overflow: bool
+    context: EngineContext
+    widget_name: str
+    raw_shortcut: str
+    shortcut: str
+    shortcut_context: EngineContext | None
+    last_callback: EngineContext | None
+
+    def record(self, delta: int) -> dict[str, object]:
+        return {'event': 'gui_diagnostic', **asdict(self), 'callback_delta': delta,
+                'callbacks_coalesced': delta > 1,
+                # Las consultas todavía requieren contraste vivo con un atajo conocido.
+                'shortcut_query_status': 'unvalidated' if self.shortcut_context else 'not_observed',
+                'shortcut_contains_expression': any(c in self.raw_shortcut + self.shortcut for c in '[]$'),
+                'timing': 'received; context sampled in engine; callback context captured before action'}
+
+
+class DiagnosticDecoder:
+    def __init__(self, session: str, targets: list[str]) -> None:
+        self.session = session
+        self.targets = frozenset(targets)
+        self.pending = b''
+        self.errors: list[str] = []
+        self.latest: dict[str, GuiDiagnostic] = {}
+
+    def reset(self) -> None:
+        self.pending = b''
+        self.latest.clear()
+        self.errors.clear()
+
+    def feed(self, chunk: bytes) -> list[dict[str, object]]:
+        self.pending += chunk
+        result: list[dict[str, object]] = []
+        while True:
+            start = self.pending.find(PREFIX)
+            if start < 0:
+                self.pending = self.pending[-len(PREFIX):]
+                return result
+            self.pending = self.pending[start:]
+            end = self.pending.find(END, len(PREFIX))
+            nested = self.pending.find(PREFIX, len(PREFIX))
+            if nested >= 0 and (end < 0 or nested < end):
+                self.errors.append('AACD1 incompleto; resincronización.')
+                self.pending = self.pending[nested:]
+                continue
+            if end < 0:
+                if len(self.pending) > MAX_MESSAGE:
+                    self.errors.append('AACD1 excede el límite de tamaño.')
+                    self.pending = self.pending[-len(PREFIX):]
+                return result
+            payload = self.pending[len(PREFIX):end]
+            self.pending = self.pending[end+len(END):]
+            try:
+                item = self.parse(payload)
+                if item is None:
+                    continue
+                previous = self.latest.get(item.target)
+                if item == previous:
+                    continue
+                delta = item.callback_count - (previous.callback_count if previous else 0)
+                if delta < 0:
+                    raise ValueError('Contador AACD1 retrocedió dentro de la sesión.')
+                self.latest[item.target] = item
+                result.append(item.record(delta))
+                if item.counter_overflow and (previous is None or not previous.counter_overflow):
+                    self.errors.append(f'Contador saturado: {item.target}; recuento posterior incompleto.')
+            except (ValueError, UnicodeDecodeError) as error:
+                self.errors.append(str(error))
+
+    def parse(self, payload: bytes) -> GuiDiagnostic | None:
+        if len(payload) > MAX_MESSAGE:
+            raise ValueError('AACD1 excede el límite de tamaño.')
+        text = payload.decode('utf-8', errors='strict')
+        sections: list[str] = []
+        for marker in ('|AAC_NAME|', '|AAC_RAW|', '|AAC_SHORTCUT|', '|AAC_QUERY_CONTEXT|', '|AAC_CALLBACK|'):
+            if text.count(marker) != 1:
+                raise ValueError('Encuadre AACD1 inválido.')
+            part, text = text.split(marker, 1)
+            sections.append(part)
+        header, name, raw, shortcut, query_context = sections
+        fields = header.split('|')
+        if len(fields) != 13:
+            raise ValueError('Campos AACD1 inválidos.')
+        session, target, counter, overflow, *context_fields = fields
+        if session != self.session:
+            return None
+        if target not in self.targets:
+            raise ValueError('Receptor AACD1 ajeno al manifiesto.')
+        if not re.fullmatch('c{0,256}', counter) or overflow not in ('', '1'):
+            raise ValueError('Contador AACD1 inválido.')
+        if overflow and len(counter) != 256:
+            raise ValueError('Saturación AACD1 incoherente.')
+        context = parse_context(context_fields)
+        sampled = parse_context(query_context.split(';')) if query_context else None
+        callback = parse_context(text.split(';')) if text else None
+        if bool(counter) != (callback is not None):
+            raise ValueError('Callback AACD1 sin contexto o sin contador.')
+        return GuiDiagnostic(session, target, len(counter), overflow == '1', context,
+                             name, raw, shortcut, sampled, callback)
+
+    def coverage(self) -> dict[str, object]:
+        return {'event': 'gui_diagnostic_coverage', 'observed': sorted(self.latest),
+                'not_observed': sorted(self.targets - self.latest.keys()),
+                'note': 'Ausencia de observación no prueba ausencia del control ni de callbacks.'}

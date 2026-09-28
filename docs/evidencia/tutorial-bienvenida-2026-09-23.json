@@ -1,0 +1,33 @@
+{
+  "date": "2026-09-23",
+  "game_version": "1.19.0.6 (Scribe)",
+  "scope": "Investigación estática del modal de bienvenida; sin ejecución de acciones",
+  "screenshot": {
+    "source": "Aportada por el jugador tras probar Nueva partida",
+    "file": "codex-clipboard-84246600-423d-40d4-9deb-b53a47c81108.png",
+    "observed": "frontend_bookmarks con bienvenida al tutorial y Murchad",
+    "limitations": "No registra pulsaciones ni prueba lectura accesible, retorno o repetición"
+  },
+  "status": {
+    "researched": true,
+    "modal_implemented": false,
+    "modal_live_tested": false,
+    "modal_screen_reader_confirmed": false
+  },
+  "native_contract": {
+    "visibility": "GameSetup.ShouldShowTutorialPrompt",
+    "collection": "GameSetup.GetTutorialCharacters",
+    "row_visibility": "Bookmark.HasRequiredDLC",
+    "close": "GameSetup.OnSkipTutorial",
+    "start": "GameSetup.OnPlayTutorial( BookmarkCharacter.Self )",
+    "inherited_close_shortcut": "close_window = ESCAPE",
+    "identity": "Pendiente de validación viva; no usar índice ni nombre traducido"
+  },
+  "sha256": {
+    "game/gui/frontend_bookmarks.gui": "C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267",
+    "game/gui/shared/buttons.gui": "CDAB9E56D05CDED3F636BE5AFEF85D14E4D16D851F42A6AAB2719AA4A8F06525",
+    "game/gui/shortcuts.shortcuts": "A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D",
+    "game/localization/spanish/gui/frontend_gamesetup_l_spanish.yml": "EC44CA07A7B98AF43546456CC14CB2BC9581FA5EFC41B66A750A1E1CDF55E69F",
+    "game/common/bookmarks/bookmarks/00_bookmarks.txt": "820C8F3F5A99CF1141A21A34F0661A7300E5D12938BB3EA7EA07A84A0D3BEB14"
+  }
+}

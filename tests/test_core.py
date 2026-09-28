@@ -84,9 +84,11 @@ class GuiTests(unittest.TestCase):
             for action in original_actions:
                 self.assertIn(action, actions)
             bound = [b for b in result.descendants() if any(p.key == 'shortcut' and p.value in ('confirm', 'confirm_2') for p in b.properties)]
-            self.assertEqual(len(bound), 1)
+            self.assertEqual(len(bound), 2)
             self.assertEqual(bound[0].get('name'), 'aac_block_confirm')
-            self.assertEqual(bound[0].get('onclick'), '[NOP]')
+            actions = [p.value for p in bound[0].properties if p.key == 'onclick']
+            self.assertEqual(actions[-1], '[NOP]')
+            self.assertTrue(all("GetVariableSystem.Set('aac_diag_" in a for a in actions[:-1]))
             self.assertFalse(manifest['test_navigation'])
             self.assertFalse(any((b.get('name') or '').startswith('aac_test_') for b in result.descendants()))
 

@@ -1,6 +1,8 @@
 ﻿# Diagnóstico y corrección de Tolk — 2026-09-23
 
-El jugador comunica sonido de opción al pulsar Arriba/Abajo, sin voz. Se inspeccionó la sesión `aac-dev-logs/84090c4f-d42d-4cd5-a865-7aa9ad771487` del perfil real.
+**Incidencia histórica resuelta; estado contextualizado el 2026-09-29.** La carga corregida y la lectura de las once opciones del menú fueron confirmadas posteriormente por el jugador, como se detalla al final. La integración de voz no es el bloqueo actual: se investiga el despacho de Intro/Escape en la bienvenida. Véase [estado actual](estado-y-herramientas-2026-09-29.md).
+
+En la incidencia original, el jugador comunicó sonido de opción al pulsar Arriba/Abajo, sin voz. Se inspeccionó la sesión `aac-dev-logs/84090c4f-d42d-4cd5-a865-7aa9ad771487` del perfil real.
 
 ## Observación
 

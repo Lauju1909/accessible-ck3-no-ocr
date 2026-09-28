@@ -1,6 +1,8 @@
 # Empezar la accesibilidad de Crusader Kings III a partir de Kenshi
 
-Investigación del 23 de septiembre de 2026. Dirigida al desarrollo en Windows con NVDA y al jugador ciego que verificará el resultado.
+**Documento histórico, contextualizado el 2026-09-29.** La instalación 1.16.1, la ausencia de código y las pruebas pendientes descritas debajo corresponden a la investigación inicial. El proyecto actual es **Alfred's Accessible CK3 0.1.4 experimental**, sobre CK3 1.19.0.6: existe repositorio, instalación de desarrollo y navegación/lectura del menú confirmadas por el jugador. Intro/Escape en la bienvenida siguen fallando. Consultar [estado actual y herramientas](estado-y-herramientas-2026-09-29.md) antes de retomar los planes iniciales. OCR está excluido del proyecto, también donde el texto histórico lo admita.
+
+Investigación original del 23 de septiembre de 2026. Dirigida al desarrollo en Windows con NVDA y al jugador ciego que verificará el resultado.
 
 La recomendación es reutilizar el diseño de accesibilidad de **Walking Through the Black**, empezando por voz, navegación, identidad y verificación, y construir una integración propia para CK3. El primer objetivo útil es poder abrir una pantalla real, recorrer sus controles, ejecutar una acción y oír su resultado. Un saludo de Tolk demuestra la salida de voz; todavía no demuestra acceso al juego.
 

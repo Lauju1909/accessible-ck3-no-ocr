@@ -1,0 +1,37 @@
+{
+  "date": "2026-09-23",
+  "game_version": "1.19.0.6",
+  "mod_version": "0.1.1-experimental",
+  "session": "ec2639ed-eeac-45ee-853a-cfd41edb8953",
+  "audit_directory": "9617fd61-21ab-404c-9b75-0b99b2beb7a1",
+  "player_input": "Pulso Intro",
+  "snapshots": 18,
+  "new_game_snapshots": 5,
+  "accepted_tolk_outputs": 17,
+  "rejected_tolk_outputs": 0,
+  "protocol_errors": 0,
+  "game_disconnected": true,
+  "debug_log_first_timestamp": "07:42:35",
+  "debug_log_bytes": 479175,
+  "reader_jsonl_bytes": 12242,
+  "installed_confirm_control": {
+    "source": "gui/frontend_main.gui:2252",
+    "onclick": "[NOP]",
+    "name": "aac_block_confirm",
+    "shortcuts": [
+      "confirm",
+      "confirm_2"
+    ]
+  },
+  "diagnosis": "Intro está bloqueado deliberadamente en el prototipo de lectura; no envía OnNewGame. No se demuestra un bloqueo de carga de Nueva partida.",
+  "other_observations": "error.log contiene referencias a reglas persistidas de mods; no se atribuye a esas referencias el comportamiento de Intro.",
+  "log_reset": {
+    "applies": "Antes del próximo arranque, con CK3 cerrado",
+    "test_root": "runtime/dev-log-tests/83beeea6-064b-4952-b842-1ccb73510d30",
+    "tests_passed": 6,
+    "audit_path": "aac-dev-logs/current",
+    "implementation": "tools/dev-logs.ps1",
+    "entry_point": "dev_start.bat"
+  },
+  "activation_implemented": false
+}

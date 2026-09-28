@@ -1,0 +1,159 @@
+"""Diagnóstico de seis teclas; observa Windows sin consumir ni enviar entrada."""
+from __future__ import annotations
+from collections.abc import Callable
+import ctypes
+from ctypes import wintypes
+from queue import Empty, Full, Queue
+import threading
+import time
+
+KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x1B: 'escape'}
+DOWN = (0x100, 0x104)
+UP = (0x101, 0x105)
+
+
+class KeyEdges:
+    """Estado de repetición; no conserva teclas ajenas al diagnóstico."""
+    def __init__(self) -> None:
+        self.held: set[int] = set()
+        self.sequence = 0
+
+    def observe(self, code: int, message: int, foreground: bool) -> dict[str, object] | None:
+        if not foreground:
+            self.held.clear()
+            return None
+        if code not in KEYS or message not in (*DOWN, *UP):
+            return None
+        down = message in DOWN
+        repeated = down and code in self.held
+        if down:
+            self.held.add(code)
+        else:
+            self.held.discard(code)
+        self.sequence += 1
+        return {'event': 'key_input', 'key': KEYS[code], 'phase': 'down' if down else 'up',
+                'repeat': repeated, 'input_sequence': self.sequence}
+
+
+class KeyboardTrace:
+    """Hook de diagnóstico con cola; nunca escribe archivos desde el callback."""
+    def __init__(self, pid: int, context: Callable[[], dict[str, object] | None]) -> None:
+        self.pid = pid
+        self.context = context
+        self.events: Queue[dict[str, object]] = Queue(maxsize=2048)
+        self.dropped = 0
+        self.reported_dropped = 0
+        self.stopping = threading.Event()
+        self.ready = threading.Event()
+        self.thread_id = 0
+        self.worker = threading.Thread(target=self.run, name='AAC-keyboard-diagnostic', daemon=True)
+        self.worker.start()
+
+    def enqueue(self, event: dict[str, object]) -> None:
+        try:
+            self.events.put_nowait(event)
+        except Full:
+            self.dropped += 1
+
+    def drain(self) -> list[dict[str, object]]:
+        events = []
+        while True:
+            try:
+                events.append(self.events.get_nowait())
+            except Empty:
+                break
+        dropped = self.dropped
+        if dropped != self.reported_dropped:
+            events.append({'event': 'keyboard_trace_overflow', 'dropped_total': dropped})
+            self.reported_dropped = dropped
+        return events
+
+    def close(self) -> None:
+        self.stopping.set()
+        self.ready.wait(timeout=2)
+        if self.thread_id:
+            user = ctypes.WinDLL('user32', use_last_error=True)
+            user.PostThreadMessageW.argtypes = [wintypes.DWORD, wintypes.UINT, ctypes.c_size_t, ctypes.c_ssize_t]
+            user.PostThreadMessageW.restype = wintypes.BOOL
+            user.PostThreadMessageW(self.thread_id, 0x12, 0, 0)  # WM_QUIT
+        self.worker.join(timeout=3)
+        if self.worker.is_alive():
+            self.enqueue({'event': 'keyboard_trace_shutdown_timeout'})
+
+    def run(self) -> None:
+        hook = None
+        user = None
+        try:
+            user = ctypes.WinDLL('user32', use_last_error=True)
+            kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+            callback_type = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, ctypes.c_size_t, ctypes.c_ssize_t)
+
+            class KeyboardData(ctypes.Structure):
+                _fields_ = [('vkCode', wintypes.DWORD), ('scanCode', wintypes.DWORD),
+                            ('flags', wintypes.DWORD), ('time', wintypes.DWORD),
+                            ('dwExtraInfo', ctypes.c_size_t)]
+
+            user.SetWindowsHookExW.argtypes = [ctypes.c_int, callback_type, wintypes.HINSTANCE, wintypes.DWORD]
+            user.SetWindowsHookExW.restype = wintypes.HHOOK
+            user.CallNextHookEx.argtypes = [wintypes.HHOOK, ctypes.c_int, ctypes.c_size_t, ctypes.c_ssize_t]
+            user.CallNextHookEx.restype = ctypes.c_ssize_t
+            user.UnhookWindowsHookEx.argtypes = [wintypes.HHOOK]
+            user.UnhookWindowsHookEx.restype = wintypes.BOOL
+            user.GetForegroundWindow.argtypes = []
+            user.GetForegroundWindow.restype = wintypes.HWND
+            user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+            user.GetWindowThreadProcessId.restype = wintypes.DWORD
+            user.GetAsyncKeyState.argtypes = [ctypes.c_int]
+            user.GetAsyncKeyState.restype = ctypes.c_short
+            user.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+            user.GetMessageW.restype = ctypes.c_int
+            user.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT, wintypes.UINT]
+            user.PeekMessageW.restype = wintypes.BOOL
+            kernel.GetCurrentThreadId.argtypes = []
+            kernel.GetCurrentThreadId.restype = wintypes.DWORD
+            kernel.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+            kernel.GetModuleHandleW.restype = wintypes.HMODULE
+            edges = KeyEdges()
+
+            @callback_type
+            def callback(code: int, message: int, address: int) -> int:
+                try:
+                    if code >= 0 and not self.stopping.is_set():
+                        pid = wintypes.DWORD()
+                        user.GetWindowThreadProcessId(user.GetForegroundWindow(), ctypes.byref(pid))
+                        data = ctypes.cast(address, ctypes.POINTER(KeyboardData)).contents
+                        event = edges.observe(data.vkCode, message, pid.value == self.pid)
+                        if event is not None:
+                            event.update({'source': 'windows_keyboard_hook', 'input_monotonic': time.monotonic(),
+                                          'windows_time_ms': data.time, 'injected': bool(data.flags & 0x10),
+                                          'modifiers': {name: bool(user.GetAsyncKeyState(key) & 0x8000)
+                                                        for name, key in (('shift', 0x10), ('ctrl', 0x11), ('alt', 0x12))},
+                                          'last_snapshot': self.context()})
+                            self.enqueue(event)
+                except Exception as error:
+                    self.enqueue({'event': 'keyboard_trace_error', 'error': str(error)})
+                # Incluso ante errores, la entrada continúa al juego y al lector.
+                return user.CallNextHookEx(None, code, message, address)
+
+            msg = wintypes.MSG()
+            user.PeekMessageW(ctypes.byref(msg), None, 0, 0, 0)  # Crear la cola antes de publicar el id.
+            self.thread_id = kernel.GetCurrentThreadId()
+            hook = user.SetWindowsHookExW(13, callback, kernel.GetModuleHandleW(None), 0)
+            if not hook:
+                raise ctypes.WinError(ctypes.get_last_error())
+            self.enqueue({'event': 'keyboard_trace_started', 'pid': self.pid, 'keys': list(KEYS.values())})
+            self.ready.set()
+            while not self.stopping.is_set():
+                status = user.GetMessageW(ctypes.byref(msg), None, 0, 0)
+                if status == -1:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                if status == 0:
+                    break
+        except Exception as error:
+            self.enqueue({'event': 'keyboard_trace_error', 'error': str(error)})
+        finally:
+            self.ready.set()
+            if hook and user is not None:
+                if not user.UnhookWindowsHookEx(hook):
+                    self.enqueue({'event': 'keyboard_trace_error', 'error': 'No se pudo retirar el hook de diagnóstico.'})
+            self.enqueue({'event': 'keyboard_trace_stopped'})

@@ -2,11 +2,13 @@
 
 Revisión de código local: 2026-09-23. Alcance: lectura de los proyectos de referencia, sin modificarlos ni ejecutar nuevas pruebas en esos juegos. El usuario confirma su éxito; esta revisión verifica sus mecanismos en el código, no repite su validación auditiva. Sus documentos son referencias, no instrucciones para CK3.
 
+**Estado de CK3 actualizado el 2026-09-29:** el cursor lógico, la lectura del menú y la salida Tolk/NVDA ya están implementados y confirmados por el jugador. La columna de CK3 y los siguientes pasos recogen esa evolución; los proyectos de referencia conservan el alcance de la revisión original. Véase [estado actual](estado-y-herramientas-2026-09-29.md).
+
 ## Conclusión
 
 Una GUI diseñada para ratón puede hacerse accesible mediante un **cursor lógico del mod vinculado a los controles originales**. No exige que cada botón tenga foco nativo de teclado ni que Windows exponga sus elementos. Los dos proyectos implementan ese patrón sin OCR.
 
-Para Alfred's Accessible CK3, conservar esa arquitectura y demostrar el acceso al motor es más importante que elegir prematuramente entre DLL y aplicación compañera. La auditoría UIA/MSAA de CK3 solo descarta la superficie de Windows observada como fuente suficiente; no descarta la accesibilidad del juego.
+Alfred's Accessible CK3 ya aplica esa arquitectura mediante GUI/script y una compañera Python. El siguiente bloqueo es la activación física de controles, especialmente Intro/Escape en la bienvenida. La insuficiencia de UIA/MSAA no obliga a sustituir la integración actual por una DLL.
 
 ## Battle Brothers: cursor sobre la GUI y anuncios mediante un log
 
@@ -39,17 +41,17 @@ La lección reutilizable es la separación entre cursor accesible, adaptador de 
 
 | Necesidad | Battle Brothers | Kenshi | Estado de CK3 |
 |---|---|---|---|
-| Obtener opciones reales | DOM y etiquetas actuales | Árbol MyGUI y captions | `.gui` identifica estructuras; falta demostrar lectura de instancias y texto evaluado |
-| Recibir flechas | Hook de entrada Squirrel → JS | Receptor de teclado MyGUI | Falta demostrar captura/consumo en el contexto del menú |
-| Mantener foco accesible | Cursor propio y clase visual | Cursor propio sobre widgets | Adoptar el mismo concepto; no exigir foco de Windows |
-| Confirmar | Evento del elemento original | Evento del widget original | Identificados callbacks declarados; falta ruta ejecutable validada |
-| Anunciar | JSON por log → compañera → lector | Tolk dentro del proceso | DLL confirmadas por el usuario; falta conectar el productor de datos |
+| Obtener opciones reales | DOM y etiquetas actuales | Árbol MyGUI y captions | Productores en controles originales; texto/estado evaluados y comprobados para el menú |
+| Recibir flechas | Hook de entrada Squirrel → JS | Receptor de teclado MyGUI | Recorrido Arriba/Abajo de once opciones confirmado por el jugador |
+| Mantener foco accesible | Cursor propio y clase visual | Cursor propio sobre widgets | Cursor lógico vinculado a controles, sin exigir foco de Windows |
+| Confirmar | Evento del elemento original | Evento del widget original | Entrada en Nueva partida implementada y observada; despacho irregular y cierre del tutorial fallido por teclado |
+| Anunciar | JSON por log → compañera → lector | Tolk dentro del proceso | Mensajes propios → compañera Python → Tolk/NVDA; menú confirmado por el jugador |
 
-La primera prueba debe ser **Configuración → leer un dato vivo → volver**, además de mover y anunciar opciones del menú. Es una acción reversible disponible sin depender de guardados. Conservar después el recorrido de Cargar previsto en el proyecto. No activar Salir ni cargar una campaña para probar navegación.
+La propuesta inicial de Configuración sigue siendo una acción reversible candidata, pero la prioridad actual es completar **Nueva partida → bienvenida → cierre → retorno** tras corregir Intro/Escape. Cargar conserva su recorrido previsto cuando esté disponible; la ausencia de guardados debe anunciarse sin forzar su condición.
 
-1. Comprobar si la GUI/script de CK3 puede resolver, en el contexto real de `frontend_main`, etiqueta, visibilidad y disponibilidad; recibir flechas; dirigir confirmación a la acción original; y emitir un anuncio estructurado. Las cuatro capacidades deben estar demostradas. Una función de consola o portapapeles observada en otro contexto no basta.
-2. Si esas capacidades están expuestas, usar un mod de GUI/script y, si necesita transporte al lector, una compañera mínima. Un log deliberadamente producido por el mod es admisible si funciona también en el menú y en pausa, conserva mensajes y ofrece latencia aceptable. No hace falta un canal de comandos externo cuando las acciones permanecen dentro del juego.
-3. Si faltan capacidades, identificar exactamente cuáles y desarrollar el adaptador C++ x64 necesario, siguiendo la separación de Kenshi. Antes de escribir hooks, demostrar cargador, versión, acceso a raíz/widgets, ciclo de vida y dispatch en el hilo correcto. No inventar un equivalente de KenshiLib.
+1. Conservar las capacidades ya probadas de GUI/script: lectura, navegación del menú y emisión estructurada. Instrumentar la confirmación para aislar atajo, receptor, callback y transición; una sonda interna no sustituye la prueba física.
+2. Mantener el transporte y la compañera existentes. Extender sus pruebas a cada nueva superficie y a pausa, modales y colecciones. No hace falta un canal de comandos externo mientras las acciones permanezcan dentro del juego.
+3. Si falta una capacidad demostrada, investigar el adaptador C++ x64 necesario. Antes de escribir hooks, demostrar cargador, versión, acceso a raíz/widgets, ciclo de vida y despacho en el hilo correcto. No inventar un equivalente de KenshiLib.
 
 En ambos casos, arriba/abajo mueve una identidad ligada al control activo, lee su nombre localizado y anuncia disponibilidad. El resaltado visual es deseable para que acompañantes puedan seguir la selección, pero el foco semántico no depende de `SetFocus` ni del movimiento del ratón. Intro debe ejecutar únicamente el control anunciado: en CK3 hay que resolver expresamente su asignación original a Continuar. Los modales suspenden la navegación del menú inferior; edición y pérdida de primer plano liberan la entrada.
 
@@ -57,4 +59,4 @@ En ambos casos, arriba/abajo mueve una identidad ligada al control activo, lee s
 
 Se consultaron las licencias locales: Battle Brothers incluye MIT y Kenshi incluye GPL versión 3, con avisos en fuentes que deben revisarse al reutilizarlas. No se copió código. Adaptar conceptos no establece compatibilidad binaria ni decide la licencia del nuevo proyecto.
 
-**Completado:** comparación de implementaciones y revisión del diseño de CK3. **Pendiente:** la prueba de acceso al menú vivo de CK3 y su integración con Tolk. Esta investigación no instala ni implementa todavía la navegación dentro de CK3.
+**Completado:** comparación de implementaciones y, posteriormente, integración GUI → compañera → Tolk/NVDA con navegación del menú confirmada. **Pendiente:** activación física fiable, cierre/retorno del tutorial y demás pantallas. La comparación original fue de lectura; los avances posteriores están documentados en [la corrección del menú](correccion-recorrido-menu.md) y [el tutorial](tutorial-bienvenida.md).

@@ -1,0 +1,754 @@
+{
+  "fecha_revision": "2026-09-29",
+  "corte_utc": "2026-09-28T20:38:08.5714786Z",
+  "session": "e4398166-478a-460c-8736-4073c148ad77",
+  "version": "0.1.5-experimental",
+  "variante": "baseline",
+  "test_navigation": false,
+  "alcance": "Lectura de la sesión ya abierta. Computer Use no logró inicializarse; no se enviaron teclas ni se tomaron capturas. No se instaló ni modificó el mod.",
+  "source": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\aac-dev-logs\\current\\reader.jsonl",
+  "session_info": {
+    "user_dir": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+    "game_pid": 16800,
+    "reader_pid": 31508
+  },
+  "tool_failure": {
+    "explicit_kernel_resets": 1,
+    "keys_sent": 0,
+    "message": "trusted Node process exited unexpectedly; kernel reset, rerun your request",
+    "screenshots": 0,
+    "initialization_attempts": 3
+  },
+  "counts": [
+    {
+      "count": 1,
+      "event": "controller_loaded"
+    },
+    {
+      "count": 3,
+      "event": "foreground_gained"
+    },
+    {
+      "count": 3,
+      "event": "foreground_lost"
+    },
+    {
+      "count": 11,
+      "event": "gui_diagnostic"
+    },
+    {
+      "count": 1,
+      "event": "gui_diagnostic_started"
+    },
+    {
+      "count": 4,
+      "event": "key_input"
+    },
+    {
+      "count": 1,
+      "event": "keyboard_trace_started"
+    },
+    {
+      "count": 1,
+      "event": "reader"
+    },
+    {
+      "count": 3,
+      "event": "snapshot"
+    },
+    {
+      "count": 1,
+      "event": "start"
+    },
+    {
+      "count": 2,
+      "event": "tolk_output"
+    },
+    {
+      "count": 3,
+      "event": "tolk_silence"
+    }
+  ],
+  "diagnostics_observed": [
+    "main_alt_guard",
+    "main_confirm_guard",
+    "main_down",
+    "main_new",
+    "main_state"
+  ],
+  "events": [
+    {
+      "monotonic": 312609.703,
+      "utc": "2026-09-28T20:31:25Z",
+      "event": "start",
+      "pid": 16800,
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "diagnostic": false,
+      "offset": 0
+    },
+    {
+      "monotonic": 312609.703,
+      "utc": "2026-09-28T20:31:25Z",
+      "event": "gui_diagnostic_started",
+      "protocol": "AACD1",
+      "experiment": "baseline",
+      "targets": [
+        "main_new",
+        "main_confirm_guard",
+        "main_alt_guard",
+        "main_down",
+        "tutorial_close",
+        "bookmarks_back",
+        "bookmarks_confirm_guard",
+        "bookmarks_escape_guard",
+        "tutorial_down",
+        "bookmarks_down",
+        "main_state",
+        "tutorial_state",
+        "bookmarks_state"
+      ],
+      "shortcut_queries": "unvalidated",
+      "counter_limit": 256
+    },
+    {
+      "monotonic": 312692.89,
+      "utc": "2026-09-28T20:32:49Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_confirm_guard",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "aac_block_confirm",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312692.968,
+      "utc": "2026-09-28T20:32:49Z",
+      "event": "snapshot",
+      "item": {
+        "session": "e4398166-478a-460c-8736-4073c148ad77",
+        "window": "main",
+        "generation": 1,
+        "revision": 1,
+        "logical_id": "continue",
+        "identity": "continue_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Continuar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 312693.125,
+      "utc": "2026-09-28T20:32:49Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_down",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "aac_key_down",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312693.906,
+      "utc": "2026-09-28T20:32:50Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_state",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "main",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": null,
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "not_observed",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312694.281,
+      "utc": "2026-09-28T20:32:50Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_new",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "new_game_button",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312694.5,
+      "utc": "2026-09-28T20:32:50Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_alt_guard",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "aac_block_alt_confirm",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312703.484,
+      "utc": "2026-09-28T20:32:59Z",
+      "event": "key_input",
+      "key": "down",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 1,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 312703.484,
+      "windows_time_ms": 312703468,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e4398166-478a-460c-8736-4073c148ad77",
+        "window": "main",
+        "focus": "continue",
+        "generation": 1,
+        "revision": 1
+      }
+    },
+    {
+      "monotonic": 312703.593,
+      "utc": "2026-09-28T20:32:59Z",
+      "event": "snapshot",
+      "item": {
+        "session": "e4398166-478a-460c-8736-4073c148ad77",
+        "window": "main",
+        "generation": 1,
+        "revision": 2,
+        "logical_id": "new",
+        "identity": "new_game_button",
+        "section": "single",
+        "enabled": true,
+        "name": "Nueva partida",
+        "description": "",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 312703.593,
+      "utc": "2026-09-28T20:32:59Z",
+      "event": "tolk_output",
+      "accepted": true,
+      "text": "Nueva partida"
+    },
+    {
+      "monotonic": 312703.609,
+      "utc": "2026-09-28T20:32:59Z",
+      "event": "key_input",
+      "key": "down",
+      "phase": "up",
+      "repeat": false,
+      "input_sequence": 2,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 312703.609,
+      "windows_time_ms": 312703609,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e4398166-478a-460c-8736-4073c148ad77",
+        "window": "main",
+        "focus": "new",
+        "generation": 1,
+        "revision": 2
+      }
+    },
+    {
+      "monotonic": 312703.687,
+      "utc": "2026-09-28T20:32:59Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_down",
+      "callback_count": 1,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "aac_key_down",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "callback_delta": 1,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312703.906,
+      "utc": "2026-09-28T20:33:00Z",
+      "event": "key_input",
+      "key": "up",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 3,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 312703.89,
+      "windows_time_ms": 312703890,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e4398166-478a-460c-8736-4073c148ad77",
+        "window": "main",
+        "focus": "new",
+        "generation": 1,
+        "revision": 2
+      }
+    },
+    {
+      "monotonic": 312703.953,
+      "utc": "2026-09-28T20:33:00Z",
+      "event": "snapshot",
+      "item": {
+        "session": "e4398166-478a-460c-8736-4073c148ad77",
+        "window": "main",
+        "generation": 1,
+        "revision": 3,
+        "logical_id": "continue",
+        "identity": "continue_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Continuar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 312703.953,
+      "utc": "2026-09-28T20:33:00Z",
+      "event": "tolk_output",
+      "accepted": true,
+      "text": "Continuar. No disponible. No se encontraron partidas guardadas"
+    },
+    {
+      "monotonic": 312704.031,
+      "utc": "2026-09-28T20:33:00Z",
+      "event": "key_input",
+      "key": "up",
+      "phase": "up",
+      "repeat": false,
+      "input_sequence": 4,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 312704.0,
+      "windows_time_ms": 312704000,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e4398166-478a-460c-8736-4073c148ad77",
+        "window": "main",
+        "focus": "continue",
+        "generation": 1,
+        "revision": 3
+      }
+    },
+    {
+      "monotonic": 312704.515,
+      "utc": "2026-09-28T20:33:00Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_state",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "main",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": null,
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "not_observed",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312704.89,
+      "utc": "2026-09-28T20:33:01Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_new",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "new_game_button",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312704.984,
+      "utc": "2026-09-28T20:33:01Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_confirm_guard",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "aac_block_confirm",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312705.125,
+      "utc": "2026-09-28T20:33:01Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_alt_guard",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "aac_block_alt_confirm",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 312705.25,
+      "utc": "2026-09-28T20:33:01Z",
+      "event": "gui_diagnostic",
+      "session": "e4398166-478a-460c-8736-4073c148ad77",
+      "target": "main_down",
+      "callback_count": 1,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "aac_key_down",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 3,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    }
+  ],
+  "installed_hashes": [
+    {
+      "sha256": "000330CB137CC7DDFAFCB3D6CE3C1376BD604E5CBC3F44C7AA1991E620EF64E3",
+      "path": "aac-manifest.json"
+    },
+    {
+      "sha256": "0EC338C3D2616A5D1EEA6D6922133D844DDF1F7A75C74FCADDA2E85BF0F1F6C0",
+      "path": "gui/frontend_main.gui"
+    },
+    {
+      "sha256": "57BB26CC71A5A49676A698F700836B04ADF239020390D7FEE788CAA6ED78FB45",
+      "path": "gui/frontend_bookmarks.gui"
+    }
+  ],
+  "observed_intervals_ms": {
+    "up_to_snapshot": 63,
+    "down_to_callback_record": 203,
+    "down_to_snapshot": 109
+  },
+  "interpretation": [
+    "AACD1 produce registros vivos en el menú y el contador main_down aumentó a 1.",
+    "GetRawShortcut y GetShortcut devolvieron vacío también en main_down, cuyo callback fue observado. No permiten inferir ausencia de atajo.",
+    "Los intervalos son recepción menos observación de Windows para dos pulsaciones; no son medidas internas del motor ni una garantía general de latencia.",
+    "Tolk aceptó dos anuncios; esta revisión no confirma audición por el jugador.",
+    "No hay Intro, Escape ni tutorial en este corte. El cierre de bienvenida sigue sin nueva evaluación."
+  ]
+}

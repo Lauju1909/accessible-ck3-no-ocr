@@ -2,7 +2,7 @@
 # Cargar la utilidad de este host, incluso si el BAT hereda PSModulePath de PowerShell 7.
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
 $script:DevId = 'alfreds-accessible-ck3'
-$script:ManagedFiles = @('gui/frontend_main.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
+$script:ManagedFiles = @('gui/frontend_main.gui','gui/frontend_bookmarks.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/companion/keyboard_trace.py','aac-runtime/companion/gui_diagnostics.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -43,8 +43,15 @@ function Read-DevReceipt($Paths) {
     $receipt = Get-Content -LiteralPath $Paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($receipt.schema -ne 1 -or $receipt.owner -ne $script:DevId -or $receipt.user_dir -ne $Paths.Root) { throw 'Manifiesto de instalación ajeno o incompatible.' }
     $names = @($receipt.files.PSObject.Properties.Name)
-    if (@(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count) { throw 'Inventario de instalación incompatible.' }
-    foreach ($relative in $script:ManagedFiles) {
+    $keyboardFiles = @($script:ManagedFiles | Where-Object { $_ -ne 'aac-runtime/companion/gui_diagnostics.py' })
+    $previousFiles = @($keyboardFiles | Where-Object { $_ -ne 'aac-runtime/companion/keyboard_trace.py' })
+    $legacyFiles = @($previousFiles | Where-Object { $_ -ne 'gui/frontend_bookmarks.gui' })
+    $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
+    $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
+    $previousInventory = -not @(Compare-Object ($previousFiles | Sort-Object) ($names | Sort-Object)).Count
+    $keyboardInventory = -not @(Compare-Object ($keyboardFiles | Sort-Object) ($names | Sort-Object)).Count
+    if (-not $currentInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory) { throw 'Inventario de instalación incompatible.' }
+    foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path
         $hash = Get-HashOrNull $path
@@ -109,12 +116,21 @@ function Invoke-DevTransaction($Changes) {
 function ConvertTo-DevBytes($Value) { return ,([Text.Encoding]::UTF8.GetBytes(($Value | ConvertTo-Json -Depth 12))) }
 
 function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [string]$GameRoot) {
+    $manifest = Get-Content -LiteralPath (Join-Path $Payload 'aac-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($manifest.gui_diagnostics -and $manifest.gui_diagnostics.experiment -ne 'baseline') { throw 'Las variantes de atajos son solo para perfiles de investigación; no se instalan con este instalador.' }
     $paths = Get-DevPaths $UserDir
     $game = [IO.Path]::GetFullPath($GameRoot).TrimEnd('\','/')
     if ($paths.Root -eq $game -or $paths.Root.StartsWith($game+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'El perfil de usuario no puede estar dentro de la instalación base.' }
     $receipt = Read-DevReceipt $paths
     if (-not $receipt) {
         if ((Test-Path -LiteralPath $paths.Descriptor) -or ((Test-Path -LiteralPath $paths.Target) -and @(Get-ChildItem -LiteralPath $paths.Target -Force).Count)) { throw 'El destino ya existe sin un manifiesto propio; no se sobrescribe.' }
+    }
+    if ($receipt) {
+        foreach ($relative in $script:ManagedFiles) {
+            if (-not $receipt.files.PSObject.Properties[$relative] -and (Test-Path -LiteralPath (Join-Path $paths.Target $relative))) {
+                throw "Archivo nuevo del payload ocupado por un archivo ajeno: $relative"
+            }
+        }
     }
     Assert-NoLinks $paths.Config
     $config = Read-DevConfig $paths.Config
@@ -162,7 +178,7 @@ function Uninstall-DevPayload([string]$UserDir) {
     Assert-NoLinks $paths.Config
     $configHash = Get-HashOrNull $paths.Config
     $changes = [ordered]@{}
-    foreach ($relative in $script:ManagedFiles) { $changes[(Join-Path $paths.Target $relative)] = $null }
+    foreach ($relative in $receipt.files.PSObject.Properties.Name) { $changes[(Join-Path $paths.Target $relative)] = $null }
     $changes[$paths.Descriptor] = $null
     if ($receipt.restore_exact -and $configHash -eq $receipt.config_hash) {
         $changes[$paths.Config] = if ($null -ne $receipt.original_config) { [Convert]::FromBase64String($receipt.original_config) } else { $null }

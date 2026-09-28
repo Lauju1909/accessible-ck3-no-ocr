@@ -1,0 +1,76 @@
+{
+  "date": "2026-09-29",
+  "version": "0.1.5-experimental",
+  "session": "1018e37f-9161-4789-9d18-cdb68962fea1",
+  "scope": "Preparación local de diagnóstico. No instalado ni ejecutado en CK3.",
+  "payload": "D:/repos/ck3/out/diagnostico-0.1.5",
+  "payload_sha256": {
+    "gui/frontend_main.gui": "96CA108F16C87638C11F38EB1B68AAF41927E8369A9F3CA22735CCADCF54FB78",
+    "gui/frontend_bookmarks.gui": "9472267B4B266AF7C31E739D782351EC05675B19A383E49EC1BA181EAF5FC768",
+    "descriptor.mod": "5E1E63016397B973B5FA7A5DE60B892F2475B9A777F7FFFCFC632F6CABF0E16F",
+    "aac-manifest.json": "EB655B00BE198CDB4885DAE2C488CF302DD3D089AA9F12E0FD17903D512CAC71"
+  },
+  "source_sha256": {
+    "tools/shortcut_diagnostics.py": "5225DDBC23830BBB08A3F9557B1D0BC6D798494FEC4AD31B9ADD77D59CCB8D73",
+    "companion/gui_diagnostics.py": "4E5DA848FDF6A7ADD997E1ED17E356BB153D2F075DAFD3CD3DE449F7C2DD4765",
+    "companion/main.py": "BF1D4A8BEEB71717410E7164C911FDD009189D1202D3268B70A19ECFB16F3BFA",
+    "tools/build_mod.py": "4AF0C1601D25FF8FE1915FACE4CE11DE6171179D9EEB9138041F42BD7D6CD6D6",
+    "tools/dev-common.ps1": "8409F5CDC3D236BA311B4AE3C1D7711B9AF45C4DD31015002C1DA847E0539EFF"
+  },
+  "game_hashes": {
+    "game/gui/frontend_bookmarks.gui": "C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267",
+    "game/gui/shared/buttons.gui": "CDAB9E56D05CDED3F636BE5AFEF85D14E4D16D851F42A6AAB2719AA4A8F06525",
+    "binaries/ck3.exe": "2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86",
+    "game/gui/frontend_main.gui": "F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614",
+    "game/gui/shortcuts.shortcuts": "A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D"
+  },
+  "gui_diagnostics": {
+    "protocol": "AACD1",
+    "experiment": "baseline",
+    "targets": [
+      "main_new",
+      "main_confirm_guard",
+      "main_alt_guard",
+      "main_down",
+      "tutorial_close",
+      "bookmarks_back",
+      "bookmarks_confirm_guard",
+      "bookmarks_escape_guard",
+      "tutorial_down",
+      "bookmarks_down",
+      "main_state",
+      "tutorial_state",
+      "bookmarks_state"
+    ],
+    "shortcut_queries": "unvalidated",
+    "counter_limit": 256
+  },
+  "checks": [
+    {
+      "passed": 39,
+      "command": "python -B -m unittest discover -s tests -v"
+    },
+    {
+      "isolated_root": "D:/repos/ck3/runtime/dev-install-tests/6ac482ba-3e17-437e-a6ef-a6bdb3138e49",
+      "passed": 15,
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-dev-install.ps1"
+    },
+    {
+      "isolated_root": "D:/repos/ck3/runtime/dev-log-tests/f3f8b835-fc45-4d6f-8b87-f0fac4795bdd",
+      "passed": 6,
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-dev-logs.ps1"
+    }
+  ],
+  "installed_profile_check": {
+    "version": "0.1.4-experimental",
+    "new_runtime_file_present": false,
+    "all_ten_receipt_hashes_match": true,
+    "session": "3057a619-3056-433a-aa15-1e1f1be0d054"
+  },
+  "pending": [
+    "Evaluación de GetRawShortcut/GetShortcut en el contexto real.",
+    "Recepción AACD1 y latencia del transporte nuevo en el motor.",
+    "Despacho por teclado y causa del fallo de cierre.",
+    "Ausencia de regresión de voz/navegación confirmada por el jugador."
+  ]
+}

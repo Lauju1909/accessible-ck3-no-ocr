@@ -1,6 +1,6 @@
 ﻿# Primera versión experimental del menú
 
-Registro histórico de la primera iteración. El recorrido por flechas y la lectura automática inicial se corrigieron posteriormente en 0.1.1; véase [corrección del recorrido](correccion-recorrido-menu.md). La activación sigue pendiente.
+Registro histórico de la primera iteración, contextualizado el 2026-09-29. Sus fallos y pruebas pendientes no describen la versión instalada. El recorrido por flechas y el anuncio inicial se corrigieron en 0.1.1 y fueron confirmados por el jugador; véase [corrección del recorrido](correccion-recorrido-menu.md). En 0.1.4 existe entrada a Nueva partida y lectura básica del tutorial, pero Intro/Escape fallan al cerrar. Consultar [estado actual](estado-y-herramientas-2026-09-29.md).
 
 Fecha: 2026-09-23. Trabajo derivado de la petición del usuario y de `AGENTS.md`. La comparación técnica se ha utilizado como evidencia de diseño; no como autorización para copiar código o trasladar APIs de otros juegos.
 
@@ -47,11 +47,11 @@ Los dos arranques limpios finales refutan que las colisiones se deban únicament
 
 Ambas pruebas emitieron `You can't add new commands while the console is still running commands.` La causa exacta de la duplicación no quedó aislada. No se puede concluir que una flecha física avance correctamente usando estas animaciones como sustituto.
 
-La fuente entregada conserva el primer enfoque con bloqueo de reentrada como experimento reproducible, **no como corrección eficaz**. El lanzador queda para desarrollo. La prioridad es aislar por separado duplicación de callbacks y transporte; si GUI/script no permite emisión fiable, evaluar la capacidad nativa que falta con esta evidencia. No basta añadir otra cola en la compañera: los saltos ya se producen antes de recibir los mensajes.
+La fuente entregada en aquella iteración conservaba el primer enfoque con bloqueo de reentrada como experimento reproducible, **no como corrección eficaz**. Ese resultado fue superado por 0.1.1. La investigación histórica aislaba duplicación de callbacks y transporte; no debe retomarse como bloqueo actual de navegación. Se mantiene la lección: una cola en la compañera no arregla saltos que ya se producen antes de recibir los mensajes.
 
 Pasan once pruebas de lógica/inventario/generación. También se comprobó la sintaxis Python y PowerShell. Esas comprobaciones no compensan el fallo de integración. Se detuvieron solo los procesos de prueba identificados por su perfil aislado; el proceso original del jugador se mantuvo abierto.
 
-## Validación pendiente con el jugador
+## Validación planteada en la primera iteración
 
 Pantalla inicial: menú real del perfil vacío español, NVDA abierto. Esperado: recorrer las once opciones con Arriba/Abajo, escuchar nombres actuales y «no disponible» con el motivo en Continuar/Cargar; detenerse en los extremos. Intro y Alt+C no deben iniciar una partida. Perder primer plano debe impedir anuncios de la compañera; regresar y navegar debe recuperar la opción conservada. La navegación nunca activa Salir.
 

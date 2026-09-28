@@ -1,0 +1,170 @@
+{
+  "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+  "payload": "D:\\repos\\ck3\\out\\tutorial-probe\\9bbd072a-d157-467d-98c0-c8cb12489a32",
+  "profile": "D:\\repos\\ck3\\runtime\\tutorial-probe\\9bbd072a-d157-467d-98c0-c8cb12489a32",
+  "game_pid": 52404,
+  "scope": "Sonda interna; sin teclado físico ni salida de voz",
+  "passed": true,
+  "expected": [
+    [
+      "main",
+      "continue"
+    ],
+    [
+      "tutorial",
+      "title"
+    ],
+    [
+      "tutorial",
+      "intro"
+    ],
+    [
+      "tutorial",
+      "recommend"
+    ],
+    [
+      "tutorial",
+      "close"
+    ],
+    [
+      "bookmarks",
+      "summary"
+    ],
+    [
+      "bookmarks",
+      "back"
+    ],
+    [
+      "main",
+      "new"
+    ]
+  ],
+  "items": [
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "main",
+      "generation": 1,
+      "revision": 1,
+      "logical_id": "continue",
+      "identity": "continue_button_disabled",
+      "section": "single",
+      "enabled": false,
+      "name": "Continuar",
+      "description": "No se encontraron partidas guardadas",
+      "role": "button",
+      "value": ""
+    },
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "tutorial",
+      "generation": 2,
+      "revision": 1,
+      "logical_id": "title",
+      "identity": "aac_tutorial_title",
+      "section": "tutorial",
+      "enabled": true,
+      "name": "Te damos la bienvenida a Crusader Kings III",
+      "description": "Usa las flechas arriba y abajo para leer este diálogo. Intro solo activa Cerrar cuando está enfocado.",
+      "role": "text",
+      "value": ""
+    },
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "tutorial",
+      "generation": 2,
+      "revision": 2,
+      "logical_id": "intro",
+      "identity": "aac_tutorial_intro",
+      "section": "tutorial",
+      "enabled": true,
+      "name": "¡Crusader Kings III es un juego de estrategia profunda de dinastías e intriga!",
+      "description": "",
+      "role": "text",
+      "value": ""
+    },
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "tutorial",
+      "generation": 2,
+      "revision": 3,
+      "logical_id": "recommend",
+      "identity": "aac_tutorial_recommend",
+      "section": "tutorial",
+      "enabled": true,
+      "name": "Si es la primera vez que llegas al mundo de Crusader Kings, te recomendamos encarecidamente jugar el tutorial.",
+      "description": "",
+      "role": "text",
+      "value": ""
+    },
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "tutorial",
+      "generation": 2,
+      "revision": 4,
+      "logical_id": "close",
+      "identity": "aac_tutorial_close",
+      "section": "tutorial",
+      "enabled": true,
+      "name": "Cerrar",
+      "description": "Cierra la bienvenida y continúa en Nueva partida sin iniciar el tutorial.",
+      "role": "button",
+      "value": ""
+    },
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "bookmarks",
+      "generation": 3,
+      "revision": 1,
+      "logical_id": "summary",
+      "identity": "aac_bookmarks_summary",
+      "section": "bookmarks",
+      "enabled": true,
+      "name": "Del arroyo al trono",
+      "description": "15º de septiembre de 1066  d. C.. Nueva partida. La selección de personajes todavía no está adaptada. Pulsa abajo para enfocar Atrás e Intro para volver al menú inicial.",
+      "role": "text",
+      "value": ""
+    },
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "bookmarks",
+      "generation": 3,
+      "revision": 2,
+      "logical_id": "back",
+      "identity": "aac_bookmarks_back",
+      "section": "bookmarks",
+      "enabled": true,
+      "name": "Atrás",
+      "description": "",
+      "role": "button",
+      "value": ""
+    },
+    {
+      "session": "9bbd072a-d157-467d-98c0-c8cb12489a32",
+      "window": "main",
+      "generation": 4,
+      "revision": 1,
+      "logical_id": "new",
+      "identity": "new_game_button",
+      "section": "single",
+      "enabled": true,
+      "name": "Nueva partida",
+      "description": "",
+      "role": "button",
+      "value": ""
+    }
+  ],
+  "protocol_errors": [],
+  "error_log_bytes": 0,
+  "rejected_snapshots": 0,
+  "payload_hashes": {
+    "gui/frontend_main.gui": "92c6cfcfc19a56d2103b19095371241403378f593c7aadcddba78951560081c6",
+    "gui/frontend_bookmarks.gui": "6b501e2c8db22c3740ca4ce74c3f278c1fd2e5e39719d2eb63e5ab50773e6195"
+  },
+  "game_hashes": {
+    "game/gui/frontend_bookmarks.gui": "C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267",
+    "game/gui/shared/buttons.gui": "CDAB9E56D05CDED3F636BE5AFEF85D14E4D16D851F42A6AAB2719AA4A8F06525",
+    "binaries/ck3.exe": "2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86",
+    "game/gui/frontend_main.gui": "F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614",
+    "game/gui/shortcuts.shortcuts": "A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D"
+  }
+}

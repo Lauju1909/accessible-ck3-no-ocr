@@ -1,4 +1,6 @@
-# Alfred's Accessible CK3: primera implementación del menú
+# Alfred's Accessible CK3: auditoría y estado del menú
+
+**Actualizado el 2026-09-29.** La auditoría e inventario iniciales se conservan como evidencia. La lectura, navegación de las once opciones y anuncio inicial están implementados y confirmados por el jugador con NVDA. La versión instalada es 0.1.4 experimental: Nueva partida tiene activación implementada y llegada observada, pero persiste un fallo de despacho de Intro/Escape. Véanse [estado actual](estado-y-herramientas-2026-09-29.md) y [diagnóstico de la bienvenida](tutorial-bienvenida.md).
 
 ## Petición y estado
 
@@ -6,7 +8,7 @@ El usuario ha confirmado el nombre **Alfred's Accessible CK3** y solicita que la
 
 Fuente examinada: CK3 1.19.0.6 (Scribe), ejecutable x64 con SHA-256 `2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86`, vuelto a comprobar durante esta tarea. Instalación: `C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III`.
 
-**Resultado de la evaluación:** inventario comprobado y auditoría viva UIA/MSAA completada para el menú. La superficie de Windows observada no expone los botones. Se recomienda investigar el adaptador nativo descrito abajo; todavía no se han localizado los contratos internos ni implementado el movimiento de foco.
+**Resultado de la auditoría inicial:** UIA/MSAA no expone los botones. La investigación posterior demostró productores en la GUI original, cursor lógico y voz mediante la compañera Python. Se continúa con esa vía; un adaptador nativo solo se justifica ante una capacidad ausente demostrada.
 
 El intento inicial de abrir CK3 mediante Computer Use caducó; después se detectó el juego abierto y se completó la inspección. No queda un bloqueo de autorización para esta evaluación.
 
@@ -26,7 +28,9 @@ Registro resumido: [auditoria-menu-inicial.json](evidencia/auditoria-menu-inicia
 
 Se enviaron flecha abajo y el atajo `0` mediante Computer Use, sin observar un cambio de foco o apertura de Configuración. **La entrega/interpretación de esas pulsaciones por CK3 no quedó validada**, por lo que no se concluye que el atajo documentado esté roto ni que esta prueba agote la navegación nativa. No se pulsó Intro, no se cargó una campaña y no se alteraron opciones del juego. Las capturas se usaron para verificar la pantalla y las propiedades de Inspect; no se ejecutó OCR ni se incorporó visión a la arquitectura del mod.
 
-## Comportamiento propuesto
+## Contrato de comportamiento y cobertura
+
+La lectura y el recorrido Arriba/Abajo de las once opciones están confirmados; cambio de grupos, activación general, edición, modales y pruebas de pérdida de foco conservan pendientes propios. La lista siguiente define el contrato completo, no afirma que todas sus partes estén entregadas.
 
 1. Al entrar en el menú, identificar su ventana efectiva y establecer un único foco accesible en el primer control visible del recorrido. Anunciar sección y etiqueta actual, sin activar el control.
 2. Arriba/abajo recorren las opciones en orden estable, siguiendo los grupos de la interfaz. Izquierda/derecha permiten cambiar de grupo y recuperar la última opción enfocada de ese grupo. Es una propuesta de asignación configurable, no un comportamiento ya implementado.
@@ -67,7 +71,7 @@ Este inventario fija el núcleo de la primera entrega; no es un volcado de los c
 
 ## Mejor vía técnica
 
-**Preferir acceso semántico al control vivo y separar el adaptador de la navegación y la voz.** La parte que requiere prueba es cómo obtener esos controles en esta versión.
+**Conservar el acceso semántico al control vivo y separar adaptador, navegación y voz.** La fuente del menú ya está demostrada; requieren pruebas propias la activación y los nuevos destinos.
 
 ### 1. Superficie accesible existente: insuficiente en esta prueba
 
@@ -77,7 +81,7 @@ Si en el futuro existe una superficie suficiente, un componente externo puede re
 
 ### 2. Acceso interno: elegir el adaptador por capacidades demostradas
 
-La [comparación del código de Battle Brothers y Kenshi](comparacion-battle-brothers-kenshi.md) precisa esta recomendación: usar un cursor lógico propio ligado a controles vivos. No requiere foco de Windows ni que cada botón admita foco nativo. Primero verificar si GUI/script de CK3 proporciona texto/estado, entrada, acción original y emisión estructurada; si falta alguna capacidad, investigar un adaptador C++ x64 para cubrirla. Debe identificar la raíz del menú, resolver variantes activas y grupos compuestos, obtener texto evaluado y disponibilidad, y asociar foco/activación a los widgets originales. Tolk recibe el anuncio final mediante un hilo serializado, dentro del proceso o en una compañera según la vía demostrada.
+La [comparación del código de Battle Brothers y Kenshi](comparacion-battle-brothers-kenshi.md) fundamenta el cursor lógico propio ligado a controles vivos. La implementación actual utiliza GUI/script para texto, estado, flechas y publicación; la compañera Python envía el anuncio a Tolk desde un hilo serializado. La activación física necesita diagnóstico independiente. Si GUI/script no cubre una capacidad concreta, investigar un adaptador C++ x64 para ella.
 
 El flujo propuesto es:
 
@@ -88,23 +92,23 @@ flecha → intención → instantánea del menú activo → identidad del destin
 
 Las llamadas al motor se realizan en el hilo válido del juego. El hilo de voz no recorre widgets. Cada referencia incorpora generación y se invalida al destruir/recrear el menú. El adaptador solo acepta versiones verificadas y no actúa ante datos caducados.
 
-No están localizados todavía el cargador, las funciones ni la ABI necesarios. Encontrar cadenas como `PdxGuiFocusEvent` en el ejecutable es una pista de investigación, no un contrato invocable.
+No se han localizado cargador ni ABI para un eventual adaptador binario, y no son requisitos de la lectura actual. Encontrar cadenas como `PdxGuiFocusEvent` en el ejecutable es una pista de investigación, no un contrato invocable.
 
 ### 3. Papel del mod de GUI
 
 La cadena observada es `button_frontend` → `button_normal` → `button` → `game_button`; sus definiciones están en `shared/buttons.gui`, `shared/sounds.gui` y `preload/defaults.gui`. Hay propiedades `focuspolicy` y `tabfocusroot` utilizadas por otras interfaces del motor. Su existencia no demuestra navegación por flechas en el menú ni comunicación con lectores.
 
-Investigar si un cambio mínimo de GUI puede facilitar el foco, asignar nombres estables a grupos o presentar un resaltado. Mantener los widgets y sus acciones originales. No modificar globalmente todos los botones para resolver una sola pantalla; ese cambio alcanzaría otras ventanas.
+El generador ya vincula un cursor lógico y productores a los controles originales. Mantener esos widgets y sus acciones, y verificar cada ampliación sin modificar globalmente todos los botones. El resaltado visual no sustituye la validación con teclado y lector.
 
-No adoptar un contador de opciones que envíe los atajos 1, 2 o 0 sin comprobar contexto. Tampoco un lector del portapapeles, logs ordinarios o un listado de claves de localización como sustituto del estado vivo. Sí es admisible transportar por log mensajes semánticos producidos por el propio mod, como hace Battle Brothers; falta demostrar ese productor en CK3. Los archivos incluyen funciones de portapapeles ligadas a contextos concretos, pero no se ha demostrado un canal general adecuado para este menú.
+No adoptar un contador de opciones que envíe los atajos 1, 2 o 0 sin comprobar contexto. Tampoco usar portapapeles, logs ordinarios o claves de localización como sustituto del estado vivo. El productor semántico de CK3 y su transporte por log ya están demostrados para el menú; conservar su emisión serializada y delimitación. El portapapeles no es el transporte del proyecto.
 
 ## Orden de implementación y pruebas
 
-1. **Auditoría viva completada:** UIA/MSAA no exponen los controles del menú en esta prueba. Conservar esa evidencia y avanzar al acceso interno; no repetir la auditoría sin un motivo concreto.
-2. **Probar un control:** preferir Configuración, sin cargar una campaña. Obtener etiqueta y estado del control vinculado al cursor accesible; anunciar, abrir la ventana, leer un dato vivo y volver. Añadir resaltado cuando la integración lo permita; no exigir transferencia de foco nativo al botón. No repetir un diagnóstico general de las DLL.
-3. **Añadir movimiento:** recorrer los controles del inventario con identidad estable y modalidad correcta; incluir ambas variantes de Continuar/Cargar como una sola opción visible.
-4. **Resolver confirmación:** probar Configuración → volver con Intro controlado por el foco, sin activar Continuar accidentalmente. La navegación sola nunca ejecuta acciones.
-5. **Ampliar cobertura:** resto de grupos del menú, anuncio de razones y retorno de subventanas.
+1. **Conservar lo comprobado:** auditoría UIA/MSAA, productor GUI, voz y recorrido de las once opciones. No repetirlos como investigaciones pendientes.
+2. **Resolver confirmación:** instrumentar Intro/Escape del botón nativo y sus bloqueadores en Nueva partida/bienvenida. Distinguir entrada Windows, callback alcanzado y transición observada.
+3. **Cerrar el recorrido actual:** entrada → lectura del modal → cierre → resumen → Atrás → recuperación de Nueva partida, probado con teclado y lector.
+4. **Completar Cargar:** abrir, leer un dato vivo y volver cuando esté disponible; si no hay partidas, anunciarlo y demostrar otra acción reversible disponible, como Configuración.
+5. **Ampliar cobertura:** demás destinos, grupos, tooltips y retorno de subventanas, con pruebas por función.
 
 Pruebas de aceptación:
 
@@ -118,4 +122,4 @@ Pruebas de aceptación:
 - Cambio de escala o resolución no altera la identidad ni exige recalibrar coordenadas.
 - Los registros distinguen movimiento solicitado, foco confirmado y envío del anuncio. El usuario confirma la correspondencia audible del recorrido real.
 
-Hasta completar estas pruebas, el resultado se describe como investigación o prototipo parcial según corresponda, no como funcionalidad instalada.
+Existe una instalación experimental con lectura y navegación del menú confirmadas. Los criterios de activación general, modales y recuperación del foco aún no completados no deben anunciarse como funcionales por el hecho de que el mod esté instalado.

@@ -2,6 +2,8 @@
 
 Fecha: 2026-09-23. CK3 1.19.0.6, contrato SHA-256 de `tools/build_mod.py` revalidado al generar cada payload.
 
+**Alcance histórico: corrección 0.1.1. Estado contextualizado el 2026-09-29.** La navegación y voz confirmadas aquí siguen siendo la base vigente. En versiones posteriores se implementó Intro para Nueva partida y lectura de la bienvenida. La versión instalada es 0.1.4; el cierre por Intro/Escape falla y necesita diagnóstico. Véanse [estado actual](estado-y-herramientas-2026-09-29.md) y [tutorial](tutorial-bienvenida.md).
+
 ## Problema observado
 
 El jugador confirma voz en la sesión `11344a0f-aa80-4566-9a8b-fbf30ee4a741`: veinte anuncios aceptados por Tolk, ninguno rechazado. Solo aparecían seis opciones. Faltaban Nueva partida, Organizar partida, Salir a escritorio, Enciclopedia y Cuenta.
@@ -42,4 +44,4 @@ En la sesión real `41a3011f-10ab-4926-9fcd-6d262e4e3632` se registraron 37 inst
 
 Se cerraron solo los procesos propios de prueba identificados por su `-userdir`. Se actualizó el perfil habitual con `dev_install.bat`, generando `0.1.1-experimental` sin el recorrido automático de diagnóstico. El jugador inició después el juego mediante el lanzador de desarrollo y confirmó la navegación y la voz.
 
-Siguen pendientes la activación nativa, abrir Cargar/Configuración y regresar, lectura de modales y otras áreas del menú (personaje de la semana, DLC, suscripciones y redes). La corrección del recorrido no amplía por sí sola esa cobertura.
+Al cerrar 0.1.1 estaban pendientes activación, Cargar/Configuración y modales. La evolución posterior implementó entrada en Nueva partida y lectura básica de la bienvenida, sin resolver aún su cierre físico. Cargar/Configuración, demás modales y otras áreas del menú (personaje de la semana, DLC, suscripciones y redes) siguen pendientes. La corrección del recorrido aquí documentada no acredita esas coberturas.

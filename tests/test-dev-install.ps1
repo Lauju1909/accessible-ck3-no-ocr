@@ -127,4 +127,110 @@ Test-Case 'rechaza junctions sin tocar su destino' {
     Assert-Throws { Install-Test $linked } 'Aceptó un destino redirigido mediante junction.'
     Assert-True (-not @(Get-ChildItem -LiteralPath $outside -Force).Count) 'Escribió a través de un enlace.'
 }
+function Convert-TestToLegacy([string]$Dir) {
+    $paths = Get-DevPaths $Dir
+    $receipt = Read-DevReceipt $paths
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/keyboard_trace.py')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/keyboard_trace.py')
+    $receipt.files.PSObject.Properties.Remove('gui/frontend_bookmarks.gui')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'gui/frontend_bookmarks.gui')
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+}
+Test-Case 'actualizar inventario 0.1.1 conserva configuración y añade protección de Empezar' {
+    $dir = Join-Path $testRoot 'legacy-update'
+    Install-Test $dir
+    Convert-TestToLegacy $dir
+    $paths = Get-DevPaths $dir
+    $configBefore = Get-HashOrNull $paths.Config
+    Install-Test $dir
+    $receipt = Read-DevReceipt $paths
+    Assert-True ($null -ne $receipt.files.PSObject.Properties['gui/frontend_bookmarks.gui']) 'No migró el inventario.'
+    Assert-True ((Get-HashOrNull $paths.Config) -eq $configBefore) 'Modificó la activación existente.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $paths.Target 'gui/frontend_bookmarks.gui'))) 'No retiró el archivo añadido.'
+}
+Test-Case 'un archivo nuevo ajeno bloquea la migración y sobrevive a retirar el inventario antiguo' {
+    $dir = Join-Path $testRoot 'legacy-owned-conflict'
+    Install-Test $dir
+    Convert-TestToLegacy $dir
+    $paths = Get-DevPaths $dir
+    $foreign = Join-Path $paths.Target 'gui/frontend_bookmarks.gui'
+    [IO.File]::WriteAllText($foreign,'contenido ajeno')
+    Assert-Throws { Install-Test $dir } 'Sobrescribió un archivo ajeno al inventario antiguo.'
+    Assert-True ([IO.File]::ReadAllText($foreign) -ceq 'contenido ajeno') 'Alteró el archivo ajeno.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True ([IO.File]::ReadAllText($foreign) -ceq 'contenido ajeno') 'Retiró un archivo que no pertenecía al inventario.'
+}
+Test-Case 'actualizar desde 0.1.3 añade el diagnóstico y conserva la activación' {
+    $dir = Join-Path $testRoot 'keyboard-upgrade'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/keyboard_trace.py')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/keyboard_trace.py')
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $before = Get-HashOrNull $paths.Config
+    Install-Test $dir
+    Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/keyboard_trace.py')) 'Falta el diagnóstico.'
+    Assert-True ((Get-HashOrNull $paths.Config) -eq $before) 'Cambió la activación.'
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'diagnóstico ajeno impide migración y se conserva al desinstalar' {
+    $dir = Join-Path $testRoot 'keyboard-foreign'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/keyboard_trace.py')
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $foreign = Join-Path $paths.Target 'aac-runtime/companion/keyboard_trace.py'
+    [IO.File]::WriteAllText($foreign, 'archivo ajeno')
+    Assert-Throws { Install-Test $dir } 'Sobrescribió el diagnóstico ajeno.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True ([IO.File]::ReadAllText($foreign) -eq 'archivo ajeno') 'Eliminó archivo ajeno.'
+}
+Test-Case 'actualizar desde 0.1.4 añade diagnóstico GUI sin cambiar activación' {
+    $dir = Join-Path $testRoot 'gui-upgrade'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $before = Get-HashOrNull $paths.Config
+    Install-Test $dir
+    Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')) 'Falta receptor AACD1.'
+    Assert-True ((Get-HashOrNull $paths.Config) -eq $before) 'Cambió la activación.'
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'receptor GUI ajeno bloquea migración y se conserva al retirar 0.1.4' {
+    $dir = Join-Path $testRoot 'gui-foreign'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $foreign = Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py'
+    [IO.File]::WriteAllText($foreign, 'archivo ajeno')
+    Assert-Throws { Install-Test $dir } 'Sobrescribió receptor ajeno.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True ([IO.File]::ReadAllText($foreign) -eq 'archivo ajeno') 'Eliminó receptor ajeno.'
+}
+Test-Case 'rechaza variante de investigación antes de crear un destino' {
+    $dir = Join-Path $testRoot 'variant-refused'
+    $manifestPath = Join-Path $payload 'aac-manifest.json'
+    $before = [IO.File]::ReadAllBytes($manifestPath)
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $manifest.gui_diagnostics.experiment = 'root-escape'
+        [IO.File]::WriteAllBytes($manifestPath, (ConvertTo-DevBytes $manifest))
+        Assert-Throws { Install-Test $dir } 'Permitió instalar una variante.'
+        Assert-True (-not (Test-Path -LiteralPath $dir)) 'Creó el destino rechazado.'
+    } finally { [IO.File]::WriteAllBytes($manifestPath, $before) }
+}
 Write-Output "$script:passed pruebas de instalación aprobadas. Evidencia aislada: $testRoot"

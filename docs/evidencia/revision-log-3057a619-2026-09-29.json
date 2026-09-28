@@ -1,0 +1,103 @@
+{
+  "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+  "manifest_version": "0.1.4-experimental",
+  "reader_sha256": "1D84ACA6D25C16B6A8EDDDF84C10EDB6E8BED1EE0DF865B353A2E16B93072F82",
+  "key_events": 50,
+  "snapshots": 17,
+  "accepted_speech": 17,
+  "windows": [
+    "main",
+    "tutorial"
+  ],
+  "activation_keys": [
+    {
+      "key": "escape",
+      "input_monotonic": 309312.531,
+      "last_snapshot": null
+    },
+    {
+      "key": "enter",
+      "input_monotonic": 309332.343,
+      "last_snapshot": {
+        "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+        "window": "main",
+        "focus": "new",
+        "generation": 1,
+        "revision": 2
+      }
+    },
+    {
+      "key": "enter",
+      "input_monotonic": 309343.718,
+      "last_snapshot": {
+        "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+        "window": "tutorial",
+        "focus": "close",
+        "generation": 2,
+        "revision": 4
+      }
+    },
+    {
+      "key": "escape",
+      "input_monotonic": 309348.39,
+      "last_snapshot": {
+        "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+        "window": "tutorial",
+        "focus": "close",
+        "generation": 2,
+        "revision": 7
+      }
+    },
+    {
+      "key": "enter",
+      "input_monotonic": 309351.062,
+      "last_snapshot": {
+        "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+        "window": "tutorial",
+        "focus": "intro",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "key": "enter",
+      "input_monotonic": 309351.859,
+      "last_snapshot": {
+        "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+        "window": "tutorial",
+        "focus": "recommend",
+        "generation": 2,
+        "revision": 10
+      }
+    },
+    {
+      "key": "enter",
+      "input_monotonic": 309355.093,
+      "last_snapshot": {
+        "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+        "window": "tutorial",
+        "focus": "title",
+        "generation": 2,
+        "revision": 15
+      }
+    },
+    {
+      "key": "escape",
+      "input_monotonic": 309355.921,
+      "last_snapshot": {
+        "session": "3057a619-3056-433a-aa15-1e1f1be0d054",
+        "window": "tutorial",
+        "focus": "title",
+        "generation": 2,
+        "revision": 15
+      }
+    }
+  ],
+  "findings": [
+    "Primer Intro en Nueva partida seguido de tutorial a los 0,360 segundos.",
+    "Intro con ultima instantanea Cerrar y dos Escape en tutorial sin transicion publicada a bookmarks; las flechas posteriores a los primeros intentos siguen recorriendo tutorial.",
+    "last_snapshot no prueba el foco exacto del motor. No hay marcadores que identifiquen el callback receptor.",
+    "17 salidas Tolk aceptadas no equivalen a confirmacion auditiva del jugador.",
+    "Sin eventos de error del lector ni del observador. La cola de error.log contiene referencias no resueltas de reglas RICE/VIET; no se demuestra relacion causal con el cierre."
+  ]
+}

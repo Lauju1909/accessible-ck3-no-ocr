@@ -1,0 +1,90 @@
+{
+  "fecha_revision": "2026-09-29",
+  "session": "14910ed8-30e6-4597-9ea3-609231eafa6b",
+  "version": "0.1.6-experimental",
+  "experiment": "baseline",
+  "guard_policy": "fixed-shortcuts-live-enabled-v1",
+  "resultado": "confirmado_por_el_jugador_con_lector",
+  "confirmacion_usuario": "Ya funciona",
+  "counts": {
+    "key_input": 54,
+    "physical_key_presses": 27,
+    "snapshot": 27,
+    "tolk_output_accepted": 27,
+    "tolk_output_rejected": 0,
+    "gui_diagnostic": 128,
+    "gui_diagnostic_targets_observed": 14,
+    "gui_diagnostic_targets_not_observed": 0,
+    "protocol_errors": 0
+  },
+  "recorrido_confirmado": [
+    {
+      "input_monotonic": 314931.484,
+      "key": "enter",
+      "receiver": "main_new",
+      "callback_count": 1,
+      "result": "tutorial/title, generation 2 revision 1"
+    },
+    {
+      "input_monotonic": 314935.859,
+      "key": "enter",
+      "prior_focus": "tutorial/close, generation 2 revision 4",
+      "receiver": "tutorial_close",
+      "callback_count": 1,
+      "wrong_receiver": {
+        "target": "bookmarks_confirm_guard",
+        "callback_count_at_end": 1,
+        "note": "Su único callback ocurrió después, sobre bookmarks/summary en la segunda entrada. No recibió el Intro de Cerrar."
+      },
+      "result": "bookmarks/summary, generation 3 revision 1; tutorial_prompt false"
+    },
+    {
+      "input_monotonic": 314955.796,
+      "key": "enter",
+      "prior_focus": "bookmarks/back, generation 3 revision 8",
+      "receiver": "bookmarks_back",
+      "callback_count": 1,
+      "result": "main/new, generation 4 revision 1"
+    },
+    {
+      "input_monotonic": 314963.171,
+      "key": "enter",
+      "prior_focus": "main/new, generation 4 revision 5",
+      "receiver": "main_new",
+      "callback_count": 2,
+      "result": "bookmarks/summary, generation 5 revision 1; el estado nativo ya no mostró la bienvenida"
+    },
+    {
+      "input_monotonic": 315022.875,
+      "key": "enter",
+      "prior_focus": "bookmarks/summary, generation 5 revision 4",
+      "receiver": "bookmarks_confirm_guard",
+      "callback_count": 1,
+      "result": "sin transición; protección de Empezar conservada"
+    },
+    {
+      "input_monotonic": 315024.703,
+      "key": "enter",
+      "prior_focus": "bookmarks/back, generation 5 revision 5",
+      "receiver": "bookmarks_back",
+      "callback_count": 2,
+      "result": "main/new, generation 6 revision 1"
+    }
+  ],
+  "captura": {
+    "path_reported": "C:/Users/alfre/AppData/Local/Temp/codex-clipboard-a40532a5-75c6-4d19-9334-ce095587f424.png",
+    "sha256": "F3F3CA5AD5E8DC28F048C437F200461EB15D7FC48FFEAE237C77829EC8989549",
+    "observation": "Nueva partida visible sin el modal de bienvenida; coincide con bookmarks/summary después del cierre."
+  },
+  "installed_files": {
+    "managed": 11,
+    "hash_mismatches": 0
+  },
+  "limits": [
+    "La sesión no contiene ninguna pulsación de Escape; su cierre físico sigue pendiente de una prueba separada.",
+    "Las 27 salidas Tolk fueron aceptadas técnicamente; la afirmación del jugador confirma que el recorrido probado funciona, sin enumerar cada frase oída.",
+    "Los callback_delta mayores que uno son coalescencia del transporte y conservan el contador/contexto final; no significan pulsaciones dobles.",
+    "error.log conserva referencias fallidas de reglas de otros mods; no aparecen errores AAC ni una relación observada con este recorrido."
+  ],
+  "conclusion": "La cesión mediante enabled evitó que bookmarks_confirm_guard recibiera Intro sobre Cerrar. El botón nativo recibió el callback, el modal desapareció, se publicó el resumen y Atrás recuperó Nueva partida."
+}

@@ -10,6 +10,8 @@ import threading
 import time
 from protocol import Decoder, Focus, Item
 from speech import Speech
+from keyboard_trace import KeyboardTrace
+from gui_diagnostics import DiagnosticDecoder
 
 class GameProcess:
     def __init__(self, pid: int) -> None:
@@ -59,18 +61,34 @@ class Recorder:
 def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path) -> None:
     manifest = json.loads(manifest_file.read_text(encoding='utf-8-sig'))
     identities = {c['identity']: (c['logical_id'], c['section']) for c in manifest['controls']}
-    decoder = Decoder(manifest['session'], identities)
+    readings = {c['identity']: (c['window'], c['logical_id'], c['section'], c['role'])
+                for c in manifest.get('reading_controls', [])}
+    decoder = Decoder(manifest['session'], identities, readings)
+    gui_config = manifest.get('gui_diagnostics', {})
+    gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     focus = Focus()
     recorder = Recorder(audit)
     process = GameProcess(pid)
     speech = None if diagnostic else Speech(Path(__file__).resolve().parents[1]/'mod', recorder.write)
     offset = log.stat().st_size if log.exists() else 0
+    def keyboard_context() -> dict[str, object] | None:
+        item = focus.latest
+        if item is None:
+            return None
+        return {'session': item.session, 'window': item.window, 'focus': item.logical_id,
+                'generation': item.generation, 'revision': item.revision}
+
+    keyboard = KeyboardTrace(pid, keyboard_context)
     active = False
     last_item: Item | None = None
     last_spoken: tuple[object, ...] | None = None
     recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
+    if gui_config:
+        recorder.write({'event': 'gui_diagnostic_started', **gui_config})
     try:
         while process.alive():
+            for event in keyboard.drain():
+                recorder.write(event)
             current_active = process.foreground()
             if active and not current_active:
                 if speech:
@@ -86,6 +104,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 if log.stat().st_size < offset:
                     offset = 0
                     decoder.pending = b''
+                    gui_decoder.reset()
                     focus = Focus()
                     last_item = None
                     recorder.write({'event': 'log_restarted'})
@@ -95,6 +114,12 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     stream.seek(offset)
                     chunk = stream.read(1024*1024)
                     offset += len(chunk)
+                # No pasan por Focus, last_item ni Speech: conservar todos los receptores.
+                for record in gui_decoder.feed(chunk):
+                    recorder.write(record)
+                for error in gui_decoder.errors:
+                    recorder.write({'event': 'gui_diagnostic_error', 'error': error})
+                gui_decoder.errors.clear()
                 for item in decoder.feed(chunk):
                     if focus.accept(item):
                         last_item = item
@@ -104,7 +129,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 decoder.errors.clear()
             if last_item is not None:
                 # El último control recibido reemplaza los intermedios del mismo bloque del log.
-                key = (last_item.generation, last_item.identity, last_item.name, last_item.enabled, last_item.description)
+                key = (last_item.window, last_item.generation, last_item.revision, last_item.identity, last_item.name, last_item.enabled, last_item.description)
                 if active and speech and key != last_spoken:
                     speech.say(last_item.speech)
                     last_spoken = key
@@ -112,6 +137,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
             time.sleep(0.025)
         recorder.write({'event': 'game_disconnected'})
     finally:
+        if gui_config:
+            recorder.write(gui_decoder.coverage())
+        keyboard.close()
+        for event in keyboard.drain():
+            recorder.write(event)
         if speech:
             speech.close('Conexión con Crusader Kings cerrada.' if active and not process.alive() else '')
         process.close()

@@ -1,0 +1,34 @@
+{
+  "date": "2026-09-23",
+  "version": "0.1.2-experimental",
+  "session": "4d65864e-3b58-4c02-9eec-07650127c94f",
+  "game_version": "1.19.0.6",
+  "source_hashes": {
+    "game/gui/frontend_bookmarks.gui": "C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267",
+    "binaries/ck3.exe": "2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86",
+    "game/gui/frontend_main.gui": "F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614",
+    "game/gui/shortcuts.shortcuts": "A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D"
+  },
+  "installed_path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "installed_main_sha256": "13FBA2D69B4F8E15C06B8A871A4DC7F32382044B003DEF1DF73070AB698B2913",
+  "installed_bookmarks_sha256": "8BED805F5884178163642D2038372A928EA84F1695C13304F0E0709AB15BFE7B",
+  "receipt_validated": true,
+  "implementation": "Atajo condicional confirm/tab_14 en new_game_button original. Bloqueo de confirm/confirm_2 en frontend_bookmarks.",
+  "tests": {
+    "installer": 10,
+    "python": 19,
+    "commands": [
+      "python -B -m unittest discover -s tests -v",
+      "powershell -NoProfile -File tests/test-dev-install.ps1"
+    ],
+    "installer_evidence": "runtime/dev-install-tests/b402c7d3-8111-4501-8769-701a99a7c275"
+  },
+  "live_validation": {
+    "result": "js execution timed out; kernel reset",
+    "player_confirmed": false,
+    "attempt": "Inicializar Computer Use con @oai/sky",
+    "new_game_open_observed": false,
+    "physical_enter_tested": false
+  },
+  "scope": "Activación de Nueva partida con Intro desde la selección accesible del menú principal; no cubre navegación ni lectura del destino, retorno ni inicio de campaña."
+}

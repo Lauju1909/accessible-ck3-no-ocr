@@ -1,6 +1,8 @@
-﻿# Instalación de desarrollo
+# Instalación de desarrollo
 
 Los puntos de entrada son `dev_install.bat`, `dev_uninstall.bat` y `dev_start.bat`, en la raíz del proyecto. Se revisaron los scripts de Battle Brothers y Kenshi como referencia funcional; esta implementación es propia y usa las rutas y el formato de mods de CK3.
+
+**Estado al 2026-09-29:** instalada **0.1.6 experimental** en el perfil habitual. El jugador confirmó con lector el cierre por Intro, resumen y retorno; Escape no fue probado en esa sesión. Los once archivos gestionados coinciden con el recibo. Véanse [entrega 0.1.6](cesion-atajos-0.1.6.md), [estado actual](estado-y-herramientas-2026-09-29.md) y [tutorial](tutorial-bienvenida.md). Los resultados anteriores se conservan como historial.
 
 ## Uso
 
@@ -28,7 +30,7 @@ Rutas alternativas, por ejemplo para un perfil de desarrollo separado:
 .\dev_uninstall.bat -UserDir "D:\pruebas\ck3"
 ```
 
-Usa el mismo `UserDir` para las tres acciones. La ausencia de `UserDir` hace que Windows resuelva Documentos mediante su API. En este equipo devuelve `C:\Users\alfre\OneDrive\Documentos`; se comprobó su reconocimiento en lectura, sin instalar allí durante las pruebas.
+Usa el mismo `UserDir` para las tres acciones. La ausencia de `UserDir` hace que Windows resuelva Documentos mediante su API. En este equipo devuelve `C:\Users\alfre\OneDrive\Documentos`. Las primeras pruebas solo comprobaron esa ruta en lectura; posteriormente se instaló allí el mod en el perfil habitual, verificado de nuevo el 2026-09-29.
 
 ## Archivos gestionados
 
@@ -47,7 +49,7 @@ Se rechazan destinos ocupados sin manifiesto propio, inventarios desconocidos y 
 
 Los errores de escritura activan una reversión de los archivos afectados. Si el sistema impide esa reversión se informa expresamente; no se promete recuperación automática ante apagados o terminación forzosa del instalador.
 
-Los diagnósticos del arranque quedan en `aac-dev-logs/<identidad>/` dentro del perfil. Los payloads de construcción quedan en `out/dev-builds/` del proyecto. La desinstalación conserva ambos como evidencia. Python se inicia con `-B` para no generar cachés dentro del payload instalado.
+Los diagnósticos del arranque quedan en `aac-dev-logs/current/` dentro del perfil. Antes de iniciar CK3, `dev_start.bat` vacía `logs/debug.log`, `error.log`, `game.log`, `system.log` y `gui_warnings.log`, además de `current/reader.jsonl`, `reader.stderr.txt` y `session.json`. Solo se reinician esos archivos conocidos, con CK3 cerrado y tras obtener acceso exclusivo; una ruta enlazada o un archivo aún bloqueado impide arrancar. No se leen los logs completos en memoria. Las antiguas carpetas por identidad se conservan como evidencia, pero los nuevos arranques reutilizan `current` y no generan otra carpeta por sesión. Los payloads de construcción quedan en `out/dev-builds/` del proyecto. La desinstalación conserva ambos como evidencia. Python se inicia con `-B` para no generar cachés dentro del payload instalado.
 
 ## Verificación
 
@@ -61,6 +63,26 @@ Ocho casos aprobados: instalación/actualización/reversión exacta, perfil nuev
 
 Se comprobó también la sintaxis de los cuatro scripts PowerShell y un recorrido real de `dev_install.bat` → `dev_uninstall.bat` con una ruta que contiene espacios (`runtime/dev-entry-tests/0246f508-1e2a-415a-b1cd-b52d2e67ebc4`). Esa prueba detectó un conflicto de módulos al heredar el entorno de PowerShell 7; se corrigió cargando explícitamente la utilidad del host Windows PowerShell. Los scripts contienen BOM UTF-8 para conservar el español en PowerShell 5.1. La validación inicial se limitó a perfiles aislados; después se ejecutaron `dev_install.bat` y `dev_start.bat` con el perfil real y el jugador confirmó el arranque con lector.
 
-**El instalador está implementado y comprobado técnicamente.** La revisión 0.1.1 supera el recorrido interno y la navegación física del menú está confirmada por el jugador. La activación sigue pendiente. Véase `correccion-recorrido-menu.md`.
+**El instalador está implementado y comprobado técnicamente.** El menú mantiene la navegación/voz confirmadas en 0.1.1. Después se implementaron la entrada en Nueva partida y el recorrido de la bienvenida; 0.1.6 tiene cierre y retorno por Intro confirmados por el jugador. Escape y los casos de robustez siguen pendientes. Véanse [corrección del menú](correccion-recorrido-menu.md) y [tutorial](tutorial-bienvenida.md).
 
 Actualización posterior: se aplicó la corrección de carga de Tolk al perfil real mediante `dev_install.bat` y se verificó el hash instalado; véase `diagnostico-tolk.md`. Una nueva sesión mediante `dev_start.bat` confirmó el anuncio automático inicial y las once opciones. La ausencia de instalación real descrita en la validación inicial del instalador es un dato histórico.
+
+## Registros por arranque
+
+Para diagnosticar navegación y voz, empezar por `aac-dev-logs/current/reader.jsonl` y `session.json`. El primero conserva mensajes semánticos y resultados de Tolk sin el relleno del transporte. Leer su cola; consultar fragmentos de `logs/error.log` y `logs/debug.log` solo cuando se necesite información del motor. El reinicio se realiza desde `dev_start.bat`; no se añade un monitor para alterar registros de arranques externos mediante Steam.
+
+`Probar-menu.cmd` ya crea un perfil nuevo por ejecución, de modo que sus registros nacen separados. `dev_install.bat` no vacía logs por sí solo. La gestión del arranque normal se comprueba con:
+
+```powershell
+powershell -NoProfile -File tests/test-dev-logs.ps1
+```
+
+Seis casos aprobados en Windows PowerShell 5.1: creación, dos reinicios consecutivos con conservación de otros datos, rechazo con CK3 abierto, archivo bloqueado, ruta que es un directorio y junctions en ambas carpetas de logs. Los archivos de prueba están bajo `runtime/dev-log-tests/83beeea6-064b-4952-b842-1ccb73510d30`. La prueba del guard de procesos usa una simulación; los archivos, bloqueos y junctions son reales en ese perfil desechable.
+
+Actualización 0.1.2: el payload añade `gui/frontend_bookmarks.gui` para proteger Empezar frente a Intro. La actualización acepta el inventario 0.1.1 validado y conserva archivos ajenos; la desinstalación solo retira las entradas del manifiesto instalado. Diez pruebas del instalador aprobadas, incluidas migración y colisión con un archivo ajeno. Intro sobre Nueva partida está implementado e instalado; la prueba física y la navegación del destino siguen pendientes.
+
+
+Actualización 0.1.3: implementados lectura del título, introducción y recomendación, cierre, resumen de escenario/fecha y Atrás. La sonda interna comprobó callbacks y retorno; **la prueba física posterior falló al cerrar con Intro/Escape**. Las fichas y el inicio del tutorial siguen pendientes. Véanse [controles y evidencia](tutorial-bienvenida.md#implementación-013-primer-recorrido-por-teclado). El inventario de archivos del instalador no cambia respecto de 0.1.2; se actualizan GUI, manifiesto y compañera con la misma reversión acotada.
+
+
+Actualización 0.1.4: el inventario añade `aac-runtime/companion/keyboard_trace.py`. Se admiten exclusivamente los inventarios conocidos 0.1.1, 0.1.2/0.1.3 y el actual; una ruta nueva ocupada por un archivo ajeno bloquea la actualización y se conserva en la desinstalación. Las teclas diagnosticadas van al mismo `reader.jsonl`, que se reinicia al arrancar. No cambia el cierre del tutorial; el fallo real sigue en investigación.

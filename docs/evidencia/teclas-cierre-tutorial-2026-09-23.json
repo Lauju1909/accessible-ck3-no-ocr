@@ -1,0 +1,115 @@
+{
+  "date": "2026-09-23",
+  "session": null,
+  "version": "0.1.4-experimental",
+  "key_events": 42,
+  "key_down": 21,
+  "key_up": 21,
+  "snapshots": 16,
+  "tolk_accepted": 15,
+  "diagnostic_errors": 0,
+  "windows": [
+    "main",
+    "tutorial"
+  ],
+  "tutorial_activation_attempts": [
+    {
+      "utc": "2026-09-23T00:20:06Z",
+      "input_monotonic": 1543148.39,
+      "key": "enter",
+      "repeat": false,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e053623e-b5c3-4ea8-91d0-880f9a839e08",
+        "window": "tutorial",
+        "focus": "close",
+        "generation": 2,
+        "revision": 4
+      }
+    },
+    {
+      "utc": "2026-09-23T00:20:13Z",
+      "input_monotonic": 1543155.359,
+      "key": "enter",
+      "repeat": false,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e053623e-b5c3-4ea8-91d0-880f9a839e08",
+        "window": "tutorial",
+        "focus": "close",
+        "generation": 2,
+        "revision": 7
+      }
+    },
+    {
+      "utc": "2026-09-23T00:20:14Z",
+      "input_monotonic": 1543156.484,
+      "key": "escape",
+      "repeat": false,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e053623e-b5c3-4ea8-91d0-880f9a839e08",
+        "window": "tutorial",
+        "focus": "close",
+        "generation": 2,
+        "revision": 7
+      }
+    },
+    {
+      "utc": "2026-09-23T00:20:16Z",
+      "input_monotonic": 1543158.187,
+      "key": "escape",
+      "repeat": false,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e053623e-b5c3-4ea8-91d0-880f9a839e08",
+        "window": "tutorial",
+        "focus": "recommend",
+        "generation": 2,
+        "revision": 8
+      }
+    },
+    {
+      "utc": "2026-09-23T00:20:16Z",
+      "input_monotonic": 1543158.359,
+      "key": "escape",
+      "repeat": false,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "e053623e-b5c3-4ea8-91d0-880f9a839e08",
+        "window": "tutorial",
+        "focus": "recommend",
+        "generation": 2,
+        "revision": 8
+      }
+    }
+  ],
+  "finding": "Windows observa dos pulsaciones de Intro con última instantánea Cerrar y tres de Escape dentro del tutorial, sin modificadores ni repetición. No se publica la ventana bookmarks; las flechas posteriores siguen recorriendo el mismo modal. El observador no acredita que el motor o el botón hayan recibido la tecla. No hay errores del lector ni del diagnóstico.",
+  "additional_finding": "El primer Intro con Nueva partida como última instantánea no produce transición; el segundo sí abre el tutorial. No asumir que el problema se limita al botón Cerrar.",
+  "screenshot": "codex-clipboard-89332282-8a36-4cd9-b844-afebfcfa29a2.png"
+}
