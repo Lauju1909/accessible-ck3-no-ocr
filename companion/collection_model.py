@@ -1,0 +1,222 @@
+"""Colecciones vivas transaccionales; el foco no modifica la selección del juego."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import re
+import time
+
+
+LABELS = {'groups': 'Grupos de fechas', 'scenarios': 'Escenarios', 'characters': 'Personajes destacados'}
+
+
+@dataclass(frozen=True)
+class CollectionRow:
+    identity: str
+    index: int
+    visible: bool
+    selected: bool
+    enabled: bool
+    status: str
+    name: str
+
+
+@dataclass(frozen=True)
+class CollectionMessage:
+    session: str
+    window: str
+    generation: int
+    revision: int
+    collection: str
+    context: str
+    kind: str
+    intent: str
+    count: int
+    row: CollectionRow | None = None
+
+
+def parse_collection(payload: bytes, session: str) -> CollectionMessage | None:
+    parts = payload.decode('utf-8', errors='strict').split('|', 15)
+    if len(parts) != 16:
+        raise ValueError('Campos AAC3 inválidos.')
+    sid, window, gen, rev, collection, context, kind, intent, count, identity, index, visible, selected, enabled, status, name = parts
+    if sid != session:
+        return None
+    if window != 'bookmarks' or collection not in LABELS:
+        raise ValueError('Ventana o colección AAC3 inválida.')
+    if not re.fullmatch('g{1,256}', gen) or not re.fullmatch('r{1,4096}', rev):
+        raise ValueError('Secuencia AAC3 inválida.')
+    if kind not in ('begin', 'row', 'end', 'error', 'navigate') or not (
+        bool(re.fullmatch('[UD]{1,4096}', intent)) if kind == 'navigate' else intent in ('stay', 'up', 'down')
+    ):
+        raise ValueError('Operación AAC3 inválida.')
+    if not count.isdecimal() or not 0 <= int(count) <= 256:
+        raise ValueError('Tamaño AAC3 fuera de contrato.')
+    if not re.fullmatch(r'[A-Za-z0-9_:.-]+', context):
+        raise ValueError('Contexto AAC3 inválido.')
+    row = None
+    if kind == 'row':
+        if not index.isdecimal() or not 0 <= int(index) < int(count):
+            raise ValueError('Índice AAC3 fuera de la colección.')
+        if any(value not in ('yes', 'no') for value in (visible, selected, enabled)):
+            raise ValueError('Estados AAC3 inválidos.')
+        if not re.fullmatch(r'[A-Za-z0-9_:.-]+', identity):
+            raise ValueError('Identidad AAC3 inválida.')
+        if any(c in name for c in '[]$') or any(ord(c) < 32 for c in name):
+            raise ValueError('Nombre AAC3 sin resolver o con caracteres de control.')
+        if visible == 'no' and (name or enabled == 'yes'):
+            raise ValueError('Una fila oculta no debe revelar texto ni disponibilidad.')
+        if visible == 'yes' and not name.strip():
+            raise ValueError('Fila visible sin nombre.')
+        row = CollectionRow(identity, int(index), visible == 'yes', selected == 'yes', enabled == 'yes', status, name)
+    elif any((identity, index, visible, selected, enabled, status, name)):
+        raise ValueError('Metadatos inesperados en límite AAC3.')
+    return CollectionMessage(sid, window, len(gen), len(rev), collection, context, kind, intent, int(count), row)
+
+
+@dataclass(frozen=True)
+class CollectionView:
+    message: CollectionMessage
+    identity: str
+    name: str
+    description: str
+    state: str
+    source: str
+
+
+@dataclass
+class Transaction:
+    begin: CollectionMessage
+    rows: dict[int, CollectionRow] = field(default_factory=dict)
+    invalid: str = ''
+    started: float = field(default_factory=time.monotonic)
+
+
+class CollectionStore:
+    def __init__(self, session: str, contract: dict[str, dict[str, object]]) -> None:
+        self.session = session
+        self.contract = contract
+        self.transaction: Transaction | None = None
+        self.watermark = (0, 0)
+        self.window = ''
+        self.positions: dict[tuple[str, str], tuple[str, int]] = {}
+        self.collections: dict[tuple[str, str], tuple[CollectionRow, ...]] = {}
+        self.errors: list[str] = []
+        self.navigation_key: tuple[int, str, str] | None = None
+        self.navigation_count = 0
+
+    def observe(self, session: str, window: str, generation: int, revision: int) -> None:
+        if session != self.session or (generation, revision) < self.watermark:
+            return
+        if generation > self.watermark[0] or window != self.window:
+            self.transaction = None
+            self.collections.clear()
+            self.navigation_key = None
+        if window != self.window:
+            self.positions.clear()
+        self.window = window
+        self.watermark = (generation, revision)
+        if self.transaction and (generation, revision) > (self.transaction.begin.generation, self.transaction.begin.revision):
+            self.transaction = None
+
+    def _view(self, m: CollectionMessage, name: str, description: str, state: str,
+              identity: str = '') -> CollectionView:
+        source = str(self.contract[m.collection]['source'])
+        return CollectionView(m, identity or 'aac_collection_' + m.collection, name, description, state, source)
+
+    def accept(self, m: CollectionMessage) -> CollectionView | None:
+        if m.session != self.session or m.collection not in self.contract:
+            return None
+        stamp = (m.generation, m.revision)
+        if stamp < self.watermark or (self.window not in ('', 'bookmarks') and m.generation <= self.watermark[0]):
+            return None
+        spec = self.contract[m.collection]
+        if m.context not in spec['contexts']:
+            if m.kind == 'begin' and stamp > self.watermark:
+                self.observe(m.session, m.window, *stamp)
+                self.errors.append('Contexto de colección ajeno al contrato.')
+                return self._view(m, LABELS[m.collection], 'Contexto no reconocido. Colección no disponible.', 'error')
+            return None
+        if m.kind == 'begin':
+            if stamp <= self.watermark:
+                return None
+            self.observe(m.session, m.window, *stamp)
+            self.transaction = Transaction(m)
+            self.navigation_key = None
+            return self._view(m, LABELS[m.collection], 'Cargando colección. Puedes cambiar de sección con izquierda o derecha.', 'loading')
+        if m.kind == 'navigate':
+            key = (m.collection, m.context)
+            if (stamp <= self.watermark or self.transaction is not None
+                    or self.navigation_key != (m.generation, *key) or m.count != self.navigation_count):
+                return None
+            self.observe(m.session, m.window, *stamp)
+            rows = self.collections.get(key, ())
+            if not rows:
+                return self._view(m, LABELS[m.collection], 'Colección vacía. No hay elementos visibles.', 'empty')
+            position = self.positions[key][1]
+            for step in m.intent:
+                position = max(0, min(len(rows) - 1, position + (1 if step == 'D' else -1)))
+            return self._focused(m, rows, position)
+        tx = self.transaction
+        if tx is None:
+            return None
+        b = tx.begin
+        if (m.generation, m.revision, m.collection, m.context, m.intent, m.count) != (b.generation, b.revision, b.collection, b.context, b.intent, b.count):
+            return None
+        if m.kind == 'row':
+            assert m.row is not None
+            row = m.row
+            if row.index in tx.rows:
+                tx.invalid = 'Índice duplicado.'
+            if row.visible and (row.status != 'known' or row.identity not in spec['identities']):
+                tx.invalid = 'Identidad desconocida o ambigua.'
+            if row.visible and m.collection == 'characters' and not row.identity.startswith(m.context + ':'):
+                tx.invalid = 'Personaje de otro escenario.'
+            members = spec.get('members', {})
+            if row.visible and m.collection == 'scenarios' and members and row.identity not in members.get(m.context, []):
+                tx.invalid = 'Escenario de otro grupo.'
+            if row.visible and any(r.visible and r.identity == row.identity for r in tx.rows.values()):
+                tx.invalid = 'Identidad duplicada.'
+            tx.rows[row.index] = row
+            return None
+        self.transaction = None
+        key = (m.collection, m.context)
+        if m.kind == 'error' or tx.invalid or set(tx.rows) != set(range(m.count)):
+            reason = tx.invalid or 'Colección incompleta o no disponible.'
+            self.errors.append(reason)
+            self.collections.pop(key, None)
+            return self._view(m, LABELS[m.collection], reason + ' Cambia de sección para reintentar.', 'error')
+        rows = tuple(tx.rows[i] for i in range(m.count) if tx.rows[i].visible)
+        self.collections[key] = rows
+        self.navigation_key = (m.generation, *key)
+        self.navigation_count = m.count
+        if not rows:
+            self.positions.pop(key, None)
+            return self._view(m, LABELS[m.collection], 'Colección vacía. No hay elementos visibles.', 'empty')
+        old_id, old_index = self.positions.get(key, ('', 0))
+        position = next((i for i, row in enumerate(rows) if row.identity == old_id), None)
+        changed = bool(old_id) and position is None
+        if position is None:
+            position = min(old_index, len(rows) - 1)
+        elif m.intent != 'stay':
+            position = max(0, min(len(rows) - 1, position + (1 if m.intent == 'down' else -1)))
+        notice = 'El elemento anterior desapareció; foco trasladado. ' if changed else ''
+        return self._focused(m, rows, position, notice)
+
+    def _focused(self, m: CollectionMessage, rows: tuple[CollectionRow, ...], position: int,
+                 notice: str = '') -> CollectionView:
+        row = rows[position]
+        self.positions[(m.collection, m.context)] = (row.identity, position)
+        state = 'Seleccionado' if row.selected else 'No seleccionado'
+        availability = 'Disponible' if row.enabled else 'No disponible'
+        description = f'{notice}{position + 1} de {len(rows)}. {state}. {availability}. Solo lectura; Intro no activa este elemento.'
+        return self._view(m, row.name, description, 'complete', row.identity)
+
+    def expire(self, now: float | None = None) -> CollectionView | None:
+        tx = self.transaction
+        if tx is None or (time.monotonic() if now is None else now) - tx.started < 12:
+            return None
+        self.transaction = None
+        self.collections.pop((tx.begin.collection, tx.begin.context), None)
+        self.errors.append('Tiempo de espera agotado al recibir la colección.')
+        return self._view(tx.begin, LABELS[tx.begin.collection],
+                          'Lectura incompleta: se agotó el tiempo de espera. Cambia de sección para reintentar.', 'error')

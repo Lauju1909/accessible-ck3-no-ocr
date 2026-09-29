@@ -9,9 +9,10 @@ import uuid
 from gui_source import Block, apply_edits, parse
 from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
-from shortcut_diagnostics import TARGETS, STATES, EXPERIMENTS, instrument, transport
+from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.6-experimental'
+VERSION = '0.1.8-experimental'
+COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
@@ -215,10 +216,13 @@ def navigation(test: bool) -> str:
 
 
 def generate(game: Path, output: Path, session: str, test: bool,
-             experiment: str = 'baseline') -> dict[str, object]:
+             experiment: str = 'baseline', *,
+             collection_probe: bool = False) -> dict[str, object]:
     uuid.UUID(session)
     if experiment not in EXPERIMENTS or (test and experiment != 'baseline'):
         raise ValueError('Variante de teclado incompatible con navegación automática.')
+    if collection_probe and (test or experiment != 'baseline'):
+        raise ValueError('La sonda de colecciones requiere la variante baseline sin navegación automática.')
     allowed = {'gui/frontend_bookmarks.gui', 'gui/frontend_main.gui', 'descriptor.mod', 'aac-manifest.json'}
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
@@ -275,14 +279,28 @@ def generate(game: Path, output: Path, session: str, test: bool,
     (output/'gui').mkdir(parents=True, exist_ok=True)
     (output/'gui/frontend_main.gui').write_text(instrument(result, 'main', session), encoding='utf-8-sig')
     bookmarks = (game/BOOKMARKS).read_text(encoding='utf-8-sig')
-    adapted = adapt_tutorial(protect_bookmarks(bookmarks), session, TRANSPORT)
-    (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment), encoding='utf-8-sig')
-    (output/'descriptor.mod').write_text(f'version="{VERSION}"\nname="Alfred\'s Accessible CK3"\nsupported_version="1.19.0.6"\ntags={{ "Utilities" }}\n', encoding='utf-8')
+    collection_reading = not collection_probe and experiment == 'baseline' and not test
+    adapted = adapt_tutorial(protect_bookmarks(bookmarks), session,
+                             transport(collections=True) if collection_reading else TRANSPORT,
+                             collections=collection_reading)
+    collections: dict[str, object] = {}
+    if collection_reading:
+        from bookmark_accessibility import adapt
+        adapted, collections = adapt(adapted, game, session)
+    (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment, collections=collection_reading), encoding='utf-8-sig')
+    collection_contract: dict[str, object] = {'enabled': False}
+    if collection_probe:
+        from probe_bookmark_collections import instrument_payload
+
+        collection_contract = instrument_payload(game, output, session, auto_open=False)
+    version = COLLECTION_PROBE_VERSION if collection_probe else VERSION
+    display_name = "Alfred's Accessible CK3 - sonda de colecciones" if collection_probe else "Alfred's Accessible CK3"
+    (output/'descriptor.mod').write_text(f'version="{version}"\nname="{display_name}"\nsupported_version="1.19.0.6"\ntags={{ "Utilities" }}\n', encoding='utf-8')
     diagnostics = {'protocol': 'AACD1', 'experiment': experiment,
-                   'targets': [t.identity for t in TARGETS] + list(STATES),
+                   'targets': [t.identity for t in (*TARGETS, *(COLLECTION_TARGETS if collection_reading else ()))] + list(STATES),
                    'shortcut_queries': 'unvalidated', 'counter_limit': 256,
                    'guard_policy': 'fixed-shortcuts-live-enabled-v1'}
-    manifest: dict[str, object] = {'session': session, 'version': VERSION, 'test_navigation': test, 'hashes': HASHES, 'reading_controls': contracts(), 'gui_diagnostics': diagnostics,
+    manifest: dict[str, object] = {'session': session, 'version': version, 'test_navigation': test, 'hashes': HASHES, 'reading_controls': contracts(), 'gui_diagnostics': diagnostics, 'collection_probe': collection_contract, 'collections': collections,
         'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
     (output/'aac-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     return manifest
@@ -293,6 +311,10 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, default=ROOT/'out/menu-v0.1')
     parser.add_argument('--session', default=str(uuid.uuid4()))
     parser.add_argument('--test-navigation', action='store_true')
+    parser.add_argument('--collection-probe', action='store_true')
     args = parser.parse_args()
-    data = generate(args.game, args.output, args.session, args.test_navigation)
-    print(json.dumps({'output': str(args.output), 'session': data['session'], 'controls': len(data['controls'])}))
+    data = generate(args.game, args.output, args.session, args.test_navigation,
+                    collection_probe=args.collection_probe)
+    print(json.dumps({'output': str(args.output), 'session': data['session'],
+                      'controls': len(data['controls']),
+                      'collection_probe': data['collection_probe']['enabled']}))

@@ -1,0 +1,22 @@
+{
+  "session": "d72fd4a2-d09e-4c26-a4c1-2f3892f0077d",
+  "payload": "D:\\repos\\ck3\\out\\tutorial-probe\\d72fd4a2-d09e-4c26-a4c1-2f3892f0077d",
+  "profile": "D:\\repos\\ck3\\runtime\\tutorial-probe\\d72fd4a2-d09e-4c26-a4c1-2f3892f0077d",
+  "passed": false,
+  "failures": [
+    "groups: 0 identidades; esperadas 3.",
+    "scenarios: 0 identidades; esperadas 5.",
+    "characters: 0 identidades; esperadas 5.",
+    "Selección de escenario inesperada."
+  ],
+  "scope": "Comprobación interna AAC3; sin teclas físicas, voz ni campaña.",
+  "views": [],
+  "selected_scenarios": [],
+  "error_log": "",
+  "message_count": 0,
+  "version": "0.1.7-experimental",
+  "payload_hashes": {
+    "frontend_main.gui": "a081d3960669b4045fbc0ada0af67c29ee02bfc5be41de936965b47a4d4ddb41",
+    "frontend_bookmarks.gui": "785ced3866cc46dbfba037fef37e177c5a28ded7de1e2a2897fc342995822618"
+  }
+}

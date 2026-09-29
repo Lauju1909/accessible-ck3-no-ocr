@@ -1,5 +1,7 @@
 # Instalación de desarrollo
 
+**Actualización posterior: 0.1.8 instalada.** Corrige la navegación de colecciones y conserva las protecciones anteriores. [Pruebas, instalación y pendientes](navegacion-colecciones-0.1.8.md). Los estados de versión siguientes son históricos.
+
 Los puntos de entrada son `dev_install.bat`, `dev_uninstall.bat` y `dev_start.bat`, en la raíz del proyecto. Se revisaron los scripts de Battle Brothers y Kenshi como referencia funcional; esta implementación es propia y usa las rutas y el formato de mods de CK3.
 
 **Estado al 2026-09-29:** instalada **0.1.6 experimental** en el perfil habitual. El jugador confirmó con lector el cierre por Intro, resumen y retorno; Escape no fue probado en esa sesión. Los once archivos gestionados coinciden con el recibo. Véanse [entrega 0.1.6](cesion-atajos-0.1.6.md), [estado actual](estado-y-herramientas-2026-09-29.md) y [tutorial](tutorial-bienvenida.md). Los resultados anteriores se conservan como historial.
@@ -13,6 +15,22 @@ Con CK3 cerrado:
 .\dev_start.bat
 .\dev_uninstall.bat
 ```
+
+Para ejecutar la sonda instalable de identidades y colecciones, con CK3 cerrado:
+
+```powershell
+.\dev_start_collection_probe.bat
+```
+
+Entrar en Nueva partida con el teclado y cerrar la bienvenida si aparece. La sonda publica una primera generación de grupos, escenarios y personajes, cambia una sola vez de escenario mediante el callback original y publica la colección reconstruida. No habilita Empezar ni llama a ninguna acción de inicio de campaña. Tras cerrar CK3, comprobar el resultado con:
+
+```powershell
+.\check_collection_probe.bat
+```
+
+El comprobador exige identidades visibles inequívocas, una única selección por generación, cambio real de escenario y ausencia de identidades de personaje arrastradas. El lanzador específico equivale a `dev_start.bat -CollectionProbe`. Ejecutar después `dev_start.bat` sin el modificador reinstala la variante normal.
+
+Si el comprobador indica que el mod instalado no contiene la sonda, se ha instalado la variante normal. Ejecutar `dev_start_collection_probe.bat` con CK3 cerrado instala la sonda y arranca el juego con el lector. El instalador de la sonda muestra ahora este mismo lanzador; antes recomendaba incorrectamente el arranque normal, que sustituía la sonda.
 
 Son acciones alternativas según lo que necesites, no una secuencia para ejecutar seguida:
 

@@ -90,6 +90,7 @@ class GuiTests(unittest.TestCase):
             self.assertEqual(actions[-1], '[NOP]')
             self.assertTrue(all("GetVariableSystem.Set('aac_diag_" in a for a in actions[:-1]))
             self.assertFalse(manifest['test_navigation'])
+            self.assertFalse(manifest['collection_probe']['enabled'])
             self.assertFalse(any((b.get('name') or '').startswith('aac_test_') for b in result.descendants()))
 
     def test_inventory_against_actual_game(self) -> None:

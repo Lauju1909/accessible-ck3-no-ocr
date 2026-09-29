@@ -1,0 +1,419 @@
+{
+  "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+  "payload": "D:\\repos\\ck3\\out\\tutorial-probe\\74721d59-06e8-414d-96d3-c47a7d105070",
+  "profile": "D:\\repos\\ck3\\runtime\\tutorial-probe\\74721d59-06e8-414d-96d3-c47a7d105070",
+  "passed": true,
+  "failures": [],
+  "scope": "Comprobación interna AAC3; sin teclas físicas, voz ni campaña.",
+  "views": [
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 3,
+        "collection": "groups",
+        "context": "groups",
+        "kind": "begin",
+        "intent": "stay",
+        "count": 3,
+        "row": null
+      },
+      "identity": "aac_collection_groups",
+      "name": "Grupos de fechas",
+      "description": "Cargando colección. Puedes cambiar de sección con izquierda o derecha.",
+      "state": "loading",
+      "source": "game/gui/frontend_bookmarks.gui:582"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 3,
+        "collection": "groups",
+        "context": "groups",
+        "kind": "end",
+        "intent": "stay",
+        "count": 3,
+        "row": null
+      },
+      "identity": "bm_group_867",
+      "name": "867",
+      "description": "1 de 3. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:582"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 4,
+        "collection": "groups",
+        "context": "groups",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 3,
+        "row": null
+      },
+      "identity": "bm_group_1066",
+      "name": "1066",
+      "description": "2 de 3. Seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:582"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 5,
+        "collection": "groups",
+        "context": "groups",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 3,
+        "row": null
+      },
+      "identity": "bm_group_1178",
+      "name": "1178",
+      "description": "3 de 3. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:582"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 7,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "begin",
+        "intent": "stay",
+        "count": 7,
+        "row": null
+      },
+      "identity": "aac_collection_scenarios",
+      "name": "Escenarios",
+      "description": "Cargando colección. Puedes cambiar de sección con izquierda o derecha.",
+      "state": "loading",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 7,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "end",
+        "intent": "stay",
+        "count": 7,
+        "row": null
+      },
+      "identity": "bm_1066_hastings",
+      "name": "El destino de Inglaterra",
+      "description": "1 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 8,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 7,
+        "row": null
+      },
+      "identity": "bm_1066_rags_to_riches",
+      "name": "Del arroyo al trono",
+      "description": "2 de 5. Seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 9,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 7,
+        "row": null
+      },
+      "identity": "bm_1066_iberia",
+      "name": "Hispania en pedazos",
+      "description": "3 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 10,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 7,
+        "row": null
+      },
+      "identity": "bm_1066_laamps",
+      "name": "Los exiliados errantes",
+      "description": "4 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 11,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 7,
+        "row": null
+      },
+      "identity": "bm_1066_nomads",
+      "name": "A las puertas",
+      "description": "5 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 13,
+        "collection": "characters",
+        "context": "bm_1066_rags_to_riches",
+        "kind": "begin",
+        "intent": "stay",
+        "count": 5,
+        "row": null
+      },
+      "identity": "aac_collection_characters",
+      "name": "Personajes destacados",
+      "description": "Cargando colección. Puedes cambiar de sección con izquierda o derecha.",
+      "state": "loading",
+      "source": "game/gui/frontend_bookmarks.gui:193"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 13,
+        "collection": "characters",
+        "context": "bm_1066_rags_to_riches",
+        "kind": "end",
+        "intent": "stay",
+        "count": 5,
+        "row": null
+      },
+      "identity": "bm_1066_rags_to_riches:d_munster",
+      "name": "Pequeño rey Murchad",
+      "description": "1 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:193"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 14,
+        "collection": "characters",
+        "context": "bm_1066_rags_to_riches",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 5,
+        "row": null
+      },
+      "identity": "bm_1066_rags_to_riches:d_toscana",
+      "name": "Duquesa Matilda",
+      "description": "2 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:193"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 15,
+        "collection": "characters",
+        "context": "bm_1066_rags_to_riches",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 5,
+        "row": null
+      },
+      "identity": "bm_1066_rags_to_riches:d_toledo",
+      "name": "Emir Al-Mamún",
+      "description": "3 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:193"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 16,
+        "collection": "characters",
+        "context": "bm_1066_rags_to_riches",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 5,
+        "row": null
+      },
+      "identity": "bm_1066_rags_to_riches:d_bohemia",
+      "name": "Duque Bratislao",
+      "description": "4 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:193"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 17,
+        "collection": "characters",
+        "context": "bm_1066_rags_to_riches",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 5,
+        "row": null
+      },
+      "identity": "bm_1066_rags_to_riches:d_apulia",
+      "name": "Duque Roberto",
+      "description": "5 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:193"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 19,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "begin",
+        "intent": "stay",
+        "count": 7,
+        "row": null
+      },
+      "identity": "aac_collection_scenarios",
+      "name": "Escenarios",
+      "description": "Cargando colección. Puedes cambiar de sección con izquierda o derecha.",
+      "state": "loading",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 19,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "end",
+        "intent": "stay",
+        "count": 7,
+        "row": null
+      },
+      "identity": "bm_1066_nomads",
+      "name": "A las puertas",
+      "description": "5 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 20,
+        "collection": "scenarios",
+        "context": "bm_group_1066",
+        "kind": "navigate",
+        "intent": "DDDDUDU",
+        "count": 7,
+        "row": null
+      },
+      "identity": "bm_1066_laamps",
+      "name": "Los exiliados errantes",
+      "description": "4 de 5. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:708"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 22,
+        "collection": "groups",
+        "context": "groups",
+        "kind": "begin",
+        "intent": "stay",
+        "count": 3,
+        "row": null
+      },
+      "identity": "aac_collection_groups",
+      "name": "Grupos de fechas",
+      "description": "Cargando colección. Puedes cambiar de sección con izquierda o derecha.",
+      "state": "loading",
+      "source": "game/gui/frontend_bookmarks.gui:582"
+    },
+    {
+      "message": {
+        "session": "74721d59-06e8-414d-96d3-c47a7d105070",
+        "window": "bookmarks",
+        "generation": 3,
+        "revision": 22,
+        "collection": "groups",
+        "context": "groups",
+        "kind": "end",
+        "intent": "stay",
+        "count": 3,
+        "row": null
+      },
+      "identity": "bm_group_1178",
+      "name": "1178",
+      "description": "3 de 3. No seleccionado. Disponible. Solo lectura; Intro no activa este elemento.",
+      "state": "complete",
+      "source": "game/gui/frontend_bookmarks.gui:582"
+    }
+  ],
+  "selected_scenarios": [
+    "bm_1066_rags_to_riches"
+  ],
+  "error_log": "",
+  "message_count": 46,
+  "version": "0.1.8-experimental",
+  "payload_hashes": {
+    "frontend_main.gui": "38c33877e46973c11e5e9a58f7fc1b1bf884fc766f2dbe300da9737f0581692e",
+    "frontend_bookmarks.gui": "60144eb30f4b3d30b97f792b6f25a1a5de9a23366aab6238a11e7ecf0c9b9b2d"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "date": "2026-09-29",
+  "version": "0.1.8-experimental",
+  "session": "464de9f6-e48c-44f7-b392-c31452730160",
+  "installation_session": "2a2c57b5-cc99-4681-9ba8-e0751349df66",
+  "player_report": "Listo. Si ya está todo bien, has commit.",
+  "reader": "NVDA",
+  "confirmed_with_physical_keyboard_and_reader": true,
+  "events": {
+    "total": 444,
+    "key_input": 70,
+    "physical_presses": 35,
+    "snapshots": 38,
+    "tolk_output_accepted": 38,
+    "tolk_output_rejected": 0,
+    "collection_messages": 38,
+    "collection_views": 23,
+    "protocol_or_collection_errors": 0
+  },
+  "collection_navigation": {
+    "physical_vertical_presses": 17,
+    "collection_callbacks": 17,
+    "navigation_messages": 17,
+    "ordered_match": true,
+    "lost_presses": 0,
+    "latency_ms": {
+      "average": 100.9,
+      "minimum": 47.0,
+      "maximum": 172.0
+    },
+    "focused_groups": [
+      "bm_group_867",
+      "bm_group_1066",
+      "bm_group_1178"
+    ],
+    "focused_scenarios": [
+      "bm_1066_hastings",
+      "bm_1066_rags_to_riches",
+      "bm_1066_iberia",
+      "bm_1066_laamps",
+      "bm_1066_nomads"
+    ],
+    "focused_characters": [
+      "bm_1066_rags_to_riches:d_munster",
+      "bm_1066_rags_to_riches:d_toscana",
+      "bm_1066_rags_to_riches:d_toledo",
+      "bm_1066_rags_to_riches:d_bohemia",
+      "bm_1066_rags_to_riches:d_apulia"
+    ],
+    "fast_sequence": {
+      "directions": ["down", "down", "down"],
+      "minimum_interval_ms": 235,
+      "result": "bm_1066_laamps",
+      "lost_presses": 0
+    }
+  },
+  "safety": {
+    "selected_scenario": "bm_1066_rags_to_riches",
+    "selected_character_count": 0,
+    "enter_on_scenario_was_blocked": true,
+    "bookmarks_confirm_guard_callbacks": 1,
+    "back_callbacks": 1,
+    "returned_to": "main/new",
+    "campaign_started": false
+  },
+  "engine_log": {
+    "aac_gui_or_console_errors": 0,
+    "unrelated_errors": "Referencias históricas de reglas de otros mods (RICE, VIET y afines), ya observadas antes de 0.1.8."
+  },
+  "limits": [
+    "No se probó repetición automática de una tecla mantenida.",
+    "No se probó Escape en esta sesión.",
+    "La validación no habilita selección, fichas ni comienzo de campaña."
+  ]
+}

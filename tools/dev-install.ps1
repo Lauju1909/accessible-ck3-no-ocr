@@ -1,6 +1,7 @@
 ﻿param(
     [string]$GameRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
-    [string]$UserDir
+    [string]$UserDir,
+    [switch]$CollectionProbe
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-common.ps1"
@@ -9,11 +10,16 @@ try {
     $repo = Split-Path $PSScriptRoot -Parent
     $payload = Join-Path $repo ('out/dev-builds/' + [Guid]::NewGuid().ToString())
     $python = (Get-Command python -ErrorAction Stop).Source
-    & $python -B "$PSScriptRoot/build_mod.py" --game $GameRoot --output $payload
+    $buildArguments = @('-B', "$PSScriptRoot/build_mod.py", '--game', $GameRoot, '--output', $payload)
+    if ($CollectionProbe) { $buildArguments += '--collection-probe' }
+    & $python @buildArguments
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el mod; no se ha instalado nada.' }
     Install-DevPayload -Payload $payload -Repo $repo -UserDir $UserDir -GameRoot $GameRoot
-    Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-    Write-Output 'Flechas para leer. Intro sobre Cerrar y Escape siguen en investigación; esta versión registra qué control recibe la acción.'
+    if ($CollectionProbe) {
+        Write-Output 'Para arrancar la sonda con la compañera del lector: dev_start_collection_probe.bat.'
+        Write-Output 'Sonda de colecciones instalada. Al entrar en Nueva partida publicará identidades y cambiará una vez de escenario; nunca inicia una campaña.'
+    } else {
+        Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
+        Write-Output '0.1.8: navegación de colecciones sin recarga por flecha; conserva pulsaciones durante la carga. Empezar sigue protegido. Pendiente de validación con lector.'
+    }
 } catch { Write-Error $_; exit 1 }
-
-Write-Output '0.1.6: cesión de Intro/Escape mediante enabled; Alt+C separado. Cierre pendiente de validación en CK3. Diagnóstico en reader.jsonl.'

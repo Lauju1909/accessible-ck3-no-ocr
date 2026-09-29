@@ -1,0 +1,387 @@
+{
+  "session": "51a70912-4884-4f6c-8748-0fc113745437",
+  "version": "0.1.6-collections-probe.4",
+  "profile": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+  "payload": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "collection_probe": {
+    "enabled": true,
+    "protocol": "AAC_COLLECTION1",
+    "mode": "installed-keyboard-entry",
+    "activation_policy": "visible-known-only",
+    "changes_scenario_once": true,
+    "starts_campaign": false,
+    "groups": 3,
+    "bookmarks": 19,
+    "visible_characters": 97,
+    "definition_hashes": {
+      "game/common/bookmarks/groups/00_bookmark_groups.txt": "54B025E71AE5E09770B835B19F15936FE61C23DB408125DDD44CCF9E4D29F381",
+      "game/common/bookmarks/bookmarks/00_bookmarks.txt": "820C8F3F5A99CF1141A21A34F0661A7300E5D12938BB3EA7EA07A84A0D3BEB14"
+    }
+  },
+  "passed": true,
+  "scope": "Sonda interna viva; no acredita teclado fisico, voz ni inicio de campana.",
+  "rows": [
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "groups",
+      "identity": "bm_group_867",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 0,
+      "visible": true,
+      "selected": false,
+      "name": "867"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "groups",
+      "identity": "bm_group_1066",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 1,
+      "visible": true,
+      "selected": true,
+      "name": "1066"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "groups",
+      "identity": "bm_group_1178",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 2,
+      "visible": true,
+      "selected": false,
+      "name": "1178"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "scenarios",
+      "identity": "bm_1066_hastings",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 0,
+      "visible": true,
+      "selected": false,
+      "name": "El destino de Inglaterra"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "scenarios",
+      "identity": "bm_1066_rags_to_riches",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 1,
+      "visible": true,
+      "selected": true,
+      "name": "Del arroyo al trono"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "scenarios",
+      "identity": "bm_1066_iberia",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 2,
+      "visible": true,
+      "selected": false,
+      "name": "Hispania en pedazos"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "scenarios",
+      "identity": "bm_1066_laamps",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 3,
+      "visible": true,
+      "selected": false,
+      "name": "Los exiliados errantes"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "scenarios",
+      "identity": "bm_1066_nomads",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 4,
+      "visible": true,
+      "selected": false,
+      "name": "A las puertas"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "scenarios",
+      "identity": "bm_1066_china",
+      "identity_status": "known",
+      "activation": "disabled",
+      "index": 5,
+      "visible": false,
+      "selected": false,
+      "name": ""
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "scenarios",
+      "identity": "bm_1066_japan",
+      "identity_status": "known",
+      "activation": "disabled",
+      "index": 6,
+      "visible": false,
+      "selected": false,
+      "name": ""
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "characters",
+      "identity": "bm_1066_rags_to_riches:d_munster",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 0,
+      "visible": true,
+      "selected": false,
+      "name": "Pequeño rey Murchad"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "characters",
+      "identity": "bm_1066_rags_to_riches:d_toscana",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 1,
+      "visible": true,
+      "selected": false,
+      "name": "Duquesa Matilda"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "characters",
+      "identity": "bm_1066_rags_to_riches:d_toledo",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 2,
+      "visible": true,
+      "selected": false,
+      "name": "Emir Al-Mamún"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "characters",
+      "identity": "bm_1066_rags_to_riches:d_bohemia",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 3,
+      "visible": true,
+      "selected": false,
+      "name": "Duque Bratislao"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "g",
+      "collection": "characters",
+      "identity": "bm_1066_rags_to_riches:d_apulia",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 4,
+      "visible": true,
+      "selected": false,
+      "name": "Duque Roberto"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "scenarios",
+      "identity": "bm_1066_hastings",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 0,
+      "visible": true,
+      "selected": true,
+      "name": "El destino de Inglaterra"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "scenarios",
+      "identity": "bm_1066_rags_to_riches",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 1,
+      "visible": true,
+      "selected": false,
+      "name": "Del arroyo al trono"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "scenarios",
+      "identity": "bm_1066_iberia",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 2,
+      "visible": true,
+      "selected": false,
+      "name": "Hispania en pedazos"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "scenarios",
+      "identity": "bm_1066_laamps",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 3,
+      "visible": true,
+      "selected": false,
+      "name": "Los exiliados errantes"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "scenarios",
+      "identity": "bm_1066_nomads",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 4,
+      "visible": true,
+      "selected": false,
+      "name": "A las puertas"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "scenarios",
+      "identity": "bm_1066_china",
+      "identity_status": "known",
+      "activation": "disabled",
+      "index": 5,
+      "visible": false,
+      "selected": false,
+      "name": ""
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "scenarios",
+      "identity": "bm_1066_japan",
+      "identity_status": "known",
+      "activation": "disabled",
+      "index": 6,
+      "visible": false,
+      "selected": false,
+      "name": ""
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "characters",
+      "identity": "bm_1066_hastings:k_england",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 0,
+      "visible": true,
+      "selected": false,
+      "name": "Rey Harold de Inglaterra"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "characters",
+      "identity": "bm_1066_hastings:d_normandy",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 1,
+      "visible": true,
+      "selected": false,
+      "name": "Guillermo el Bastardo"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "characters",
+      "identity": "bm_1066_hastings:k_norway",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 2,
+      "visible": true,
+      "selected": false,
+      "name": "Harald Hardrada"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "characters",
+      "identity": "bm_1066_hastings:k_denmark",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 3,
+      "visible": true,
+      "selected": false,
+      "name": "Rey Svend de Dinamarca"
+    },
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "collection": "characters",
+      "identity": "bm_1066_hastings:k_scotland",
+      "identity_status": "known",
+      "activation": "enabled",
+      "index": 4,
+      "visible": true,
+      "selected": false,
+      "name": "Rey Malcolm de Escocia"
+    }
+  ],
+  "events": [
+    {
+      "session": "51a70912-4884-4f6c-8748-0fc113745437",
+      "generation": "gg",
+      "name": "collection_rebuilt_after_scenario_change"
+    }
+  ],
+  "selected_scenarios": {
+    "g": [
+      "bm_1066_rags_to_riches"
+    ],
+    "gg": [
+      "bm_1066_hastings"
+    ]
+  },
+  "visible_character_identities": {
+    "g": [
+      "bm_1066_rags_to_riches:d_apulia",
+      "bm_1066_rags_to_riches:d_bohemia",
+      "bm_1066_rags_to_riches:d_munster",
+      "bm_1066_rags_to_riches:d_toledo",
+      "bm_1066_rags_to_riches:d_toscana"
+    ],
+    "gg": [
+      "bm_1066_hastings:d_normandy",
+      "bm_1066_hastings:k_denmark",
+      "bm_1066_hastings:k_england",
+      "bm_1066_hastings:k_norway",
+      "bm_1066_hastings:k_scotland"
+    ]
+  },
+  "failures": [],
+  "console_errors": [],
+  "gui_errors": [],
+  "traces": [
+    "51a70912-4884-4f6c-8748-0fc113745437|initialized|phase=group_0|window=bookmarks|active=yes|modal=no|scenario_count=7|character_count=5",
+    "51a70912-4884-4f6c-8748-0fc113745437|entry|phase=scenario_5|window=bookmarks|active=yes|modal=no|scenario_count=7|character_count=5"
+  ]
+}

@@ -64,13 +64,16 @@ def sequence(window: str) -> str:
 
 
 
-def publisher(reading: Reading, session: str) -> str:
+def publisher(reading: Reading, session: str, *, collections: bool = False) -> str:
     r = reading
+    description = r.description
+    if collections and r.window == 'bookmarks' and r.logical_id == 'summary':
+        description = "Concatenate(GameSetup.GetSelectedDate.GetStringLong, '. Nueva partida. Izquierda y derecha recorren resumen, grupos, escenarios, personajes y Atrás. Arriba y abajo recorren elementos, también durante la carga. Son listas de lectura; Intro no cambia la selección. Desde el resumen, abajo enfoca Atrás e Intro vuelve al menú.')"
     command = concatenate([
         f"'help help AAC2|{session}|{r.window}|'", "GetVariableSystem.Get('aac_generation')", "'|'",
         "GetVariableSystem.Get('aac_revision')",
         f"'|{r.logical_id}|aac_{r.window}_{r.logical_id}|{r.window}|{r.role}|enabled|'",
-        r.name, "'|AAC_DESCRIPTION|'", r.description, "'|AAC_END|'", "' " + 'x'*8192 + "'",
+        r.name, "'|AAC_DESCRIPTION|'", description, "'|AAC_END|'", "' " + 'x'*8192 + "'",
     ])
     condition = focused(r.window, r.logical_id)
     return f'''widget = {{
@@ -129,7 +132,7 @@ def window_controller(window: str) -> str:
     return result
 
 
-def adapt_tutorial(source: str, session: str, transport: str) -> str:
+def adapt_tutorial(source: str, session: str, transport: str, *, collections: bool = False) -> str:
     """Añade lectura y cierre; no añade ninguna acción de inicio de campaña."""
     tree = parse(source)
     root = next(b for b in tree.children if b.get('name') == 'frontend_bookmarks')
@@ -208,6 +211,6 @@ def adapt_tutorial(source: str, session: str, transport: str) -> str:
                      ('aac_emitting','aac_bm_emitting'), ('aac_active','aac_bookmarks_active')):
         scoped = scoped.replace(old, new)
     additions = window_controller('tutorial') + window_controller('bookmarks')
-    additions += ''.join(publisher(r, session) for r in READINGS)
+    additions += ''.join(publisher(r, session, collections=collections) for r in READINGS)
     edits.append((root.closing, root.closing, additions + scoped + escape_guard + alt_guard))
     return apply_edits(source, edits)

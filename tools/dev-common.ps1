@@ -2,7 +2,7 @@
 # Cargar la utilidad de este host, incluso si el BAT hereda PSModulePath de PowerShell 7.
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
 $script:DevId = 'alfreds-accessible-ck3'
-$script:ManagedFiles = @('gui/frontend_main.gui','gui/frontend_bookmarks.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/companion/keyboard_trace.py','aac-runtime/companion/gui_diagnostics.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
+$script:ManagedFiles = @('gui/frontend_main.gui','gui/frontend_bookmarks.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/companion/keyboard_trace.py','aac-runtime/companion/gui_diagnostics.py','aac-runtime/companion/collection_model.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -50,7 +50,12 @@ function Read-DevReceipt($Paths) {
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
     $previousInventory = -not @(Compare-Object ($previousFiles | Sort-Object) ($names | Sort-Object)).Count
     $keyboardInventory = -not @(Compare-Object ($keyboardFiles | Sort-Object) ($names | Sort-Object)).Count
-    if (-not $currentInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory) { throw 'Inventario de instalación incompatible.' }
+    $preCollectionsInventory = $false
+    foreach ($inventory in @($script:ManagedFiles, $keyboardFiles, $previousFiles, $legacyFiles)) {
+        $oldNames = @($inventory | Where-Object { $_ -ne 'aac-runtime/companion/collection_model.py' })
+        if (-not @(Compare-Object ($oldNames | Sort-Object) ($names | Sort-Object)).Count) { $preCollectionsInventory = $true }
+    }
+    if (-not $currentInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path
@@ -118,6 +123,14 @@ function ConvertTo-DevBytes($Value) { return ,([Text.Encoding]::UTF8.GetBytes(($
 function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [string]$GameRoot) {
     $manifest = Get-Content -LiteralPath (Join-Path $Payload 'aac-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($manifest.gui_diagnostics -and $manifest.gui_diagnostics.experiment -ne 'baseline') { throw 'Las variantes de atajos son solo para perfiles de investigación; no se instalan con este instalador.' }
+    if ($manifest.collection_probe -and $manifest.collection_probe.enabled) {
+        if ($manifest.collection_probe.protocol -ne 'AAC_COLLECTION1' -or
+            $manifest.collection_probe.mode -ne 'installed-keyboard-entry' -or
+            $manifest.collection_probe.starts_campaign -ne $false -or
+            $manifest.collection_probe.activation_policy -ne 'visible-known-only') {
+            throw 'Contrato de sonda de colecciones no instalable.'
+        }
+    }
     $paths = Get-DevPaths $UserDir
     $game = [IO.Path]::GetFullPath($GameRoot).TrimEnd('\','/')
     if ($paths.Root -eq $game -or $paths.Root.StartsWith($game+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'El perfil de usuario no puede estar dentro de la instalación base.' }

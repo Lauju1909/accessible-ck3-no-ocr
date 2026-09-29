@@ -1,5 +1,7 @@
 # Investigación de Nueva partida
 
+**Actualización posterior: 0.1.8 instalada.** Lectura de grupos, escenarios y personajes con navegación sin recarga por flecha y aceptación durante la carga. [Corrección y evidencia](navegacion-colecciones-0.1.8.md). La selección y apertura de fichas siguen pendientes; los estados anteriores se conservan como historial.
+
 **Estado actualizado el 2026-09-29: 0.1.4 experimental instalada.** La entrada nativa de 0.1.2 está implementada y la llegada a Nueva partida se observó. La bienvenida recibió lectura básica, cierre y retorno en 0.1.3, pero el cierre físico por Intro/Escape falló; 0.1.4 añadió diagnóstico y ya registró esos intentos. Véanse [incidencia actual](tutorial-bienvenida.md) y [estado y herramientas](estado-y-herramientas-2026-09-29.md). La selección completa de escenarios/personajes sigue pendiente. El análisis inicial y la sonda siguientes se conservan como antecedentes.
 
 Investigación inicial del 2026-09-23. Base de aquella revisión: commit `8024c9811c414d3c230a94686e3869acba0eefae`, CK3 **1.19.0.6 (Scribe)**. Su alcance fue investigar la ampliación y preparar una sonda aislada; las implementaciones e instalaciones posteriores se distinguen al final y en el documento del tutorial.
@@ -69,7 +71,9 @@ El volcado existente no ofrece `GetKey/GetID` en `Bookmark`, `BookmarkGroup` o `
 
 No hay un getter equivalente de `BookmarkCharacter` identificado. `history_id` está en las definiciones, pero no se ha demostrado cómo recuperarlo de la instancia y no representa todos los tipos de creación. `GetBookmarkPortrait` devuelve `BookmarkPortrait`, otro tipo. `DatabaseObject.GetKey` tampoco prueba una conversión desde `BookmarkCharacter`.
 
-**Este es un bloqueo concreto para ampliar con fidelidad a los personajes.** Probar una identidad nativa o un registro de instancia con ciclo de vida comprobado; no resolverlo usando nombre traducido, coordenadas o posición de lista como identidad. Si la GUI no puede proporcionar ese vínculo, delimitar esa capacidad antes de investigar un adaptador nativo.
+Una revisión estática posterior encontró una identidad candidata para las fichas base: clave del escenario más clave de título, cotejando `BookmarkCharacter.GetLandedTitleTemplate` con el getter global `GetLandedTitpleTemplate(key)`. Las 97 fichas visibles de la instalación tienen un título único dentro de su escenario; las únicas colisiones pertenecen a trece entradas de prueba con `display = no`. Falta comprobar la expresión en filas vivas y el cambio de generación al seleccionar otro escenario. Véase [identidad y navegación de colecciones](investigacion-identidad-colecciones-2026-09-29.md).
+
+**El bloqueo queda acotado, no cerrado.** No resolverlo usando nombre traducido, coordenadas o posición de lista como identidad. Si la comparación propuesta falla o es ambigua en una fila visible, delimitar esa capacidad antes de investigar un adaptador nativo.
 
 ### 3. Mensajes y lectura extensa
 

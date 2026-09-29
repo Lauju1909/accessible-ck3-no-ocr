@@ -3,9 +3,12 @@ $repo = Split-Path $PSScriptRoot -Parent
 . "$repo/tools/dev-common.ps1"
 $testRoot = Join-Path $repo ('runtime/dev-install-tests/' + [Guid]::NewGuid().ToString())
 $payload = Join-Path $testRoot 'payload'
+$probePayload = Join-Path $testRoot 'collection-probe-payload'
 $game = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III'
 & python -B "$repo/tools/build_mod.py" --output $payload --game $game
 if ($LASTEXITCODE -ne 0) { throw 'No se generó el payload de prueba.' }
+& python -B "$repo/tools/build_mod.py" --output $probePayload --game $game --collection-probe
+if ($LASTEXITCODE -ne 0) { throw 'No se generó el payload instalable de la sonda.' }
 $script:passed = 0
 function Assert-True($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
 function Assert-Throws([scriptblock]$Action, [string]$Message) {
@@ -232,5 +235,59 @@ Test-Case 'rechaza variante de investigación antes de crear un destino' {
         Assert-Throws { Install-Test $dir } 'Permitió instalar una variante.'
         Assert-True (-not (Test-Path -LiteralPath $dir)) 'Creó el destino rechazado.'
     } finally { [IO.File]::WriteAllBytes($manifestPath, $before) }
+}
+Test-Case 'instala la sonda de colecciones y permite volver a la variante normal' {
+    $dir = Join-Path $testRoot 'collection-probe-install'
+    Install-DevPayload -Payload $probePayload -Repo $repo -UserDir $dir -GameRoot $game | Out-Null
+    $paths = Get-DevPaths $dir
+    $manifest = Get-Content -LiteralPath (Join-Path $paths.Target 'aac-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-True ($manifest.version -eq '0.1.6-collections-probe.4') 'La instalación no identifica la variante de sonda.'
+    Assert-True ($manifest.collection_probe.enabled -eq $true) 'La sonda no figura activa en el manifiesto instalado.'
+    Assert-True ($manifest.collection_probe.starts_campaign -eq $false) 'La sonda permite iniciar campaña según su contrato.'
+    Assert-True (Select-String -LiteralPath (Join-Path $paths.Target 'gui/frontend_bookmarks.gui') -Pattern 'AAC_COLLECTION1' -Quiet) 'La GUI instalada no contiene el protocolo de la sonda.'
+    Install-Test $dir
+    $manifest = Get-Content -LiteralPath (Join-Path $paths.Target 'aac-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-True ($manifest.collection_probe.enabled -eq $false) 'La actualización normal conservó la sonda activa.'
+    Assert-True (-not (Select-String -LiteralPath (Join-Path $paths.Target 'gui/frontend_bookmarks.gui') -Pattern 'AAC_COLLECTION1' -Quiet)) 'La actualización normal conservó instrumentación de la sonda.'
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'rechaza un contrato de sonda alterado antes de instalar' {
+    $dir = Join-Path $testRoot 'collection-probe-tampered'
+    $manifestPath = Join-Path $probePayload 'aac-manifest.json'
+    $before = [IO.File]::ReadAllBytes($manifestPath)
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $manifest.collection_probe.starts_campaign = $true
+        [IO.File]::WriteAllBytes($manifestPath, (ConvertTo-DevBytes $manifest))
+        Assert-Throws { Install-DevPayload -Payload $probePayload -Repo $repo -UserDir $dir -GameRoot $game } 'Instaló una sonda cuyo contrato permite campaña.'
+        Assert-True (-not (Test-Path -LiteralPath $dir)) 'Creó el destino para una sonda rechazada.'
+    } finally { [IO.File]::WriteAllBytes($manifestPath, $before) }
+}
+Test-Case 'migrar desde 0.1.6 añade el modelo de colecciones y conserva la configuración' {
+    $dir = Join-Path $testRoot 'migration-collections'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $before = [IO.File]::ReadAllText($paths.Config)
+    $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/collection_model.py')
+    Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/collection_model.py')
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    Install-Test $dir
+    Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/collection_model.py')) 'Falta el modelo.'
+    Assert-True ([IO.File]::ReadAllText($paths.Config) -ceq $before) 'Cambió la configuración al migrar.'
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'modelo de colecciones ajeno bloquea migración y se conserva' {
+    $dir = Join-Path $testRoot 'foreign-collections'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/collection_model.py')
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $foreign = Join-Path $paths.Target 'aac-runtime/companion/collection_model.py'
+    [IO.File]::WriteAllText($foreign, 'archivo ajeno')
+    Assert-Throws { Install-Test $dir } 'Sobrescribió un modelo ajeno.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True ([IO.File]::ReadAllText($foreign) -eq 'archivo ajeno') 'Eliminó el modelo ajeno.'
 }
 Write-Output "$script:passed pruebas de instalación aprobadas. Evidencia aislada: $testRoot"

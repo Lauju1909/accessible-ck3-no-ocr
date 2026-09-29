@@ -1,4 +1,6 @@
-# Alfred's Accessible CK3 — 0.1.6 experimental confirmada
+# Alfred's Accessible CK3 — 0.1.8 experimental
+
+**0.1.8 corrige las pulsaciones perdidas durante la carga y elimina la recarga completa por cada flecha.** Izquierda/Derecha cambia entre resumen, grupos, escenarios, personajes y Atrás; Arriba/Abajo recorre los elementos, también durante la carga inicial. Anuncia nombre, posición, selección y disponibilidad, conservando Empezar protegido. El jugador confirmó con teclado y NVDA las tres fechas, los cinco escenarios y los cinco personajes, sin pérdidas en 17 movimientos verticales. [Corrección y verificación](docs/navegacion-colecciones-0.1.8.md); [evidencia viva](docs/evidencia/validacion-jugador-0.1.8.json).
 
 **0.1.6 instalada y confirmada por el jugador con lector:** Intro sobre Cerrar alcanza el botón original, desaparece la bienvenida, se anuncia el escenario/fecha y Atrás recupera Nueva partida. Intro sobre el resumen permanece bloqueado, protegiendo Empezar. Alt+C conserva su protección independiente. [Implementación, regla de cesión y resultado](docs/cesion-atajos-0.1.6.md).
 
@@ -8,6 +10,8 @@ Navegación y lectura de las once opciones del panel principal de CK3, vinculada
 
 Estado revisado el 2026-09-29: la salida por Tolk/NVDA, el anuncio automático, las once opciones del menú y el recorrido por Intro hasta cerrar la bienvenida y volver están confirmados por el jugador. Escape, fichas de personajes e inicio del tutorial siguen pendientes. Véase el [estado actual y las herramientas verificadas](docs/estado-y-herramientas-2026-09-29.md).
 
+Para continuar en otra sesión desde la sonda de colecciones ya confirmada, usar el [documento de relevo](docs/continuacion-colecciones-2026-09-29.md).
+
 **Problema resuelto para Intro:** en 0.1.5 el bloqueador seguía capturando la tecla aunque su `shortcut` dinámico intentara liberarla. 0.1.6 mantiene el atajo fijo y deshabilita el receptor competidor mediante `enabled`. Esta regla queda registrada en `AGENTS.md` y cubierta por una prueba con los estados reales del fallo.
 
 ## Usar la instalación de desarrollo
@@ -16,6 +20,8 @@ Con CK3 cerrado y NVDA abierto:
 
 - `dev_install.bat` instala o actualiza el mod.
 - `dev_start.bat` actualiza y arranca CK3 con la compañera del lector, usando el perfil habitual.
+- `dev_start_collection_probe.bat` instala y arranca la sonda de identidades en el perfil habitual, sin tener que escribir argumentos. Equivale a `dev_start.bat -CollectionProbe`. Al entrar en Nueva partida publica grupos, escenarios y personajes, cambia una vez de escenario y no inicia campaña.
+- `check_collection_probe.bat` valida después las dos generaciones publicadas y rechaza identidades desconocidas, ambiguas o arrastradas.
 - `dev_uninstall.bat` retira los archivos gestionados y revierte su cambio de activación, conservando partidas y otros mods.
 
 Windows resuelve Documentos, incluida su redirección a OneDrive. El juego base queda sin modificar. Arrancar mediante Steam por sí solo no inicia la compañera actual. Véase [instalación de desarrollo](docs/instalacion-desarrollo.md).
@@ -39,6 +45,8 @@ Los registros se reinician antes de cada arranque con `dev_start.bat`. El diagn�
 `Probar-menu.cmd` crea un perfil independiente, en español y sin tus partidas. En ese perfil Continuar y Cargar deben indicar que no hay partidas. Mantiene separadas las preferencias y configuración del perfil habitual.
 
 ## Estado y comprobaciones
+
+- Sonda de colecciones `.4`: comprobada en ejecución del jugador, sesión `51a70912`. Identidades, índices y visibilidad de las filas observadas; cambio de escenario y reconstrucción de cinco personajes sin arrastre, con 27 filas y cero errores GUI/consola. No entrega todavía navegación accesible de las fichas ni habilita Empezar. [Resultado y límites](docs/resultado-sonda-colecciones-2026-09-29.md).
 
 - 0.1.6: 45 pruebas Python y 15 de instalación en perfiles desechables aprobadas; después instalada por el usuario y confirmada con lector. La sesión registra 27 pulsaciones completas, 27 instantáneas, 27 salidas Tolk aceptadas y cobertura de los 14 destinos diagnósticos. [Evidencia viva](docs/evidencia/validacion-jugador-0.1.6.json).
 

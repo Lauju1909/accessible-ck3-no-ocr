@@ -12,6 +12,14 @@ from protocol import Decoder, Focus, Item
 from speech import Speech
 from keyboard_trace import KeyboardTrace
 from gui_diagnostics import DiagnosticDecoder
+from collection_model import CollectionMessage, CollectionStore, CollectionView
+
+
+def collection_item(view: CollectionView) -> Item:
+    message = view.message
+    return Item(message.session, message.window, message.generation, message.revision,
+                view.identity, view.identity, message.collection, True,
+                view.name, view.description, 'text', view.state)
 
 class GameProcess:
     def __init__(self, pid: int) -> None:
@@ -67,6 +75,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     focus = Focus()
+    collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
     recorder = Recorder(audit)
     process = GameProcess(pid)
     speech = None if diagnostic else Speech(Path(__file__).resolve().parents[1]/'mod', recorder.write)
@@ -106,6 +115,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     decoder.pending = b''
                     gui_decoder.reset()
                     focus = Focus()
+                    collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
                     last_item = None
                     recorder.write({'event': 'log_restarted'})
                     if speech and active:
@@ -121,12 +131,29 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     recorder.write({'event': 'gui_diagnostic_error', 'error': error})
                 gui_decoder.errors.clear()
                 for item in decoder.feed(chunk):
+                    if isinstance(item, CollectionMessage):
+                        recorder.write({'event': 'collection_message', 'message': asdict(item)})
+                        view = collections.accept(item)
+                        if view is None:
+                            continue
+                        recorder.write({'event': 'collection_view', 'view': asdict(view)})
+                        item = collection_item(view)
                     if focus.accept(item):
+                        collections.observe(item.session, item.window, item.generation, item.revision)
                         last_item = item
                         recorder.write({'event': 'snapshot', 'item': asdict(item), 'foreground': active})
                 for error in decoder.errors:
                     recorder.write({'event': 'protocol_error', 'error': error})
                 decoder.errors.clear()
+                for error in collections.errors:
+                    recorder.write({'event': 'collection_error', 'error': error})
+                collections.errors.clear()
+            expired = collections.expire()
+            if expired is not None:
+                recorder.write({'event': 'collection_view', 'view': asdict(expired)})
+                item = collection_item(expired)
+                if focus.accept(item):
+                    last_item = item
             if last_item is not None:
                 # El último control recibido reemplaza los intermedios del mismo bloque del log.
                 key = (last_item.window, last_item.generation, last_item.revision, last_item.identity, last_item.name, last_item.enabled, last_item.description)

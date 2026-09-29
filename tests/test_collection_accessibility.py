@@ -1,0 +1,215 @@
+"""Protocolo, foco y aislamiento contrastados con las filas observadas en CK3."""
+from dataclasses import replace
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
+from collection_model import CollectionMessage, CollectionRow, CollectionStore
+from protocol import Decoder, PREFIX3, END
+from gui_source import parse
+from build_mod import GAME, generate
+
+SESSION = 'collections-test'
+CONTRACT = {'scenarios': {'identities': ['bm_a', 'bm_b', 'bm_hidden'], 'contexts': ['bm_group_1066'],
+                          'source': 'game/gui/frontend_bookmarks.gui:708'},
+            'characters': {'identities': ['bm_a:d_a', 'bm_b:d_b'], 'contexts': ['bm_a', 'bm_b'],
+                           'source': 'game/gui/frontend_bookmarks.gui:193'}}
+
+
+def frame(kind: str = 'row', **changes: str) -> bytes:
+    fields = dict(session=SESSION, window='bookmarks', generation='gg', revision='rr',
+                  collection='scenarios', context='bm_group_1066', kind=kind, intent='stay', count='1',
+                  identity='bm_a', index='0', visible='yes', selected='yes', enabled='yes', status='known', name='Intriga | y sucesión')
+    if kind != 'row':
+        for key in ('identity', 'index', 'visible', 'selected', 'enabled', 'status', 'name'):
+            fields[key] = ''
+    fields.update(changes)
+    return PREFIX3 + '|'.join(fields.values()).encode('utf-8') + END
+
+
+class CollectionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.model = CollectionStore(SESSION, CONTRACT)
+
+    def deliver(self, names: tuple[str, ...], revision: int, *, intent: str = 'stay', generation: int = 2):
+        begin = CollectionMessage(SESSION, 'bookmarks', generation, revision, 'scenarios', 'bm_group_1066', 'begin', intent, len(names))
+        self.model.accept(begin)
+        for i, name in enumerate(names):
+            self.model.accept(replace(begin, kind='row', row=CollectionRow(name, i, True, i == 0, True, 'known', name)))
+        return self.model.accept(replace(begin, kind='end'))
+
+    def test_every_utf8_split_and_mixed_stream(self):
+        wire = frame('begin') + frame() + frame('end')
+        for split in range(len(wire) + 1):
+            decoder = Decoder(SESSION, {})
+            messages = decoder.feed(wire[:split]) + decoder.feed(wire[split:])
+            self.assertEqual(len(messages), 3)
+            self.assertEqual(messages[1].row.name, 'Intriga | y sucesión')
+            self.assertFalse(decoder.errors)
+
+    def test_sessions_invalid_and_hidden_text(self):
+        decoder = Decoder(SESSION, {})
+        self.assertEqual(decoder.feed(frame(session='old')), [])
+        for changes in ({'name': '[Unresolved]'}, {'visible': 'no'}, {'index': '3'}, {'kind': 'move'}, {'count': '999999'}):
+            self.assertEqual(decoder.feed(frame(**changes)), [])
+        self.assertEqual(len(decoder.errors), 5)
+
+    def test_navigation_reorder_and_generation_preserve_identity(self):
+        self.assertEqual(self.deliver(('bm_a', 'bm_b'), 1).identity, 'bm_a')
+        self.assertEqual(self.deliver(('bm_a', 'bm_b'), 2, intent='down').identity, 'bm_b')
+        self.assertEqual(self.deliver(('bm_b', 'bm_a'), 3).identity, 'bm_b')
+        self.assertEqual(self.deliver(('bm_a', 'bm_b'), 1, generation=3).identity, 'bm_b')
+        result = self.deliver(('bm_a',), 2, generation=3)
+        self.assertEqual(result.identity, 'bm_a')
+        self.assertIn('desapareció', result.description)
+
+    def test_duplicate_unknown_and_ambiguous_fail_closed(self):
+        self.assertEqual(self.deliver(('bm_a', 'bm_a'), 1).state, 'error')
+        self.assertEqual(self.deliver(('unknown',), 2).state, 'error')
+        begin = CollectionMessage(SESSION, 'bookmarks', 2, 3, 'scenarios', 'bm_group_1066', 'begin', 'stay', 1)
+        self.model.accept(begin)
+        self.model.accept(replace(begin, kind='row', row=CollectionRow('bm_a', 0, True, False, False, 'ambiguous', 'A')))
+        self.assertEqual(self.model.accept(replace(begin, kind='end')).state, 'error')
+
+    def test_empty_partial_stale_and_window_change(self):
+        self.assertEqual(self.deliver((), 1).state, 'empty')
+        begin = CollectionMessage(SESSION, 'bookmarks', 2, 2, 'scenarios', 'bm_group_1066', 'begin', 'stay', 1)
+        self.model.accept(begin)
+        self.assertEqual(self.model.accept(replace(begin, kind='end')).state, 'error')
+        self.assertIsNone(self.model.accept(begin))
+        self.model.accept(replace(begin, revision=3))
+        self.model.observe(SESSION, 'tutorial', 3, 1)
+        self.assertIsNone(self.model.accept(replace(begin, revision=3, kind='end')))
+        self.assertFalse(self.model.collections)
+
+    def test_timeout_and_other_session_do_not_replace_focus(self):
+        begin = CollectionMessage(SESSION, 'bookmarks', 2, 1, 'scenarios', 'bm_group_1066', 'begin', 'stay', 1)
+        self.model.accept(begin)
+        self.assertIsNone(self.model.accept(replace(begin, session='another', revision=99)))
+        self.assertEqual(self.model.expire(self.model.transaction.started + 13).state, 'error')
+        self.assertIsNone(self.model.accept(replace(begin, kind='end')))
+
+    def test_character_from_previous_scenario_is_rejected(self):
+        begin = CollectionMessage(SESSION, 'bookmarks', 2, 1, 'characters', 'bm_b', 'begin', 'stay', 1)
+        self.model.accept(begin)
+        self.model.accept(replace(begin, kind='row', row=CollectionRow('bm_a:d_a', 0, True, False, True, 'known', 'A')))
+        self.assertEqual(self.model.accept(replace(begin, kind='end')).state, 'error')
+
+    def test_hidden_rows_do_not_count_as_navigation_destinations(self):
+        decoder = Decoder(SESSION, {})
+        wire = (frame('begin', count='2') + frame(count='2') + frame(count='2', identity='bm_hidden', index='1', visible='no', enabled='no', name='') + frame('end', count='2'))
+        views = [view for m in decoder.feed(wire) if (view := self.model.accept(m))]
+        self.assertIn('1 de 1', views[-1].description)
+        self.assertEqual(len(self.model.collections[('scenarios', 'bm_group_1066')]), 1)
+
+    def test_batched_navigation_keeps_order_and_never_replays(self):
+        self.deliver(('bm_a', 'bm_b'), 1)
+        move = CollectionMessage(SESSION, 'bookmarks', 2, 2, 'scenarios', 'bm_group_1066', 'navigate', 'UD', 2)
+        # En el límite superior U no mueve; D sí. Una suma neta daría un resultado incorrecto.
+        self.assertEqual(self.model.accept(move).identity, 'bm_b')
+        self.assertIsNone(self.model.accept(move))
+        self.assertEqual(self.model.accept(replace(move, revision=3, intent='DU')).identity, 'bm_a')
+        self.assertEqual(self.model.accept(replace(move, revision=4, intent='D')).identity, 'bm_b')
+        self.assertIsNone(self.model.transaction)
+        self.assertFalse(self.model.errors)
+
+    def test_queued_burst_reaches_fifth_element_after_load(self):
+        names = tuple('bm_' + str(i) for i in range(5))
+        self.model.contract = {'scenarios': {**CONTRACT['scenarios'], 'identities': names}}
+        self.deliver(names, 1)
+        move = CollectionMessage(SESSION, 'bookmarks', 2, 8, 'scenarios', 'bm_group_1066', 'navigate', 'DDDD', 5)
+        self.assertEqual(self.model.accept(move).identity, names[4])
+        self.assertEqual(self.model.accept(replace(move, revision=9, intent='DU')).identity, names[3])
+        self.model.observe(SESSION, 'main', 3, 1)
+        self.assertIsNone(self.model.accept(replace(move, revision=10)))
+
+    def test_navigation_parser_and_repeated_batch(self):
+        decoder = Decoder(SESSION, {})
+        self.assertEqual(decoder.feed(frame('navigate', intent='UDD'))[0].intent, 'UDD')
+        for intent in ('', 'stay', 'DX', 'D' * 4097):
+            self.assertFalse(decoder.feed(frame('navigate', intent=intent)))
+        self.deliver(('bm_a', 'bm_b'), 1)
+        move = CollectionMessage(SESSION, 'bookmarks', 2, 2, 'scenarios', 'bm_group_1066', 'navigate', 'D', 2)
+        self.model.accept(move)
+        self.assertEqual(self.model.accept(replace(move, revision=3, intent='U')).identity, 'bm_a')
+        self.assertIsNone(self.model.accept(move))
+
+    def test_navigation_rejects_wrong_context_count_and_incomplete_snapshot(self):
+        view = self.deliver(('bm_a', 'bm_b'), 1)
+        move = replace(view.message, kind='navigate', revision=2, intent='D')
+        self.assertIsNone(self.model.accept(replace(move, count=3)))
+        self.assertIsNone(self.model.accept(replace(move, collection='characters', context='bm_a')))
+        self.model.accept(replace(move, kind='begin', intent='stay'))
+        self.assertIsNone(self.model.accept(replace(move, revision=3)))
+
+    def test_generation_rollover_preserves_focus_and_applies_only_pending_batch(self):
+        self.deliver(('bm_a', 'bm_b'), 1023)
+        move = CollectionMessage(SESSION, 'bookmarks', 2, 1024, 'scenarios', 'bm_group_1066', 'navigate', 'D', 2)
+        self.assertEqual(self.model.accept(move).identity, 'bm_b')
+        self.assertEqual(self.deliver(('bm_a', 'bm_b'), 2, generation=3).identity, 'bm_b')
+        self.assertIsNone(self.model.accept(move))
+        self.assertEqual(self.model.accept(replace(move, generation=3, revision=3, intent='U')).identity, 'bm_a')
+
+
+class CollectionGuiTests(unittest.TestCase):
+    def test_replay_observed_rows_without_inventing_labels_or_positions(self):
+        evidence = json.loads((ROOT / 'docs/evidencia/colecciones-51a70912-revision4.json').read_text(encoding='utf-8-sig'))
+        with TemporaryDirectory() as directory:
+            manifest = generate(GAME, Path(directory), str(uuid.uuid4()), False)
+        model = CollectionStore(SESSION, manifest['collections'])
+        revision = 0
+        for section, context, expected in (('groups', 'groups', 3), ('scenarios', 'bm_group_1066', 5),
+                                           ('characters', 'bm_1066_rags_to_riches', 5)):
+            rows = [row for row in evidence['rows'] if row['generation'] == 'g' and row['collection'] == section]
+            spoken = []
+            for step in range(expected):
+                revision += 1
+                begin = CollectionMessage(SESSION, 'bookmarks', 2, revision, section, context, 'begin', 'stay', len(rows))
+                if step == 0:
+                    model.accept(begin)
+                    for row in rows:
+                        model.accept(replace(begin, kind='row', row=CollectionRow(row['identity'], row['index'], row['visible'], row['selected'], row['activation'] == 'enabled', row['identity_status'], row['name'])))
+                    view = model.accept(replace(begin, kind='end'))
+                else:
+                    view = model.accept(replace(begin, kind='navigate', intent='D'))
+                self.assertEqual(view.state, 'complete')
+                spoken.append(view.name)
+            self.assertEqual(spoken, [row['name'] for row in rows if row['visible']])
+        self.assertFalse(model.errors)
+
+    def test_real_contract_single_emitter_and_no_new_actions(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            manifest = generate(GAME, output, str(uuid.uuid4()), False)
+            source = (output / 'gui/frontend_bookmarks.gui').read_text(encoding='utf-8-sig')
+            tree = parse(source)
+            self.assertEqual(set(manifest['collections']), {'groups', 'scenarios', 'characters'})
+            self.assertEqual(source.count('ExecuteConsoleCommand('), 1)
+            self.assertIn('BookmarkCharacter.GetLandedTitleTemplate.Self', source)
+            self.assertNotIn('aac_probe_phase', source)
+            for section in ('groups', 'scenarios', 'characters'):
+                request = next(b for b in tree.descendants() if b.get('name') == 'aac_collection_request_' + section)
+                self.assertEqual(request.kind, 'state')
+                self.assertIn('aac_bookmarks_focus', request.get('trigger_when'))
+            for block in tree.descendants():
+                name = block.get('name') or ''
+                if name.startswith('aac_collection_key_'):
+                    self.assertIn('enabled', [p.key for p in block.properties])
+                    self.assertNotIn('tab_14', block.get('shortcut'))
+                    self.assertTrue(any('aac_diag_count_collection_' in p.value for p in block.properties))
+                    self.assertNotIn('aac_col_phase', block.get('enabled'))
+                if name.startswith('aac_collection_'):
+                    for prop in block.properties:
+                        self.assertFalse(any(action in prop.value for action in ('SetSelectedCharacter(', 'SetSelectedBookmark(', 'SelectBookmarkGroup(', 'StartGame', 'OnPlayTutorial')))
+            # Las claves de los cinco personajes observados siguen en el contrato.
+            self.assertTrue(all('bm_1066_rags_to_riches:' + title in manifest['collections']['characters']['identities']
+                                for title in ('d_munster', 'd_toscana', 'd_toledo', 'd_bohemia', 'd_apulia')))
+
+
+if __name__ == '__main__':
+    unittest.main()

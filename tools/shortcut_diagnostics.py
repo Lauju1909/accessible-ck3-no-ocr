@@ -26,6 +26,8 @@ TARGETS = (
     Target('tutorial_down', 'bookmarks', 'aac_tutorial_key_down'),
     Target('bookmarks_down', 'bookmarks', 'aac_bookmarks_key_down'),
 )
+COLLECTION_TARGETS = tuple(Target('collection_' + direction, 'bookmarks', 'aac_collection_key_' + direction)
+                           for direction in ('left', 'right', 'up', 'down'))
 LIMIT = 256
 EXPERIMENTS = ('baseline', 'escape-no-guard', 'escape-static', 'root-escape')
 STATES = ('main_state', 'tutorial_state', 'bookmarks_state')
@@ -117,7 +119,7 @@ def observer(target: Target, session: str) -> str:
 def initialization(session: str) -> str:
     same = f"GetVariableSystem.HasValue('aac_diag_session', '{session}')"
     names = ['aac_diag_cursor', 'aac_diag_previous_kind']
-    for target in TARGETS:
+    for target in (*TARGETS, *COLLECTION_TARGETS):
         names.extend(f'aac_diag_{field}_{target.identity}' for field in
                      ('count', 'overflow', 'callback', 'out', 'sent', 'name', 'raw', 'shortcut', 'query_context'))
     names.extend(f'aac_diag_{field}_{identity}' for identity in STATES
@@ -151,14 +153,14 @@ def state_observer(surface: str, session: str) -> str:
     return result
 
 
-def instrument(source: str, surface: str, session: str, experiment: str = 'baseline') -> str:
+def instrument(source: str, surface: str, session: str, experiment: str = 'baseline', *, collections: bool = False) -> str:
     if experiment not in EXPERIMENTS:
         raise ValueError('Experimento de atajos desconocido.')
     tree = parse(source)
     root_name = 'mainmenu_panel_bottom' if surface == 'main' else 'frontend_bookmarks'
     root = next(b for b in tree.children if b.get('name') == root_name)
     edits: list[tuple[int, int, str]] = []
-    for target in TARGETS:
+    for target in (*TARGETS, *(COLLECTION_TARGETS if collections else ())):
         if target.surface != surface:
             continue
         if target.override:
@@ -201,9 +203,9 @@ def instrument(source: str, surface: str, session: str, experiment: str = 'basel
     return apply_edits(source, edits)
 
 
-def transport() -> str:
+def transport(*, collection_probe: bool = False, collections: bool = False) -> str:
     """Un único emisor por superficie, turnos justos y buzón persistente por receptor."""
-    identities = [t.identity for t in TARGETS] + list(STATES)
+    identities = [t.identity for t in (*TARGETS, *(COLLECTION_TARGETS if collections else ()))] + list(STATES)
     def choose(field: str) -> str:
         return select_field(identities, field)
     cursor = get('aac_diag_cursor')
@@ -216,6 +218,29 @@ def transport() -> str:
     sends = '\n'.join(set_value(f'aac_diag_sent_{identity}',
         f"Select_CString(And(GetVariableSystem.HasValue('aac_transport_kind', 'diag'), GetVariableSystem.HasValue('aac_diag_cursor', '{identity}')), {get('aac_transport_wire')}, {get(f'aac_diag_sent_{identity}')})")
         for identity in identities)
+    dirty = f"Or({voice_dirty}, {diag_dirty})"
+    kind = f"Select_CString({diag_turn}, 'diag', 'voice')"
+    wire = f"Select_CString(GetVariableSystem.HasValue('aac_transport_kind', 'diag'), {choose('out')}, {get('aac_pending')})"
+    probe_prepare = ''
+    probe_ack = ''
+    if collection_probe or collections:
+        channels = (('aac_probe_pending', 'aac_probe_initialized_pending', 'aac_probe_entry_pending')
+                    if collection_probe else ('aac_collection_pending',))
+        channel = "''"
+        for name in reversed(channels):
+            channel = f"Select_CString(Not(EqualTo_string({get(name)}, '')), '{name}', {channel})"
+        pending = f"Not(EqualTo_string({channel}, ''))"
+        turn = f"And({pending}, Or(Not({dirty}), Not(GetVariableSystem.HasValue('aac_diag_previous_kind', 'probe'))))"
+        dirty = f"Or({dirty}, {pending})"
+        kind = f"Select_CString({turn}, 'probe', {kind})"
+        probe_prepare = set_value('aac_probe_channel', channel)
+        message = "''"
+        for name in reversed(channels):
+            message = f"Select_CString(GetVariableSystem.HasValue('aac_probe_channel', '{name}'), {get(name)}, {message})"
+        wire = f"Select_CString(GetVariableSystem.HasValue('aac_transport_kind', 'probe'), {message}, {wire})"
+        probe_ack = '\n'.join(set_value(name,
+            f"Select_CString(And(GetVariableSystem.HasValue('aac_transport_kind', 'probe'), GetVariableSystem.HasValue('aac_probe_channel', '{name}')), '', {get(name)})")
+            for name in channels)
     return f'''widget = {{
         name = aac_transport size = {{ 1 1 }} alwaystransparent = yes
         state = {{ name = aac_transport_off trigger_on_create = yes duration = 0.05 next = aac_transport_on
@@ -227,16 +252,18 @@ def transport() -> str:
             on_finish = "[GetVariableSystem.Set('aac_transport_pulse', 'yes')]"
         }}
         widget = {{ name = aac_single_emitter size = {{ 1 1 }} alwaystransparent = yes
-            visible = "[And(Not(GetVariableSystem.Exists('aac_emitting')), And(GetVariableSystem.Exists('aac_transport_pulse'), And(GetVariableSystem.Exists('aac_active'), Or({voice_dirty}, {diag_dirty}))))]"
+            visible = "[And(Not(GetVariableSystem.Exists('aac_emitting')), And(GetVariableSystem.Exists('aac_transport_pulse'), And(GetVariableSystem.Exists('aac_active'), {dirty})))]"
             state = {{ name = _show duration = 0.01
                 on_finish = "[GetVariableSystem.Set('aac_emitting', 'yes')]"
-                {set_value('aac_transport_kind', f"Select_CString({diag_turn}, 'diag', 'voice')")}
-                {set_value('aac_transport_wire', f"Select_CString(GetVariableSystem.HasValue('aac_transport_kind', 'diag'), {choose('out')}, {get('aac_pending')})")}
+                {probe_prepare}
+                {set_value('aac_transport_kind', kind)}
+                {set_value('aac_transport_wire', wire)}
                 {set_value('aac_dispatch', f"Select_CString(GetVariableSystem.HasValue('aac_transport_kind', 'voice'), {get('aac_transport_wire')}, {get('aac_dispatch')})")}
                 {set_value('aac_pending', f"Select_CString(GetVariableSystem.HasValue('aac_transport_kind', 'voice'), '', {get('aac_pending')})")}
                 {sends}
                 {set_value('aac_diag_previous_kind', get('aac_transport_kind'))}
                 on_finish = "[ExecuteConsoleCommand(GetVariableSystem.Get('aac_transport_wire'))]"
+                {probe_ack}
             }}
         }}
     }}'''
