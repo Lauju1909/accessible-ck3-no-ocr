@@ -11,7 +11,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from collection_model import CollectionMessage, CollectionRow, CollectionStore
-from protocol import Decoder, PREFIX3, END
+from protocol import Decoder, PREFIX3, PREFIX4, END
 from gui_source import parse
 from build_mod import GAME, generate
 
@@ -27,12 +27,15 @@ CONTRACT = {'groups': {'identities': ['group_a', 'group_b'], 'contexts': ['group
 def frame(kind: str = 'row', **changes: str) -> bytes:
     fields = dict(session=SESSION, window='bookmarks', generation='gg', revision='rr',
                   collection='scenarios', context='bm_group_1066', kind=kind, intent='stay', count='1',
-                  identity='bm_a', index='0', visible='yes', selected='yes', enabled='yes', status='known', name='Intriga | y sucesión')
+                  identity='bm_a', index='0', visible='yes', selected='yes', enabled='yes', status='known',
+                  name='Intriga | y sucesión', description='Primer párrafo.\n\n#bold Segundo | párrafo.#!')
     if kind != 'row':
-        for key in ('identity', 'index', 'visible', 'selected', 'enabled', 'status', 'name'):
+        for key in ('identity', 'index', 'visible', 'selected', 'enabled', 'status', 'name', 'description'):
             fields[key] = ''
     fields.update(changes)
-    return PREFIX3 + '|'.join(fields.values()).encode('utf-8') + END
+    values = list(fields.values())
+    payload = '|'.join((*values[:15], values[15] + '|AAC_DESCRIPTION|' + values[16]))
+    return PREFIX4 + payload.encode('utf-8') + END
 
 
 class CollectionTests(unittest.TestCase):
@@ -53,14 +56,64 @@ class CollectionTests(unittest.TestCase):
             messages = decoder.feed(wire[:split]) + decoder.feed(wire[split:])
             self.assertEqual(len(messages), 3)
             self.assertEqual(messages[1].row.name, 'Intriga | y sucesión')
+            self.assertEqual(messages[1].row.description, 'Primer párrafo.\n\nSegundo | párrafo.')
             self.assertFalse(decoder.errors)
 
     def test_sessions_invalid_and_hidden_text(self):
         decoder = Decoder(SESSION, {})
         self.assertEqual(decoder.feed(frame(session='old')), [])
-        for changes in ({'name': '[Unresolved]'}, {'visible': 'no'}, {'index': '3'}, {'kind': 'move'}, {'count': '999999'}):
+        for changes in ({'name': '[Unresolved]'}, {'description': '[Unresolved]'}, {'visible': 'no'},
+                        {'index': '3'}, {'kind': 'move'}, {'count': '999999'}):
             self.assertEqual(decoder.feed(frame(**changes)), [])
-        self.assertEqual(len(decoder.errors), 5)
+        self.assertEqual(len(decoder.errors), 6)
+
+    def test_aac3_rows_remain_compatible_without_description(self):
+        fields = (SESSION, 'bookmarks', 'gg', 'rr', 'scenarios', 'bm_group_1066', 'row', 'stay',
+                  '1', 'bm_a', '0', 'yes', 'yes', 'yes', 'known', 'Escenario anterior')
+        decoder = Decoder(SESSION, {})
+        messages = decoder.feed(PREFIX3 + '|'.join(fields).encode('utf-8') + END)
+        self.assertEqual(messages[0].row.description, '')
+        self.assertFalse(decoder.errors)
+
+    def test_engine_formatting_preserves_paragraphs_and_rejects_unknown_controls(self):
+        # Formato observado en debug.log, sesión d8653aff, Espadas de la fe.
+        description = 'Su guerra santa les ganó el reino de Jerusalén.\n\n\x15bold Esta es la era de las cruzadas.\x15!'
+        decoder = Decoder(SESSION, {})
+        rows = decoder.feed(frame(description=description))
+        self.assertFalse(decoder.errors)
+        self.assertEqual(rows[0].row.description,
+                         'Su guerra santa les ganó el reino de Jerusalén.\n\nEsta es la era de las cruzadas.')
+        for invalid in ('Texto\x01oculto', '\x15unknown texto\x15!', '[GetUnresolved]', '$unresolved$'):
+            self.assertFalse(decoder.feed(frame(description=invalid)))
+        self.assertEqual(len(decoder.errors), 4)
+
+    def test_observed_story_content_icon_and_evaluated_links_keep_meaning(self):
+        # Prefijo real de Temüjin en la sesión d8653aff, sin el relato del juego.
+        description = ('\x15E; \x15TOOLTIP:GAME_CONCEPT,story_content_temujin '
+                       '\x16story_content_icon!\x15!\x15! '
+                       '\x15E; \x15TOOLTIP:GAME_CONCEPT,story_content_temujin '
+                       '\x15font:TitleFont \x15size:15 Disponible contenido especial de historia'
+                       '\x15!\x15!\x15!\x15!\x15!\nPrimer párrafo.\n\n'
+                       '\x15bold Segundo \x15EMP párrafo\x15!.\x15!')
+        decoder = Decoder(SESSION, {})
+        rows = decoder.feed(frame(description=description))
+        self.assertFalse(decoder.errors)
+        self.assertEqual(rows[0].row.description,
+            'Contenido especial de historia. Disponible contenido especial de historia\n'
+            'Primer párrafo.\n\nSegundo párrafo.')
+        self.assertFalse(decoder.feed(frame(description='\x16unknown_icon!')))
+        self.assertTrue(decoder.errors)
+
+    def test_focused_row_announces_complete_description_after_state(self):
+        begin = CollectionMessage(SESSION, 'bookmarks', 2, 1, 'scenarios', 'bm_group_1066',
+                                  'begin', 'stay', 1)
+        self.model.accept(begin)
+        self.model.accept(replace(begin, kind='row', row=CollectionRow(
+            'bm_a', 0, True, True, True, 'known', 'La ira del norte',
+            'Primer párrafo.\n\nSegundo párrafo.')))
+        view = self.model.accept(replace(begin, kind='end'))
+        self.assertIn('Pulsa Intro para seleccionar.\n\nPrimer párrafo.\n\nSegundo párrafo.',
+                      view.description)
 
     def test_navigation_reorder_and_generation_preserve_identity(self):
         self.assertEqual(self.deliver(('bm_a', 'bm_b'), 1).identity, 'bm_a')
@@ -124,7 +177,9 @@ class CollectionTests(unittest.TestCase):
 
     def test_hidden_rows_do_not_count_as_navigation_destinations(self):
         decoder = Decoder(SESSION, {})
-        wire = (frame('begin', count='2') + frame(count='2') + frame(count='2', identity='bm_hidden', index='1', visible='no', enabled='no', name='') + frame('end', count='2'))
+        wire = (frame('begin', count='2') + frame(count='2') +
+                frame(count='2', identity='bm_hidden', index='1', visible='no', enabled='no',
+                      name='', description='') + frame('end', count='2'))
         views = [view for m in decoder.feed(wire) if (view := self.model.accept(m))]
         self.assertIn('1 de 1', views[-1].description)
         self.assertEqual(len(self.model.collections[('scenarios', 'bm_group_1066')]), 1)
@@ -239,6 +294,9 @@ class CollectionGuiTests(unittest.TestCase):
             original = parse((GAME / 'game/gui/frontend_bookmarks.gui').read_text(encoding='utf-8-sig'))
             self.assertEqual(set(manifest['collections']), {'groups', 'scenarios', 'characters'})
             self.assertEqual(source.count('ExecuteConsoleCommand('), 1)
+            self.assertIn("Localize('bm_867_northmen_desc')", source)
+            self.assertIn('BookmarkCharacter.GetDescription', source)
+            self.assertIn('help help AAC4|', source)
             self.assertIn('BookmarkCharacter.GetLandedTitleTemplate.Self', source)
             self.assertNotIn('aac_probe_phase', source)
             expected = {}

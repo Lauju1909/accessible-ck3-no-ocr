@@ -1,0 +1,78 @@
+{
+  "date": "2026-09-29",
+  "version": "0.1.13-experimental",
+  "session": "2fef4628-5007-440b-9157-fa6d3e45868a",
+  "source": "aac-dev-logs/current/reader.jsonl and player confirmation",
+  "player_result": "Perfecto. Ya funciona.",
+  "screen": "Nueva partida, grupo 1066, escenario Del arroyo al trono",
+  "counts": {
+    "events": 539,
+    "keyboard_events": 70,
+    "snapshots": 43,
+    "collection_messages": 70,
+    "collection_views": 35,
+    "tolk_outputs": 42,
+    "tolk_rejected": 0,
+    "errors": 0
+  },
+  "visible_rows_received": {
+    "groups": 6,
+    "scenarios": 10,
+    "characters": 15
+  },
+  "complete_views": {
+    "groups": 5,
+    "scenarios": 10,
+    "characters": 13
+  },
+  "observed_descriptions": {
+    "scenarios": [
+      "El destino de Inglaterra",
+      "Del arroyo al trono",
+      "Hispania en pedazos",
+      "Los exiliados errantes",
+      "A las puertas"
+    ],
+    "characters": [
+      "Pequeño rey Murchad",
+      "Duquesa Matilda",
+      "Emir Al-Mamún",
+      "Duque Bratislao",
+      "Duque Roberto"
+    ],
+    "semantic_icons": [
+      "Leyendas de Crusader Kings III",
+      "Estilo de vida: diplomacia",
+      "Estilo de vida: aprendizaje",
+      "Estilo de vida: intriga",
+      "Estilo de vida: administración",
+      "Estilo de vida: marcial"
+    ]
+  },
+  "activation_callbacks": {
+    "groups": 1,
+    "scenarios": 1,
+    "characters": 1,
+    "bookmarks_confirm_guard": 0
+  },
+  "selected_after_activation": "Duquesa Matilda",
+  "final_snapshot": "Del arroyo al trono",
+  "technical_verification": {
+    "python_tests": 81,
+    "isolated_installation_tests": 19,
+    "git_diff_check": "passed"
+  },
+  "confirmed": [
+    "Descriptions of all five visible 1066 scenarios were announced.",
+    "Descriptions of all five visible 1066 characters were announced.",
+    "Observed icons were expressed as semantic text.",
+    "Matilda was selected through the native action exactly once.",
+    "No protocol, collection, speech, timeout, or rejected-output errors were recorded."
+  ],
+  "not_confirmed": [
+    "Live traversal of descriptions for 867 and 1178 in this session.",
+    "Escape.",
+    "Back to the main menu in this session.",
+    "Starting a campaign or tutorial."
+  ]
+}

@@ -8,7 +8,8 @@ from collection_model import CollectionMessage, parse_collection
 PREFIX = b'Running console command: help help AAC1|'
 PREFIX2 = b'Running console command: help help AAC2|'
 PREFIX3 = b'Running console command: help help AAC3|'
-PREFIXES = (PREFIX, PREFIX2, PREFIX3)
+PREFIX4 = b'Running console command: help help AAC4|'
+PREFIXES = (PREFIX, PREFIX2, PREFIX3, PREFIX4)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 
@@ -67,7 +68,10 @@ class Decoder:
             payload = self.pending[len(prefix):end]
             self.pending = self.pending[end+len(END):]
             try:
-                item = parse_collection(payload, self.session) if prefix == PREFIX3 else self.parse(payload, version=2 if prefix == PREFIX2 else 1)
+                if prefix in (PREFIX3, PREFIX4):
+                    item = parse_collection(payload, self.session, version=4 if prefix == PREFIX4 else 3)
+                else:
+                    item = self.parse(payload, version=2 if prefix == PREFIX2 else 1)
                 if item is not None:
                     result.append(item)
             except (ValueError, UnicodeDecodeError) as error:

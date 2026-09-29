@@ -7,13 +7,51 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
-from bookmark_accessibility import CollectionSpec, scan
+from bookmark_accessibility import CollectionSpec, scan, message
 from bookmark_inventory import IdentityExpression
 from gui_source import parse
 from test_gui_diagnostics import GuiEvaluator
+from protocol import Decoder, Item
+from collection_model import CollectionStore
 
 
 class CollectionScanTests(unittest.TestCase):
+    def test_generated_frames_reach_focus_and_speech(self):
+        spec = CollectionSpec('scenarios', 'Rows', "'context'",
+                              IdentityExpression('Row.identity', "'known'", 'Row.visible'),
+                              'Row.name', 'Row.visible', 'Row.visible', 'observed', 1,
+                              'Row.description')
+        engine = GuiEvaluator()
+        engine.environment.update(IntToString=str,
+            PdxGuiWidget=SimpleNamespace(GetIndexInDataModel=0),
+            Row=SimpleNamespace(identity='bm_1178_swords_of_faith', visible=True,
+                name='Espadas de la fe', description='Primer párrafo.\n\n\x15bold Esta es la era de las cruzadas.\x15!'))
+        engine.values.update(aac_col_generation='gg', aac_col_revision='r', aac_revision='rr',
+                             aac_col_context='context', aac_col_intent='stay',
+                             aac_col_count='1', aac_col_journal='D')
+        decoder = Decoder('scan-test', {})
+        store = CollectionStore('scan-test', {'scenarios': {
+            'contexts': ['context'], 'identities': ['bm_1178_swords_of_faith'], 'source': 'observed'}})
+        views = []
+        for kind in ('begin', 'row', 'end', 'navigate'):
+            command = eval(message('scan-test', spec, kind), {'__builtins__': {}}, engine.environment)
+            wire = ('Running console command: ' + command).encode('utf-8')
+            messages = []
+            for offset in range(0, len(wire), 37):
+                messages.extend(decoder.feed(wire[offset:offset + 37]))
+            self.assertFalse(decoder.errors, kind)
+            self.assertEqual(len(messages), 1, kind)
+            view = store.accept(messages[0])
+            if view:
+                views.append(view)
+        self.assertFalse(store.errors)
+        self.assertEqual([v.state for v in views], ['loading', 'complete', 'complete'])
+        view = views[-1]
+        item = Item('scan-test', 'bookmarks', 2, 2, view.identity, view.identity,
+                    'scenarios', True, view.name, view.description)
+        self.assertTrue(item.speech.startswith('Espadas de la fe.'))
+        self.assertTrue(item.speech.endswith('Primer párrafo.\n\nEsta es la era de las cruzadas.'))
+
     def test_observed_rows_complete_scan_and_enable_only_focused_identity(self):
         evidence = json.loads((ROOT / 'docs/evidencia/colecciones-51a70912-revision4.json')
                               .read_text(encoding='utf-8-sig'))
@@ -46,7 +84,7 @@ class CollectionScanTests(unittest.TestCase):
                     engine.environment['Row'] = SimpleNamespace(
                         identity=row['identity'], status=row['identity_status'],
                         known=row['identity_status'] == 'known', name=row['name'],
-                        visible=row['visible'], selected=row['selected'])
+                        visible=row['visible'], selected=row['selected'], description='')
                     state = blocks['aac_collection_row_' + section]
                     engine.run(state)
                     if row['visible']:

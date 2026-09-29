@@ -1,4 +1,10 @@
-# Alfred's Accessible CK3 — 0.1.10 experimental
+# Alfred's Accessible CK3 — 0.1.13 experimental
+
+**0.1.13 amplía y confirma la lectura de descripciones e iconos:** cobertura de los 19 escenarios de 867/1066/1178 y sus personajes, contrastada con localización española e inglesa. La sesión viva `2fef4628` recorrió y anunció las cinco descripciones de escenarios y los cinco personajes de 1066; Matilda se seleccionó una sola vez y apareció seleccionada después. Cero errores, 42 salidas Tolk aceptadas y Empezar permaneció protegido. Pasan 81 pruebas Python y 19 de instalación aislada. [Cobertura](docs/iconos-descripciones-0.1.13.md); [evidencia viva](docs/evidencia/validacion-jugador-0.1.13.json).
+
+**0.1.12 corrige el silencio de 0.1.11:** los límites y movimientos de colección recuperan el separador AAC4 que faltaba; el receptor interpreta el formato vivo U+0015 y los enlaces e icono de contenido especial observados. Pasan 79 pruebas Python y 19 de instalación aislada. La reproducción en memoria de los 47 mensajes de la sesión fallida acepta todos tras reparar su separador histórico; no sustituye una nueva prueba viva con lector. [Corrección](docs/correccion-descripciones-0.1.12.md).
+
+**0.1.11 amplía la lectura de las colecciones:** al recorrer escenarios y personajes, el anuncio incluye ahora la descripción localizada y evaluada que muestra CK3. Las fechas, que no exponen descripción propia, conservan su anuncio anterior. El transporte AAC4 encuadra nombres y textos con barras y párrafos sin cambiar la selección nativa ni la protección de Empezar. La implementación tiene 76 pruebas Python y 19 de instalación aislada aprobadas; falta confirmación viva con teclado y lector. [Implementación y límites](docs/lectura-descripciones-0.1.11.md).
 
 **0.1.10 corrige y confirma la selección de las colecciones.** La prueba del jugador de 0.1.9 (`b1ed1e3e`) reveló que el contador de filas no avanzaba antes de llenar el buzón. Tras invertir ese orden, la sesión `f02d457e` confirmó con teclado y lector la selección nativa de dos fechas, dos escenarios y un personaje; cada Intro llegó una sola vez a su receptor, el estado posterior quedó seleccionado y Empezar permaneció protegido. [Diagnóstico y corrección](docs/correccion-escaneo-0.1.10.md); [evidencia viva](docs/evidencia/validacion-jugador-0.1.10.json).
 

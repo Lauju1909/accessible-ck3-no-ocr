@@ -1,0 +1,67 @@
+"""Cobertura de iconos contra localización real de todas las fechas del contrato."""
+from pathlib import Path
+import re
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
+from build_mod import GAME
+from gui_source import parse
+from collection_model import DESCRIPTION_ICONS, _clean_description
+
+
+class DescriptionIconTests(unittest.TestCase):
+    def test_all_icons_keep_semantic_text_in_source_and_engine_forms(self):
+        for icon, meaning in DESCRIPTION_ICONS.items():
+            for prefix in ('@', '\x16'):
+                with self.subTest(icon=icon, prefix=prefix):
+                    self.assertEqual(_clean_description(f'{prefix}{icon}!\n\nRelato completo.'),
+                                     meaning + '.\n\nRelato completo.')
+        with self.assertRaisesRegex(ValueError, 'unknown_icon'):
+            _clean_description('\x16unknown_icon!')
+
+    def test_all_dates_localization_references_have_supported_icons(self):
+        definitions = parse((GAME / 'game/common/bookmarks/bookmarks/00_bookmarks.txt')
+                            .read_text(encoding='utf-8-sig'))
+        scenarios = [b for b in definitions.children if b.kind.startswith('bm_')]
+        self.assertEqual(len(scenarios), 19)
+        self.assertEqual({b.get('group') for b in scenarios},
+                         {'bm_group_867', 'bm_group_1066', 'bm_group_1178'})
+        roots = {b.kind + '_desc' for b in scenarios}
+        roots.update(b.get('name') + '_desc' for b in definitions.descendants()
+                     if b.kind == 'character' and b.get('name'))
+        # Comparar también el idioma base evita ocultar iconos por traducciones.
+        for language in ('english', 'spanish'):
+            loc = {}
+            for path in (GAME / 'game/localization' / language).rglob('*.yml'):
+                for line in path.read_text(encoding='utf-8-sig').splitlines():
+                    match = re.match(r'\s*([\w.]+):\d*\s*"(.*)"\s*$', line)
+                    if match:
+                        loc[match[1]] = match[2]
+            for scenario in scenarios:
+                self.assertIn(scenario.kind + '_desc', loc)
+            pending = list(roots & loc.keys())
+            seen = set()
+            icons = set()
+            while pending:
+                key = pending.pop()
+                if key in seen:
+                    continue
+                seen.add(key)
+                value = loc[key]
+                icons.update(re.findall(r'@([A-Za-z0-9_]+)!', value))
+                references = re.findall(r'\$([\w.]+)(?:\|[^$]*)?\$', value)
+                references += ['game_concept_' + key for key in
+                               re.findall(r'\[([A-Za-z0-9_]+)(?:\|[^\]]*)?\]', value)]
+                pending.extend(key for key in references if key in loc and key not in seen)
+            self.assertTrue(icons)
+            self.assertFalse(icons - DESCRIPTION_ICONS.keys(), (language, icons))
+            self.assertIn('legends_of_ck_icon', icons)
+            self.assertIn('story_content_icon', icons)
+            self.assertTrue({f'{name}_lifestyle_icon' for name in
+                             ('diplomacy', 'learning', 'intrigue', 'stewardship', 'martial')} <= icons)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -8,6 +8,25 @@ import time
 
 LABELS = {'groups': 'Grupos de fechas', 'scenarios': 'Escenarios', 'characters': 'Personajes destacados'}
 
+# Iconos presentes directa o indirectamente en las descripciones de 867/1066/1178.
+DESCRIPTION_ICONS = {
+    'story_content_icon': 'Contenido especial de historia',
+    'legends_of_ck_icon': 'Leyendas de Crusader Kings III',
+    'diplomacy_lifestyle_icon': 'Estilo de vida: diplomacia',
+    'learning_lifestyle_icon': 'Estilo de vida: aprendizaje',
+    'intrigue_lifestyle_icon': 'Estilo de vida: intriga',
+    'stewardship_lifestyle_icon': 'Estilo de vida: administración',
+    'martial_lifestyle_icon': 'Estilo de vida: marcial',
+    'warning_icon': 'Advertencia',
+}
+
+
+def _describe_icon(match: re.Match[str]) -> str:
+    icon = match.group(1)
+    if icon not in DESCRIPTION_ICONS:
+        raise ValueError(f'Icono de descripción no reconocido: {icon}.')
+    return DESCRIPTION_ICONS[icon] + '. '
+
 
 @dataclass(frozen=True)
 class CollectionRow:
@@ -18,6 +37,7 @@ class CollectionRow:
     enabled: bool
     status: str
     name: str
+    description: str = ''
 
 
 @dataclass(frozen=True)
@@ -34,11 +54,37 @@ class CollectionMessage:
     row: CollectionRow | None = None
 
 
-def parse_collection(payload: bytes, session: str) -> CollectionMessage | None:
+def _clean_description(value: str) -> str:
+    if any(c in value for c in '[]$'):
+        raise ValueError('Descripción de colección sin resolver.')
+    # Enlaces ya evaluados: conservar la etiqueta, retirar solo metadatos.
+    value = re.sub(r'\x15(?:E;|TOOLTIP:GAME_CONCEPT,[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
+    value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', _describe_icon, value)
+    # CK3 serializa las marcas tipográficas con U+0015 en el log vivo.
+    # Quitar solo formatos conocidos, sin consumir los saltos de párrafo.
+    value = re.sub(r'(?:#|\x15)(?:!|(?:bold|italic|weak|P|N|V|EMP|low|high|T|F)(?=[ \t\r\n]|$)[ \t]*)',
+                   '', value, flags=re.IGNORECASE)
+    if any(ord(c) < 32 and c not in '\r\n\t' for c in value):
+        raise ValueError('Descripción de colección con caracteres de control.')
+    paragraphs = [re.sub(r'[ \t]+', ' ', paragraph).strip()
+                  for paragraph in re.split(r'(?:\r?\n){2,}', value)]
+    return '\n\n'.join(paragraph for paragraph in paragraphs if paragraph)
+
+
+def parse_collection(payload: bytes, session: str, *, version: int = 3) -> CollectionMessage | None:
+    if version not in (3, 4):
+        raise ValueError('Versión de colección inválida.')
     parts = payload.decode('utf-8', errors='strict').split('|', 15)
     if len(parts) != 16:
-        raise ValueError('Campos AAC3 inválidos.')
-    sid, window, gen, rev, collection, context, kind, intent, count, identity, index, visible, selected, enabled, status, name = parts
+        raise ValueError(f'Campos AAC{version} inválidos.')
+    if version == 4:
+        sid, window, gen, rev, collection, context, kind, intent, count, identity, index, visible, selected, enabled, status, text = parts
+        if text.count('|AAC_DESCRIPTION|') != 1:
+            raise ValueError('Encuadre de texto AAC4 inválido.')
+        name, description = text.split('|AAC_DESCRIPTION|')
+    else:
+        sid, window, gen, rev, collection, context, kind, intent, count, identity, index, visible, selected, enabled, status, name = parts
+        description = ''
     if sid != session:
         return None
     if window != 'bookmarks' or collection not in LABELS:
@@ -63,12 +109,13 @@ def parse_collection(payload: bytes, session: str) -> CollectionMessage | None:
             raise ValueError('Identidad AAC3 inválida.')
         if any(c in name for c in '[]$') or any(ord(c) < 32 for c in name):
             raise ValueError('Nombre AAC3 sin resolver o con caracteres de control.')
-        if visible == 'no' and (name or enabled == 'yes'):
+        description = _clean_description(description)
+        if visible == 'no' and (name or description or enabled == 'yes'):
             raise ValueError('Una fila oculta no debe revelar texto ni disponibilidad.')
         if visible == 'yes' and not name.strip():
             raise ValueError('Fila visible sin nombre.')
-        row = CollectionRow(identity, int(index), visible == 'yes', selected == 'yes', enabled == 'yes', status, name)
-    elif any((identity, index, visible, selected, enabled, status, name)):
+        row = CollectionRow(identity, int(index), visible == 'yes', selected == 'yes', enabled == 'yes', status, name, description)
+    elif any((identity, index, visible, selected, enabled, status, name, description)):
         raise ValueError('Metadatos inesperados en límite AAC3.')
     return CollectionMessage(sid, window, len(gen), len(rev), collection, context, kind, intent, int(count), row)
 
@@ -225,7 +272,8 @@ class CollectionStore:
         state = 'Seleccionado' if row.selected else 'No seleccionado'
         availability = 'Disponible' if row.enabled else 'No disponible'
         action = 'Pulsa Intro para seleccionar.' if row.enabled else 'No se puede seleccionar.'
-        description = f'{notice}{position + 1} de {len(rows)}. {state}. {availability}. {action}'
+        metadata = f'{notice}{position + 1} de {len(rows)}. {state}. {availability}. {action}'
+        description = f'{metadata}\n\n{row.description}' if row.description else metadata
         return self._view(m, row.name, description, 'complete', row.identity)
 
     def expire(self, now: float | None = None) -> CollectionView | None:

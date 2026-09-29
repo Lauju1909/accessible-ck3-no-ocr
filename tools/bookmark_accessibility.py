@@ -21,6 +21,7 @@ class CollectionSpec:
     selected: str
     source: str
     maximum: int
+    description: str = "''"
 
 
 def selected_key(predicate: str, keys: tuple[str, ...]) -> str:
@@ -33,19 +34,27 @@ def selected_key(predicate: str, keys: tuple[str, ...]) -> str:
 def specs(inventory: BookmarkInventory) -> tuple[CollectionSpec, ...]:
     group = selected_key("GameSetup.IsBookmarkGroupSelected(GetBookmarkGroup('{key}'))", inventory.groups)
     scenario = selected_key("GameSetup.IsBookmarkSelected(GetBookmark('{key}'))", inventory.bookmark_keys)
+    scenario_identity = resolve_identity('Bookmark.Self', 'GetBookmark', inventory.bookmark_keys)
+    scenario_description = "''"
+    for key in reversed(inventory.bookmark_keys):
+        scenario_description = (
+            f"Select_CString(EqualTo_string({scenario_identity.value}, "
+            f"'{key}'), Localize('{key}_desc'), {scenario_description})"
+        )
     return (
         CollectionSpec('groups', 'GameSetup.AccessBookmarkGroups', "'groups'",
             resolve_identity('BookmarkGroup.Self', 'GetBookmarkGroup', inventory.groups),
             'BookmarkGroup.GetName', "'(bool)yes'", 'GameSetup.IsBookmarkGroupSelected(BookmarkGroup.Self)',
             'game/gui/frontend_bookmarks.gui:582', len(inventory.groups)),
         CollectionSpec('scenarios', 'GameSetup.GetBookmarksInGroup(GameSetup.GetSelectedBookmarkGroup)', group,
-            resolve_identity('Bookmark.Self', 'GetBookmark', inventory.bookmark_keys),
+            scenario_identity,
             'Bookmark.GetName', 'Bookmark.HasRequiredDLC', 'GameSetup.IsBookmarkSelected(Bookmark.Self)',
-            'game/gui/frontend_bookmarks.gui:708', inventory.maximum_grouped_bookmarks),
+            'game/gui/frontend_bookmarks.gui:708', inventory.maximum_grouped_bookmarks,
+            scenario_description),
         CollectionSpec('characters', 'GameSetup.GetSelectedBookmarkCharacters', scenario,
             character_identity(inventory), 'BookmarkCharacter.GetName', 'BookmarkCharacter.ShouldDisplay',
             'GameSetup.IsCharacterSelected(BookmarkCharacter.Self)', 'game/gui/frontend_bookmarks.gui:193',
-            inventory.maximum_characters),
+            inventory.maximum_characters, 'BookmarkCharacter.GetDescription'),
     )
 
 
@@ -147,7 +156,7 @@ def _activation(spec: CollectionSpec, actions: tuple[str, ...]) -> str:
 
 
 def message(session: str, spec: CollectionSpec, kind: str) -> str:
-    header = [f"'help help AAC3|{session}|bookmarks|'", get('aac_col_generation'), "'|'",
+    header = [f"'help help AAC4|{session}|bookmarks|'", get('aac_col_generation'), "'|'",
         get('aac_revision' if kind == 'navigate' else 'aac_col_revision'), f"'|{spec.key}|'", get('aac_col_context'), f"'|{kind}|'",
         get('aac_col_journal' if kind == 'navigate' else 'aac_col_intent'), "'|'", get('aac_col_count')]
     if kind == 'row':
@@ -155,10 +164,13 @@ def message(session: str, spec: CollectionSpec, kind: str) -> str:
             f"Select_CString({spec.visible}, 'yes', 'no')",
             f"Select_CString({spec.selected}, 'yes', 'no')",
             f"Select_CString(And({spec.visible}, {spec.identity.known}), 'yes', 'no')",
-            spec.identity.status, f"Select_CString({spec.visible}, {spec.name}, '')"]
+            spec.identity.status]
         header += [part for field in fields for part in ("'|'", field)]
+        header += ["'|'", f"Select_CString({spec.visible}, {spec.name}, '')",
+                   "'|AAC_DESCRIPTION|'",
+                   f"Select_CString({spec.visible}, {spec.description}, '')"]
     else:
-        header += ["'|||||||' "]
+        header += ["'|||||||'", "'|AAC_DESCRIPTION|'"]
     return concatenate([*header, "'|AAC_END|'", "' " + 'x' * 8192 + "'"])
 
 
