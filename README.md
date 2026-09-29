@@ -1,4 +1,8 @@
-# Alfred's Accessible CK3 — 0.1.8 experimental
+# Alfred's Accessible CK3 — 0.1.10 experimental
+
+**0.1.10 corrige y confirma la selección de las colecciones.** La prueba del jugador de 0.1.9 (`b1ed1e3e`) reveló que el contador de filas no avanzaba antes de llenar el buzón. Tras invertir ese orden, la sesión `f02d457e` confirmó con teclado y lector la selección nativa de dos fechas, dos escenarios y un personaje; cada Intro llegó una sola vez a su receptor, el estado posterior quedó seleccionado y Empezar permaneció protegido. [Diagnóstico y corrección](docs/correccion-escaneo-0.1.10.md); [evidencia viva](docs/evidencia/validacion-jugador-0.1.10.json).
+
+**0.1.9 añadió la primera implementación de selección mediante Intro para grupos, escenarios y personajes.** La prueba viva encontró el fallo de escaneo corregido en 0.1.10; se conserva su documentación como antecedente. [Implementación y fallo observado](docs/activacion-colecciones-0.1.9.md).
 
 **0.1.8 corrige las pulsaciones perdidas durante la carga y elimina la recarga completa por cada flecha.** Izquierda/Derecha cambia entre resumen, grupos, escenarios, personajes y Atrás; Arriba/Abajo recorre los elementos, también durante la carga inicial. Anuncia nombre, posición, selección y disponibilidad, conservando Empezar protegido. El jugador confirmó con teclado y NVDA las tres fechas, los cinco escenarios y los cinco personajes, sin pérdidas en 17 movimientos verticales. [Corrección y verificación](docs/navegacion-colecciones-0.1.8.md); [evidencia viva](docs/evidencia/validacion-jugador-0.1.8.json).
 

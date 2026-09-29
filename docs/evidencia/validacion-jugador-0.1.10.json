@@ -1,0 +1,89 @@
+{
+  "date": "2026-09-29",
+  "version": "0.1.10-experimental",
+  "session": "f02d457e-d591-4afa-a468-a86eddf488b9",
+  "installation_session": "dd66b5ce-a4b1-4c5c-96ea-cb6a31747dd5",
+  "player_report": "Funciona. Revisa el log. Si todo está bien, has commit.",
+  "reader": "NVDA",
+  "confirmed_with_physical_keyboard_and_reader": true,
+  "events": {
+    "total": 686,
+    "key_input": 98,
+    "physical_presses": 49,
+    "snapshots": 59,
+    "tolk_output_accepted": 58,
+    "tolk_output_rejected": 0,
+    "collection_messages": 94,
+    "collection_views": 43,
+    "gui_diagnostics": 320,
+    "reader_or_protocol_errors": 0
+  },
+  "collection_activation": {
+    "group_callbacks": 2,
+    "scenario_callbacks": 2,
+    "character_callbacks": 1,
+    "callback_delta_per_enter": 1,
+    "groups_selected_after_enter": [
+      "bm_group_867",
+      "bm_group_1178"
+    ],
+    "scenarios_confirmed_with_enter": [
+      "bm_867_adventurers",
+      "bm_1178_swords_of_faith"
+    ],
+    "scenarios_observed_selected_after_enter": [
+      "bm_867_adventurers",
+      "bm_1178_swords_of_faith"
+    ],
+    "characters_selected_after_enter": [
+      "bm_1178_swords_of_faith:c_harran"
+    ],
+    "selection_transitions": [
+      "bm_group_867: no seleccionado -> seleccionado",
+      "bm_group_1178: no seleccionado -> seleccionado",
+      "bm_1178_swords_of_faith: no seleccionado -> seleccionado",
+      "bm_1178_swords_of_faith:c_harran: no seleccionado -> seleccionado"
+    ],
+    "note": "bm_867_adventurers ya estaba seleccionado tras activar su grupo; Intro ejecutó una sola vez su callback nativo y permaneció seleccionado."
+  },
+  "summary_transitions": [
+    {
+      "name": "Del arroyo al trono",
+      "date": "15 de septiembre de 1066"
+    },
+    {
+      "name": "Comienzos humildes",
+      "date": "1 de enero de 867"
+    },
+    {
+      "name": "Espadas de la fe",
+      "date": "1 de octubre de 1178"
+    }
+  ],
+  "safety": {
+    "bookmarks_confirm_guard_callbacks": 1,
+    "guard_context": "summary",
+    "collection_enters_reached_guard": 0,
+    "back_callbacks": 2,
+    "returned_to": "main/new",
+    "campaign_started": false
+  },
+  "visual_confirmation": {
+    "scenario": "Espadas de la fe",
+    "date": "1 de octubre de 1178",
+    "character": "Muzaffar al-Din Gökböri",
+    "source": "captura aportada por el jugador"
+  },
+  "engine_log": {
+    "aac_gui_or_console_errors": 0,
+    "reader_stderr_bytes": 0,
+    "clean_disconnect": true,
+    "unrelated_errors": "Referencias de reglas de otros mods; ninguna coincidencia de Alfred, AAC o frontend_bookmarks."
+  },
+  "limits": [
+    "No se probó repetición automática manteniendo Intro.",
+    "No se probó Escape en esta sesión.",
+    "No se inició una campaña.",
+    "La validación no cubre fichas de personaje ni pantallas posteriores."
+  ]
+}

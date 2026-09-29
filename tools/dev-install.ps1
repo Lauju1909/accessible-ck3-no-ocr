@@ -20,6 +20,6 @@ try {
         Write-Output 'Sonda de colecciones instalada. Al entrar en Nueva partida publicará identidades y cambiará una vez de escenario; nunca inicia una campaña.'
     } else {
         Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output '0.1.8: navegación de colecciones sin recarga por flecha; conserva pulsaciones durante la carga. Empezar sigue protegido. Pendiente de validación con lector.'
+        Write-Output '0.1.10: corregido el contador que impedía habilitar Intro en grupos, escenarios y personajes. Empezar sigue protegido. Pendiente de validación con lector.'
     }
 } catch { Write-Error $_; exit 1 }

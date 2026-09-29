@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 import uuid
 
@@ -15,7 +16,9 @@ from gui_source import parse
 from build_mod import GAME, generate
 
 SESSION = 'collections-test'
-CONTRACT = {'scenarios': {'identities': ['bm_a', 'bm_b', 'bm_hidden'], 'contexts': ['bm_group_1066'],
+CONTRACT = {'groups': {'identities': ['group_a', 'group_b'], 'contexts': ['groups'],
+                       'source': 'game/gui/frontend_bookmarks.gui:582'},
+            'scenarios': {'identities': ['bm_a', 'bm_b', 'bm_hidden'], 'contexts': ['bm_group_1066'],
                           'source': 'game/gui/frontend_bookmarks.gui:708'},
             'characters': {'identities': ['bm_a:d_a', 'bm_b:d_b'], 'contexts': ['bm_a', 'bm_b'],
                            'source': 'game/gui/frontend_bookmarks.gui:193'}}
@@ -100,6 +103,25 @@ class CollectionTests(unittest.TestCase):
         self.model.accept(replace(begin, kind='row', row=CollectionRow('bm_a:d_a', 0, True, False, True, 'known', 'A')))
         self.assertEqual(self.model.accept(replace(begin, kind='end')).state, 'error')
 
+    def test_native_selection_change_invalidates_only_dependent_positions(self):
+        def groups(revision: int, selected: str) -> None:
+            begin = CollectionMessage(SESSION, 'bookmarks', 2, revision, 'groups', 'groups',
+                                      'begin', 'stay', 2)
+            self.model.accept(begin)
+            for index, identity in enumerate(('group_a', 'group_b')):
+                self.model.accept(replace(begin, kind='row', row=CollectionRow(
+                    identity, index, True, identity == selected, True, 'known', identity)))
+            self.assertEqual(self.model.accept(replace(begin, kind='end')).state, 'complete')
+
+        groups(1, 'group_a')
+        self.model.positions = {('groups', 'groups'): ('group_a', 0),
+                                ('scenarios', 'group_a'): ('bm_b', 1),
+                                ('characters', 'bm_b'): ('bm_b:d_b', 0)}
+        groups(2, 'group_a')
+        self.assertIn(('scenarios', 'group_a'), self.model.positions)
+        groups(3, 'group_b')
+        self.assertEqual(self.model.positions, {('groups', 'groups'): ('group_a', 0)})
+
     def test_hidden_rows_do_not_count_as_navigation_destinations(self):
         decoder = Decoder(SESSION, {})
         wire = (frame('begin', count='2') + frame(count='2') + frame(count='2', identity='bm_hidden', index='1', visible='no', enabled='no', name='') + frame('end', count='2'))
@@ -157,6 +179,31 @@ class CollectionTests(unittest.TestCase):
 
 
 class CollectionGuiTests(unittest.TestCase):
+    @staticmethod
+    def run_state(state, values: dict[str, str]) -> None:
+        variables = SimpleNamespace(
+            Get=lambda key: values.get(key, ''),
+            Set=lambda key, value: values.__setitem__(key, value),
+            Exists=lambda key: key in values,
+            HasValue=lambda key, value: values.get(key, '') == value,
+        )
+        environment = {
+            'GetVariableSystem': variables,
+            'Select_CString': lambda condition, yes, no: yes if condition else no,
+            'And': lambda a, b: a and b,
+            'Or': lambda a, b: a or b,
+            'Not': lambda value: not value,
+            'EqualTo_string': lambda a, b: a == b,
+            'Concatenate': lambda a, b: a + b,
+            'GameSetup': SimpleNamespace(ShouldShowTutorialPrompt=False),
+            'IsAltDown': False,
+            'IsCtrlDown': False,
+            'IsShiftDown': False,
+        }
+        for prop in state.properties:
+            if prop.key == 'on_finish':
+                eval(prop.value[1:-1], {'__builtins__': {}}, environment)
+
     def test_replay_observed_rows_without_inventing_labels_or_positions(self):
         evidence = json.loads((ROOT / 'docs/evidencia/colecciones-51a70912-revision4.json').read_text(encoding='utf-8-sig'))
         with TemporaryDirectory() as directory:
@@ -178,24 +225,51 @@ class CollectionGuiTests(unittest.TestCase):
                 else:
                     view = model.accept(replace(begin, kind='navigate', intent='D'))
                 self.assertEqual(view.state, 'complete')
+                self.assertIn('Pulsa Intro para seleccionar', view.description)
                 spoken.append(view.name)
             self.assertEqual(spoken, [row['name'] for row in rows if row['visible']])
         self.assertFalse(model.errors)
 
-    def test_real_contract_single_emitter_and_no_new_actions(self):
+    def test_real_contract_single_emitter_and_native_selection_actions(self):
         with TemporaryDirectory() as directory:
             output = Path(directory)
             manifest = generate(GAME, output, str(uuid.uuid4()), False)
             source = (output / 'gui/frontend_bookmarks.gui').read_text(encoding='utf-8-sig')
             tree = parse(source)
+            original = parse((GAME / 'game/gui/frontend_bookmarks.gui').read_text(encoding='utf-8-sig'))
             self.assertEqual(set(manifest['collections']), {'groups', 'scenarios', 'characters'})
             self.assertEqual(source.count('ExecuteConsoleCommand('), 1)
             self.assertIn('BookmarkCharacter.GetLandedTitleTemplate.Self', source)
             self.assertNotIn('aac_probe_phase', source)
+            expected = {}
+            for section, action, extra in (
+                    ('groups', 'GameSetup.SelectBookmarkGroup', ''),
+                    ('scenarios', 'GameSetup.SetSelectedBookmark', 'bookmark_tab_reset'),
+                    ('characters', 'GameSetup.SetSelectedCharacter', '')):
+                candidates = []
+                for block in original.descendants():
+                    callbacks = tuple(p.value for p in block.properties if p.key == 'onclick')
+                    if any(action in value for value in callbacks) and (
+                            not extra or any(extra in value for value in callbacks)):
+                        candidates.append(callbacks)
+                self.assertEqual(len(candidates), 1)
+                expected[section] = candidates[0]
             for section in ('groups', 'scenarios', 'characters'):
                 request = next(b for b in tree.descendants() if b.get('name') == 'aac_collection_request_' + section)
                 self.assertEqual(request.kind, 'state')
                 self.assertIn('aac_bookmarks_focus', request.get('trigger_when'))
+                activate = next(b for b in tree.descendants() if b.get('name') == 'aac_collection_activate_' + section)
+                self.assertEqual(activate.get('shortcut'), 'confirm')
+                self.assertIn('aac_col_activation_ready', activate.get('enabled'))
+                self.assertEqual(manifest['collections'][section]['activation'], {
+                    'groups': 'GameSetup.SelectBookmarkGroup',
+                    'scenarios': 'GameSetup.SetSelectedBookmark',
+                    'characters': 'GameSetup.SetSelectedCharacter',
+                }[section])
+                callbacks = tuple(p.value for p in activate.properties if p.key == 'onclick')
+                self.assertEqual(callbacks[-len(expected[section]):], expected[section])
+                self.assertTrue(any('aac_diag_count_collection_activate_' + section in value
+                                    for value in callbacks))
             for block in tree.descendants():
                 name = block.get('name') or ''
                 if name.startswith('aac_collection_key_'):
@@ -205,10 +279,35 @@ class CollectionGuiTests(unittest.TestCase):
                     self.assertNotIn('aac_col_phase', block.get('enabled'))
                 if name.startswith('aac_collection_'):
                     for prop in block.properties:
-                        self.assertFalse(any(action in prop.value for action in ('SetSelectedCharacter(', 'SetSelectedBookmark(', 'SelectBookmarkGroup(', 'StartGame', 'OnPlayTutorial')))
+                        self.assertFalse(any(action in prop.value for action in ('StartGame', 'OnPlayTutorial')))
+            guard = next(b for b in tree.descendants() if b.get('name') == 'aac_bookmarks_block_confirm')
+            self.assertEqual(guard.get('shortcut'), 'confirm')
+            self.assertIn('aac_col_activation_ready', guard.get('enabled'))
+            start = next(b for b in tree.descendants() if b.get('name') == 'start_button')
+            self.assertFalse(any(p.key == 'shortcut' for p in start.properties))
             # Las claves de los cinco personajes observados siguen en el contrato.
             self.assertTrue(all('bm_1066_rags_to_riches:' + title in manifest['collections']['characters']['identities']
                                 for title in ('d_munster', 'd_toscana', 'd_toledo', 'd_bohemia', 'd_apulia')))
+
+    def test_engine_cursor_and_spoken_cursor_share_live_visible_count(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            generate(GAME, output, str(uuid.uuid4()), False)
+            tree = parse((output / 'gui/frontend_bookmarks.gui').read_text(encoding='utf-8-sig'))
+        down = next(b for b in tree.descendants() if b.get('name') == 'aac_collection_move_down')
+        up = next(b for b in tree.descendants() if b.get('name') == 'aac_collection_move_up')
+        values = {'aac_bookmarks_active': 'yes', 'aac_window': 'bookmarks',
+                  'aac_bookmarks_focus': 'scenarios', 'aac_col_seen': 'c5',
+                  'aac_col_pos_scenarios_5': 'p3', 'aac_col_journal': ''}
+        values.update({f'aac_col_slot_scenarios_{index}': f'bm_{index}' for index in range(5)})
+        self.run_state(down, values)
+        self.assertEqual(values['aac_col_pos_scenarios_5'], 'p4')
+        self.assertEqual(values['aac_col_focus_identity'], 'bm_4')
+        self.run_state(down, values)
+        self.assertEqual(values['aac_col_pos_scenarios_5'], 'p4')
+        self.run_state(up, values)
+        self.assertEqual(values['aac_col_pos_scenarios_5'], 'p3')
+        self.assertEqual(values['aac_col_focus_identity'], 'bm_3')
 
 
 if __name__ == '__main__':

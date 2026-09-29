@@ -1,4 +1,4 @@
-"""Colecciones vivas transaccionales; el foco no modifica la selección del juego."""
+"""Colecciones vivas transaccionales con foco separado de la selección del juego."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -100,6 +100,7 @@ class CollectionStore:
         self.window = ''
         self.positions: dict[tuple[str, str], tuple[str, int]] = {}
         self.collections: dict[tuple[str, str], tuple[CollectionRow, ...]] = {}
+        self.selections: dict[str, str] = {}
         self.errors: list[str] = []
         self.navigation_key: tuple[int, str, str] | None = None
         self.navigation_count = 0
@@ -113,6 +114,7 @@ class CollectionStore:
             self.navigation_key = None
         if window != self.window:
             self.positions.clear()
+            self.selections.clear()
         self.window = window
         self.watermark = (generation, revision)
         if self.transaction and (generation, revision) > (self.transaction.begin.generation, self.transaction.begin.revision):
@@ -186,6 +188,20 @@ class CollectionStore:
             self.collections.pop(key, None)
             return self._view(m, LABELS[m.collection], reason + ' Cambia de sección para reintentar.', 'error')
         rows = tuple(tx.rows[i] for i in range(m.count) if tx.rows[i].visible)
+        selected = tuple(row.identity for row in rows if row.selected)
+        if m.collection in ('groups', 'scenarios') and rows and len(selected) != 1:
+            reason = 'Selección nativa ausente o ambigua.'
+            self.errors.append(reason)
+            self.collections.pop(key, None)
+            return self._view(m, LABELS[m.collection], reason + ' Colección no disponible.', 'error')
+        if selected:
+            previous = self.selections.get(m.collection, '')
+            if previous and previous != selected[0]:
+                dependent = {'groups': {'scenarios', 'characters'},
+                             'scenarios': {'characters'}}.get(m.collection, set())
+                self.positions = {position_key: value for position_key, value in self.positions.items()
+                                  if position_key[0] not in dependent}
+            self.selections[m.collection] = selected[0]
         self.collections[key] = rows
         self.navigation_key = (m.generation, *key)
         self.navigation_count = m.count
@@ -208,7 +224,8 @@ class CollectionStore:
         self.positions[(m.collection, m.context)] = (row.identity, position)
         state = 'Seleccionado' if row.selected else 'No seleccionado'
         availability = 'Disponible' if row.enabled else 'No disponible'
-        description = f'{notice}{position + 1} de {len(rows)}. {state}. {availability}. Solo lectura; Intro no activa este elemento.'
+        action = 'Pulsa Intro para seleccionar.' if row.enabled else 'No se puede seleccionar.'
+        description = f'{notice}{position + 1} de {len(rows)}. {state}. {availability}. {action}'
         return self._view(m, row.name, description, 'complete', row.identity)
 
     def expire(self, now: float | None = None) -> CollectionView | None:

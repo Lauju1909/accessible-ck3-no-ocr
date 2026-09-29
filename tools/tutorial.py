@@ -68,7 +68,7 @@ def publisher(reading: Reading, session: str, *, collections: bool = False) -> s
     r = reading
     description = r.description
     if collections and r.window == 'bookmarks' and r.logical_id == 'summary':
-        description = "Concatenate(GameSetup.GetSelectedDate.GetStringLong, '. Nueva partida. Izquierda y derecha recorren resumen, grupos, escenarios, personajes y Atrás. Arriba y abajo recorren elementos, también durante la carga. Son listas de lectura; Intro no cambia la selección. Desde el resumen, abajo enfoca Atrás e Intro vuelve al menú.')"
+        description = "Concatenate(GameSetup.GetSelectedDate.GetStringLong, '. Nueva partida. Izquierda y derecha recorren resumen, grupos, escenarios, personajes y Atrás. Arriba y abajo recorren elementos, también durante la carga. Intro selecciona el grupo, escenario o personaje enfocado. Desde el resumen, abajo enfoca Atrás e Intro vuelve al menú.')"
     command = concatenate([
         f"'help help AAC2|{session}|{r.window}|'", "GetVariableSystem.Get('aac_generation')", "'|'",
         "GetVariableSystem.Get('aac_revision')",
@@ -168,7 +168,8 @@ def adapt_tutorial(source: str, session: str, transport: str, *, collections: bo
     # Mantener las asignaciones nativas: no duplicar ni redirigir sus callbacks.
     guard = next(b for b in tree.descendants() if b.get('name') == 'aac_bookmarks_block_confirm')
     alt_key = next(p for p in guard.properties if p.key == 'shortcut' and p.value == 'confirm_2')
-    release = f'Or({focused("tutorial", "close")}, {focused("bookmarks", "back")})'
+    release = (f'Or({focused("tutorial", "close")}, Or({focused("bookmarks", "back")}, '
+               "GetVariableSystem.HasValue('aac_col_activation_ready', 'yes')))")
     running = "GetVariableSystem.Exists('aac_bookmarks_active')"
     edits.append((guard.closing, guard.closing,
                   f'\nenabled = "[And({running}, And({MODIFIERS}, Not({release})))]"\n'))

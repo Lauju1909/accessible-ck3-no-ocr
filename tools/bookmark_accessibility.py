@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from bookmark_inventory import BookmarkInventory, IdentityExpression, character_identity, load_inventory, resolve_identity
-from gui_source import apply_edits, parse
+from gui_source import Block, apply_edits, parse
 from shortcut_diagnostics import get, set_value
 from tutorial import MODIFIERS, active, concatenate, sequence
 
@@ -20,6 +20,7 @@ class CollectionSpec:
     visible: str
     selected: str
     source: str
+    maximum: int
 
 
 def selected_key(predicate: str, keys: tuple[str, ...]) -> str:
@@ -36,14 +37,15 @@ def specs(inventory: BookmarkInventory) -> tuple[CollectionSpec, ...]:
         CollectionSpec('groups', 'GameSetup.AccessBookmarkGroups', "'groups'",
             resolve_identity('BookmarkGroup.Self', 'GetBookmarkGroup', inventory.groups),
             'BookmarkGroup.GetName', "'(bool)yes'", 'GameSetup.IsBookmarkGroupSelected(BookmarkGroup.Self)',
-            'game/gui/frontend_bookmarks.gui:582'),
+            'game/gui/frontend_bookmarks.gui:582', len(inventory.groups)),
         CollectionSpec('scenarios', 'GameSetup.GetBookmarksInGroup(GameSetup.GetSelectedBookmarkGroup)', group,
             resolve_identity('Bookmark.Self', 'GetBookmark', inventory.bookmark_keys),
             'Bookmark.GetName', 'Bookmark.HasRequiredDLC', 'GameSetup.IsBookmarkSelected(Bookmark.Self)',
-            'game/gui/frontend_bookmarks.gui:708'),
+            'game/gui/frontend_bookmarks.gui:708', inventory.maximum_grouped_bookmarks),
         CollectionSpec('characters', 'GameSetup.GetSelectedBookmarkCharacters', scenario,
             character_identity(inventory), 'BookmarkCharacter.GetName', 'BookmarkCharacter.ShouldDisplay',
-            'GameSetup.IsCharacterSelected(BookmarkCharacter.Self)', 'game/gui/frontend_bookmarks.gui:193'),
+            'GameSetup.IsCharacterSelected(BookmarkCharacter.Self)', 'game/gui/frontend_bookmarks.gui:193',
+            inventory.maximum_characters),
     )
 
 
@@ -67,6 +69,83 @@ def guarded(name: str, value: str, condition: str) -> str:
     return set_value(name, f'Select_CString({condition}, {value}, {get(name)})')
 
 
+def _position_name(spec: CollectionSpec, count: int) -> str:
+    return f'aac_col_pos_{spec.key}_{count}'
+
+
+def _slot_name(spec: CollectionSpec, index: int) -> str:
+    return f'aac_col_slot_{spec.key}_{index}'
+
+
+def _move_position(spec: CollectionSpec, count: int, direction: str) -> str:
+    current = get(_position_name(spec, count))
+    delta = 1 if direction == 'down' else -1
+    fallback = f"'p{max(0, min(count - 1, delta))}'"
+    result = fallback
+    for index in reversed(range(count)):
+        target = max(0, min(count - 1, index + delta))
+        result = f"Select_CString(EqualTo_string({current}, 'p{index}'), 'p{target}', {result})"
+    return result
+
+
+def _focused_identity(spec: CollectionSpec) -> str:
+    """Resuelve la fila visible desde el conteo vivo y el cursor acotado."""
+    result = "''"
+    for count in reversed(range(1, spec.maximum + 1)):
+        position = get(_position_name(spec, count))
+        slot = "''"
+        for index in reversed(range(count)):
+            slot = (f"Select_CString(EqualTo_string({position}, 'p{index}'), "
+                    f"{get(_slot_name(spec, index))}, {slot})")
+        result = f"Select_CString(GetVariableSystem.HasValue('aac_col_seen', 'c{count}'), {slot}, {result})"
+    return result
+
+
+def _native_actions(tree: Block) -> dict[str, tuple[str, ...]]:
+    descendants = tree.descendants()
+
+    def actions(containing: str, *, additionally: str = '') -> tuple[str, ...]:
+        matches = []
+        for block in descendants:
+            callbacks = tuple(p.value for p in block.properties if p.key == 'onclick')
+            if any(containing in value for value in callbacks) and (
+                    not additionally or any(additionally in value for value in callbacks)):
+                matches.append(callbacks)
+        if len(matches) != 1:
+            raise ValueError(f'Acción nativa no única: {containing}')
+        return matches[0]
+
+    return {
+        'groups': actions('GameSetup.SelectBookmarkGroup'),
+        'scenarios': actions('GameSetup.SetSelectedBookmark', additionally='bookmark_tab_reset'),
+        'characters': actions('GameSetup.SetSelectedCharacter'),
+    }
+
+
+def _activation(spec: CollectionSpec, actions: tuple[str, ...]) -> str:
+    gate = (f"And({selected(spec)}, And(GetVariableSystem.HasValue('aac_col_activation_ready', 'yes'), "
+            f"And({spec.visible}, And({spec.identity.known}, "
+            f"EqualTo_string({spec.identity.value}, {get('aac_col_focus_identity')})))))")
+    lifecycle = [
+        set_value('aac_col_activation_ready', "''", 'onclick'),
+        set_value('aac_col_generation', "''", 'onclick'),
+        set_value('aac_collection_pending', "''", 'onclick'),
+        set_value('aac_col_phase', "''", 'onclick'),
+        set_value('aac_col_move', "'stay'", 'onclick'),
+        set_value('aac_col_journal', "''", 'onclick'),
+    ]
+    callbacks = '\n'.join(f'onclick = "{value}"' for value in actions)
+    return f'''button = {{
+        name = aac_collection_activate_{spec.key}
+        size = {{ 1 1 }}
+        alpha = 0
+        shortcut = confirm
+        enabled = "[{gate}]"
+        {chr(10).join(lifecycle)}
+        {callbacks}
+    }}'''
+
+
 def message(session: str, spec: CollectionSpec, kind: str) -> str:
     header = [f"'help help AAC3|{session}|bookmarks|'", get('aac_col_generation'), "'|'",
         get('aac_revision' if kind == 'navigate' else 'aac_col_revision'), f"'|{spec.key}|'", get('aac_col_context'), f"'|{kind}|'",
@@ -83,7 +162,8 @@ def message(session: str, spec: CollectionSpec, kind: str) -> str:
     return concatenate([*header, "'|AAC_END|'", "' " + 'x' * 8192 + "'"])
 
 
-def scan(session: str, spec: CollectionSpec) -> str:
+def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
+         dependent: tuple[CollectionSpec, ...]) -> str:
     gate = valid(spec)
     empty = f"EqualTo_string({get('aac_collection_pending')}, '')"
     current = "Concatenate('row_', IntToString(PdxGuiWidget.GetIndexInDataModel))"
@@ -101,11 +181,46 @@ def scan(session: str, spec: CollectionSpec) -> str:
         ('aac_col_move', "'stay'"),
         ('aac_collection_pending', message(session, spec, 'begin')),
         ('aac_col_phase', "'row_0'"),
+        ('aac_col_seen', "'c0'"),
+        ('aac_col_valid', "'yes'"),
+        ('aac_col_observed_selected', "''"),
+        ('aac_col_focus_identity', "''"),
+        ('aac_col_activation_ready', "''"),
     )]
+    initialize += [guarded(_slot_name(spec, index), "''", selected(spec))
+                   for index in range(spec.maximum)]
+    initialize += [guarded(_position_name(spec, count),
+                           f"Select_CString(EqualTo_string({get(_position_name(spec, count))}, ''), 'p0', {get(_position_name(spec, count))})",
+                           selected(spec))
+                   for count in range(1, spec.maximum + 1)]
     # Disparar por condición explícita: un hijo cuya visibilidad propia ya era
     # true no recibe necesariamente _show al mostrarse su padre en CK3.
     complete = f"And({gate}, And({empty}, GetVariableSystem.HasValue('aac_col_phase', Concatenate('row_', {get('aac_col_count')}))))"
     move = f"And({gate}, And({empty}, And(GetVariableSystem.HasValue('aac_col_phase', 'sent'), Not(EqualTo_string({get('aac_col_journal')}, '')))))"
+    row_slots = []
+    for index in range(spec.maximum):
+        slot_gate = (f"And({row_gate}, And({spec.visible}, "
+                     f"GetVariableSystem.HasValue('aac_col_seen', 'c{index}')))")
+        row_slots.append(guarded(_slot_name(spec, index), spec.identity.value, slot_gate))
+    invalid = f"And({row_gate}, And({spec.visible}, Not({spec.identity.known})))"
+    observed_selected = (f"And({row_gate}, And({spec.visible}, "
+                         f"And({spec.identity.known}, {spec.selected})))")
+    seen = get('aac_col_seen')
+    next_seen = seen
+    for index in reversed(range(spec.maximum)):
+        next_seen = f"Select_CString(GetVariableSystem.HasValue('aac_col_seen', 'c{index}'), 'c{index + 1}', {next_seen})"
+    focus = _focused_identity(spec)
+    ready = (f"And(GetVariableSystem.HasValue('aac_col_valid', 'yes'), "
+             f"Not(EqualTo_string({focus}, '')))")
+    previous_selection = get(f'aac_col_selected_{spec.key}')
+    selection_changed = (f"And(GetVariableSystem.HasValue('aac_col_valid', 'yes'), "
+                         f"And(Not(EqualTo_string({previous_selection}, '')), "
+                         f"And(Not(EqualTo_string({get('aac_col_observed_selected')}, '')), "
+                         f"Not(EqualTo_string({previous_selection}, {get('aac_col_observed_selected')})))))")
+    dependent_resets = '\n'.join(
+        guarded(_position_name(item, count), "'p0'", selection_changed)
+        for item in dependent for count in range(1, item.maximum + 1)
+    )
     return f'''
     widget = {{ name = aac_collection_{spec.key} size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{selected(spec)}]"
@@ -115,6 +230,11 @@ def scan(session: str, spec: CollectionSpec) -> str:
         }}
         state = {{ name = aac_collection_complete_{spec.key}
             trigger_when = "[{complete}]" duration = 0.01
+            {guarded('aac_col_focus_identity', focus, complete)}
+            {guarded('aac_col_activation_ready', f"Select_CString({ready}, 'yes', '')", complete)}
+            {dependent_resets}
+            {guarded(f'aac_col_selected_{spec.key}', get('aac_col_observed_selected'),
+                     f"Not(EqualTo_string({get('aac_col_observed_selected')}, ''))")}
             {guarded('aac_collection_pending', message(session, spec, 'end'), complete)}
             {guarded('aac_col_phase', "'sent'", gate)}
         }}
@@ -129,15 +249,21 @@ def scan(session: str, spec: CollectionSpec) -> str:
             item = {{ widget = {{ size = {{ 1 1 }} alwaystransparent = yes
                 state = {{ name = aac_collection_row_{spec.key}
                     trigger_when = "[{row_gate}]" duration = 0.01
+                    {chr(10).join(row_slots)}
+                    {guarded('aac_col_valid', "''", invalid)}
+                    {guarded('aac_col_observed_selected', spec.identity.value, observed_selected)}
+                    # Completar el contador antes de llenar el buzón: row_gate exige buzón vacío.
+                    {guarded('aac_col_seen', f"Select_CString({spec.visible}, {next_seen}, {seen})", row_gate)}
                     {guarded('aac_collection_pending', message(session, spec, 'row'), row_gate)}
                     {guarded('aac_col_phase', next_row, f"And({gate}, GetVariableSystem.HasValue('aac_col_phase', {current}))")}
                 }}
+                {_activation(spec, actions)}
             }} }}
         }}
     }}'''
 
 
-def navigation() -> str:
+def navigation(rows: tuple[CollectionSpec, ...]) -> str:
     order = ('summary', 'groups', 'scenarios', 'characters', 'back')
     result = ''
     for direction, delta in (('left', -1), ('right', 1)):
@@ -153,6 +279,7 @@ def navigation() -> str:
             {guarded('aac_collection_pending', "''", gate)}
             {guarded('aac_col_generation', "''", gate)}
             {guarded('aac_col_journal', "''", gate)}
+            {guarded('aac_col_activation_ready', "''", gate)}
         }}
         button = {{ name = aac_collection_key_{direction} size = {{ 1 1 }} alpha = 0
             shortcut = _{direction} enabled = "[{gate}]"
@@ -166,6 +293,10 @@ def navigation() -> str:
         result += f'''
         state = {{ name = aac_collection_move_{direction} duration = 0.01
             {guarded('aac_col_journal', f"Concatenate({get('aac_col_journal')}, '{'D' if direction == 'down' else 'U'}')", gate)}
+            {chr(10).join(guarded(_position_name(spec, count), _move_position(spec, count, direction), selected(spec))
+                           for spec in rows for count in range(1, spec.maximum + 1))}
+            {chr(10).join(guarded('aac_col_focus_identity', _focused_identity(spec), selected(spec))
+                           for spec in rows)}
         }}
         button = {{ name = aac_collection_key_{direction} size = {{ 1 1 }} alpha = 0
             shortcut = _{direction} enabled = "[{gate}]"
@@ -183,6 +314,7 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, object]
         raise ValueError('Escenarios sin grupo requieren un adaptador adicional.')
     rows = specs(inventory)
     tree = parse(source)
+    native = _native_actions(tree)
     root = next(b for b in tree.children if b.get('name') == 'frontend_bookmarks')
     edits = []
     for b in tree.descendants():
@@ -198,7 +330,13 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, object]
             state = next(c for c in b.children if c.kind == 'state')
             edits.append((state.closing, state.closing, '\n' + '\n'.join(
                 set_value(var, "''") for var in ('aac_col_generation', 'aac_collection_pending', 'aac_col_phase', 'aac_col_move', 'aac_col_journal'))))
-    edits.append((root.closing, root.closing, navigation() + ''.join(scan(session, row) for row in rows)))
+    dependencies = {
+        'groups': tuple(row for row in rows if row.key in ('scenarios', 'characters')),
+        'scenarios': tuple(row for row in rows if row.key == 'characters'),
+        'characters': (),
+    }
+    edits.append((root.closing, root.closing, navigation(rows) + ''.join(
+        scan(session, row, native[row.key], dependencies[row.key]) for row in rows)))
     contract = {}
     for row in rows:
         identities = (list(inventory.groups) if row.key == 'groups' else list(inventory.bookmark_keys)
@@ -206,5 +344,10 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, object]
         contexts = ['groups'] if row.key == 'groups' else list(inventory.groups) if row.key == 'scenarios' else list(inventory.bookmark_keys)
         members = ({group: [b.key for b in inventory.bookmarks if b.group == group] for group in inventory.groups}
                    if row.key == 'scenarios' else {})
-        contract[row.key] = dict(identities=identities, contexts=contexts, source=row.source, members=members)
+        contract[row.key] = dict(identities=identities, contexts=contexts, source=row.source,
+                                 members=members, activation={
+                                     'groups': 'GameSetup.SelectBookmarkGroup',
+                                     'scenarios': 'GameSetup.SetSelectedBookmark',
+                                     'characters': 'GameSetup.SetSelectedCharacter',
+                                 }[row.key])
     return apply_edits(source, edits), contract

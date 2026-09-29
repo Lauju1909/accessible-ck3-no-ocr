@@ -26,8 +26,12 @@ TARGETS = (
     Target('tutorial_down', 'bookmarks', 'aac_tutorial_key_down'),
     Target('bookmarks_down', 'bookmarks', 'aac_bookmarks_key_down'),
 )
-COLLECTION_TARGETS = tuple(Target('collection_' + direction, 'bookmarks', 'aac_collection_key_' + direction)
-                           for direction in ('left', 'right', 'up', 'down'))
+COLLECTION_TARGETS = (
+    *(Target('collection_' + direction, 'bookmarks', 'aac_collection_key_' + direction)
+      for direction in ('left', 'right', 'up', 'down')),
+    *(Target('collection_activate_' + section, 'bookmarks', 'aac_collection_activate_' + section)
+      for section in ('groups', 'scenarios', 'characters')),
+)
 LIMIT = 256
 EXPERIMENTS = ('baseline', 'escape-no-guard', 'escape-static', 'root-escape')
 STATES = ('main_state', 'tutorial_state', 'bookmarks_state')
