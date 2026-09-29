@@ -10,7 +10,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
-from gui_diagnostics import DiagnosticDecoder, PREFIX, END
+from gui_diagnostics import DiagnosticDecoder, PREFIX, END, parse_context
 from protocol import Decoder
 from build_mod import GAME, generate, TRANSPORT
 from gui_source import Block, parse
@@ -79,6 +79,13 @@ class DiagnosticProtocolTests(unittest.TestCase):
         decoder.reset()
         self.assertEqual(decoder.feed(wire().replace(b'|0|1|1|AAC_NAME', b'|0|1|perhaps|AAC_NAME')), [])
         self.assertTrue(decoder.errors)
+
+    def test_context_accepts_effective_modal_windows(self) -> None:
+        for window in ('rules', 'rules_preset', 'dlc', 'dlc_info'):
+            context = parse_context(f'gg|rr|{window}|new|close|options|0|1|0'.split('|'))
+            self.assertEqual(context.window, window)
+        with self.assertRaisesRegex(ValueError, 'Ventana AACD1 inválida'):
+            parse_context('gg|rr|foreign|new|close|options|0|1|0'.split('|'))
 
     def test_mixed_real_snapshot_and_diagnostics_do_not_enter_speech_or_focus(self) -> None:
         # Formato y valores AAC2 observados en la sesión real 3057a619 (Cerrar).

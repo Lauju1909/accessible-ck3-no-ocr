@@ -132,7 +132,7 @@ def _native_actions(tree: Block) -> dict[str, tuple[str, ...]]:
 
 
 def _activation(spec: CollectionSpec, actions: tuple[str, ...]) -> str:
-    gate = (f"And({selected(spec)}, And(GetVariableSystem.HasValue('aac_col_activation_ready', 'yes'), "
+    gate = (f"And(And({MODIFIERS}, {selected(spec)}), And(GetVariableSystem.HasValue('aac_col_activation_ready', 'yes'), "
             f"And({spec.visible}, And({spec.identity.known}, "
             f"EqualTo_string({spec.identity.value}, {get('aac_col_focus_identity')})))))")
     lifecycle = [
@@ -201,9 +201,7 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
     )]
     initialize += [guarded(_slot_name(spec, index), "''", selected(spec))
                    for index in range(spec.maximum)]
-    initialize += [guarded(_position_name(spec, count),
-                           f"Select_CString(EqualTo_string({get(_position_name(spec, count))}, ''), 'p0', {get(_position_name(spec, count))})",
-                           selected(spec))
+    initialize += [guarded(_position_name(spec, count), "'p0'", selected(spec))
                    for count in range(1, spec.maximum + 1)]
     # Disparar por condición explícita: un hijo cuya visibilidad propia ya era
     # true no recibe necesariamente _show al mostrarse su padre en CK3.
@@ -214,6 +212,11 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
         slot_gate = (f"And({row_gate}, And({spec.visible}, "
                      f"GetVariableSystem.HasValue('aac_col_seen', 'c{index}')))")
         row_slots.append(guarded(_slot_name(spec, index), spec.identity.value, slot_gate))
+        # La posición solo recorre; la identidad recordada decide la restauración.
+        restore = (f"And({slot_gate}, And(GetVariableSystem.HasValue('aac_col_row_known', 'yes'), "
+                   f"EqualTo_string({get('aac_col_row_identity')}, {get('aac_saved_focus_' + spec.key)})))")
+        row_slots.extend(guarded(_position_name(spec, count), f"'p{index}'", restore)
+                         for count in range(index + 1, spec.maximum + 1))
     invalid = f"And({row_gate}, And({spec.visible}, Not({spec.identity.known})))"
     observed_selected = (f"And({row_gate}, And({spec.visible}, "
                          f"And({spec.identity.known}, {spec.selected})))")
@@ -233,6 +236,8 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
         guarded(_position_name(item, count), "'p0'", selection_changed)
         for item in dependent for count in range(1, item.maximum + 1)
     )
+    dependent_resets += '\n' + '\n'.join(
+        guarded('aac_saved_focus_' + item.key, "''", selection_changed) for item in dependent)
     return f'''
     widget = {{ name = aac_collection_{spec.key} size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{selected(spec)}]"
@@ -243,6 +248,7 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
         state = {{ name = aac_collection_complete_{spec.key}
             trigger_when = "[{complete}]" duration = 0.01
             {guarded('aac_col_focus_identity', focus, complete)}
+            {guarded('aac_saved_focus_' + spec.key, focus, complete)}
             {guarded('aac_col_activation_ready', f"Select_CString({ready}, 'yes', '')", complete)}
             {dependent_resets}
             {guarded(f'aac_col_selected_{spec.key}', get('aac_col_observed_selected'),
@@ -261,6 +267,8 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
             item = {{ widget = {{ size = {{ 1 1 }} alwaystransparent = yes
                 state = {{ name = aac_collection_row_{spec.key}
                     trigger_when = "[{row_gate}]" duration = 0.01
+                    {guarded('aac_col_row_identity', spec.identity.value, row_gate)}
+                    {guarded('aac_col_row_known', f"Select_CString({spec.identity.known}, 'yes', '')", row_gate)}
                     {chr(10).join(row_slots)}
                     {guarded('aac_col_valid', "''", invalid)}
                     {guarded('aac_col_observed_selected', spec.identity.value, observed_selected)}
@@ -276,7 +284,7 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
 
 
 def navigation(rows: tuple[CollectionSpec, ...]) -> str:
-    order = ('summary', 'groups', 'scenarios', 'characters', 'back')
+    order = ('summary', 'groups', 'scenarios', 'characters', 'options', 'back')
     result = ''
     for direction, delta in (('left', -1), ('right', 1)):
         target = get('aac_bookmarks_focus')
@@ -297,7 +305,7 @@ def navigation(rows: tuple[CollectionSpec, ...]) -> str:
             shortcut = _{direction} enabled = "[{gate}]"
             onclick = "[PdxGuiWidget.AccessParent.TriggerAnimation('aac_collection_section_{direction}')]"
         }}'''
-    collection_active = f"And({active('bookmarks')}, Not(Or(GetVariableSystem.HasValue('aac_bookmarks_focus', 'summary'), GetVariableSystem.HasValue('aac_bookmarks_focus', 'back'))))"
+    collection_active = f"And({active('bookmarks')}, Or(GetVariableSystem.HasValue('aac_bookmarks_focus', 'groups'), Or(GetVariableSystem.HasValue('aac_bookmarks_focus', 'scenarios'), GetVariableSystem.HasValue('aac_bookmarks_focus', 'characters'))))"
     for direction in ('up', 'down'):
         gate = f'And({MODIFIERS}, {collection_active})'
         # Lote ordenado: no vaciar hasta transferirlo al buzón exclusivo.
@@ -308,6 +316,8 @@ def navigation(rows: tuple[CollectionSpec, ...]) -> str:
             {chr(10).join(guarded(_position_name(spec, count), _move_position(spec, count, direction), selected(spec))
                            for spec in rows for count in range(1, spec.maximum + 1))}
             {chr(10).join(guarded('aac_col_focus_identity', _focused_identity(spec), selected(spec))
+                           for spec in rows)}
+            {chr(10).join(guarded('aac_saved_focus_' + spec.key, _focused_identity(spec), selected(spec))
                            for spec in rows)}
         }}
         button = {{ name = aac_collection_key_{direction} size = {{ 1 1 }} alpha = 0

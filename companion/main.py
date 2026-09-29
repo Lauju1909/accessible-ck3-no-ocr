@@ -13,6 +13,9 @@ from speech import Speech
 from keyboard_trace import KeyboardTrace
 from gui_diagnostics import DiagnosticDecoder
 from collection_model import CollectionMessage, CollectionStore, CollectionView
+from control_model import ControlSnapshot
+from window_state import WindowStack, WindowTransition
+from identity_model import IdentityObservation, IdentityStore
 
 
 def collection_item(view: CollectionView) -> Item:
@@ -71,7 +74,13 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     identities = {c['identity']: (c['logical_id'], c['section']) for c in manifest['controls']}
     readings = {c['identity']: (c['window'], c['logical_id'], c['section'], c['role'])
                 for c in manifest.get('reading_controls', [])}
-    decoder = Decoder(manifest['session'], identities, readings)
+    window_contract = manifest.get('windows', {})
+    stack = WindowStack(manifest['session'], window_contract)
+    identities_observed = IdentityStore(manifest['session'], manifest.get('identity_families', {}))
+    decoder = Decoder(manifest['session'], identities, readings,
+                      controls=manifest.get('semantic_controls', {}), windows=window_contract,
+                      collections=manifest.get('collections', {}),
+                      identity_families=manifest.get('identity_families', {}))
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     focus = Focus()
@@ -115,6 +124,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     decoder.pending = b''
                     gui_decoder.reset()
                     focus = Focus()
+                    stack = WindowStack(manifest['session'], window_contract)
+                    identities_observed.reset()
                     collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
                     last_item = None
                     recorder.write({'event': 'log_restarted'})
@@ -131,6 +142,40 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     recorder.write({'event': 'gui_diagnostic_error', 'error': error})
                 gui_decoder.errors.clear()
                 for item in decoder.feed(chunk):
+                    if isinstance(item, WindowTransition):
+                        if stack.apply(item):
+                            last_item = None
+                            cancelled = identities_observed.cancel('Inventario interrumpido por cambio de ventana.')
+                            if cancelled is not None:
+                                recorder.write(cancelled)
+                            if speech and active:
+                                speech.silence()
+                            collections.observe(item.session, item.path[-1], item.generation, item.revision)
+                            recorder.write({'event': 'window_transition', 'transition': asdict(item)})
+                        continue
+                    if isinstance(item, IdentityObservation):
+                        if stack.accepts(item.session, item.window, item.generation, stack.stamp[1]):
+                            recorder.write({'event': 'identity_observation', 'observation': asdict(item)})
+                            validation = identities_observed.accept(item)
+                            if validation is not None:
+                                recorder.write(validation)
+                        continue
+                    if window_contract:
+                        # El menú anterior conserva AAC1 y su generación de retorno.
+                        if item.window == 'main' and item.generation > stack.stamp[0]:
+                            stack.apply(WindowTransition(item.session, item.generation, item.revision, ('main',)))
+                        if not stack.accepts(item.session, item.window, item.generation, item.revision):
+                            recorder.write({'event': 'background_snapshot_rejected', 'window': item.window,
+                                            'generation': item.generation, 'revision': item.revision})
+                            continue
+                    if isinstance(item, ControlSnapshot):
+                        recorder.write({'event': 'control_state', 'control': asdict(item)})
+                        if not item.state.visible:
+                            continue
+                        item = Item(item.session, item.window, item.generation, item.revision,
+                            item.identity, item.identity, item.section, item.state.enabled, item.name,
+                            item.description, item.role, item.value, item.state.checked, item.state.selected,
+                            item.state.busy, item.actions, item.source)
                     if isinstance(item, CollectionMessage):
                         recorder.write({'event': 'collection_message', 'message': asdict(item)})
                         view = collections.accept(item)
@@ -139,6 +184,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         recorder.write({'event': 'collection_view', 'view': asdict(view)})
                         item = collection_item(view)
                     if focus.accept(item):
+                        stack.remember(item.identity, item.generation, item.revision)
                         collections.observe(item.session, item.window, item.generation, item.revision)
                         last_item = item
                         recorder.write({'event': 'snapshot', 'item': asdict(item), 'foreground': active})
@@ -149,6 +195,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     recorder.write({'event': 'collection_error', 'error': error})
                 collections.errors.clear()
             expired = collections.expire()
+            identity_expired = identities_observed.expire()
+            if identity_expired is not None:
+                recorder.write(identity_expired)
             if expired is not None:
                 recorder.write({'event': 'collection_view', 'view': asdict(expired)})
                 item = collection_item(expired)
@@ -156,7 +205,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     last_item = item
             if last_item is not None:
                 # El último control recibido reemplaza los intermedios del mismo bloque del log.
-                key = (last_item.window, last_item.generation, last_item.revision, last_item.identity, last_item.name, last_item.enabled, last_item.description)
+                key = (last_item.window, last_item.generation, last_item.revision, last_item.identity,
+                       last_item.name, last_item.enabled, last_item.description, last_item.value,
+                       last_item.checked, last_item.selected, last_item.busy, last_item.actions)
                 if active and speech and key != last_spoken:
                     speech.say(last_item.speech)
                     last_spoken = key

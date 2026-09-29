@@ -207,7 +207,7 @@ def instrument(source: str, surface: str, session: str, experiment: str = 'basel
     return apply_edits(source, edits)
 
 
-def transport(*, collection_probe: bool = False, collections: bool = False) -> str:
+def transport(*, collection_probe: bool = False, collections: bool = False, windows: bool = False) -> str:
     """Un único emisor por superficie, turnos justos y buzón persistente por receptor."""
     identities = [t.identity for t in (*TARGETS, *(COLLECTION_TARGETS if collections else ()))] + list(STATES)
     def choose(field: str) -> str:
@@ -230,6 +230,8 @@ def transport(*, collection_probe: bool = False, collections: bool = False) -> s
     if collection_probe or collections:
         channels = (('aac_probe_pending', 'aac_probe_initialized_pending', 'aac_probe_entry_pending')
                     if collection_probe else ('aac_collection_pending',))
+        if windows:
+            channels += ('aac_identity_pending',)
         channel = "''"
         for name in reversed(channels):
             channel = f"Select_CString(Not(EqualTo_string({get(name)}, '')), '{name}', {channel})"
@@ -245,6 +247,14 @@ def transport(*, collection_probe: bool = False, collections: bool = False) -> s
         probe_ack = '\n'.join(set_value(name,
             f"Select_CString(And(GetVariableSystem.HasValue('aac_transport_kind', 'probe'), GetVariableSystem.HasValue('aac_probe_channel', '{name}')), '', {get(name)})")
             for name in channels)
+    window_ack = ''
+    if windows:
+        pending = "Not(EqualTo_string(GetVariableSystem.Get('aac_window_pending'), ''))"
+        dirty = f'Or({pending}, {dirty})'
+        kind = f"Select_CString({pending}, 'window', {kind})"
+        wire = f"Select_CString(GetVariableSystem.HasValue('aac_transport_kind', 'window'), {get('aac_window_pending')}, {wire})"
+        window_ack = set_value('aac_window_pending',
+            f"Select_CString(GetVariableSystem.HasValue('aac_transport_kind', 'window'), '', {get('aac_window_pending')})")
     return f'''widget = {{
         name = aac_transport size = {{ 1 1 }} alwaystransparent = yes
         state = {{ name = aac_transport_off trigger_on_create = yes duration = 0.05 next = aac_transport_on
@@ -267,6 +277,7 @@ def transport(*, collection_probe: bool = False, collections: bool = False) -> s
                 {sends}
                 {set_value('aac_diag_previous_kind', get('aac_transport_kind'))}
                 on_finish = "[ExecuteConsoleCommand(GetVariableSystem.Get('aac_transport_wire'))]"
+                {window_ack}
                 {probe_ack}
             }}
         }}

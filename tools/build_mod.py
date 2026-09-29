@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.13-experimental'
+VERSION = '0.1.16-experimental'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +22,10 @@ HASHES = {
     'binaries/ck3.exe': '2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86',
     'game/gui/frontend_main.gui': 'F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614',
     'game/gui/shortcuts.shortcuts': 'A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D',
+    'game/gui/game_rules.gui': '150EF9166A4CAC8433643B99762604D05E674F495655FF520B77F739B43E8521',
+    'game/gui/window_dlc_info.gui': 'CDA82922B2084F13C8CC1A0747032623DE37E8BBB2434B741894633B061E1D33',
+    'game/common/game_rules/00_game_rules.txt': '01B247EBABB2D59D26DB88249D95AD0E285BE2EFFDB1D3969E1D00B2E9DAE715',
+    'game/dlc_metadata/00_dlc_metadata.txt': '5B56AF6E3EF35453818D34F5FD6524E3C4093304E8D14079B73534A4094BF725',
 }
 ORDER = ('continue', 'new', 'load', 'host', 'join', 'exit', 'achievements', 'encyclopedia', 'credits', 'account', 'settings')
 NAMES = {'continue_button': 'continue', 'continue_button_disabled': 'continue', 'new_game_button': 'new', 'load_game_button': 'load', 'load_game_button_disabled': 'load', 'host_button': 'host', 'join_button': 'join', 'exit_game_button': 'exit'}
@@ -223,7 +227,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
         raise ValueError('Variante de teclado incompatible con navegación automática.')
     if collection_probe and (test or experiment != 'baseline'):
         raise ValueError('La sonda de colecciones requiere la variante baseline sin navegación automática.')
-    allowed = {'gui/frontend_bookmarks.gui', 'gui/frontend_main.gui', 'descriptor.mod', 'aac-manifest.json'}
+    allowed = {'gui/frontend_bookmarks.gui', 'gui/frontend_main.gui', 'gui/game_rules.gui',
+               'gui/window_dlc_info.gui', 'descriptor.mod', 'aac-manifest.json'}
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
         raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
@@ -281,12 +286,34 @@ def generate(game: Path, output: Path, session: str, test: bool,
     bookmarks = (game/BOOKMARKS).read_text(encoding='utf-8-sig')
     collection_reading = not collection_probe and experiment == 'baseline' and not test
     adapted = adapt_tutorial(protect_bookmarks(bookmarks), session,
-                             transport(collections=True) if collection_reading else TRANSPORT,
+                             transport(collections=True, windows=True) if collection_reading else TRANSPORT,
                              collections=collection_reading)
     collections: dict[str, object] = {}
     if collection_reading:
         from bookmark_accessibility import adapt
         adapted, collections = adapt(adapted, game, session)
+    from setup_windows import adapt_bookmarks, adapt_modal
+    from setup_identities import load_families
+    from semantic_gui import CONTROLS
+    from window_navigation import PARENTS
+    families = load_families(game)
+    if collection_reading:
+        adapted = adapt_bookmarks(adapted, session)
+        from identity_gui import observer
+        dt = parse(adapted)
+        dlc_root = next(b for b in dt.descendants() if b.get('name') == 'dlc_list_overlay')
+        adapted = apply_edits(adapted, [(dlc_root.closing, dlc_root.closing, observer(families[1], session))])
+    for filename, root_name, window in (('game_rules.gui', 'game_rules', 'rules'),
+                                         ('window_dlc_info.gui', 'dlc_info', 'dlc_info')):
+        modal = (game/'game/gui'/filename).read_text(encoding='utf-8-sig')
+        if collection_reading:
+            modal = adapt_modal(modal, root_name, window, session)
+            if window == 'rules':
+                modal = adapt_modal(modal, 'game_rules_preset', 'rules_preset', session)
+                mt = parse(modal)
+                rules_root = next(b for b in mt.children if b.get('name') == 'game_rules')
+                modal = apply_edits(modal, [(rules_root.closing, rules_root.closing, observer(families[0], session))])
+        (output/'gui'/filename).write_text(modal, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment, collections=collection_reading), encoding='utf-8-sig')
     collection_contract: dict[str, object] = {'enabled': False}
     if collection_probe:
@@ -302,6 +329,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
                    'guard_policy': 'fixed-shortcuts-live-enabled-v1'}
     manifest: dict[str, object] = {'session': session, 'version': version, 'test_navigation': test, 'hashes': HASHES, 'reading_controls': contracts(), 'gui_diagnostics': diagnostics, 'collection_probe': collection_contract, 'collections': collections,
         'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
+    manifest['windows'] = PARENTS if collection_reading else {}
+    manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
+    manifest['identity_families'] = {f.name: f.contract() for f in families} if collection_reading else {}
     (output/'aac-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     return manifest
 

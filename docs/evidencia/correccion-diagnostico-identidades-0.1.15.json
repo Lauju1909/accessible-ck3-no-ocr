@@ -1,0 +1,47 @@
+{
+  "version": "0.1.15-experimental",
+  "state": "implemented-technically-verified-installed-awaiting-live-validation",
+  "source_live_session": "0cf89488-ced5-490d-a39c-1ecbe95f6267",
+  "installed_session": "5ec15c3b-d330-4a60-b5b2-fb4195aaebd0",
+  "source_observation": {
+    "player_report": "No detecté ningún fallo.",
+    "rules_identity": {"begin_count": 81, "rows": 0, "end": false},
+    "dlc_identity": {"begin_count": 29, "rows": 29, "end": true, "valid": true},
+    "aacd1_invalid_window_errors": 41,
+    "tolk_outputs": 67,
+    "tolk_rejected": 0
+  },
+  "technical_checks": {
+    "python_tests_passed": 101,
+    "isolated_install_tests_passed": 21,
+    "python_compile": "passed",
+    "powershell_parse": "passed",
+    "git_diff_check": "passed",
+    "installed_rule_chunks": 4,
+    "installed_rule_emitters": 1
+  },
+  "installed_hashes_sha256": {
+    "aac-manifest.json": "1101A23C5A5DF6094078E3B566995BD910543E77C511132D3E4EE08CC2736427",
+    "gui/game_rules.gui": "D1D2A1D3361B91593A65E0A54BBEFE5DA7272E3A1A9976F6817EFB896D88E20D",
+    "aac-runtime/companion/gui_diagnostics.py": "FD2F5065B8193E1279E0E49D19F47D24582DC9923EFC3D99FDA16332C33296E5"
+  },
+  "live_validation": {
+    "initial_screen": "Nueva partida, personaje seleccionado, foco accesible en Opciones",
+    "keyboard_steps": [
+      "Enfocar Reglas de juego y pulsar Intro",
+      "Mantener la ventana abierta hasta que termine el inventario",
+      "Recorrer hasta Cerrar y pulsar Intro",
+      "Enfocar Lista de DLC y pulsar Intro",
+      "Recorrer hasta Cerrar y pulsar Intro"
+    ],
+    "expected": [
+      "81 observaciones row y un end para rules",
+      "identity_validation de rules válida",
+      "cero errores Ventana AACD1 inválida",
+      "recuperación del foco anterior al cerrar cada modal",
+      "una sola transición por pulsación"
+    ],
+    "observed": null,
+    "pending": "Validación viva con teclado y lector"
+  }
+}

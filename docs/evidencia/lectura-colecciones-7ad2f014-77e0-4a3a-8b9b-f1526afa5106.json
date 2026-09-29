@@ -1,0 +1,25 @@
+{
+  "session": "7ad2f014-77e0-4a3a-8b9b-f1526afa5106",
+  "payload": "D:\\repos\\ck3\\out\\tutorial-probe\\7ad2f014-77e0-4a3a-8b9b-f1526afa5106",
+  "profile": "D:\\repos\\ck3\\runtime\\tutorial-probe\\7ad2f014-77e0-4a3a-8b9b-f1526afa5106",
+  "passed": false,
+  "failures": [
+    "groups: 0 identidades; esperadas 3.",
+    "scenarios: 0 identidades; esperadas 5.",
+    "characters: 0 identidades; esperadas 5.",
+    "No se observó el regreso al menú.",
+    "Selección de escenario inesperada.",
+    "La ráfaga durante carga no conservó el orden/foco esperado.",
+    "Se esperaban cinco cargas por entrada de sección, recibidas 0."
+  ],
+  "scope": "Comprobación interna AAC3; sin teclas físicas, voz ni campaña.",
+  "views": [],
+  "selected_scenarios": [],
+  "error_log": "",
+  "message_count": 0,
+  "version": "0.1.8-experimental",
+  "payload_hashes": {
+    "frontend_main.gui": "e3b5d6ae64e31b003c579a101b61fa41a7b0b8af40d0ef15ef3e1987b37a34e7",
+    "frontend_bookmarks.gui": "9ee8014b82bff1708db2ad20b91449418c9c7ce4edec7748b6f250f566de539d"
+  }
+}

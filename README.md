@@ -1,4 +1,33 @@
-# Alfred's Accessible CK3 — 0.1.13 experimental
+# Alfred's Accessible CK3 — 0.1.16 experimental
+
+**0.1.16 corrige un tipo incorrecto en el observador de reglas.** El índice de
+categoría es `CVector2i` y ahora se convierte con `GetString_CVector2i`, conservando
+ambos componentes. Una prueba reproduce el error anterior y completa las 81
+identidades en el evaluador. Al cerrar un inventario incompleto queda registrado
+el número de filas recibidas. La sesión viva `761e4904` completó las 81 filas en
+unos 12 segundos y terminó con validación correcta. Esto no añade aún lectura ni
+edición individual de reglas.
+[Diagnóstico y comprobaciones](docs/correccion-reglas-0.1.16.md).
+
+La prueba viva de 0.1.15 (`01d0c4a9`) **no completó el inventario de reglas**:
+la explicación previa basada en el tamaño de la expresión no quedó demostrada.
+El diagnóstico AACD1 y las 29 identidades de DLC sí funcionaron.
+
+**Antecedente 0.1.15, corrección parcial de la prueba viva de 0.1.14:** el
+diagnóstico AACD1 reconoce las ventanas Reglas, preajustes, DLC e información de
+DLC; y la identidad de las 81 reglas se resuelve en bloques acotados para que
+Jomini no tenga que evaluar una única expresión monolítica. Pasan 101 pruebas
+Python y 21 de instalación aislada. La corrección de identidades necesita una
+nueva comprobación viva. [Detalle](docs/correccion-diagnostico-identidades-0.1.15.md).
+
+**0.1.14 implementó la base de controles y ventanas y recibió una primera prueba viva:**
+contrato de casillas/valores/acciones, pila modal y restauración del foco por
+identidad, más diagnóstico pasivo de identidades de reglas y DLC. La nueva sección
+Opciones permite preparar el recorrido de apertura/cierre de Reglas y DLC y leer
+Ironman. El jugador confirmó apertura, cierre, lectura básica y recuperación del
+foco; el registro descubrió los dos fallos corregidos en 0.1.15. La navegación y
+modificación de esas listas todavía no están entregadas.
+[Alcance, teclado y límites](docs/base-controles-ventanas-0.1.14.md).
 
 **0.1.13 amplía y confirma la lectura de descripciones e iconos:** cobertura de los 19 escenarios de 867/1066/1178 y sus personajes, contrastada con localización española e inglesa. La sesión viva `2fef4628` recorrió y anunció las cinco descripciones de escenarios y los cinco personajes de 1066; Matilda se seleccionó una sola vez y apareció seleccionada después. Cero errores, 42 salidas Tolk aceptadas y Empezar permaneció protegido. Pasan 81 pruebas Python y 19 de instalación aislada. [Cobertura](docs/iconos-descripciones-0.1.13.md); [evidencia viva](docs/evidencia/validacion-jugador-0.1.13.json).
 

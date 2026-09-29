@@ -290,4 +290,38 @@ Test-Case 'modelo de colecciones ajeno bloquea migración y se conserva' {
     Uninstall-DevPayload $dir | Out-Null
     Assert-True ([IO.File]::ReadAllText($foreign) -eq 'archivo ajeno') 'Eliminó el modelo ajeno.'
 }
+Test-Case 'migrar desde 0.1.13 incorpora ventanas y contratos sin modificar configuración' {
+    $dir = Join-Path $testRoot 'migration-windows'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $before = [IO.File]::ReadAllText($paths.Config)
+    $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($relative in $script:WindowFiles) {
+        $receipt.files.PSObject.Properties.Remove($relative)
+        Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
+    }
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    Install-Test $dir
+    foreach ($relative in $script:WindowFiles) {
+        Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "Falta $relative"
+    }
+    Assert-True ([IO.File]::ReadAllText($paths.Config) -ceq $before) 'Cambió configuración al migrar ventanas.'
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'una GUI de reglas ajena bloquea la migración y no se elimina' {
+    $dir = Join-Path $testRoot 'foreign-windows'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($relative in $script:WindowFiles) {
+        $receipt.files.PSObject.Properties.Remove($relative)
+        Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
+    }
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $foreign = Join-Path $paths.Target 'gui/game_rules.gui'
+    [IO.File]::WriteAllText($foreign, 'GUI ajena')
+    Assert-Throws { Install-Test $dir } 'Sobrescribió una GUI ajena.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True ([IO.File]::ReadAllText($foreign) -eq 'GUI ajena') 'Eliminó la GUI ajena.'
+}
 Write-Output "$script:passed pruebas de instalación aprobadas. Evidencia aislada: $testRoot"

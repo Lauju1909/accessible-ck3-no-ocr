@@ -7,6 +7,7 @@ import re
 PREFIX = b'Running console command: help help AACD1|'
 END = b'|AAC_DEND|'
 MAX_MESSAGE = 32768
+WINDOW_IDS = frozenset(('', 'main', 'tutorial', 'bookmarks', 'rules', 'rules_preset', 'dlc', 'dlc_info'))
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,7 @@ def parse_context(fields: list[str]) -> EngineContext:
     generation, revision, window, main, tutorial, bookmarks, main_active, bm_active, modal = fields
     if not re.fullmatch('g{0,256}', generation) or not re.fullmatch('r{0,4096}', revision):
         raise ValueError('Generación o revisión AACD1 inválida.')
-    if window not in ('', 'main', 'tutorial', 'bookmarks'):
+    if window not in WINDOW_IDS:
         raise ValueError('Ventana AACD1 inválida.')
     for focus in (main, tutorial, bookmarks):
         if not re.fullmatch('[a-z_]{0,64}', focus):

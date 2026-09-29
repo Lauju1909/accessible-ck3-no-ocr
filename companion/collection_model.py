@@ -71,7 +71,8 @@ def _clean_description(value: str) -> str:
     return '\n\n'.join(paragraph for paragraph in paragraphs if paragraph)
 
 
-def parse_collection(payload: bytes, session: str, *, version: int = 3) -> CollectionMessage | None:
+def parse_collection(payload: bytes, session: str, *, version: int = 3,
+                     contracts: dict[str, dict] | None = None) -> CollectionMessage | None:
     if version not in (3, 4):
         raise ValueError('Versión de colección inválida.')
     parts = payload.decode('utf-8', errors='strict').split('|', 15)
@@ -87,7 +88,9 @@ def parse_collection(payload: bytes, session: str, *, version: int = 3) -> Colle
         description = ''
     if sid != session:
         return None
-    if window != 'bookmarks' or collection not in LABELS:
+    contract = (contracts or {}).get(collection)
+    if not ((window == 'bookmarks' and collection in LABELS) or
+            (version == 4 and contract is not None and window == contract.get('window'))):
         raise ValueError('Ventana o colección AAC3 inválida.')
     if not re.fullmatch('g{1,256}', gen) or not re.fullmatch('r{1,4096}', rev):
         raise ValueError('Secuencia AAC3 inválida.')
@@ -159,7 +162,9 @@ class CollectionStore:
             self.transaction = None
             self.collections.clear()
             self.navigation_key = None
-        if window != self.window:
+        # La ventana suspendida conserva identidad; los datos se reconstruyen
+        # en otra generación antes de restaurar una posición.
+        if window == 'main':
             self.positions.clear()
             self.selections.clear()
         self.window = window
@@ -172,18 +177,23 @@ class CollectionStore:
         source = str(self.contract[m.collection]['source'])
         return CollectionView(m, identity or 'aac_collection_' + m.collection, name, description, state, source)
 
+    def _label(self, collection: str) -> str:
+        return str(self.contract[collection].get('label', LABELS.get(collection, collection)))
+
     def accept(self, m: CollectionMessage) -> CollectionView | None:
         if m.session != self.session or m.collection not in self.contract:
             return None
         stamp = (m.generation, m.revision)
-        if stamp < self.watermark or (self.window not in ('', 'bookmarks') and m.generation <= self.watermark[0]):
+        if stamp < self.watermark or (self.window not in ('', m.window) and m.generation <= self.watermark[0]):
             return None
         spec = self.contract[m.collection]
+        if m.window != spec.get('window', 'bookmarks'):
+            return None
         if m.context not in spec['contexts']:
             if m.kind == 'begin' and stamp > self.watermark:
                 self.observe(m.session, m.window, *stamp)
                 self.errors.append('Contexto de colección ajeno al contrato.')
-                return self._view(m, LABELS[m.collection], 'Contexto no reconocido. Colección no disponible.', 'error')
+                return self._view(m, self._label(m.collection), 'Contexto no reconocido. Colección no disponible.', 'error')
             return None
         if m.kind == 'begin':
             if stamp <= self.watermark:
@@ -191,7 +201,7 @@ class CollectionStore:
             self.observe(m.session, m.window, *stamp)
             self.transaction = Transaction(m)
             self.navigation_key = None
-            return self._view(m, LABELS[m.collection], 'Cargando colección. Puedes cambiar de sección con izquierda o derecha.', 'loading')
+            return self._view(m, self._label(m.collection), 'Cargando colección. Puedes cambiar de sección con izquierda o derecha.', 'loading')
         if m.kind == 'navigate':
             key = (m.collection, m.context)
             if (stamp <= self.watermark or self.transaction is not None
@@ -200,7 +210,7 @@ class CollectionStore:
             self.observe(m.session, m.window, *stamp)
             rows = self.collections.get(key, ())
             if not rows:
-                return self._view(m, LABELS[m.collection], 'Colección vacía. No hay elementos visibles.', 'empty')
+                return self._view(m, self._label(m.collection), 'Colección vacía. No hay elementos visibles.', 'empty')
             position = self.positions[key][1]
             for step in m.intent:
                 position = max(0, min(len(rows) - 1, position + (1 if step == 'D' else -1)))
@@ -221,7 +231,7 @@ class CollectionStore:
             if row.visible and m.collection == 'characters' and not row.identity.startswith(m.context + ':'):
                 tx.invalid = 'Personaje de otro escenario.'
             members = spec.get('members', {})
-            if row.visible and m.collection == 'scenarios' and members and row.identity not in members.get(m.context, []):
+            if row.visible and members and row.identity not in members.get(m.context, []):
                 tx.invalid = 'Escenario de otro grupo.'
             if row.visible and any(r.visible and r.identity == row.identity for r in tx.rows.values()):
                 tx.invalid = 'Identidad duplicada.'
@@ -233,14 +243,14 @@ class CollectionStore:
             reason = tx.invalid or 'Colección incompleta o no disponible.'
             self.errors.append(reason)
             self.collections.pop(key, None)
-            return self._view(m, LABELS[m.collection], reason + ' Cambia de sección para reintentar.', 'error')
+            return self._view(m, self._label(m.collection), reason + ' Cambia de sección para reintentar.', 'error')
         rows = tuple(tx.rows[i] for i in range(m.count) if tx.rows[i].visible)
         selected = tuple(row.identity for row in rows if row.selected)
         if m.collection in ('groups', 'scenarios') and rows and len(selected) != 1:
             reason = 'Selección nativa ausente o ambigua.'
             self.errors.append(reason)
             self.collections.pop(key, None)
-            return self._view(m, LABELS[m.collection], reason + ' Colección no disponible.', 'error')
+            return self._view(m, self._label(m.collection), reason + ' Colección no disponible.', 'error')
         if selected:
             previous = self.selections.get(m.collection, '')
             if previous and previous != selected[0]:
@@ -254,12 +264,12 @@ class CollectionStore:
         self.navigation_count = m.count
         if not rows:
             self.positions.pop(key, None)
-            return self._view(m, LABELS[m.collection], 'Colección vacía. No hay elementos visibles.', 'empty')
+            return self._view(m, self._label(m.collection), 'Colección vacía. No hay elementos visibles.', 'empty')
         old_id, old_index = self.positions.get(key, ('', 0))
         position = next((i for i, row in enumerate(rows) if row.identity == old_id), None)
         changed = bool(old_id) and position is None
         if position is None:
-            position = min(old_index, len(rows) - 1)
+            position = 0
         elif m.intent != 'stay':
             position = max(0, min(len(rows) - 1, position + (1 if m.intent == 'down' else -1)))
         notice = 'El elemento anterior desapareció; foco trasladado. ' if changed else ''
@@ -271,7 +281,8 @@ class CollectionStore:
         self.positions[(m.collection, m.context)] = (row.identity, position)
         state = 'Seleccionado' if row.selected else 'No seleccionado'
         availability = 'Disponible' if row.enabled else 'No disponible'
-        action = 'Pulsa Intro para seleccionar.' if row.enabled else 'No se puede seleccionar.'
+        action = (str(self.contract[m.collection].get('instruction', 'Pulsa Intro para seleccionar.'))
+                  if row.enabled else 'No se puede seleccionar.')
         metadata = f'{notice}{position + 1} de {len(rows)}. {state}. {availability}. {action}'
         description = f'{metadata}\n\n{row.description}' if row.description else metadata
         return self._view(m, row.name, description, 'complete', row.identity)
@@ -283,5 +294,5 @@ class CollectionStore:
         self.transaction = None
         self.collections.pop((tx.begin.collection, tx.begin.context), None)
         self.errors.append('Tiempo de espera agotado al recibir la colección.')
-        return self._view(tx.begin, LABELS[tx.begin.collection],
+        return self._view(tx.begin, self._label(tx.begin.collection),
                           'Lectura incompleta: se agotó el tiempo de espera. Cambia de sección para reintentar.', 'error')

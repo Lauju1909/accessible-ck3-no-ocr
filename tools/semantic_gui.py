@@ -1,0 +1,137 @@
+"""Productores AAC5 y receptores con atajos fijos para controles nativos."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from shortcut_diagnostics import get, set_value, join
+from tutorial import MODIFIERS
+from window_navigation import active
+
+
+@dataclass(frozen=True)
+class SemanticControl:
+    window: str
+    key: str
+    role: Literal['text', 'button', 'checkbox', 'adjustable', 'edit', 'choice']
+    name: str
+    source: str
+    description: str = "''"
+    value: str = "''"
+    checked: str = "'na'"
+    enabled: str = "'(bool)yes'"
+    actions: tuple[str, ...] = ()
+    callbacks: tuple[str, ...] = ()
+
+    @property
+    def identity(self) -> str:
+        return f'aac_control_{self.window}_{self.key}'
+
+    @property
+    def focus_variable(self) -> str:
+        return 'aac_options_focus' if self.window == 'bookmarks' else f'aac_{self.window}_focus'
+
+    def focused(self) -> str:
+        gate = f"And({active(self.window)}, GetVariableSystem.HasValue('{self.focus_variable}', '{self.key}'))"
+        if self.window == 'bookmarks':
+            gate = f"And({gate}, GetVariableSystem.HasValue('aac_bookmarks_focus', 'options'))"
+        return gate
+
+    def contract(self) -> dict[str, object]:
+        return dict(window=self.window, section='options' if self.window == 'bookmarks' else self.window,
+                    role=self.role, actions=list(self.actions), source=self.source)
+
+
+BOOKMARKS = 'game/gui/frontend_bookmarks.gui'
+RULES = 'game/gui/game_rules.gui'
+CONTROLS = (
+    SemanticControl('bookmarks', 'rules', 'button', "Localize('GAME_RULES')", BOOKMARKS + ':895',
+        actions=('activate',), callbacks=('OpenGameRules',)),
+    SemanticControl('bookmarks', 'ironman', 'checkbox', "Localize('IRONMAN_LABEL')", BOOKMARKS + ':919',
+        checked="Select_CString(IsIronmanEnabled, 'yes', 'no')",
+        enabled='Not(HasGameStartedForTheFirstTime)'),
+    SemanticControl('bookmarks', 'dlc', 'button', "Localize('DLC_LIST_HEADER')", BOOKMARKS + ':4371',
+        actions=('activate',), callbacks=("GetVariableSystem.Toggle('show_dlc_list')",)),
+    SemanticControl('rules', 'summary', 'text', "Localize('GAME_RULES_HEADER')", RULES + ':67',
+        description="'La gestión de ventana está adaptada. La navegación y modificación de la lista de reglas todavía no están disponibles. Abajo enfoca Cerrar.'"),
+    SemanticControl('rules', 'close', 'button', "Localize('CLOSE_LABEL')", RULES + ':72',
+        actions=('close',), callbacks=('JominiGameRules.Hide',)),
+    SemanticControl('rules_preset', 'summary', 'edit', "Localize('SAVE_PRESET_HEADER')", RULES + ':545',
+        value='JominiGameRules.GetPresetSaveName',
+        description="'Lectura del nombre. La edición y el guardado todavía no están adaptados. Abajo enfoca Cerrar.'"),
+    SemanticControl('rules_preset', 'close', 'button', "Localize('CLOSE_LABEL')", RULES + ':550',
+        actions=('close',), callbacks=('JominiGameRules.HidePresetWindow',)),
+    SemanticControl('dlc', 'summary', 'text', "Localize('DLC_LIST_HEADER')", BOOKMARKS + ':4324',
+        description="'La gestión de ventana está adaptada. La navegación por las expansiones todavía no está disponible. Abajo enfoca Cerrar.'"),
+    SemanticControl('dlc', 'close', 'button', "Localize('CLOSE_LABEL')", BOOKMARKS + ':4364',
+        actions=('close',), callbacks=("GetVariableSystem.Clear('show_dlc_list')",)),
+    SemanticControl('dlc_info', 'summary', 'text', 'DlcInfoGui.GetDlc.GetName', 'game/gui/window_dlc_info.gui:71',
+        description='DlcInfoGui.GetDlc.GetDesc'),
+    SemanticControl('dlc_info', 'close', 'button', "Localize('CLOSE_LABEL')", 'game/gui/window_dlc_info.gui:76',
+        actions=('close',), callbacks=('DlcInfoGui.Hide',)),
+)
+
+
+def publisher(control: SemanticControl, session: str) -> str:
+    c = control
+    section = 'options' if c.window == 'bookmarks' else c.window
+    state = f"Select_CString({c.enabled}, 'yes', 'no')"
+    actions = f"Select_CString({c.enabled}, '{','.join(c.actions)}', '')"
+    content = join([f"'{c.identity}|{section}|{c.role}|yes|'", state, "'|'", c.checked,
+                    "'|na|no|'", actions, "'|'", c.name, "'|AAC_VALUE|'", c.value,
+                    "'|AAC_DESCRIPTION|'", c.description])
+    signature = join([get('aac_generation'), get('aac_revision'), content])
+    gate = f"And({c.focused()}, Not(EqualTo_string({signature}, {get('aac_semantic_signature')})))"
+    command = join([f"'help help AAC5|{session}|{c.window}|'", get('aac_generation'), "'|'",
+                    get('aac_revision'), "'|'", content, "'|AAC_END| " + 'x'*8192 + "'"])
+    updates = (
+        ('aac_generation', f"Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*1024}'), Concatenate({get('aac_generation')}, 'g'), {get('aac_generation')})"),
+        ('aac_revision', f"Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*1024}'), 'r', Concatenate({get('aac_revision')}, 'r'))"),
+        ('aac_bm_pending', command), ('aac_semantic_signature', signature),
+    )
+    # Capturar dirty una sola vez; modificar revisión/firma no cancela el resto del lote.
+    statements = set_value('aac_semantic_dirty', f"Select_CString({gate}, 'yes', '')")
+    for name, value in updates:
+        statements += '\n' + set_value(name, f"Select_CString(GetVariableSystem.HasValue('aac_semantic_dirty', 'yes'), {value}, {get(name)})")
+    return f'''widget = {{ name = {c.identity}_publisher size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[And({c.focused()}, GetVariableSystem.Exists('aac_bm_transport_pulse'))]"
+        state = {{ name = _show duration = 0.01 {statements} }}
+    }}'''
+
+
+def keyboard(window: str) -> str:
+    controls = tuple(c for c in CONTROLS if c.window == window)
+    variable = controls[0].focus_variable
+    gate = f'And({MODIFIERS}, {active(window)})'
+    if window == 'bookmarks':
+        gate = f"And({gate}, GetVariableSystem.HasValue('aac_bookmarks_focus', 'options'))"
+    result = ''
+    for direction, delta in (('up', -1), ('down', 1)):
+        value = get(variable)
+        for index, c in reversed(tuple(enumerate(controls))):
+            target = controls[max(0, min(len(controls) - 1, index + delta))].key
+            value = f"Select_CString(GetVariableSystem.HasValue('{variable}', '{c.key}'), '{target}', {value})"
+        result += f'''button = {{ name = aac_semantic_{window}_{direction} size = {{ 1 1 }} alpha = 0
+            shortcut = _{direction} enabled = "[{gate}]"
+            {set_value(variable, value, 'onclick')}
+            {set_value('aac_revision', f"Concatenate({get('aac_revision')}, 'r')", 'onclick')}
+        }}'''
+    for c in controls:
+        if not c.callbacks:
+            continue
+        action_gate = f"And({MODIFIERS}, And({c.focused()}, {c.enabled}))"
+        callbacks = '\n'.join(f'onclick = "[{action}]"' for action in c.callbacks)
+        # Cerrar solo responde con el foco en Cerrar: una tecla que cierre el
+        # hijo no encuentra otro Cerrar enfocado en su padre restaurado.
+        for key in (('confirm', 'close_window') if c.key == 'close' else ('confirm',)):
+            result += f'''button = {{ name = aac_semantic_{window}_{c.key}_{key} size = {{ 1 1 }} alpha = 0
+                shortcut = {key} enabled = "[{action_gate}]"
+                {set_value('aac_last_control_callback', f"'{c.identity}'", 'onclick')}
+                {set_value('aac_bm_pending', "''", 'onclick')}
+                {callbacks}
+            }}'''
+    return result
+
+
+def additions(window: str, session: str) -> str:
+    return keyboard(window) + ''.join(publisher(c, session) for c in CONTROLS if c.window == window)

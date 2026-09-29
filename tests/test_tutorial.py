@@ -71,14 +71,14 @@ class TutorialGuiTests(unittest.TestCase):
                 if any(p.key=='shortcut' and ('confirm' in p.value) for p in b.properties):
                     self.assertFalse(any(p.key=='onclick' and ('OnPlayTutorial' in p.value or 'StartGame' in p.value) for p in b.properties))
             close=next(b for b in tree.descendants() if b.kind=='"button_close"' and any(p.key=='onclick' and p.value=='[GameSetup.OnSkipTutorial]' for p in b.properties))
-            self.assertIn("'close'", close.get('shortcut'))
-            self.assertIn('ShouldShowTutorialPrompt', close.get('shortcut'))
+            self.assertEqual([p.value for p in close.properties if p.key == 'shortcut'], ['confirm', 'close_window'])
+            self.assertIn("'close'", close.get('enabled'))
+            self.assertIn('ShouldShowTutorialPrompt', close.get('enabled'))
             back=next(b for b in tree.descendants() if b.get('name')=='back_button')
-            self.assertEqual(back.get('enabled'), '[Not(GameSetup.HasGameStarted)]')
-            for p in back.properties:
-                if p.key=='shortcut':
-                    self.assertIn("'back'",p.value)
-                    self.assertIn('Not(GameSetup.ShouldShowTutorialPrompt)',p.value)
+            self.assertIn('Not(GameSetup.HasGameStarted)', back.get('enabled'))
+            self.assertIn("'back'", back.get('enabled'))
+            self.assertIn('Not(GameSetup.ShouldShowTutorialPrompt)', back.get('enabled'))
+            self.assertEqual([p.value for p in back.properties if p.key == 'shortcut'], ['confirm', 'close_window'])
             self.assertEqual(len(manifest['reading_controls']),6)
             self.assertFalse(any((b.get('name') or '').startswith('aac_probe') for b in tree.descendants()))
 

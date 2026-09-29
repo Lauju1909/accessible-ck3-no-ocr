@@ -3,6 +3,8 @@
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
 $script:DevId = 'alfreds-accessible-ck3'
 $script:ManagedFiles = @('gui/frontend_main.gui','gui/frontend_bookmarks.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/companion/keyboard_trace.py','aac-runtime/companion/gui_diagnostics.py','aac-runtime/companion/collection_model.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
+$script:WindowFiles = @('gui/game_rules.gui','gui/window_dlc_info.gui','aac-runtime/companion/control_model.py','aac-runtime/companion/window_state.py','aac-runtime/companion/identity_model.py')
+$script:ManagedFiles += $script:WindowFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -51,11 +53,16 @@ function Read-DevReceipt($Paths) {
     $previousInventory = -not @(Compare-Object ($previousFiles | Sort-Object) ($names | Sort-Object)).Count
     $keyboardInventory = -not @(Compare-Object ($keyboardFiles | Sort-Object) ($names | Sort-Object)).Count
     $preCollectionsInventory = $false
+    $preWindowsInventory = $false
     foreach ($inventory in @($script:ManagedFiles, $keyboardFiles, $previousFiles, $legacyFiles)) {
         $oldNames = @($inventory | Where-Object { $_ -ne 'aac-runtime/companion/collection_model.py' })
         if (-not @(Compare-Object ($oldNames | Sort-Object) ($names | Sort-Object)).Count) { $preCollectionsInventory = $true }
+        foreach ($candidate in @($inventory, $oldNames)) {
+            $beforeWindows = @($candidate | Where-Object { $_ -notin $script:WindowFiles })
+            if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
+        }
     }
-    if (-not $currentInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $currentInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

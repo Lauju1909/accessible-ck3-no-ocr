@@ -1,0 +1,28 @@
+{
+  "version": "0.1.16-experimental",
+  "installed_session": "0e5ba276-61d5-4911-bbad-8ca9b121d1c8",
+  "python_tests": 103,
+  "isolated_install_tests": 21,
+  "state": "confirmado por el jugador en el motor con lector",
+  "source_session": "01d0c4a9-e334-4299-8a4e-602ff9c2114f",
+  "vector_conversion_verified": true,
+  "live_validation": {
+    "session": "761e4904-25b9-4821-926c-d6692a6e9c18",
+    "rules_count": 81,
+    "known_rows": 81,
+    "completed": true,
+    "valid": true,
+    "errors": [],
+    "seconds_to_validation": 11.922,
+    "tolk_outputs": 12,
+    "tolk_rejected": 0,
+    "reader_stderr_bytes": 0,
+    "engine_error_log_bytes": 0
+  },
+  "hashes_sha256": {
+    "aac-manifest.json": "23633580ADFFC72DCDDB6FC94B6D82476BA60BC638082A34BD540ABF742A1383",
+    "gui/game_rules.gui": "361A97F0FE1F5B796E4202443FF1B387CB645EB33B3260F70446A6553E0642C7",
+    "aac-runtime/companion/main.py": "8CA689A1A5DFE4153B6BB236EA9A85734DB5A8619E25617FDE76924A46BF998C",
+    "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+  }
+}

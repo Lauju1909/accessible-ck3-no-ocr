@@ -1,0 +1,113 @@
+"""Arbitraje GUI de Nueva partida y modales observados en sus ciclos de vida."""
+from __future__ import annotations
+
+from gui_source import apply_edits, parse
+
+
+PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
+           'rules': ['bookmarks'], 'rules_preset': ['rules'],
+           'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc']}
+MODALS = ('rules', 'rules_preset', 'dlc_info')
+
+
+def get(name: str) -> str:
+    return f"GetVariableSystem.Get('{name}')"
+
+
+def exists(name: str) -> str:
+    return f"GetVariableSystem.HasValue('{name}', 'yes')"
+
+
+def desired() -> str:
+    value = "Select_CString(GameSetup.ShouldShowTutorialPrompt, 'tutorial', 'bookmarks')"
+    for window, condition in (
+        ('dlc', "GetVariableSystem.Exists('show_dlc_list')"),
+        ('rules', exists('aac_visible_rules')),
+        ('dlc_info', exists('aac_visible_dlc_info')),
+        ('rules_preset', f"And({exists('aac_visible_rules')}, {exists('aac_visible_rules_preset')})"),
+    ):
+        value = f"Select_CString({condition}, '{window}', {value})"
+    return value
+
+
+def observed(window: str) -> str:
+    return f"EqualTo_string({desired()}, '{window}')"
+
+
+def active(window: str) -> str:
+    modal = "Select_CString(GetVariableSystem.Exists('show_dlc_list'), 'dlc', '')"
+    for name in ('rules', 'dlc_info', 'rules_preset'):
+        condition = exists('aac_visible_' + name)
+        if name == 'rules_preset':
+            condition = f"And({exists('aac_visible_rules')}, {condition})"
+        modal = f"Select_CString({condition}, '{name}', {modal})"
+    condition = observed(window) if window in ('bookmarks', 'tutorial') else f"EqualTo_string({modal}, '{window}')"
+    return (f"And(GetVariableSystem.Exists('aac_bookmarks_active'), And({condition}, "
+            f"And(GetVariableSystem.HasValue('aac_window', '{window}'), "
+            f"EqualTo_string({get('aac_window_pending')}, ''))))")
+
+
+def path(window: str) -> str:
+    if window == 'bookmarks':
+        return "'bookmarks'"
+    if window == 'rules_preset':
+        return "'bookmarks>rules>rules_preset'"
+    if window == 'dlc_info':
+        return "Select_CString(GetVariableSystem.Exists('show_dlc_list'), 'bookmarks>dlc>dlc_info', 'bookmarks>dlc_info')"
+    return f"'bookmarks>{window}'"
+
+
+def controller(session: str) -> str:
+    result = ''
+    for window in PARENTS:
+        if window == 'main':
+            continue
+        gate = f"And(GetVariableSystem.Exists('aac_bookmarks_active'), {observed(window)})"
+        changes = (
+            ('aac_bm_pending', "''"), ('aac_bm_dispatch', "''"),
+            ('aac_collection_pending', "''"), ('aac_col_generation', "''"),
+            ('aac_identity_pending', "''"), ('aac_identity_generation', "''"),
+            ('aac_col_activation_ready', "''"), ('aac_col_journal', "''"),
+            ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"),
+            ('aac_revision', "'r'"), ('aac_window', f"'{window}'"),
+            ('aac_stack', path(window)),
+        )
+        statements = '\n'.join(
+            f'on_finish = "[GetVariableSystem.Set(\'{name}\', Select_CString({gate}, {value}, {get(name)}))]"'
+            for name, value in changes)
+        # No restablecer foco al volver de un hijo; solo inicializar la primera entrada.
+        initial = {'bookmarks': 'summary', 'tutorial': 'title'}.get(window, 'summary')
+        focus = f'aac_{window}_focus'
+        statements += f'''\non_finish = "[GetVariableSystem.Set('{focus}', Select_CString(And({gate}, EqualTo_string({get(focus)}, '')), '{initial}', {get(focus)}))]"'''
+        command = (f"Concatenate('help help AACW1|{session}|', Concatenate({get('aac_generation')}, "
+                   f"Concatenate('|r|', Concatenate({get('aac_stack')}, '|AAC_END| {'x'*8192}'))))")
+        statements += f'''\non_finish = "[GetVariableSystem.Set('aac_window_pending', Select_CString({gate}, {command}, {get('aac_window_pending')}))]"'''
+        name = f'aac_enter_{window}' if window in ('tutorial', 'bookmarks') else f'aac_window_observer_{window}'
+        result += f'''widget = {{ name = {name}
+            size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[{gate}]"
+            state = {{ name = _show duration = 0.01 {statements} }}
+        }}'''
+    return result
+
+
+def lifecycle(source: str, root_name: str, window: str) -> str:
+    """Los indicadores cambian al mostrar/ocultar la GUI, nunca al pedir abrirla."""
+    tree = parse(source)
+    roots = [b for b in tree.descendants() if b.get('name') == root_name]
+    if len(roots) != 1:
+        raise ValueError(f'Raíz modal no única: {root_name}')
+    root = roots[0]
+    edits = []
+    for event, value in (('_show', 'yes'), ('_hide', '')):
+        statement = f'''on_start = "[GetVariableSystem.Set('aac_visible_{window}', '{value}')]"'''
+        if window == 'rules' and event == '_hide':
+            statement += "\non_start = \"[GetVariableSystem.Clear('aac_visible_rules_preset')]\""
+        states = [b for b in root.children if b.kind == 'state' and b.get('name') == event]
+        if len(states) > 1:
+            raise ValueError(f'Ciclo modal ambiguo: {root_name}/{event}')
+        if states:
+            edits.append((states[0].closing, states[0].closing, '\n' + statement))
+        else:
+            edits.append((root.closing, root.closing, f'\nstate = {{ name = {event} duration = 0.01 {statement} }}'))
+    return apply_edits(source, edits)

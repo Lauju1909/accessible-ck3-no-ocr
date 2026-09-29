@@ -4,12 +4,18 @@ from dataclasses import dataclass
 from collections import deque
 import re
 from collection_model import CollectionMessage, parse_collection
+from control_model import ControlSnapshot, parse_control
+from window_state import WindowTransition, parse_transition
+from identity_model import IdentityObservation, parse_identity
 
 PREFIX = b'Running console command: help help AAC1|'
 PREFIX2 = b'Running console command: help help AAC2|'
 PREFIX3 = b'Running console command: help help AAC3|'
 PREFIX4 = b'Running console command: help help AAC4|'
-PREFIXES = (PREFIX, PREFIX2, PREFIX3, PREFIX4)
+PREFIX5 = b'Running console command: help help AAC5|'
+PREFIX_WINDOW = b'Running console command: help help AACW1|'
+PREFIX_IDENTITY = b'Running console command: help help AACI1|'
+PREFIXES = (PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 
@@ -27,29 +33,57 @@ class Item:
     description: str
     role: str = 'button'
     value: str = ''
+    checked: bool | None = None
+    selected: bool | None = None
+    busy: bool = False
+    actions: tuple[str, ...] = ()
+    source: str = ''
 
     @property
     def speech(self) -> str:
+        if self.role in ('checkbox', 'adjustable', 'choice', 'edit'):
+            details = [self.name]
+            if self.checked is not None:
+                details.append('Activado' if self.checked else 'Desactivado')
+            if self.value:
+                details.append(self.value)
+            if self.selected is not None:
+                details.append('Seleccionado' if self.selected else 'No seleccionado')
+            if not self.enabled:
+                details.append('No disponible')
+            if self.busy:
+                details.append('Cargando')
+            if self.description:
+                details.append(self.description)
+            return '. '.join(details)
         if self.enabled:
             return f'{self.name}. {self.description}'.strip() if self.window != 'main' and self.description else self.name
         return f'{self.name}. No disponible. {self.description}'.strip()
 
 class Decoder:
     def __init__(self, session: str, identities: dict[str, tuple[str, str]],
-                 readings: dict[str, tuple[str, str, str, str]] | None = None) -> None:
+                 readings: dict[str, tuple[str, str, str, str]] | None = None, *,
+                 controls: dict[str, dict] | None = None,
+                 windows: dict[str, list[str]] | None = None,
+                 collections: dict[str, dict] | None = None,
+                 identity_families: dict[str, dict] | None = None) -> None:
         self.session = session
         self.identities = identities
         self.readings = readings or {}
+        self.controls = controls or {}
+        self.windows = windows or {}
+        self.collections = collections or {}
+        self.identity_families = identity_families or {}
         self.pending = b''
         self.errors: list[str] = []
 
-    def feed(self, chunk: bytes) -> list[Item | CollectionMessage]:
+    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation]:
         self.pending += chunk
-        result: list[Item | CollectionMessage] = []
+        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation] = []
         while True:
             candidates = [(self.pending.find(p), p) for p in PREFIXES if p in self.pending]
             if not candidates:
-                self.pending = self.pending[-len(PREFIX):]
+                self.pending = self.pending[-max(map(len, PREFIXES)):]
                 return result
             start, prefix = min(candidates)
             self.pending = self.pending[start:]
@@ -63,13 +97,22 @@ class Decoder:
             if end < 0:
                 if len(self.pending) > MAX_MESSAGE:
                     self.errors.append('Mensaje demasiado largo.')
-                    self.pending = self.pending[-len(PREFIX):]
+                    self.pending = self.pending[-max(map(len, PREFIXES)):]
                 return result
             payload = self.pending[len(prefix):end]
             self.pending = self.pending[end+len(END):]
             try:
-                if prefix in (PREFIX3, PREFIX4):
-                    item = parse_collection(payload, self.session, version=4 if prefix == PREFIX4 else 3)
+                if len(payload) > MAX_MESSAGE:
+                    raise ValueError('Mensaje demasiado largo.')
+                if prefix == PREFIX_IDENTITY:
+                    item = parse_identity(payload, self.session, self.identity_families)
+                elif prefix == PREFIX_WINDOW:
+                    item = parse_transition(payload, self.session, self.windows)
+                elif prefix == PREFIX5:
+                    item = parse_control(payload, self.session, self.controls)
+                elif prefix in (PREFIX3, PREFIX4):
+                    item = parse_collection(payload, self.session, version=4 if prefix == PREFIX4 else 3,
+                                            contracts=self.collections)
                 else:
                     item = self.parse(payload, version=2 if prefix == PREFIX2 else 1)
                 if item is not None:
@@ -138,6 +181,8 @@ class Focus:
     def accept(self, item: Item) -> bool:
         previous = self.latest
         if previous is not None:
+            if item.session != previous.session:
+                return False
             if (item.generation, item.revision) < (previous.generation, previous.revision):
                 return False
             if item.window != previous.window and item.generation <= previous.generation:

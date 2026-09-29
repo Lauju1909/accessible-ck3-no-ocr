@@ -1,5 +1,27 @@
 # Estado y herramientas para continuar Alfred's Accessible CK3
 
+**0.1.16: corregida la conversión del índice de categoría de reglas.** El contrato
+exportado devuelve `CVector2i`; `IntToString` se sustituyó por
+`GetString_CVector2i` en la captura y revalidación del contexto. Prueba de las 81
+filas con tipos estrictos y cambio del segundo componente; registro explícito de
+inventarios interrumpidos al cambiar de ventana. La sesión viva `761e4904`
+confirmó 81 filas conocidas, finalización y validación correcta en unos 12
+segundos, sin errores del lector ni del motor.
+[Detalle](correccion-reglas-0.1.16.md).
+
+La sesión `01d0c4a9` de 0.1.15 mantuvo Reglas abierta unos 31 segundos sin filas.
+No quedó demostrada la causa atribuida al tamaño de las expresiones en el
+apartado histórico siguiente. AACD1 y el inventario DLC sí quedaron comprobados.
+
+**Corrección posterior: 0.1.15 instalada.** La prueba viva de 0.1.14 confirmó
+apertura, cierre, lectura básica y recuperación del foco en Reglas y DLC. También
+reveló que AACD1 rechazaba los nombres de las nuevas ventanas y que la expresión
+monolítica de 81 reglas no emitía filas. 0.1.15 admite todas las ventanas del
+contrato y divide la comparación de reglas en bloques de hasta 24 candidatos.
+Pasan 101 pruebas Python y 21 de instalación aislada; falta comprobar en CK3 que
+las 81 filas y la validación final llegan al receptor.
+[Detalle](correccion-diagnostico-identidades-0.1.15.md).
+
 **0.1.13 confirmada por el jugador:** añadida lectura de descripciones e iconos de todas las fechas del contrato actual. En la sesión `2fef4628`, el lector anunció las cinco descripciones de escenarios y los cinco personajes de 1066, incluidos los cinco estilos de vida. Matilda recibió una activación nativa y apareció seleccionada después. No hubo errores ni salidas Tolk rechazadas; Empezar permaneció protegido. Pasan 81 pruebas Python y 19 de instalación aislada. [Detalle](iconos-descripciones-0.1.13.md) y [evidencia viva](evidencia/validacion-jugador-0.1.13.json).
 
 **0.1.12 corrige la regresión de lectura de 0.1.11:** la sesión `d8653aff` registró 25 errores de encuadre y ocho de caracteres de control, sin vistas de colección. Corregidos el separador del productor y el formato vivo del receptor, incluidos enlaces e icono de contenido especial de Temüjin/Yamuja. Pasan 79 pruebas Python y 19 de instalación aislada; reproducción en memoria: 47/47 mensajes aceptados. Pendiente de nueva ejecución y confirmación del jugador. [Detalle](correccion-descripciones-0.1.12.md).

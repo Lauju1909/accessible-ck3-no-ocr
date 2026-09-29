@@ -19,7 +19,8 @@ try {
         Write-Output 'Para arrancar la sonda con la compañera del lector: dev_start_collection_probe.bat.'
         Write-Output 'Sonda de colecciones instalada. Al entrar en Nueva partida publicará identidades y cambiará una vez de escenario; nunca inicia una campaña.'
     } else {
+        $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw | ConvertFrom-Json
         Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output '0.1.13: lectura de los iconos de las descripciones de todas las fechas. Pendiente de validación viva con lector.'
+        Write-Output "$($manifest.version): controles y ventanas de Nueva partida. Las correcciones nuevas requieren validación viva con lector."
     }
 } catch { Write-Error $_; exit 1 }

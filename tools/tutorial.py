@@ -40,9 +40,12 @@ def contracts() -> list[dict[str, str]]:
 
 
 def active(window: str) -> str:
+    from window_navigation import observed
     modal = 'GameSetup.ShouldShowTutorialPrompt'
     condition = modal if window == 'tutorial' else f'Not({modal})'
-    return f"And(GetVariableSystem.Exists('aac_bookmarks_active'), And({condition}, GetVariableSystem.HasValue('aac_window', '{window}')))"
+    return (f"And(GetVariableSystem.Exists('aac_bookmarks_active'), And({condition}, "
+            f"And({observed(window)}, And(EqualTo_string(GetVariableSystem.Get('aac_window_pending'), ''), "
+            f"GetVariableSystem.HasValue('aac_window', '{window}')))))")
 
 
 def focused(window: str, logical: str) -> str:
@@ -68,7 +71,7 @@ def publisher(reading: Reading, session: str, *, collections: bool = False) -> s
     r = reading
     description = r.description
     if collections and r.window == 'bookmarks' and r.logical_id == 'summary':
-        description = "Concatenate(GameSetup.GetSelectedDate.GetStringLong, '. Nueva partida. Izquierda y derecha recorren resumen, grupos, escenarios, personajes y Atrás. Arriba y abajo recorren elementos, también durante la carga. Intro selecciona el grupo, escenario o personaje enfocado. Desde el resumen, abajo enfoca Atrás e Intro vuelve al menú.')"
+        description = "Concatenate(GameSetup.GetSelectedDate.GetStringLong, '. Nueva partida. Izquierda y derecha recorren resumen, grupos, escenarios, personajes, opciones y Atrás. Arriba y abajo recorren elementos, también durante la carga. Intro selecciona el elemento enfocado. Opciones permite abrir Reglas, leer Ironman y abrir DLC. Desde el resumen, abajo enfoca Atrás e Intro vuelve al menú.')"
     command = concatenate([
         f"'help help AAC2|{session}|{r.window}|'", "GetVariableSystem.Get('aac_generation')", "'|'",
         "GetVariableSystem.Get('aac_revision')",

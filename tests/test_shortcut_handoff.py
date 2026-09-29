@@ -115,18 +115,22 @@ class ShortcutHandoffTests(unittest.TestCase):
         assert close.parent is not None
         tooltip = next(b for b in close.parent.children if b.kind == '"button_close_tooltip"')
         self.context(True, 'tutorial', 'intro')
-        self.assertEqual(self.evaluate(close.get('shortcut')), 'tab_14')
-        self.assertEqual(self.evaluate(tooltip.get('shortcut')), 'close_window')
+        self.assertFalse(self.evaluate(close.get('enabled')))
+        self.assertIsNone(tooltip.get('shortcut'))
+        self.assertEqual([p.value for p in close.properties if p.key == 'shortcut'], ['confirm', 'close_window'])
         self.context(True, 'tutorial', 'close')
-        self.assertEqual(self.evaluate(close.get('shortcut')), 'confirm')
+        self.assertTrue(self.evaluate(close.get('enabled')))
         self.context(False, 'tutorial', 'close')
-        self.assertEqual(self.evaluate(close.get('shortcut')), 'tab_14')
-        self.assertEqual(self.evaluate(tooltip.get('shortcut')), 'tab_14')
+        self.assertFalse(self.evaluate(close.get('enabled')))
         back = self.widget('back_button')
+        self.engine.environment['GameSetup'].HasGameStarted = False
         self.context(False, 'bookmarks', 'summary')
-        self.assertEqual([self.evaluate(p.value) for p in back.properties if p.key == 'shortcut'], ['tab_14', 'tab_14'])
+        self.assertFalse(self.evaluate(back.get('enabled')))
         self.context(False, 'bookmarks', 'back')
-        self.assertEqual([self.evaluate(p.value) for p in back.properties if p.key == 'shortcut'], ['close_window', 'confirm'])
+        self.assertTrue(self.evaluate(back.get('enabled')))
+        self.assertEqual([p.value for p in back.properties if p.key == 'shortcut'], ['confirm', 'close_window'])
+        self.engine.values['aac_visible_rules'] = 'yes'
+        self.assertFalse(self.evaluate(back.get('enabled')))
 
     def test_guard_keys_are_fixed_and_start_is_unbound(self) -> None:
         for suffix, key in (('confirm', 'confirm'), ('escape', 'close_window'), ('alt_confirm', 'confirm_2')):
