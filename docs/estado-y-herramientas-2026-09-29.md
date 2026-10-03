@@ -1,5 +1,15 @@
 # Estado y herramientas para continuar Alfred's Accessible CK3
 
+**Selección de personajes confirmada el 3 de octubre en 0.1.24:** el jugador
+confirmó poder seleccionar personajes en CK3 1.20.0.3. La sesión `64fe4fdb`
+registra dos activaciones nativas y selección observada de Roberto «Frangópulo»
+y Hasan Sabbah en `bm_1066_laamps` («Los exiliados errantes», 1066).
+Las 54 salidas Tolk fueron aceptadas y los logs de errores estaban vacíos.
+La corrección `GetLandedTitleTemplate` de 0.1.20 queda validada en este recorrido;
+la ficha completa y Empezar siguen pendientes. Véase la confirmación posterior
+en `docs/personajes-0.1.20.md` y `docs/evidencia/validacion-personajes-0.1.24.json`.
+
+
 **Confirmación DLC 0.1.23 y ajuste 0.1.24, 3 de octubre:** el jugador confirmó
 la voz del estado. Su sesión `be89ec54` valida 30 DLC, recorre 17 identidades y
 registra 33 salidas Tolk aceptadas, sin errores de protocolo ni motor.
@@ -31,8 +41,7 @@ Véase [reapertura y carga](reglas-reapertura-0.1.21.md).
 
 **0.1.20 implementada e instalada:** el adaptador de personajes utiliza ahora
 `GetLandedTitleTemplate`, verificada en el volcado de CK3 1.20.0.3. Pasan
-129 pruebas Python y 21 de instalación. La confirmación con teclado y lector
-sigue pendiente. Véase [corrección y validación](personajes-0.1.20.md).
+129 pruebas Python y 21 de instalación. La selección quedó confirmada después en el recorrido 0.1.24 descrito arriba. Véase [corrección y validación](personajes-0.1.20.md).
 
 **Corrección 0.1.19:** la sesión `a72608d7` mostró 86 reglas vivas; el contrato
 de 0.1.18 omitía un segundo archivo y bloqueaba toda la lista. Se incorporan

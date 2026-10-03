@@ -1,5 +1,13 @@
 # Alfred's Accessible CK3 — 0.1.24 experimental
 
+**Selección de personajes confirmada por el jugador el 3 de octubre:** la sesión
+`64fe4fdb` en CK3 1.20.0.3 registra dos activaciones nativas y el estado seleccionado
+de Roberto «Frangópulo» y Hasan Sabbah en «Los exiliados errantes» (1066).
+Las 54 salidas Tolk fueron aceptadas, sin errores registrados del motor ni del lector.
+La corrección de identidad de 0.1.20 queda validada en este recorrido con la versión
+instalada 0.1.24. La ficha completa y Empezar siguen pendientes.
+[Confirmación y límites](docs/personajes-0.1.20.md#confirmación-del-jugador--3-de-octubre-de-2026).
+
 **0.1.24 corrige un aviso de primera apertura DLC:** solo se informa que el
 DLC anterior desapareció cuando realmente existía una identidad previa.
 El jugador confirmó la lectura del estado en 0.1.23; su sesión validó 30
@@ -37,8 +45,8 @@ Véase [reapertura y carga](docs/reglas-reapertura-0.1.21.md).
 
 **0.1.20 implementada e instalada:** el adaptador de personajes utiliza ahora
 `GetLandedTitleTemplate`, verificada en el volcado de CK3 1.20.0.3. Pasan
-129 pruebas Python y 21 de instalación. La confirmación con teclado y lector
-sigue pendiente. Véase [corrección y validación](docs/personajes-0.1.20.md).
+129 pruebas Python y 21 de instalación. La selección quedó confirmada después
+en el recorrido 0.1.24 descrito arriba. Véase [corrección y validación](docs/personajes-0.1.20.md).
 
 **Corrección 0.1.19:** la sesión `a72608d7` mostró 86 reglas vivas; el contrato
 de 0.1.18 omitía un segundo archivo y bloqueaba toda la lista. Se incorporan

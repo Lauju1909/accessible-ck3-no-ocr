@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-03",
+  "session": "64fe4fdb-c634-4ad7-8842-236f8a94bb8b",
+  "installed_manifest_version": "0.1.24-experimental",
+  "installed_manifest_sha256": "F3085C304A6E7420FF1A51B93D246AD24576A93CE1DA2B9CBADBFA8BD9617066",
+  "reader_sha256": "6A5A27C4AD4DDF2BA370CE8D31287D68859D9DFC87DE3EA96E9452BC15557A16",
+  "player_confirmation": "He podido seleccionar personajes",
+  "scope": "Selección de personajes destacados en bm_1066_laamps (1066), CK3 1.20.0.3",
+  "keyboard_events": 80,
+  "snapshots": 55,
+  "tolk_outputs": 54,
+  "rejected_tolk_outputs": 0,
+  "native_activation_count": 2,
+  "selected_rows": [
+    {
+      "utc": "2026-10-03T08:36:36Z",
+      "revision": 35,
+      "identity": "bm_1066_laamps:d_laamp_crispin",
+      "name": "Roberto «Frangópulo»"
+    },
+    {
+      "utc": "2026-10-03T08:36:45Z",
+      "revision": 41,
+      "identity": "bm_1066_laamps:d_laamp_crispin",
+      "name": "Roberto «Frangópulo»"
+    },
+    {
+      "utc": "2026-10-03T08:36:51Z",
+      "revision": 45,
+      "identity": "bm_1066_laamps:d_laamp_crispin",
+      "name": "Roberto «Frangópulo»"
+    },
+    {
+      "utc": "2026-10-03T08:37:00Z",
+      "revision": 53,
+      "identity": "bm_1066_laamps:d_laamp_crispin",
+      "name": "Roberto «Frangópulo»"
+    },
+    {
+      "utc": "2026-10-03T08:37:17Z",
+      "revision": 55,
+      "identity": "bm_1066_laamps:d_laamp_sabbah",
+      "name": "Hasan Sabbah"
+    }
+  ],
+  "error_log_bytes": 0,
+  "reader_stderr_bytes": 0,
+  "limitation": "No certifica todos los escenarios, la ficha completa ni Empezar. La voz pronuncia también el estado técnico complete, pendiente de presentación.",
+  "verification": "Revisión documental y del registro existente; sin cambios funcionales ni nuevas pruebas del juego."
+}

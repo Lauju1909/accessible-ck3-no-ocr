@@ -1,5 +1,15 @@
 # Investigación de Nueva partida
 
+**Selección de personajes confirmada el 3 de octubre en 0.1.24:** el jugador
+confirmó poder seleccionar personajes en CK3 1.20.0.3. La sesión `64fe4fdb`
+registra dos activaciones nativas y selección observada de Roberto «Frangópulo»
+y Hasan Sabbah en `bm_1066_laamps` («Los exiliados errantes», 1066).
+Las 54 salidas Tolk fueron aceptadas y los logs de errores estaban vacíos.
+La corrección `GetLandedTitleTemplate` de 0.1.20 queda validada en este recorrido;
+la ficha completa y Empezar siguen pendientes. Véase la confirmación posterior
+en `docs/personajes-0.1.20.md` y `docs/evidencia/validacion-personajes-0.1.24.json`.
+
+
 **Estado actual: lectura del estado DLC confirmada en 0.1.23; 0.1.24 corrige
 un aviso espurio de primera apertura.** Reglas en 0.1.21, confirmada por el jugador el 3 de octubre,
 ya se carga y reabre correctamente en CK3 1.20.0.3. Véase
