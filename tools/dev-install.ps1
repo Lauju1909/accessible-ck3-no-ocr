@@ -21,6 +21,6 @@ try {
     } else {
         $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw | ConvertFrom-Json
         Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output "$($manifest.version), CK3 $($manifest.game_version): Reglas con Inicio/Fin y Re/Av Pág de 20 elementos. Pendiente de validar estos atajos con teclado y lector."
+        Write-Output "$($manifest.version), CK3 $($manifest.game_version): Intro cambia Ironman en Opciones; DLC permite consultar filas con flechas, Inicio/Fin y Re/Av Pág. Pendiente de confirmar estos recorridos con teclado y lector."
     }
 } catch { Write-Error $_; exit 1 }

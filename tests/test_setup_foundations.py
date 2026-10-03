@@ -55,7 +55,7 @@ class SemanticTests(unittest.TestCase):
             self.assertIn('párrafo | íntegro', result[0].description)
 
     def test_invalid_states_actions_and_contracts_rejected(self):
-        for changes in ({'checked': 'na'}, {'role': 'button'}, {'actions': 'toggle'},
+        for changes in ({'checked': 'na'}, {'role': 'button'}, {'actions': 'apply'},
                         {'window': 'rules'}, {'visible': 'no'}, {'enabled': 'perhaps'},
                         {'gen': ''}, {'text': '[Unknown.GetState]|AAC_VALUE||AAC_DESCRIPTION|'}):
             with self.subTest(changes=changes):
@@ -77,6 +77,20 @@ class SemanticTests(unittest.TestCase):
         self.assertIn('Activado', replace(item, checked=True).speech)
         self.assertIn('Difícil', replace(item, role='adjustable', checked=None, value='Difícil').speech)
         self.assertTrue(Focus().accept(item))
+
+    def test_text_dlc_speech_includes_observed_status_before_description(self):
+        item = Item(SESSION, 'dlc', 3, 46, 'aac_dlc_dlc_012', 'aac_dlc_dlc_012',
+                    'dlc', True, 'North African Attire', 'DLC 30 de 30. Descripción.',
+                    'text', value='No habilitado')
+        self.assertEqual(item.speech, 'North African Attire. No habilitado. DLC 30 de 30. Descripción.')
+        active = replace(item, name='Roads to Power', value='Habilitado')
+        self.assertIn('Roads to Power. Habilitado.', active.speech)
+        self.assertNotIn('No disponible', item.speech)
+
+    def test_plain_text_without_value_preserves_speech(self):
+        item = Item(SESSION, 'dlc', 3, 1, 'summary', 'summary', 'dlc', True,
+                    'Lista de DLC', 'Ayuda de navegación.', 'text')
+        self.assertEqual(item.speech, 'Lista de DLC. Ayuda de navegación.')
 
     def test_generated_publisher_observes_state_change_without_navigation(self):
         control = next(c for c in CONTROLS if c.key == 'ironman')

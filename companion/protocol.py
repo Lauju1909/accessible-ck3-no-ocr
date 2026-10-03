@@ -42,7 +42,7 @@ class Item:
 
     @property
     def speech(self) -> str:
-        if self.role in ('checkbox', 'adjustable', 'choice', 'edit'):
+        if self.role in ('checkbox', 'adjustable', 'choice', 'edit') or self.value:
             details = [self.name]
             if self.checked is not None:
                 details.append('Activado' if self.checked else 'Desactivado')

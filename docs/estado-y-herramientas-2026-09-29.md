@@ -1,5 +1,27 @@
 # Estado y herramientas para continuar Alfred's Accessible CK3
 
+**Confirmación DLC 0.1.23 y ajuste 0.1.24, 3 de octubre:** el jugador confirmó
+la voz del estado. Su sesión `be89ec54` valida 30 DLC, recorre 17 identidades y
+registra 33 salidas Tolk aceptadas, sin errores de protocolo ni motor.
+0.1.24 corrige un aviso espurio al entrar en la primera fila; pasan 145 pruebas
+Python. No extender esta confirmación a Ironman, reapertura DLC o tecla mantenida.
+[Evidencia del jugador](evidencia/validacion-dlc-0.1.23.json).
+
+**0.1.23 instalada el 3 de octubre:** corregida la voz del estado DLC. La sesión
+del jugador entregaba `value` correctamente, pero se omitía por el rol de texto.
+Pasan 145 pruebas Python y 21 de instalación; verificados los 17 archivos del
+perfil habitual. La confirmación posterior de la voz consta arriba.
+[Diagnóstico](evidencia/dlc-estado-0.1.23.json).
+
+**0.1.22 implementada e instalada el 3 de octubre:** conmutación de Ironman en
+Opciones y lista DLC consultable con flechas y navegación rápida. Pasan 143
+pruebas Python y 21 de instalación. La sonda del motor comprobó Ironman no/sí/no
+y lectura de la última fila DLC en dos aperturas con mapas de 30 identidades;
+no hubo errores GUI. Verificados los 17 archivos del perfil habitual de OneDrive.
+Falta confirmación del jugador con teclado y lector. Véanse
+[implementación](nueva-partida.md#implementación-conjunta-0122--ironman-y-consulta-dlc)
+y [evidencia](evidencia/dlc-ironman-0.1.22.json).
+
 **0.1.21 confirmada por el jugador el 3 de octubre:** corregido el temporizador GUI que invalidaba
 la segunda apertura de Reglas. La sonda del motor confirmó ambas aperturas con
 preparación local en menos de dos segundos. Pasan 133 pruebas Python y 21 de

@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.21-experimental'
+VERSION = '0.1.24-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -307,6 +307,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     from window_navigation import PARENTS
     families = load_families(game)
     rule_contracts = {}
+    dlc_contracts = {}
     if collection_reading:
         adapted = adapt_bookmarks(adapted, session)
         from rules_inventory import initialization as initialize_rules
@@ -319,10 +320,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
             f'on_start = "[GetVariableSystem.Set(\'aac_rules_setting_{identity.removeprefix("aac_rule_")}_{setting}\', \'yes\')]"'
             for identity, spec in rule_contracts.items() for setting in spec['settings'])
         adapted = apply_edits(adapted, [(show.closing, show.closing, initialize_rules(families[0]) + '\n' + setting_keys)])
-        from identity_gui import observer
-        dt = parse(adapted)
-        dlc_root = next(b for b in dt.descendants() if b.get('name') == 'dlc_list_overlay')
-        adapted = apply_edits(adapted, [(dlc_root.closing, dlc_root.closing, observer(families[1], session))])
+        from dlc_accessibility import adapt as adapt_dlcs, contracts as make_dlc_contracts
+        adapted = adapt_dlcs(adapted, families[1], session)
+        dlc_contracts = make_dlc_contracts(families[1])
     for filename, root_name, window in (('game_rules.gui', 'game_rules', 'rules'),
                                          ('window_dlc_info.gui', 'dlc_info', 'dlc_info')):
         modal = (game/'game/gui'/filename).read_text(encoding='utf-8-sig')
@@ -353,6 +353,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
     manifest['semantic_controls'].update(rule_contracts)
+    manifest['semantic_controls'].update(dlc_contracts)
     manifest['identity_families'] = {f.name: f.contract() for f in families} if collection_reading else {}
     (output/'aac-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     return manifest

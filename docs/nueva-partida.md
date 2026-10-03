@@ -1,6 +1,7 @@
 # Investigación de Nueva partida
 
-**Estado actual: 0.1.21, confirmada por el jugador el 3 de octubre.** Reglas
+**Estado actual: lectura del estado DLC confirmada en 0.1.23; 0.1.24 corrige
+un aviso espurio de primera apertura.** Reglas en 0.1.21, confirmada por el jugador el 3 de octubre,
 ya se carga y reabre correctamente en CK3 1.20.0.3. Véase
 [reapertura, preparación y confirmación](reglas-reapertura-0.1.21.md).
 
@@ -8,6 +9,297 @@ ya se carga y reabre correctamente en CK3 1.20.0.3. Véase
 reglas se implementó y el jugador confirmó edición, Aplicar y persistencia. Véanse
 [alcance, uso y resultados técnicos](reglas-0.1.17.md). Las secciones siguientes
 conservan la base 0.1.16 y el diseño que precedió a la implementación.
+
+## Confirmación del jugador y aviso de primera apertura 0.1.24
+
+El jugador confirmó «Funciona bien» tras probar la voz corregida de 0.1.23.
+Revisada su sesión `be89ec54-78aa-42e7-b8ee-7698789af086`: 33 instantáneas y
+33 salidas Tolk aceptadas, 22 lecturas de fila de 17 DLC distintos, ambos estados
+de habilitación y validación correcta del inventario de 30 identidades. Cero
+errores del receptor, salida o motor; `reader.stderr.txt` y `error.log` vacíos.
+Se conserva esta confirmación de lectura y navegación dentro de lo observado;
+no acredita conmutación física de Ironman, reapertura DLC o tecla mantenida.
+[Registro compacto y hashes](evidencia/validacion-dlc-0.1.23.json).
+
+Se detectó un aviso incorrecto al leer la primera fila: «El DLC anterior ya no
+está en la lista». La navegación guardaba la primera identidad antes de publicar,
+pero `aac_dlc_restored` aún estaba vacío porque no había un foco previo que
+restaurar. 0.1.24 marca como resuelta esa situación al completar el mapa sin
+identidad anterior. Se conserva el aviso cuando una identidad anterior realmente
+desaparece, con una prueba para cada caso. Pasan las 145 pruebas Python.
+La confirmación del jugador corresponde a 0.1.23; el aviso corregido tiene
+comprobación técnica y su validación humana sigue pendiente.
+
+0.1.24 está instalada en el perfil habitual de OneDrive. Pasan 145 pruebas
+Python y 21 de instalación aislada; se verificaron los hashes de los 17 archivos
+instalados. El registro de confirmación conserva también estos datos del ajuste.
+
+## Corrección del anuncio DLC 0.1.23
+
+El jugador informó que podía consultar los DLC pero no saber si estaban activos.
+Su sesión `762490e3-172a-4655-9108-3c8dd02a239c` contiene el estado correcto en
+`control_state` y `snapshot`, incluido `value = "No habilitado"` para
+`aac_dlc_dlc_012`. La conversión de ControlSnapshot a Item conservaba el valor,
+pero `Item.speech` lo leía solo para casillas, ajustes, elecciones y edición.
+Las filas DLC tienen el rol `text`; por eso nombre y descripción se oían sin estado.
+
+La corrección en `companion/protocol.py` incluye el valor observado también
+cuando lo tiene un control de texto. Se anuncia antes de la descripción:
+«Roads to Power. Habilitado…» o «North African Attire. No habilitado…».
+No confundir `state.enabled` (consulta disponible) con `Dlc.IsEnabled`
+(habilitación del contenido). Esta lista no distingue por sí sola archivos
+instalados, posesión o licencia; no anunciar «no instalado» por un valor falso.
+
+Las pruebas cubren ambos valores y conservan la lectura de textos sin valor.
+La evidencia reproduce muestras de la sesión real con la voz preparada tras
+corregir; no acredita que el jugador haya oído todavía 0.1.23.
+[Evidencia del diagnóstico](evidencia/dlc-estado-0.1.23.json).
+
+0.1.23 está instalada en el perfil habitual de OneDrive. Pasan 145 pruebas
+Python y 21 de instalación aislada; verificados los 17 archivos instalados.
+No se reinició el juego ni se emitió voz durante la reproducción de registros.
+La siguiente apertura con la compañera cargará la corrección.
+
+## Implementación conjunta 0.1.22 — Ironman y consulta DLC
+
+`tools/semantic_gui.py` añade la acción `toggle` a la casilla Ironman de
+Opciones y un solo receptor de Intro. Ejecuta el setter nativo con el booleano
+contrario al estado observado; bloquea otra solicitud mientras está pendiente
+de publicación. La lectura AAC5 posterior anuncia el estado real. La conmutación
+no aplica reglas. `tools/setup_windows.py` cede Intro con `enabled` cuando ese
+receptor está disponible. Antes de empezar se conserva la condición original;
+un modal, modificadores o una ventana distinta deshabilitan el receptor.
+
+`tools/dlc_accessibility.py` adapta la lista original ya abierta desde Opciones:
+colección `DlcCollection.GetDlcs`, claves de `GetDlc` comparadas con el objeto
+vivo, mapa por generación, preparación independiente del diagnóstico AACI1 y
+publicación AAC5 de la fila enfocada. Se leen nombre, habilitado/no habilitado,
+posición y descripción completa. La habilitación del contenido no deshabilita
+el control de consulta. Las filas no ejecutan acciones de tienda al pulsar Intro.
+
+Arriba/Abajo recorre cabecera, filas y Cerrar. Inicio/Fin va al primer/último DLC;
+Re/Av Pág salta veinte y se detiene en los extremos. Cerrar conserva su callback
+original e Intro/Escape solo actúan con ese control enfocado. Al reabrir se
+reconstruye el mapa y se restaura el mismo DLC por clave; si desapareció se
+anuncia la recuperación del primero. El motor invalida cambios de tamaño,
+identidades desconocidas/ambiguas/duplicadas y reordenaciones durante la consulta.
+Una lista incompleta nunca habilita navegación rápida ni publica una fila antigua.
+
+Las pruebas nuevas contrastan los callbacks de la instalación protegida por
+hash y ejercitan el generador/evaluador y el receptor real del protocolo:
+preparación con diagnóstico pendiente, orden inverso, reapertura y reordenación,
+lista parcial/vacía/desconocida/duplicada, cambio de tamaño, publicación de DLC
+no habilitado, navegación, modal y modificadores, conmutación de Ironman y
+cesión de Intro. Son pruebas técnicas; no acreditan pulsaciones físicas ni voz oída.
+
+La sonda `tools/probe_dlc_ironman.py` prepara un perfil aislado, abre Nueva
+partida, cierra la bienvenida mediante callback, alterna Ironman dos veces y
+abre/cierra DLC dos veces. Solo usa acciones de esta preparación; no inicia
+campaña. Sus callbacks no sustituyen la validación física de Intro, repetición
+de teclas, foco de Windows y lector del jugador.
+
+**Comprobaciones del 3 de octubre:** pasan 143 pruebas Python y 21 de instalación
+aislada. La sesión final `f7be2c61-080b-42c9-9cce-f81362ba6552` observó Ironman
+desactivado → activado → desactivado por AAC5. En ambas aperturas DLC se preparó
+un mapa válido de 30 filas y se leyó `dlc_012`, última fila del orden vivo, con
+nombre, estado «No habilitado» y descripción evaluada en generaciones 4 y 6.
+No hay errores GUI en esa sesión; constan 12 avisos de catálogo de tienda al
+arrancar, anteriores a las acciones de la sonda.
+
+La primera sonda de lectura encontró que el `item` nativo solo admite un hijo.
+Se corrigió insertando los productores dentro de `vbox_dlc_list_entry`, y una
+prueba protege esa estructura. La sonda final verifica la corrección; no se
+instaló la variante con el error. Los marcadores diagnósticos pueden agruparse:
+la restauración de Ironman se acredita por sus tres estados AAC5, y la lectura
+DLC por instantáneas de dos generaciones, además de los mapas válidos.
+[Evidencia técnica y de instalación](evidencia/dlc-ironman-0.1.22.json).
+
+0.1.22 está instalada en el perfil habitual de OneDrive; se releyeron y
+verificaron los hashes de los 17 archivos del recibo. No se arrancó ese perfil
+durante la sonda aislada. Arranque para la prueba del jugador:
+
+```powershell
+.\dev_start.bat -UserDir "C:\Users\alfre\OneDrive\Documentos\Paradox Interactive\Crusader Kings III"
+```
+
+Para comprobar con lector: desde Opciones, enfocar Ironman, pulsar Intro y oír
+el nuevo estado; repetir para restaurarlo. Enfocar DLC, abrir, recorrer las filas,
+usar los saltos, llegar a Cerrar y volver; reabrir y comprobar el foco recuperado.
+Mantener Intro y probar Alt+Tab y modificadores. Debe haber una única acción por
+pulsación y ninguna activación de Empezar. La ficha DLC y sus enlaces, gestión
+del launcher, Ironman dentro de Reglas e inicio de campaña siguen fuera de esta entrega.
+
+## Continuación investigada: DLC e Ironman — 3 de octubre de 2026
+
+Revisión del commit `aab6115`, versión 0.1.21. Reglas ya permite lectura,
+navegación, edición, Aplicar y reapertura confirmadas por el jugador dentro
+del alcance documentado; categorías y preajustes siguen pendientes. Esta
+investigación no implementa ni instala funciones nuevas.
+
+### Evidencia y decisión
+
+Se verificaron de nuevo versión y todos los hashes mediante
+`build_mod.verify_game_contract`: coinciden con CK3 1.20.0.3. El contrato local
+contiene 86 reglas y **30 candidatos DLC**. Los 29 DLC de las validaciones
+anteriores son un resultado histórico, no el tamaño obligatorio de la lista
+actual ni una prueba viva de los 30 candidatos.
+
+Comprobación de esta revisión: `python -B -m unittest discover -s tests -q`,
+133 pruebas aprobadas. No se repitieron las pruebas de instalación ni se abrió
+una sesión del juego para esta investigación.
+
+La mejor continuidad es ampliar el adaptador GUI existente: AAC5 ya representa
+casillas, texto, valores y acciones; AACW1 conserva la pila de ventanas; AACI1
+diagnostica las identidades. No hace falta otra arquitectura de extracción.
+La preparación local por generación de `tools/rules_fast_inventory.py` evita
+esperar al envío completo del diagnóstico y debe servir de patrón para DLC.
+No copiar el antiguo temporizador GUI ni convertir el inventario pasivo actual
+en autorización de acciones sin revalidación.
+
+Fuentes originales contrastadas, relativas a la instalación de CK3:
+
+| Fuente | Contrato observado |
+|---|---|
+| `game/gui/frontend_bookmarks.gui:919` | Dos variantes de la casilla Ironman; llaman a `SetIronmanEnabledStatus` con sí/no. El padre exige `Not(HasGameStartedForTheFirstTime)`. |
+| `game/gui/game_rules.gui:355` | Ironman en Reglas llama primero a `SetIronmanEnabledStatus` y después a `JominiGameRules.SetIronman`, con el mismo booleano. La instancia de la cabecera se oculta en multijugador (línea 84). |
+| `game/gui/frontend_bookmarks.gui:4382` | Lista completa `DlcCollection.GetDlcs`; el resumen de diez iconos no sustituye esta colección. |
+| `game/gui/frontend_bookmarks.gui:4439` | Cada fila conserva `DlcItem`, añade `DlcItem.GetDlc`, lee nombre, descripción y `Dlc.IsEnabled`. Su botón es «Visitar la tienda», con `DlcItem.ShowInStore`. No contiene un interruptor DLC. |
+| `game/gui/window_dlc_info.gui:149` | Ficha con descripción; características en 190, posesión según `Dlc.IsVerified` en 217, tienda mediante `DlcInfoGui.OpenStore` en 225 y cierre mediante `DlcInfoGui.Hide`. |
+| `game/gui/game_rules.gui:306` | Estado y explicación de logros proceden de `CanGetAchievements` y su localización evaluada. No inferirlos del estado de Ironman. |
+
+El volcado local `runtime/api-1.20.0.3-research/logs/data_types/data_types_uncategorized.txt`
+declara `DlcItem.OpenDlcInfo` (58142), `DlcItem.ShowInStore` (58154),
+`DlcInfoGui.GetDlc/Hide/OpenStore` y los lectores de `Dlc`. No se encontró uso de
+`OpenDlcInfo` en las GUI revisadas: su existencia está investigada, su apertura
+desde la fila está **pendiente de comprobación en el motor**. No equiparar
+ShowInStore con apertura de ficha ni ejecutar tienda para averiguarlo.
+
+### DLC: recorrido y trabajo necesario
+
+1. Conservar la apertura de Lista de DLC desde Opciones. Preparar identidades
+   desde la colección viva, comparando `DlcItem.GetDlc.Self` con `GetDlc(clave).Self`.
+   El índice sirve para recorrer; la clave técnica identifica el DLC. Validar
+   completitud, duplicados, desconocidos y generación antes de ofrecer acciones.
+2. Arriba/Abajo recorre filas; Inicio/Fin y Re/Av Pág reutilizan las intenciones
+   ya auditadas en Reglas. Anunciar nombre, posición, estado habilitado/no
+   habilitado y descripción evaluada. Un DLC no habilitado sigue siendo legible:
+   su estado de contenido no equivale a deshabilitar el control de navegación.
+3. Separar nombre/estado, descripción y acciones cuando la longitud lo requiera,
+   conservando todo el texto y su lectura por partes. El desplazamiento visual
+   o la virtualización no puede omitir filas silenciosamente. No escanear toda
+   la colección tras cada flecha ni esperar al End diagnóstico para leer.
+4. Comprobar `DlcItem.OpenDlcInfo` en una sonda acotada: desde una fila conocida,
+   observar `_show` de la ficha y comparar `DlcInfoGui.GetDlc.Self` con el DLC
+   solicitado. Solo tras esa prueba ofrecer Intro como «Abrir detalles».
+   Si falla, mantener lectura de la descripción original en la lista y registrar
+   el bloqueo concreto; no sustituir esa acción por tienda.
+5. Completar la ficha existente: hoy solo publica nombre/descripción y Cerrar;
+   faltan características y estado de posesión. Mantener posesión y habilitación
+   como datos distintos. La navegación debe alcanzar también «Visitar la tienda»
+   como acción explícita y separada, preservando el callback original. Su salida
+   a otra superficie y el retorno necesitan comprobación propia con teclado.
+6. Al cerrar detalles, reconstruir la generación y recuperar el mismo DLC por
+   clave; al cerrar la lista, recuperar Opciones/DLC. Una pulsación cierra un
+   único nivel. Repetir apertura/cierre y comprobar fila desaparecida o reordenada.
+
+Propuesta de módulos: `tools/dlc_accessibility.py` y un inventario local DLC
+con variables propias, integrado en `build_mod.py`; ampliar contratos AAC5,
+`semantic_gui.py` y pruebas de ventanas. Extraer un núcleo común del inventario
+solo donde pueda conservarse la regresión de Reglas. El observador actual DLC
+de `identity_gui.py` sirve como diagnóstico, pero sigue serializando preparación
+y envío; no trasladar esa demora al recorrido accesible.
+
+**Activar/desactivar DLC es otro alcance:** no hay esa acción en las filas
+originales examinadas ni se ha demostrado un setter en los tipos DLC revisados.
+No modificar `dlc_load.json` para simular un control del juego. Si se requiere
+gestionar la carga de DLC, investigar por separado el launcher y sus requisitos
+de reinicio, conservando la configuración del jugador.
+
+### Ironman: recorrido y trabajo necesario
+
+Primero completar la casilla ya anunciada en Opciones: Intro solicita el cambio
+nativo, vuelve a leer `IsIronmanEnabled` y anuncia el resultado observado. Usar
+el contrato AAC5 `checkbox` con acción `toggle`; no anunciar éxito al invocar el
+callback ni aplicar reglas incidentalmente. Conservar el valor anterior y la
+correlación de la solicitud para diagnosticar cambio o ausencia de cambio.
+
+Hay que modificar también `tools/setup_windows.py`: su cesión actual de Intro
+solo reconoce Reglas y DLC. Añadir Ironman únicamente cuando su receptor pueda
+actuar; gobernar al bloqueador y al destinatario con `enabled` y atajos fijos.
+Capturar un único valor objetivo antes de ejecutar callbacks y bloquear nuevas
+solicitudes hasta observar el resultado. Probar pulsación mantenida y variantes
+opuestas: cambiar de sí a no no debe habilitar una segunda acción en la misma
+pulsación. Si el motor repite, resolver el rearme con evidencia de liberación,
+sin inventar un temporizador GUI de seguridad.
+
+En una segunda parte, exponer también los controles originales de Ironman de
+Reglas. Conservar **ambos callbacks y su orden**, además de las condiciones de
+la instancia y sus padres. No reutilizar sin más la conmutación de Nueva partida:
+esa pantalla solo llama al setter global. No añadir `ApplySettings` a Ironman
+por analogía con la dificultad; verificar la semántica de Aplicar y Cerrar en
+la pantalla real. Leer la explicación localizada original de Ironman y presentar
+logros por separado mediante el estado observado y su tooltip evaluado.
+
+Comprobar consistencia al cambiar Ironman en Opciones, abrir Reglas, cerrar y
+volver a leer; repetir cambiándolo en Reglas y usando Aplicar. La misma sesión
+no acredita persistencia al reiniciar ni el recorrido de guardado Ironman.
+Empezar sigue protegido. El transporte experimental usa depuración y comandos
+de consola: esta revisión no certifica logros ni una campaña Ironman jugable.
+
+### Orden y aceptación
+
+Alcance conjunto indicado por el jugador: conmutación de Ironman en Opciones y
+lista de consulta DLC en la misma entrega. La ficha interna DLC y los controles
+de Ironman dentro de Reglas son ampliaciones independientes; no son requisitos
+para consultar la lista original. Cada recorrido conserva su evidencia propia.
+
+### Concreción de escritura del alcance conjunto
+
+**Ironman:** `SemanticControl('bookmarks', 'ironman', ...)` ya publica la casilla
+y sus cambios sin mover el foco; `test_generated_publisher_observes_state_change_without_navigation`
+cubre ese comportamiento. Añadir `actions=('toggle',)` y un receptor de Intro
+que elija el booleano contrario al estado vivo y llame una vez a
+`SetIronmanEnabledStatus`. Es una propuesta de receptor, todavía sin ejecutar.
+El setter global es el callback de las dos variantes originales de Nueva partida;
+no necesita `JominiGameRules.SetIronman` en esta superficie. Un solo receptor
+evita que las variantes sí/no compitan por Intro después del cambio.
+
+Su condición debe reunir Opciones/Ironman enfocado, Nueva partida efectiva,
+ausencia de modificadores, disponibilidad nativa y ausencia de solicitud pendiente.
+`setup_windows.adapt_bookmarks` debe ceder Intro con esa misma condición;
+no basta añadir el callback a `semantic_gui.py`. Publicar el estado posterior
+mediante el productor existente, sin invertir el estado en la compañera.
+Añadir pruebas del callback, cesión del bloqueador y modal, además de la prueba
+existente de lectura. La repetición física sigue necesitando comprobación viva.
+
+**Apertura de consulta DLC:** ya está escrita y confirmada en el alcance anterior.
+El botón original `button_show_dlc_list` (línea 4411 de `frontend_bookmarks.gui`)
+ejecuta `GetVariableSystem.Toggle('show_dlc_list')`, exactamente como el control
+semántico Opciones/DLC. La instancia del overlay (línea 2502) recibe
+`GameSetup.GetDlcCollection`; su visibilidad depende de la existencia de esa
+variable (línea 4327). No hay que crear otra ventana ni usar `OpenDlcInfo` para
+abrir esta lista. El recorrido disponible es Opciones → DLC → Intro.
+
+El trabajo nuevo va **dentro de esa ventana**: sustituir el aviso de cobertura
+pendiente por cabecera, filas consultables y Cerrar. Publicar desde cada fila
+`DlcItem.GetDlc.GetName`, `DlcItem.GetDlc.IsEnabled` y `DlcItem.GetDlc.GetDesc`,
+con clave validada, posición y tamaño vivo. Mantener la habilitación del contenido
+en el valor leído, no en el `enabled` del control. Reutilizar Arriba/Abajo,
+Inicio/Fin y saltos de página; conservar Cerrar y retorno a Opciones/DLC.
+La lectura de la descripción original no depende de abrir una ficha separada.
+Intro sobre una fila de consulta no debe ejecutar `ShowInStore` implícitamente.
+
+Pruebas de implementación: contratos extraídos de la GUI real, callbacks y
+condiciones conservados, una acción por pulsación, fondo bloqueado, estados
+dinámicos, inventario vacío/parcial/desconocido, filas reordenadas, generación y
+sesión nuevas, callbacks tardíos, pérdida de primer plano y mensajes atrasados.
+La preparación debe funcionar mientras el diagnóstico aún ocupa el buzón.
+
+Aceptación con teclado y lector: alternar Ironman y oír el estado nuevo; recorrer
+la lista DLC más allá de diez filas, oír habilitación y descripción, abrir/cerrar
+detalles si la sonda los valida y recuperar el mismo DLC; repetir ambas aperturas
+sin estado antiguo. Correlacionar tecla, receptor, transición, objeto y salida.
+La inspección de fuentes y las pruebas aisladas no sustituyen estos recorridos.
 
 ## Base histórica 0.1.16 — 3 de octubre de 2026
 
@@ -24,7 +316,8 @@ no reiniciar la investigación de selección, cierre por Intro o pila de ventana
 
 ## Continuación propuesta: Reglas, editar, aplicar y reabrir
 
-Estado de esta sección: **diseño propuesto, sin implementar ni validar**.
+Estado de esta sección: **diseño histórico, implementado desde 0.1.17**;
+véanse arriba la confirmación del jugador y la corrección 0.1.21.
 Responde a la petición del 3 de octubre: editar una regla, guardar el cambio y
 reabrir para comprobarlo. En la GUI nativa esta operación se llama **Aplicar**.
 Guardar un preajuste con nombre o una partida son recorridos distintos.

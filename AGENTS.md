@@ -1,5 +1,29 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**Confirmación DLC 0.1.23 y ajuste 0.1.24:** el jugador confirmó «Funciona bien».
+La sesión `be89ec54` tiene 30 identidades válidas, 17 DLC distintos recorridos,
+33 salidas Tolk aceptadas y cero errores de protocolo/motor. Se anuncian ambos
+estados de habilitación. 0.1.24 corrige el aviso espurio de foco desaparecido
+en la primera apertura; no atribuirle confirmación humana. Esta sesión no prueba
+conmutación de Ironman, reapertura DLC ni tecla mantenida. Véase
+`docs/evidencia/validacion-dlc-0.1.23.json`.
+
+**0.1.23 implementada e instalada:** corregida la omisión de `value` en la voz
+de controles `text`. La sesión `762490e3` entregaba habilitado/no habilitado
+para los DLC, pero `Item.speech` no lo anunciaba. Pasan 145 pruebas Python y
+21 de instalación; verificados los 17 archivos del perfil habitual. La
+confirmación posterior de la voz consta arriba. `Dlc.IsEnabled` no certifica instalación o
+posesión por separado. Véase `docs/evidencia/dlc-estado-0.1.23.json`.
+
+**0.1.22 implementada e instalada el 3 de octubre:** Intro conmuta Ironman en
+Opciones y DLC permite consultar filas con flechas, Inicio/Fin y Re/Av Pág.
+Pasan 143 pruebas Python y 21 de instalación. La sonda `f7be2c61` comprobó
+Ironman no/sí/no, dos mapas DLC de 30 filas y lectura de la última fila en dos
+generaciones, sin errores GUI. Verificados los 17 archivos del perfil habitual
+de OneDrive. Falta confirmación física con teclado y lector; no extender la
+confirmación de Reglas a estos cambios. Véase la sección de implementación
+0.1.22 en `docs/nueva-partida.md` y `docs/evidencia/dlc-ironman-0.1.22.json`.
+
 **0.1.21 confirmada por el jugador el 3 de octubre:** corregido el temporizador GUI que invalidaba
 la segunda apertura de Reglas. La sonda del motor confirmó ambas aperturas con
 preparación local en menos de dos segundos. Pasan 133 pruebas Python y 21 de

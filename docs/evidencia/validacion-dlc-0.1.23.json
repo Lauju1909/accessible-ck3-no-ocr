@@ -1,0 +1,106 @@
+{
+  "session": "be89ec54-78aa-42e7-b8ee-7698789af086",
+  "version": "0.1.23-experimental",
+  "player_confirmation": "Funciona bien",
+  "scope": "Jugador confirma el anuncio del estado DLC; esta sesión no conmuta Ironman ni reabre DLC.",
+  "snapshot_count": 33,
+  "speech_count": 33,
+  "accepted_speech": 33,
+  "dlc_snapshots": 22,
+  "distinct_dlc": 17,
+  "observed_states": [
+    "Habilitado",
+    "No habilitado"
+  ],
+  "identity_validation": [
+    {
+      "monotonic": 352901.265,
+      "utc": "2026-10-03T08:19:37Z",
+      "event": "identity_validation",
+      "family": "dlcs",
+      "window": "dlc",
+      "generation": 3,
+      "count": 30,
+      "valid": true,
+      "errors": [],
+      "activation_enabled": false
+    }
+  ],
+  "window_transitions": [
+    {
+      "monotonic": 352890.125,
+      "utc": "2026-10-03T08:19:26Z",
+      "event": "window_transition",
+      "transition": {
+        "session": "be89ec54-78aa-42e7-b8ee-7698789af086",
+        "generation": 2,
+        "revision": 1,
+        "path": [
+          "bookmarks"
+        ]
+      }
+    },
+    {
+      "monotonic": 352896.281,
+      "utc": "2026-10-03T08:19:32Z",
+      "event": "window_transition",
+      "transition": {
+        "session": "be89ec54-78aa-42e7-b8ee-7698789af086",
+        "generation": 3,
+        "revision": 1,
+        "path": [
+          "bookmarks",
+          "dlc"
+        ]
+      }
+    }
+  ],
+  "protocol_or_output_errors": [],
+  "engine_error_log_bytes": 0,
+  "reader_sha256": "aeea2afdcba7f72d8c259df8278fa11258cfc177064baf455105168b516d556d",
+  "engine_errors_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "speech_samples": [
+    {
+      "monotonic": 352898.046,
+      "utc": "2026-10-03T08:19:34Z",
+      "event": "tolk_output",
+      "accepted": true,
+      "text": "All Under Heaven. No habilitado. DLC 1 de 30. La dilatada y agitada historia de Asia Oriental cobra vida en All Under Heaven. ¡Reclama el Mandato, unifica a tu pueblo y decide el futuro de imperios con esta expansión monumental! El DLC anterior ya no está en la lista. Se recupera el primero disponible."
+    },
+    {
+      "monotonic": 352900.328,
+      "utc": "2026-10-03T08:19:36Z",
+      "event": "tolk_output",
+      "accepted": true,
+      "text": "Roads to Power. Habilitado. DLC 2 de 30. Dirige a una familia noble en un antiguo imperio y usa influencia e intrigas para garantizar tu puesto, o sé un mercenario errante, para labrarte una reputación como apañador o forajido. Nuevos eventos, sistemas de gobierno, conjuras y estilos de vida son tuyos para que los explores en Roads to Power."
+    }
+  ],
+  "minor_issue": "Primera fila anuncia que el DLC anterior desapareció pese a no existir un foco anterior. Corregido en 0.1.24; esa corrección tiene pruebas técnicas y confirmación humana pendiente.",
+  "followup_fix": {
+    "verified_files": 17,
+    "version": "0.1.24-experimental",
+    "python_tests": 145,
+    "installed_user_dir": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+    "player_confirmation": false,
+    "hashes": {
+      "gui/frontend_main.gui": "5CFD8560EA8370CAE87B48D1A2BAE698E5058BACC5C69BA997BEA955816283A0",
+      "gui/frontend_bookmarks.gui": "5A58972ECC48858EC996BBC6C3F4C6751D9992754673748D41A74205EC308EB7",
+      "descriptor.mod": "EFE17A91310D9030CAFE61C5B44A4BEB86F75039F28EA137A590A2F74E4E8F56",
+      "aac-manifest.json": "5F39FF1129516FB7A8225A24DBC05BE85341127A00D5BA37C47B8B3ED1EF2169",
+      "aac-runtime/companion/main.py": "8CA689A1A5DFE4153B6BB236EA9A85734DB5A8619E25617FDE76924A46BF998C",
+      "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+      "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+      "aac-runtime/companion/keyboard_trace.py": "21EA965C363666BCECAAF43632515623E5954FBD5350E60802DAAAFE1C2E6D4D",
+      "aac-runtime/companion/gui_diagnostics.py": "FD2F5065B8193E1279E0E49D19F47D24582DC9923EFC3D99FDA16332C33296E5",
+      "aac-runtime/companion/collection_model.py": "8085935FC4E7E641B832086E6EFCBD56D48EC6ACC6D5FB76D16B0DC75103FCF1",
+      "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+      "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+      "gui/game_rules.gui": "9B3863D9C9AAB31B59AC0BA989E48AD28C683867BAA49AEFEC43EC8C7624962A",
+      "gui/window_dlc_info.gui": "1865F90F73CA9F2AB16759E8B79431341463714F5C2771C3175CCDBFCB8990B8",
+      "aac-runtime/companion/control_model.py": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C",
+      "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+      "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+    },
+    "installation_tests": 21
+  }
+}

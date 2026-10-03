@@ -1,4 +1,32 @@
-# Alfred's Accessible CK3 — 0.1.21 experimental
+# Alfred's Accessible CK3 — 0.1.24 experimental
+
+**0.1.24 corrige un aviso de primera apertura DLC:** solo se informa que el
+DLC anterior desapareció cuando realmente existía una identidad previa.
+El jugador confirmó la lectura del estado en 0.1.23; su sesión validó 30
+identidades, recorrió 17 DLC distintos y produjo 33 salidas Tolk aceptadas,
+sin errores de protocolo ni del motor. Ironman, reapertura DLC y repetición de
+teclas conservan sus límites de validación humana. 0.1.24 está instalada en el
+perfil habitual; pasan 145 pruebas Python y 21 de instalación, y se verificaron
+los 17 archivos instalados. El aviso ajustado tiene comprobación técnica.
+[Confirmación y ajuste](docs/nueva-partida.md#confirmación-del-jugador-y-aviso-de-primera-apertura-0124).
+
+**0.1.23 instalada, corrige el anuncio del estado DLC:** en la sesión del jugador
+`762490e3`, el valor habilitado/no habilitado llegaba correctamente desde CK3,
+pero la voz lo omitía por el rol de texto de las filas. Se conserva el valor
+observado y se anuncia entre nombre y descripción. Instalación y posesión son
+datos distintos de la habilitación. Pasan 145 pruebas Python y 21 de instalación;
+verificados los 17 archivos instalados. La voz del estado quedó confirmada por
+el jugador en la sesión `be89ec54`. [Diagnóstico y comprobaciones](docs/nueva-partida.md#corrección-del-anuncio-dlc-0123).
+
+**0.1.22 implementada e instalada:** Intro cambia Ironman desde Opciones y anuncia su
+estado observado. La lista DLC permite consultar nombre, estado y descripción
+con Arriba/Abajo, Inicio/Fin y Re/Av Pág de veinte filas, y conserva Cerrar y
+recuperación del foco. La preparación local no espera al envío del inventario
+diagnóstico. Pasan 143 pruebas Python y 21 de instalación; la sonda del motor
+comprobó conmutación y dos aperturas DLC con 30 identidades válidas. Verificados
+los 17 archivos instalados en el perfil habitual de OneDrive.
+Pendiente de confirmación del jugador con teclado y lector.
+Véase [implementación y comprobaciones](docs/nueva-partida.md#implementación-conjunta-0122--ironman-y-consulta-dlc).
 
 **0.1.21 confirmada por el jugador el 3 de octubre:** corregido el temporizador GUI que invalidaba
 la segunda apertura de Reglas. La sonda del motor confirmó ambas aperturas con
@@ -18,7 +46,21 @@ la regla y sus ajustes. Falta validación viva de la corrección. La función
 `GetLandedTitpleTemplate` también falla en 1.20.0.3; personajes sigue pendiente.
 Véase [diagnóstico y corrección](docs/correccion-reglas-0.1.19.md).
 
-## Estado actual — navegación rápida de Reglas
+## Estado actual — Reglas y lectura DLC confirmadas; Ironman implementado
+
+Reglas tiene lectura, navegación, edición, Aplicar y reapertura confirmadas
+dentro de los recorridos documentados. Categorías y preajustes siguen pendientes;
+la confirmación no certifica cada regla o atajo por separado.
+
+La revisión de `aab6115` verificó otra vez el contrato de CK3 1.20.0.3 y pasó
+las 133 pruebas Python. Ese commit es la base de la ampliación 0.1.22 de DLC
+e Ironman, descrita arriba.
+La [investigación de DLC e Ironman](docs/nueva-partida.md#continuación-investigada-dlc-e-ironman--3-de-octubre-de-2026)
+propone reutilizar el adaptador actual. La lista original DLC permite consultar
+contenido y visitar la tienda, pero no contiene un interruptor de activación.
+La investigación conserva los contratos y el diseño anteriores a 0.1.22.
+
+### Antecedente de navegación rápida — 0.1.18
 
 El jugador confirmó el recorrido de edición, Aplicar y reapertura en **0.1.17**.
 El registro confirma ocho reglas comprobadas; quedan 41 errores de descripción.
@@ -116,7 +158,7 @@ Navegación y lectura de las once opciones del panel principal de CK3, vinculada
 
 Estado revisado el 2026-09-29: la salida por Tolk/NVDA, el anuncio automático, las once opciones del menú y el recorrido por Intro hasta cerrar la bienvenida y volver están confirmados por el jugador. Escape, fichas de personajes e inicio del tutorial siguen pendientes. Véase el [estado actual y las herramientas verificadas](docs/estado-y-herramientas-2026-09-29.md).
 
-Para continuar, usar la matriz vigente y el [diseño de Reglas](docs/nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir). El [relevo de la sonda](docs/continuacion-colecciones-2026-09-29.md) conserva un punto de partida histórico ya superado.
+Para continuar, usar el [diseño de DLC e Ironman](docs/nueva-partida.md#continuación-investigada-dlc-e-ironman--3-de-octubre-de-2026). El diseño anterior de Reglas y el [relevo de la sonda](docs/continuacion-colecciones-2026-09-29.md) conservan antecedentes ya superados.
 
 **Problema resuelto para Intro:** en 0.1.5 el bloqueador seguía capturando la tecla aunque su `shortcut` dinámico intentara liberarla. 0.1.6 mantiene el atajo fijo y deshabilita el receptor competidor mediante `enabled`. Esta regla queda registrada en `AGENTS.md` y cubierta por una prueba con los estados reales del fallo.
 
@@ -142,7 +184,7 @@ En la bienvenida, Arriba/Abajo recorren título, introducción, recomendación y
 
 Tras cerrar se anuncia escenario/fecha. Izquierda/Derecha recorre resumen, fechas, escenarios, personajes, Opciones y Atrás; Arriba/Abajo recorre los elementos de cada sección. Intro selecciona fechas, escenarios y personajes mediante sus acciones nativas. En Atrás, Intro regresa al menú y recupera Nueva partida. La ficha completa y el inicio del tutorial siguen pendientes.
 
-En Opciones, Arriba/Abajo recorre Reglas, Ironman y DLC. Intro abre Reglas o DLC. En Reglas, 0.1.17 añade la lista tras la ayuda: Arriba/Abajo recorre, Izquierda/Derecha ajusta, y después de la última regla aparecen Aplicar y Cerrar. Intro sobre Aplicar ejecuta la acción original; reabrir permite comprobar el valor. Espera al final de la carga para recorrer las filas. DLC conserva cabecera y Cerrar, sin navegación individual. Intro o Escape sobre Cerrar cierra; Escape fuera de Cerrar no lo hace. Ironman continúa sin conmutación. El recorrido nuevo de Reglas requiere validación viva.
+En Opciones, Arriba/Abajo recorre Reglas, Ironman y DLC. Intro abre Reglas o DLC y, sobre Ironman, solicita cambiar su estado. En Reglas, Arriba/Abajo recorre, Izquierda/Derecha ajusta, y después de la última regla aparecen Aplicar y Cerrar. Inicio/Fin y Re/Av Pág permiten navegación rápida. Intro sobre Aplicar ejecuta la acción original; reabrir permite comprobar el valor. DLC tiene cabecera, filas de consulta y Cerrar; Arriba/Abajo recorre, Inicio/Fin salta a los extremos y Re/Av Pág salta veinte DLC. Cada fila anuncia nombre, habilitación y descripción. Intro o Escape sobre Cerrar cierra; Escape fuera de Cerrar no lo hace. Reglas y la lectura del estado DLC tienen confirmación del jugador en sus recorridos documentados; la conmutación física de Ironman sigue pendiente.
 
 El registro incluye `key_input` para las cuatro flechas, Intro y Escape cuando CK3 está en primer plano: pulsación/liberación, repetición, modificadores, hora y última instantánea conocida. No registra texto escrito ni teclas de otras aplicaciones.
 

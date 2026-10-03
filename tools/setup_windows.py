@@ -52,13 +52,14 @@ def adapt_bookmarks(source: str, session: str) -> str:
             original = enabled.value[1:-1]
             base = f'Or({observed("bookmarks")}, {observed("tutorial")})'
             if name.endswith('confirm'):
-                focused_action = "And(GetVariableSystem.HasValue('aac_bookmarks_focus', 'options'), Or(GetVariableSystem.HasValue('aac_options_focus', 'rules'), GetVariableSystem.HasValue('aac_options_focus', 'dlc')))"
+                focused_action = "And(GetVariableSystem.HasValue('aac_bookmarks_focus', 'options'), Or(GetVariableSystem.HasValue('aac_options_focus', 'rules'), Or(GetVariableSystem.HasValue('aac_options_focus', 'dlc'), And(GetVariableSystem.HasValue('aac_options_focus', 'ironman'), And(Not(HasGameStartedForTheFirstTime), EqualTo_string(GetVariableSystem.Get('aac_ironman_pending'), ''))))))"
                 base = f'And({base}, Not({focused_action}))'
             edits.append((enabled.start, enabled.end, f'enabled = "[And({base}, {original})]"'))
     # Abrir desde código no modifica estos indicadores; solo inicializa el foco
     # de una sesión de Nueva partida que está empezando realmente.
     show = next(b for b in root.children if b.kind == 'state' and b.get('name') == '_show')
     init = ["on_start = \"[GetVariableSystem.Set('aac_options_focus', 'rules')]\""]
+    init.append("on_start = \"[GetVariableSystem.Clear('aac_ironman_pending')]\"")
     for name in ('bookmarks', 'tutorial', 'rules', 'rules_preset', 'dlc', 'dlc_info'):
         init.append(f"on_start = \"[GetVariableSystem.Clear('aac_{name}_focus')]\"")
     for name in ('aac_stack', 'aac_window_pending', 'aac_semantic_signature',

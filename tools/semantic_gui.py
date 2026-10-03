@@ -8,6 +8,7 @@ from shortcut_diagnostics import get, set_value, join
 from tutorial import MODIFIERS
 from window_navigation import active
 from rules_inventory import ready as rules_ready
+from dlc_accessibility import ready as dlc_ready
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,9 @@ CONTROLS = (
         actions=('activate',), callbacks=('OpenGameRules',)),
     SemanticControl('bookmarks', 'ironman', 'checkbox', "Localize('IRONMAN_LABEL')", BOOKMARKS + ':919',
         checked="Select_CString(IsIronmanEnabled, 'yes', 'no')",
-        enabled='Not(HasGameStartedForTheFirstTime)'),
+        enabled='Not(HasGameStartedForTheFirstTime)', actions=('toggle',),
+        description="Concatenate(Localize('IRONMAN_PAUSE_MENU_TOOLTIP'), ' Intro cambia el modo Ironman antes de empezar la partida.')",
+        callbacks=('SetIronmanEnabledStatus(Not(IsIronmanEnabled))',)),
     SemanticControl('bookmarks', 'dlc', 'button', "Localize('DLC_LIST_HEADER')", BOOKMARKS + ':4371',
         actions=('activate',), callbacks=("GetVariableSystem.Toggle('show_dlc_list')",)),
     SemanticControl('rules', 'summary', 'text', "Localize('GAME_RULES_HEADER')", RULES + ':67',
@@ -71,7 +74,10 @@ CONTROLS = (
     SemanticControl('rules_preset', 'close', 'button', "Localize('CLOSE_LABEL')", RULES + ':550',
         actions=('close',), callbacks=('JominiGameRules.HidePresetWindow',)),
     SemanticControl('dlc', 'summary', 'text', "Localize('DLC_LIST_HEADER')", BOOKMARKS + ':4324',
-        description="'La gestión de ventana está adaptada. La navegación por las expansiones todavía no está disponible. Abajo enfoca Cerrar.'"),
+        description="'Arriba y abajo recorren los DLC y Cerrar. Inicio y Fin van al primero y al último; Re Pág y Av Pág saltan veinte filas. Cada DLC anuncia su estado y descripción. Esta lista consulta el contenido.'"),
+    SemanticControl('dlc', 'rows', 'text', "Localize('DLC_LIST_HEADER')", BOOKMARKS + ':4382',
+        description="Select_CString(GetVariableSystem.HasValue('aac_dlc_valid', 'error'), Concatenate('Lista DLC no disponible. ', GetVariableSystem.Get('aac_dlc_reason')), Select_CString(GetVariableSystem.HasValue('aac_dlc_count', '0'), 'No hay DLC en la lista.', 'Cargando lista DLC.'))",
+        condition=f'Not({dlc_ready()})'),
     SemanticControl('dlc', 'close', 'button', "Localize('CLOSE_LABEL')", BOOKMARKS + ':4364',
         actions=('close',), callbacks=("GetVariableSystem.Clear('show_dlc_list')",)),
     SemanticControl('dlc_info', 'summary', 'text', 'DlcInfoGui.GetDlc.GetName', 'game/gui/window_dlc_info.gui:71',
@@ -102,6 +108,8 @@ def publisher(control: SemanticControl, session: str) -> str:
     statements = set_value('aac_semantic_dirty', f"Select_CString({gate}, 'yes', '')")
     for name, value in updates:
         statements += '\n' + set_value(name, f"Select_CString(GetVariableSystem.HasValue('aac_semantic_dirty', 'yes'), {value}, {get(name)})")
+    if c.key == 'ironman':
+        statements += '\n' + set_value('aac_ironman_pending', f"Select_CString(GetVariableSystem.HasValue('aac_semantic_dirty', 'yes'), '', {get('aac_ironman_pending')})")
     return f'''widget = {{ name = {c.identity}_publisher size = {{ 1 1 }} alwaystransparent = yes
         visible = "[And({c.focused()}, GetVariableSystem.Exists('aac_bm_transport_pulse'))]"
         state = {{ name = _show duration = 0.01 {statements} }}
@@ -118,6 +126,8 @@ def keyboard(window: str) -> str:
         gate = f"And({gate}, And(EqualTo_string({get('aac_rules_nav')}, ''), EqualTo_string({get('aac_rules_adjusting')}, '')))"
     result = ''
     for direction, delta in (('up', -1), ('down', 1)):
+        if window == 'dlc':
+            continue  # El recorrido de filas y acciones tiene un único receptor.
         value = get(variable)
         for index, c in reversed(tuple(enumerate(controls))):
             target = controls[max(0, min(len(controls) - 1, index + delta))].key
@@ -139,6 +149,10 @@ def keyboard(window: str) -> str:
             continue
         action_gate = f"And({MODIFIERS}, And({c.focused()}, {c.enabled}))"
         callbacks = '\n'.join(f'onclick = "[{action}]"' for action in c.callbacks)
+        if c.key == 'ironman':
+            action_gate = f"And({action_gate}, EqualTo_string({get('aac_ironman_pending')}, ''))"
+            callbacks = (set_value('aac_ironman_pending', "'yes'", 'onclick') + '\n' +
+                         set_value('aac_semantic_signature', "''", 'onclick') + '\n' + callbacks)
         # Cerrar solo responde con el foco en Cerrar: una tecla que cierre el
         # hijo no encuentra otro Cerrar enfocado en su padre restaurado.
         for key in (('confirm', 'close_window') if c.key == 'close' else ('confirm',)):

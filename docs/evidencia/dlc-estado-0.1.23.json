@@ -1,0 +1,142 @@
+{
+  "version": "0.1.23-experimental",
+  "player_session": "762490e3-172a-4655-9108-3c8dd02a239c",
+  "diagnosis": "AAC5 y snapshot contienen value; Item.speech omitía value en controles de rol text.",
+  "distinct_dlc_observed": 15,
+  "selected": [
+    {
+      "snapshot": {
+        "monotonic": 351736.265,
+        "utc": "2026-10-03T08:00:12Z",
+        "event": "snapshot",
+        "item": {
+          "session": "762490e3-172a-4655-9108-3c8dd02a239c",
+          "window": "dlc",
+          "generation": 3,
+          "revision": 4,
+          "logical_id": "aac_dlc_dlc_022",
+          "identity": "aac_dlc_dlc_022",
+          "section": "dlc",
+          "enabled": true,
+          "name": "All Under Heaven",
+          "description": "DLC 1 de 30. La dilatada y agitada historia de Asia Oriental cobra vida en All Under Heaven. ¡Reclama el Mandato, unifica a tu pueblo y decide el futuro de imperios con esta expansión monumental! El DLC anterior ya no está en la lista. Se recupera el primero disponible.",
+          "role": "text",
+          "value": "No habilitado",
+          "checked": null,
+          "selected": null,
+          "busy": false,
+          "actions": [],
+          "source": "game/gui/frontend_bookmarks.gui:4439"
+        },
+        "foreground": true
+      },
+      "output_recorded_0_1_22": {
+        "monotonic": 351736.265,
+        "utc": "2026-10-03T08:00:12Z",
+        "event": "tolk_output",
+        "accepted": true,
+        "text": "All Under Heaven. DLC 1 de 30. La dilatada y agitada historia de Asia Oriental cobra vida en All Under Heaven. ¡Reclama el Mandato, unifica a tu pueblo y decide el futuro de imperios con esta expansión monumental! El DLC anterior ya no está en la lista. Se recupera el primero disponible."
+      },
+      "speech_prepared_0_1_23": "All Under Heaven. No habilitado. DLC 1 de 30. La dilatada y agitada historia de Asia Oriental cobra vida en All Under Heaven. ¡Reclama el Mandato, unifica a tu pueblo y decide el futuro de imperios con esta expansión monumental! El DLC anterior ya no está en la lista. Se recupera el primero disponible."
+    },
+    {
+      "snapshot": {
+        "monotonic": 351751.359,
+        "utc": "2026-10-03T08:00:27Z",
+        "event": "snapshot",
+        "item": {
+          "session": "762490e3-172a-4655-9108-3c8dd02a239c",
+          "window": "dlc",
+          "generation": 3,
+          "revision": 11,
+          "logical_id": "aac_dlc_dlc_014",
+          "identity": "aac_dlc_dlc_014",
+          "section": "dlc",
+          "enabled": true,
+          "name": "Roads to Power",
+          "description": "DLC 2 de 30. Dirige a una familia noble en un antiguo imperio y usa influencia e intrigas para garantizar tu puesto, o sé un mercenario errante, para labrarte una reputación como apañador o forajido. Nuevos eventos, sistemas de gobierno, conjuras y estilos de vida son tuyos para que los explores en Roads to Power.",
+          "role": "text",
+          "value": "Habilitado",
+          "checked": null,
+          "selected": null,
+          "busy": false,
+          "actions": [],
+          "source": "game/gui/frontend_bookmarks.gui:4439"
+        },
+        "foreground": true
+      },
+      "output_recorded_0_1_22": {
+        "monotonic": 351751.359,
+        "utc": "2026-10-03T08:00:27Z",
+        "event": "tolk_output",
+        "accepted": true,
+        "text": "Roads to Power. DLC 2 de 30. Dirige a una familia noble en un antiguo imperio y usa influencia e intrigas para garantizar tu puesto, o sé un mercenario errante, para labrarte una reputación como apañador o forajido. Nuevos eventos, sistemas de gobierno, conjuras y estilos de vida son tuyos para que los explores en Roads to Power."
+      },
+      "speech_prepared_0_1_23": "Roads to Power. Habilitado. DLC 2 de 30. Dirige a una familia noble en un antiguo imperio y usa influencia e intrigas para garantizar tu puesto, o sé un mercenario errante, para labrarte una reputación como apañador o forajido. Nuevos eventos, sistemas de gobierno, conjuras y estilos de vida son tuyos para que los explores en Roads to Power."
+    },
+    {
+      "snapshot": {
+        "monotonic": 351796.578,
+        "utc": "2026-10-03T08:01:12Z",
+        "event": "snapshot",
+        "item": {
+          "session": "762490e3-172a-4655-9108-3c8dd02a239c",
+          "window": "dlc",
+          "generation": 3,
+          "revision": 24,
+          "logical_id": "aac_dlc_dlc_012",
+          "identity": "aac_dlc_dlc_012",
+          "section": "dlc",
+          "enabled": true,
+          "name": "North African Attire",
+          "description": "DLC 30 de 30. Este paquete de vestimentas para las culturas norteafricanas incluye artículos para vestir a los personajes, como blusas, polainas, capas, tocados y más, con nuevos diseños. «North African Attire» (atuendo norteafricano) es el primero realizado en cooperación y dirigido por un creador de la comunidad.",
+          "role": "text",
+          "value": "No habilitado",
+          "checked": null,
+          "selected": null,
+          "busy": false,
+          "actions": [],
+          "source": "game/gui/frontend_bookmarks.gui:4439"
+        },
+        "foreground": true
+      },
+      "output_recorded_0_1_22": {
+        "monotonic": 351796.578,
+        "utc": "2026-10-03T08:01:12Z",
+        "event": "tolk_output",
+        "accepted": true,
+        "text": "North African Attire. DLC 30 de 30. Este paquete de vestimentas para las culturas norteafricanas incluye artículos para vestir a los personajes, como blusas, polainas, capas, tocados y más, con nuevos diseños. «North African Attire» (atuendo norteafricano) es el primero realizado en cooperación y dirigido por un creador de la comunidad."
+      },
+      "speech_prepared_0_1_23": "North African Attire. No habilitado. DLC 30 de 30. Este paquete de vestimentas para las culturas norteafricanas incluye artículos para vestir a los personajes, como blusas, polainas, capas, tocados y más, con nuevos diseños. «North African Attire» (atuendo norteafricano) es el primero realizado en cooperación y dirigido por un creador de la comunidad."
+    }
+  ],
+  "scope": "Reproducción de instantáneas de la sesión del jugador; no voz oída de 0.1.23.",
+  "state_semantics": "IsEnabled informa habilitación en el motor; no certifica instalación o compra por separado.",
+  "checks": {
+    "installation_tests": 21,
+    "python_tests": 145
+  },
+  "installation": {
+    "hashes": {
+      "gui/frontend_main.gui": "538C3915AD224F14AD9523BDAD24D08CEDE1B6CF7A9B1A7C4E2ED3D8A767F6AF",
+      "gui/frontend_bookmarks.gui": "5DA15A610C9413A7AA01AC92CF03D71F281F6DF7E0CB377E1B231E9FFCFD5E2C",
+      "descriptor.mod": "387A144203D98A89377B535B40C7ADE00133FB595AA6C8AF3D3355043A5DAC77",
+      "aac-manifest.json": "B493981920616E08948A87AD722ACDED4703F022EB3F689239745AEE84F25D0A",
+      "aac-runtime/companion/main.py": "8CA689A1A5DFE4153B6BB236EA9A85734DB5A8619E25617FDE76924A46BF998C",
+      "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+      "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+      "aac-runtime/companion/keyboard_trace.py": "21EA965C363666BCECAAF43632515623E5954FBD5350E60802DAAAFE1C2E6D4D",
+      "aac-runtime/companion/gui_diagnostics.py": "FD2F5065B8193E1279E0E49D19F47D24582DC9923EFC3D99FDA16332C33296E5",
+      "aac-runtime/companion/collection_model.py": "8085935FC4E7E641B832086E6EFCBD56D48EC6ACC6D5FB76D16B0DC75103FCF1",
+      "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+      "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+      "gui/game_rules.gui": "47EEBFE9AC7ADD0A98450D044321A3536870D126E7B3B31EFC15C6ED78672C7F",
+      "gui/window_dlc_info.gui": "0EC2406F687C2743AAF9CB35C31513D7E82F68A21B74CBBA396A3BFEB147F3C4",
+      "aac-runtime/companion/control_model.py": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C",
+      "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+      "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+    },
+    "verified_files": 17,
+    "user_dir": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III"
+  }
+}

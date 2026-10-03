@@ -1,0 +1,302 @@
+{
+  "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+  "payload": "D:\\repos\\ck3\\out\\dlc-ironman-probe\\f7be2c61-080b-42c9-9cce-f81362ba6552",
+  "profile": "D:\\repos\\ck3\\runtime\\dlc-ironman-probe\\f7be2c61-080b-42c9-9cce-f81362ba6552",
+  "version": "0.1.22-experimental",
+  "passed": true,
+  "failures": [],
+  "scope": "Callbacks internos y estados del motor; sin teclado físico ni voz.",
+  "markers": {
+    "before": [
+      "no",
+      "ggg",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "after": [
+      "yes",
+      "ggg",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "first": [
+      "no",
+      "gggg",
+      "yes",
+      "yes",
+      "30",
+      "0",
+      ""
+    ],
+    "first_last": [
+      "no",
+      "gggg",
+      "yes",
+      "yes",
+      "30",
+      "29",
+      "dlc_012"
+    ],
+    "second_last": [
+      "no",
+      "gggggg",
+      "yes",
+      "yes",
+      "30",
+      "29",
+      "dlc_012"
+    ],
+    "done": [
+      "no",
+      "ggggggg",
+      "yes",
+      "yes",
+      "30",
+      "29",
+      "dlc_012"
+    ]
+  },
+  "snapshots": [
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "window": "bookmarks",
+      "generation": 3,
+      "revision": 2,
+      "identity": "aac_control_bookmarks_ironman",
+      "section": "options",
+      "role": "checkbox",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": false,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Ironman",
+      "value": "",
+      "description": "Ironman \nLa partida se guarda automáticamente. No se permite cambiar de personaje ni jugar en multijugador. Intro cambia el modo Ironman antes de empezar la partida.",
+      "actions": [
+        "toggle"
+      ],
+      "source": "game/gui/frontend_bookmarks.gui:919",
+      "rule": null
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "window": "bookmarks",
+      "generation": 3,
+      "revision": 3,
+      "identity": "aac_control_bookmarks_ironman",
+      "section": "options",
+      "role": "checkbox",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": true,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Ironman",
+      "value": "",
+      "description": "Ironman \nLa partida se guarda automáticamente. No se permite cambiar de personaje ni jugar en multijugador. Intro cambia el modo Ironman antes de empezar la partida.",
+      "actions": [
+        "toggle"
+      ],
+      "source": "game/gui/frontend_bookmarks.gui:919",
+      "rule": null
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "window": "bookmarks",
+      "generation": 3,
+      "revision": 4,
+      "identity": "aac_control_bookmarks_ironman",
+      "section": "options",
+      "role": "checkbox",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": false,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Ironman",
+      "value": "",
+      "description": "Ironman \nLa partida se guarda automáticamente. No se permite cambiar de personaje ni jugar en multijugador. Intro cambia el modo Ironman antes de empezar la partida.",
+      "actions": [
+        "toggle"
+      ],
+      "source": "game/gui/frontend_bookmarks.gui:919",
+      "rule": null
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "window": "dlc",
+      "generation": 4,
+      "revision": 5,
+      "identity": "aac_dlc_dlc_012",
+      "section": "dlc",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "North African Attire",
+      "value": "No habilitado",
+      "description": "DLC 30 de 30. Este paquete de vestimentas para las culturas norteafricanas incluye artículos para vestir a los personajes, como blusas, polainas, capas, tocados y más, con nuevos diseños. «North African Attire» (atuendo norteafricano) es el primero realizado en cooperación y dirigido por un creador de la comunidad. El DLC anterior ya no está en la lista. Se recupera el primero disponible.",
+      "actions": [],
+      "source": "game/gui/frontend_bookmarks.gui:4439",
+      "rule": null
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "window": "dlc",
+      "generation": 6,
+      "revision": 4,
+      "identity": "aac_dlc_dlc_012",
+      "section": "dlc",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "North African Attire",
+      "value": "No habilitado",
+      "description": "DLC 30 de 30. Este paquete de vestimentas para las culturas norteafricanas incluye artículos para vestir a los personajes, como blusas, polainas, capas, tocados y más, con nuevos diseños. «North African Attire» (atuendo norteafricano) es el primero realizado en cooperación y dirigido por un creador de la comunidad.",
+      "actions": [],
+      "source": "game/gui/frontend_bookmarks.gui:4439",
+      "rule": null
+    }
+  ],
+  "windows": [
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "generation": 2,
+      "revision": 1,
+      "path": [
+        "bookmarks",
+        "tutorial"
+      ]
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "generation": 3,
+      "revision": 1,
+      "path": [
+        "bookmarks"
+      ]
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "generation": 4,
+      "revision": 1,
+      "path": [
+        "bookmarks",
+        "dlc"
+      ]
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "generation": 5,
+      "revision": 1,
+      "path": [
+        "bookmarks"
+      ]
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "generation": 6,
+      "revision": 1,
+      "path": [
+        "bookmarks",
+        "dlc"
+      ]
+    },
+    {
+      "session": "f7be2c61-080b-42c9-9cce-f81362ba6552",
+      "generation": 7,
+      "revision": 1,
+      "path": [
+        "bookmarks"
+      ]
+    }
+  ],
+  "engine_errors": [
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend.",
+    "[16:51:29][E][dlc.cpp:881]: Could not find item in store backend."
+  ],
+  "diagnostic_markers_not_received": [
+    "restored",
+    "second"
+  ],
+  "marker_delivery": "El buzón diagnóstico puede agrupar marcadores; se exige la secuencia AAC5 de Ironman y filas en dos generaciones.",
+  "game_contract": {
+    "game/gui/frontend_bookmarks.gui": "B10F7DF924B7FB3E319F4DADA17663D51F3C79744C8A41D6AFA9D5D6DDD7C80C",
+    "game/gui/shared/buttons.gui": "88403785A1ACDACC628730AAA101A04B2AE6293E74AA706A93E0E1695F3B1A0C",
+    "binaries/ck3.exe": "94B55397ABB687A3DCD436805A5D885E6BE90FA6C693FEB44A9E3BBEEADE02A6",
+    "game/gui/frontend_main.gui": "5D030375036C793F82F5CE59D085D4543A2E60D373E3C5B0999C0099827BA9D9",
+    "game/gui/shortcuts.shortcuts": "D2AA3A6F3A9DE9729D778E240920E5A15F724D1F5B0ADEE5861EF6831797CD66",
+    "game/gui/game_rules.gui": "150EF9166A4CAC8433643B99762604D05E674F495655FF520B77F739B43E8521",
+    "game/gui/window_dlc_info.gui": "CDA82922B2084F13C8CC1A0747032623DE37E8BBB2434B741894633B061E1D33",
+    "game/common/game_rules/00_game_rules.txt": "83EB2D01936E11C82C02934C47BA20D41E92D341F59BB5DC33448833F6A8C171",
+    "game/common/game_rules/01_empire_faith_gate_rules.txt": "C04DC35C7D3CD4A0C414A1B61435D013D8601014D378CBED102E7B12733D64A9",
+    "game/dlc_metadata/00_dlc_metadata.txt": "A18ADDEAB0DC91255F3B8498CE734485722B84CB4793FA089DAAAC902858558A"
+  },
+  "payload_hashes": {
+    "frontend_main.gui": "1f48d873d0d06472cd56dbcdb6d47cfb87ba88bfb3687e5155e42d08def0e0fd",
+    "frontend_bookmarks.gui": "70df8a2165255f77aeca438251f13e8ba8ee0b13a9b9a001ed8769406507483d",
+    "game_rules.gui": "af7d5cbab53df21ffdbba44f3dd3266a0d78b644cfa3381905617eb43005823f",
+    "window_dlc_info.gui": "d3410002d7a5404641fe73f89e3a0bce0beb9bbaaecfda4b6665c84cb1941cfe"
+  },
+  "checks": {
+    "installation_tests": 21,
+    "python_tests": 143,
+    "diff_check": "passed"
+  },
+  "installation": {
+    "user_dir": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+    "version": "0.1.22-experimental",
+    "verified_files": 17,
+    "hashes": {
+      "aac-runtime/companion/protocol.py": "3428A3C432C62455C9F3CF7C2CA76E99A05FAAB52560071313B6E453C031FCAF",
+      "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745",
+      "aac-manifest.json": "610BC7BA7622C9A1C4F8CCF1DCFA5C63C6C5843B4E68048B0251C494FB08BD35",
+      "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+      "aac-runtime/companion/main.py": "8CA689A1A5DFE4153B6BB236EA9A85734DB5A8619E25617FDE76924A46BF998C",
+      "aac-runtime/companion/control_model.py": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C",
+      "aac-runtime/companion/keyboard_trace.py": "21EA965C363666BCECAAF43632515623E5954FBD5350E60802DAAAFE1C2E6D4D",
+      "gui/frontend_bookmarks.gui": "9E01A55DDC1B1C4A26F76EABB4D086CF922A52D6EE37E92E93D692017340DC25",
+      "gui/frontend_main.gui": "723AC925830A5C0445852033C5ABC7F53693745ABE38A5C077A7164223474590",
+      "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+      "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+      "gui/game_rules.gui": "F70C38233AFB04C27FB97BB72D270CA275F0EAA7FDFD397097448240A1A51384",
+      "gui/window_dlc_info.gui": "1171CA437E880334C4AC2B44077D1E9600828219714006C1949C920611348130",
+      "aac-runtime/companion/gui_diagnostics.py": "FD2F5065B8193E1279E0E49D19F47D24582DC9923EFC3D99FDA16332C33296E5",
+      "aac-runtime/companion/collection_model.py": "8085935FC4E7E641B832086E6EFCBD56D48EC6ACC6D5FB76D16B0DC75103FCF1",
+      "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+      "descriptor.mod": "6946C9803D860A3CE59CE570F55EF770F4ED33BDD440FF46046CDCD56CF0DAB6"
+    }
+  }
+}

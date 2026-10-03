@@ -26,6 +26,7 @@ class ShortcutHandoffTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.engine = GuiEvaluator()
+        self.engine.environment['HasGameStartedForTheFirstTime'] = False
         self.engine.environment.update(IsAltDown=False, IsCtrlDown=False, IsShiftDown=False)
 
     def widget(self, name: str) -> Block:
