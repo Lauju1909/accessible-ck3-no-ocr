@@ -1,4 +1,4 @@
-"""Diagnóstico de seis teclas; observa Windows sin consumir ni enviar entrada."""
+"""Diagnóstico de navegación; observa Windows sin consumir ni enviar entrada."""
 from __future__ import annotations
 from collections.abc import Callable
 import ctypes
@@ -7,7 +7,8 @@ from queue import Empty, Full, Queue
 import threading
 import time
 
-KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x1B: 'escape'}
+KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x1B: 'escape',
+        0x24: 'home', 0x23: 'end', 0x21: 'page_up', 0x22: 'page_down'}
 DOWN = (0x100, 0x104)
 UP = (0x101, 0x105)
 

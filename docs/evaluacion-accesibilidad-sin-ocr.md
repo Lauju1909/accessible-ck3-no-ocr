@@ -1,5 +1,7 @@
 # Evaluación de accesibilidad de CK3 sin OCR
 
+**Actualización del 3 de octubre de 2026:** código revisado 0.1.16, commit `500cf89`. Las referencias siguientes a 0.1.4 y al fallo de cierre son históricas. Intro se corrigió en 0.1.6; ya existen selección de colecciones, controles y pila de ventanas. Consultar el [estado vigente](../README.md) y la [continuación de Reglas](nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir).
+
 Investigación inicial: 23 de septiembre de 2026. Estado actualizado: 29 de septiembre de 2026. Ya existe un mod experimental instalado, una compañera Python y navegación/lectura de once opciones del menú confirmadas por el jugador. Las propuestas iniciales se conservan donde se identifican como antecedentes.
 
 **Estado vigente: Alfred's Accessible CK3 0.1.4 experimental.** UIA/MSAA resultó insuficiente para el menú, pero GUI/script, transporte semántico y Tolk/NVDA ya funcionan para su lectura y navegación. La entrada en Nueva partida está observada; Intro/Escape fallan al cerrar la bienvenida y la activación requiere diagnóstico. Véanse el [informe actualizado](estado-y-herramientas-2026-09-29.md), la [validación del menú](correccion-recorrido-menu.md) y la [incidencia del tutorial](tutorial-bienvenida.md).

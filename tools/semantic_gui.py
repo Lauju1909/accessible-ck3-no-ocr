@@ -7,6 +7,7 @@ from typing import Literal
 from shortcut_diagnostics import get, set_value, join
 from tutorial import MODIFIERS
 from window_navigation import active
+from rules_inventory import ready as rules_ready
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class SemanticControl:
     enabled: str = "'(bool)yes'"
     actions: tuple[str, ...] = ()
     callbacks: tuple[str, ...] = ()
+    condition: str = "'(bool)yes'"
 
     @property
     def identity(self) -> str:
@@ -35,7 +37,7 @@ class SemanticControl:
         gate = f"And({active(self.window)}, GetVariableSystem.HasValue('{self.focus_variable}', '{self.key}'))"
         if self.window == 'bookmarks':
             gate = f"And({gate}, GetVariableSystem.HasValue('aac_bookmarks_focus', 'options'))"
-        return gate
+        return f'And({gate}, {self.condition})'
 
     def contract(self) -> dict[str, object]:
         return dict(window=self.window, section='options' if self.window == 'bookmarks' else self.window,
@@ -53,7 +55,14 @@ CONTROLS = (
     SemanticControl('bookmarks', 'dlc', 'button', "Localize('DLC_LIST_HEADER')", BOOKMARKS + ':4371',
         actions=('activate',), callbacks=("GetVariableSystem.Toggle('show_dlc_list')",)),
     SemanticControl('rules', 'summary', 'text', "Localize('GAME_RULES_HEADER')", RULES + ':67',
-        description="'La gestión de ventana está adaptada. La navegación y modificación de la lista de reglas todavía no están disponibles. Abajo enfoca Cerrar.'"),
+        description="'Arriba y abajo recorren reglas. Inicio va a la primera; Fin va a la última y Abajo llega a Aplicar. Re Pág y Av Pág saltan veinte reglas. Izquierda y derecha cambian el ajuste enfocado. Reabre Reglas tras Aplicar para comprobar los valores. Categorías y preajustes todavía no están adaptados.'"),
+    SemanticControl('rules', 'rows', 'text', "Localize('GAME_RULES_HEADER')", RULES + ':133',
+        description="Select_CString(GetVariableSystem.HasValue('aac_rules_valid', 'error'), Concatenate('Inventario de reglas no disponible. ', Concatenate(GetVariableSystem.Get('aac_rules_invalid_reason'), ' No se permite editar. Abajo enfoca Aplicar y después Cerrar.')), Select_CString(GetVariableSystem.HasValue('aac_identity_count', '0'), 'No hay reglas visibles. Abajo enfoca Aplicar y después Cerrar.', 'Cargando reglas. Espera la lectura de la primera regla. Abajo enfoca Aplicar y después Cerrar.'))",
+        condition="Not(GetVariableSystem.HasValue('aac_rules_ready', 'yes'))"),
+    SemanticControl('rules', 'apply', 'button', "Localize('APPLY')", RULES + ':206',
+        description="'Aplica los ajustes y cierra. Reabre Reglas para comprobar los valores.'",
+        enabled=f"And(And(IsHost, Not(HasGameStartedForTheFirstTime)), {rules_ready()})",
+        actions=('apply',), callbacks=('JominiGameRules.ApplySettings', 'JominiGameRules.Hide')),
     SemanticControl('rules', 'close', 'button', "Localize('CLOSE_LABEL')", RULES + ':72',
         actions=('close',), callbacks=('JominiGameRules.Hide',)),
     SemanticControl('rules_preset', 'summary', 'edit', "Localize('SAVE_PRESET_HEADER')", RULES + ':545',
@@ -105,14 +114,23 @@ def keyboard(window: str) -> str:
     gate = f'And({MODIFIERS}, {active(window)})'
     if window == 'bookmarks':
         gate = f"And({gate}, GetVariableSystem.HasValue('aac_bookmarks_focus', 'options'))"
+    if window == 'rules':
+        gate = f"And({gate}, And(EqualTo_string({get('aac_rules_nav')}, ''), EqualTo_string({get('aac_rules_adjusting')}, '')))"
     result = ''
     for direction, delta in (('up', -1), ('down', 1)):
         value = get(variable)
         for index, c in reversed(tuple(enumerate(controls))):
             target = controls[max(0, min(len(controls) - 1, index + delta))].key
             value = f"Select_CString(GetVariableSystem.HasValue('{variable}', '{c.key}'), '{target}', {value})"
+        prepare = ''
+        if window == 'rules':
+            row_mode = f"And(GetVariableSystem.HasValue('aac_rules_focus', 'rows'), {rules_ready()})"
+            prepare = set_value('aac_rules_move_is_row', f"Select_CString({row_mode}, 'yes', '')", 'onclick')
+            prepare += '\n' + set_value('aac_rules_nav', f"Select_CString(GetVariableSystem.HasValue('aac_rules_move_is_row', 'yes'), '{direction}', '')", 'onclick')
+            value = f"Select_CString(GetVariableSystem.HasValue('aac_rules_move_is_row', 'yes'), {get(variable)}, {value})"
         result += f'''button = {{ name = aac_semantic_{window}_{direction} size = {{ 1 1 }} alpha = 0
             shortcut = _{direction} enabled = "[{gate}]"
+            {prepare}
             {set_value(variable, value, 'onclick')}
             {set_value('aac_revision', f"Concatenate({get('aac_revision')}, 'r')", 'onclick')}
         }}'''

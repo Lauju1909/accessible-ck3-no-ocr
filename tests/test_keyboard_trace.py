@@ -4,12 +4,12 @@ import os
 import sys
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'companion'))
-from keyboard_trace import KeyEdges, KeyboardTrace
+from keyboard_trace import KEYS, KeyEdges, KeyboardTrace
 
 class KeyboardTraceTests(unittest.TestCase):
     def test_directions_enter_escape_repeat_and_release(self) -> None:
         edges = KeyEdges()
-        for code, key in ((0x25,'left'),(0x26,'up'),(0x27,'right'),(0x28,'down'),(0x0D,'enter'),(0x1B,'escape')):
+        for code, key in KEYS.items():
             first = edges.observe(code, 0x100, True)
             repeat = edges.observe(code, 0x100, True)
             released = edges.observe(code, 0x101, True)
@@ -24,7 +24,7 @@ class KeyboardTraceTests(unittest.TestCase):
         edges = KeyEdges()
         for code in range(256):
             self.assertIsNone(edges.observe(code,0x100,False))
-            if code not in (0x25,0x26,0x27,0x28,0x0D,0x1B):
+            if code not in KEYS:
                 self.assertIsNone(edges.observe(code,0x100,True))
         self.assertEqual(edges.held,set())
         self.assertIsNone(edges.observe(0x26,0x999,True))

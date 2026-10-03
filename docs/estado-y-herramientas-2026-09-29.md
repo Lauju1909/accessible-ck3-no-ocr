@@ -1,5 +1,58 @@
 # Estado y herramientas para continuar Alfred's Accessible CK3
 
+**0.1.21 confirmada por el jugador el 3 de octubre:** corregido el temporizador GUI que invalidaba
+la segunda apertura de Reglas. La sonda del motor confirmó ambas aperturas con
+preparación local en menos de dos segundos. Pasan 133 pruebas Python y 21 de
+instalación. El jugador confirmó que la reapertura y la carga ya funcionan; no
+se atribuyen tiempos exactos a su confirmación.
+Véase [reapertura y carga](reglas-reapertura-0.1.21.md).
+
+**0.1.20 implementada e instalada:** el adaptador de personajes utiliza ahora
+`GetLandedTitleTemplate`, verificada en el volcado de CK3 1.20.0.3. Pasan
+129 pruebas Python y 21 de instalación. La confirmación con teclado y lector
+sigue pendiente. Véase [corrección y validación](personajes-0.1.20.md).
+
+**Corrección 0.1.19:** la sesión `a72608d7` mostró 86 reglas vivas; el contrato
+de 0.1.18 omitía un segundo archivo y bloqueaba toda la lista. Se incorporan
+la regla y sus ajustes. Falta validación viva de la corrección. La función
+`GetLandedTitpleTemplate` también falla en 1.20.0.3; personajes sigue pendiente.
+Véase [diagnóstico y corrección](correccion-reglas-0.1.19.md).
+
+**Actualización del 3 de octubre:** el jugador confirmó edición, Aplicar y
+reapertura en 0.1.17; el log confirma ocho reglas y registra 41 errores de
+descripción pendientes. 0.1.18 añade Inicio/Fin y saltos de 20 reglas en código,
+con 11 pruebas enfocadas aprobadas. Posteriormente se migró el contrato a CK3
+1.20.0.3 y se generó e instaló 0.1.18; pasan 127 pruebas Python y 21 de instalación.
+Véase [compatibilidad, evidencia y arranque](compatibilidad-1.20.0.3.md). El estado
+0.1.16 siguiente es la base confirmada anterior; ya no describe todo el código actual.
+
+## Estado histórico de la base 0.1.16 revisada el 3 de octubre de 2026
+
+Código revisado: commit `500cf89`, **0.1.16 experimental**. El [README](../README.md)
+mantiene la matriz vigente. Las 103 pruebas Python pasaron de nuevo el 3 de octubre;
+no se arrancó CK3 ni se revalidó la instalación viva en esa revisión.
+
+Ya existen controles con estados/valores/acciones, colecciones y pila de ventanas
+para las superficies declaradas. AAC5 transporta controles, AACW1 transiciones y
+AACI1 observaciones de identidad, además de los formatos anteriores.
+Selección de fechas/escenarios/personajes, descripciones y apertura/cierre de
+Reglas/DLC tienen evidencia posterior a la auditoría inicial. El inventario vivo
+de 81 reglas quedó comprobado en 0.1.16; el de 29 DLC ya funcionaba antes.
+Las filas aún no se pueden recorrer ni editar mediante el adaptador.
+
+La siguiente entrega propuesta es [editar una regla, aplicar y reabrir para
+comprobar](nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir).
+Después siguen las demás opciones, fichas completas e inicio. Cargar y los otros
+destinos también siguen pendientes. Escape del tutorial y los casos de robustez
+requieren evidencia específica; no extenderles la de otros modales.
+
+## Historial de versiones y auditoría del 29 de septiembre
+
+Todo lo siguiente conserva el momento de cada investigación. Sus referencias
+a «actual», «vigente», «último commit», instalación 0.1.4 y siguientes tareas
+pertenecen al historial, no al estado del 3 de octubre. El inventario de
+herramientas tampoco constituye una nueva comprobación de sus versiones.
+
 **0.1.16: corregida la conversión del índice de categoría de reglas.** El contrato
 exportado devuelve `CVector2i`; `IntToString` se sustituyó por
 `GetString_CVector2i` en la captura y revalidación del contexto. Prueba de las 81

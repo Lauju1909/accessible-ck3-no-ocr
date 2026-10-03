@@ -1,5 +1,31 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**0.1.21 confirmada por el jugador el 3 de octubre:** corregido el temporizador GUI que invalidaba
+la segunda apertura de Reglas. La sonda del motor confirmó ambas aperturas con
+preparación local en menos de dos segundos. Pasan 133 pruebas Python y 21 de
+instalación. El jugador confirmó que la reapertura y la carga ya funcionan; no
+se atribuyen tiempos exactos a su confirmación.
+Véase `docs/reglas-reapertura-0.1.21.md`.
+
+**0.1.20 implementada e instalada:** el adaptador de personajes utiliza ahora
+`GetLandedTitleTemplate`, verificada en el volcado de CK3 1.20.0.3. Pasan
+129 pruebas Python y 21 de instalación. La confirmación con teclado y lector
+sigue pendiente. Véase `docs/personajes-0.1.20.md`.
+
+**Corrección 0.1.19:** la sesión `a72608d7` mostró 86 reglas vivas; el contrato
+de 0.1.18 omitía un segundo archivo y bloqueaba toda la lista. Se incorporan
+la regla y sus ajustes. Falta validación viva de la corrección. La función
+`GetLandedTitpleTemplate` también falla en 1.20.0.3; personajes sigue pendiente.
+Véase `docs/correccion-reglas-0.1.19.md`.
+
+**Entrega posterior 0.1.17:** implementados lectura/navegación de reglas,
+Prev/Next nativos, Aplicar y comparación de claves de ajuste en una generación
+nueva al reabrir. Pendiente de validación viva con teclado y lector; no extender
+la evidencia de 0.1.16 a estas acciones. Consultar `docs/reglas-0.1.17.md` y su
+evidencia técnica. Categorías y preajustes siguen pendientes.
+
+**Estado posterior revisado el 3 de octubre de 2026:** commit `500cf89`, versión 0.1.16. Ya hay selección y descripciones de fechas/escenarios/personajes destacados, controles semánticos y pila de ventanas. Apertura/cierre de Reglas/DLC y recuperación del foco tienen evidencia viva; se validaron 81 identidades de reglas y 29 DLC. No hay todavía lectura/edición individual de esas listas ni inicio de campaña. Consultar primero la matriz vigente de `README.md` y la sección «Continuación propuesta: Reglas, editar, aplicar y reabrir» de `docs/nueva-partida.md`. Los diagnósticos 0.1.4–0.1.6 siguientes conservan su alcance histórico. No repetir investigaciones ya resueltas ni atribuir Escape del tutorial a pruebas de otros modales.
+
 # Alfred's Accessible CK3: instrucciones del proyecto
 
 ## Objetivo y autoridad
@@ -13,6 +39,16 @@ El nombre confirmado por el usuario es **Alfred's Accessible CK3**; usar `alfred
 - La fidelidad exige acceder a las pantallas originales, sus textos, tooltips, estados y acciones. Las listas o ayudas de navegación deben conducir a esas funciones y conservar sus condiciones. No crear una versión simplificada del juego ni automatizar las decisiones del jugador.
 
 ## Leer antes de trabajar
+
+Actualización del 3 de octubre de 2026: el jugador confirmó editar, Aplicar y
+reabrir Reglas en 0.1.17 (sesión `046c7454`); el registro confirma ocho reglas,
+con 41 errores de descripción pendientes. 0.1.18 implementa Inicio/Fin y Re/Av
+Pág de 20 filas, con 11 pruebas enfocadas aprobadas; no tiene validación viva.
+Contrato migrado a CK3 **1.20.0.3** mediante revisión y hashes exactos.
+0.1.18 generada e instalada en el perfil existente de OneDrive; pasan 127 pruebas
+Python y 21 de instalación. La API Documentos resuelve otra carpeta: consultar
+`docs/compatibilidad-1.20.0.3.md` y su comando con `-UserDir` antes de arrancar.
+
 
 Validación posterior: el jugador confirmó **0.1.6** con lector en la sesión `14910ed8-30e6-4597-9ea3-609231eafa6b`. Intro sobre Cerrar llegó a `tutorial_close` (contador 1), el modal pasó a `false`, apareció `bookmarks/summary`, Intro sobre el resumen fue absorbido por `bookmarks_confirm_guard` y Atrás recuperó `main/new` dos veces. La captura muestra Nueva partida sin el modal. La sesión no contiene Escape: no marcarlo confirmado. Véanse `docs/cesion-atajos-0.1.6.md` y `docs/evidencia/validacion-jugador-0.1.6.json`.
 

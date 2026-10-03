@@ -401,7 +401,8 @@ class GeneratedSetupTests(unittest.TestCase):
 
     def test_new_contracts_and_identity_producers_are_packaged(self):
         self.assertEqual(self.manifest['windows'], PARENTS)
-        self.assertEqual(self.manifest['semantic_controls'], CONTRACTS)
+        self.assertEqual({key: self.manifest['semantic_controls'][key] for key in CONTRACTS}, CONTRACTS)
+        self.assertEqual(len([key for key in self.manifest['semantic_controls'] if key.startswith('aac_rule_')]), 86)
         for filename, expected in (('frontend_bookmarks.gui', 'aac_identity_dlcs'), ('game_rules.gui', 'aac_identity_rules')):
             source = (self.output/'gui'/filename).read_text(encoding='utf-8-sig')
             self.assertIn(expected, source)

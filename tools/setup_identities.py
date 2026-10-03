@@ -6,7 +6,20 @@ from pathlib import Path
 import re
 
 from bookmark_inventory import IdentityExpression
-from gui_source import parse
+from gui_source import Block, parse
+
+RULE_SOURCES = (
+    "game/common/game_rules/00_game_rules.txt",
+    "game/common/game_rules/01_empire_faith_gate_rules.txt",
+)
+
+
+def rule_definitions(game: Path) -> tuple[tuple[str, Block], ...]:
+    actual = {p.relative_to(game).as_posix() for p in (game / "game/common/game_rules").glob("*.txt")}
+    if actual != set(RULE_SOURCES):
+        raise ValueError(f"Archivos de reglas fuera del contrato: {sorted(actual ^ set(RULE_SOURCES))}")
+    return tuple((source, block) for source in RULE_SOURCES
+                 for block in parse((game / source).read_text(encoding="utf-8-sig")).children)
 
 
 @dataclass(frozen=True)
@@ -33,7 +46,7 @@ class IdentityFamily:
     def contract(self) -> dict[str, object]:
         return dict(window=self.window, label='Reglas de juego' if self.name == 'rules' else 'DLC',
             identities=[key for key, _ in self.candidates], contexts=[self.name],
-            source=self.source, model=self.model, instruction='Lectura; activación de esta colección pendiente.',
+            source=self.source, sources=list(RULE_SOURCES) if self.name == 'rules' else [self.source], model=self.model, instruction='Lectura; activación de esta colección pendiente.',
             identity_status='implemented-unvalidated', activation=False)
 
 
@@ -46,7 +59,8 @@ def load_families(game: Path) -> tuple[IdentityFamily, ...]:
          'DlcCollection.GetDlcs', 'DlcItem.GetDlc.Self'),
     ):
         candidates = []
-        blocks = parse((game / relative).read_text(encoding='utf-8-sig')).children
+        blocks = ([block for _, block in rule_definitions(game)] if name == 'rules' else
+                  parse((game / relative).read_text(encoding='utf-8-sig')).children)
         for block in blocks:
             key = block.kind
             if not re.fullmatch('[A-Za-z0-9_]+', key):

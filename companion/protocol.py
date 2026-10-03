@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from collections import deque
 import re
 from collection_model import CollectionMessage, parse_collection
-from control_model import ControlSnapshot, parse_control
+from control_model import ControlSnapshot, parse_control, parse_rule_control
 from window_state import WindowTransition, parse_transition
 from identity_model import IdentityObservation, parse_identity
 
@@ -13,9 +13,10 @@ PREFIX2 = b'Running console command: help help AAC2|'
 PREFIX3 = b'Running console command: help help AAC3|'
 PREFIX4 = b'Running console command: help help AAC4|'
 PREFIX5 = b'Running console command: help help AAC5|'
+PREFIX6 = b'Running console command: help help AAC6|'
 PREFIX_WINDOW = b'Running console command: help help AACW1|'
 PREFIX_IDENTITY = b'Running console command: help help AACI1|'
-PREFIXES = (PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX_WINDOW, PREFIX_IDENTITY)
+PREFIXES = (PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 
@@ -108,6 +109,8 @@ class Decoder:
                     item = parse_identity(payload, self.session, self.identity_families)
                 elif prefix == PREFIX_WINDOW:
                     item = parse_transition(payload, self.session, self.windows)
+                elif prefix == PREFIX6:
+                    item = parse_rule_control(payload, self.session, self.controls)
                 elif prefix == PREFIX5:
                     item = parse_control(payload, self.session, self.controls)
                 elif prefix in (PREFIX3, PREFIX4):

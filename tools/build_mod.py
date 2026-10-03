@@ -11,21 +11,23 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.16-experimental'
+VERSION = '0.1.21-experimental'
+GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
 HASHES = {
     BOOKMARKS: BOOKMARKS_HASH,
-    'game/gui/shared/buttons.gui': 'CDAB9E56D05CDED3F636BE5AFEF85D14E4D16D851F42A6AAB2719AA4A8F06525',
-    'binaries/ck3.exe': '2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86',
-    'game/gui/frontend_main.gui': 'F75D4EF3DEB22C15195B71A54624D3054879FDE046F30A761A19212E6D7EA614',
-    'game/gui/shortcuts.shortcuts': 'A70755FCE82E7541108CEF926C09860643070FAC15B0EECFA7C6ED7BCFEDC25D',
+    'game/gui/shared/buttons.gui': '88403785A1ACDACC628730AAA101A04B2AE6293E74AA706A93E0E1695F3B1A0C',
+    'binaries/ck3.exe': '94B55397ABB687A3DCD436805A5D885E6BE90FA6C693FEB44A9E3BBEEADE02A6',
+    'game/gui/frontend_main.gui': '5D030375036C793F82F5CE59D085D4543A2E60D373E3C5B0999C0099827BA9D9',
+    'game/gui/shortcuts.shortcuts': 'D2AA3A6F3A9DE9729D778E240920E5A15F724D1F5B0ADEE5861EF6831797CD66',
     'game/gui/game_rules.gui': '150EF9166A4CAC8433643B99762604D05E674F495655FF520B77F739B43E8521',
     'game/gui/window_dlc_info.gui': 'CDA82922B2084F13C8CC1A0747032623DE37E8BBB2434B741894633B061E1D33',
-    'game/common/game_rules/00_game_rules.txt': '01B247EBABB2D59D26DB88249D95AD0E285BE2EFFDB1D3969E1D00B2E9DAE715',
-    'game/dlc_metadata/00_dlc_metadata.txt': '5B56AF6E3EF35453818D34F5FD6524E3C4093304E8D14079B73534A4094BF725',
+    'game/common/game_rules/00_game_rules.txt': '83EB2D01936E11C82C02934C47BA20D41E92D341F59BB5DC33448833F6A8C171',
+    'game/common/game_rules/01_empire_faith_gate_rules.txt': 'C04DC35C7D3CD4A0C414A1B61435D013D8601014D378CBED102E7B12733D64A9',
+    'game/dlc_metadata/00_dlc_metadata.txt': 'A18ADDEAB0DC91255F3B8498CE734485722B84CB4793FA089DAAAC902858558A',
 }
 ORDER = ('continue', 'new', 'load', 'host', 'join', 'exit', 'achievements', 'encyclopedia', 'credits', 'account', 'settings')
 NAMES = {'continue_button': 'continue', 'continue_button_disabled': 'continue', 'new_game_button': 'new', 'load_game_button': 'load', 'load_game_button_disabled': 'load', 'host_button': 'host', 'join_button': 'join', 'exit_game_button': 'exit'}
@@ -219,6 +221,15 @@ def navigation(test: bool) -> str:
     return content
 
 
+def verify_game_contract(game: Path) -> None:
+    metadata = json.loads((game/'launcher/launcher-settings.json').read_text(encoding='utf-8-sig'))
+    if metadata.get('rawVersion') != GAME_VERSION:
+        raise ValueError(f'Versión de CK3 no admitida: {metadata.get("rawVersion")}; se requiere {GAME_VERSION}.')
+    for relative, expected in HASHES.items():
+        if hashlib.sha256((game/relative).read_bytes()).hexdigest().upper() != expected:
+            raise ValueError(f'Contrato de versión no reconocido: {relative}')
+
+
 def generate(game: Path, output: Path, session: str, test: bool,
              experiment: str = 'baseline', *,
              collection_probe: bool = False) -> dict[str, object]:
@@ -232,9 +243,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
         raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
-    for relative, expected in HASHES.items():
-        if hashlib.sha256((game/relative).read_bytes()).hexdigest().upper() != expected:
-            raise ValueError(f'Contrato de versión no reconocido: {relative}')
+    verify_game_contract(game)
     source = (game/'game/gui/frontend_main.gui').read_text(encoding='utf-8-sig')
     tree = parse(source)
     roots = [b for b in tree.children if b.get('name') == 'mainmenu_panel_bottom']
@@ -297,8 +306,19 @@ def generate(game: Path, output: Path, session: str, test: bool,
     from semantic_gui import CONTROLS
     from window_navigation import PARENTS
     families = load_families(game)
+    rule_contracts = {}
     if collection_reading:
         adapted = adapt_bookmarks(adapted, session)
+        from rules_inventory import initialization as initialize_rules
+        from rules_accessibility import contracts as rules_contracts
+        rule_contracts = rules_contracts(game, families[0])
+        bt = parse(adapted)
+        bookmark_root = next(b for b in bt.children if b.get('name') == 'frontend_bookmarks')
+        show = next(b for b in bookmark_root.children if b.get('name') == '_show')
+        setting_keys = '\n'.join(
+            f'on_start = "[GetVariableSystem.Set(\'aac_rules_setting_{identity.removeprefix("aac_rule_")}_{setting}\', \'yes\')]"'
+            for identity, spec in rule_contracts.items() for setting in spec['settings'])
+        adapted = apply_edits(adapted, [(show.closing, show.closing, initialize_rules(families[0]) + '\n' + setting_keys)])
         from identity_gui import observer
         dt = parse(adapted)
         dlc_root = next(b for b in dt.descendants() if b.get('name') == 'dlc_list_overlay')
@@ -306,13 +326,13 @@ def generate(game: Path, output: Path, session: str, test: bool,
     for filename, root_name, window in (('game_rules.gui', 'game_rules', 'rules'),
                                          ('window_dlc_info.gui', 'dlc_info', 'dlc_info')):
         modal = (game/'game/gui'/filename).read_text(encoding='utf-8-sig')
+        original_modal = modal
         if collection_reading:
             modal = adapt_modal(modal, root_name, window, session)
             if window == 'rules':
                 modal = adapt_modal(modal, 'game_rules_preset', 'rules_preset', session)
-                mt = parse(modal)
-                rules_root = next(b for b in mt.children if b.get('name') == 'game_rules')
-                modal = apply_edits(modal, [(rules_root.closing, rules_root.closing, observer(families[0], session))])
+                from rules_accessibility import adapt as adapt_rules
+                modal = adapt_rules(modal, original_modal, session, families[0])
         (output/'gui'/filename).write_text(modal, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment, collections=collection_reading), encoding='utf-8-sig')
     collection_contract: dict[str, object] = {'enabled': False}
@@ -322,7 +342,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
         collection_contract = instrument_payload(game, output, session, auto_open=False)
     version = COLLECTION_PROBE_VERSION if collection_probe else VERSION
     display_name = "Alfred's Accessible CK3 - sonda de colecciones" if collection_probe else "Alfred's Accessible CK3"
-    (output/'descriptor.mod').write_text(f'version="{version}"\nname="{display_name}"\nsupported_version="1.19.0.6"\ntags={{ "Utilities" }}\n', encoding='utf-8')
+    (output/'descriptor.mod').write_text(f'version="{version}"\nname="{display_name}"\nsupported_version="{GAME_VERSION}"\ntags={{ "Utilities" }}\n', encoding='utf-8')
     diagnostics = {'protocol': 'AACD1', 'experiment': experiment,
                    'targets': [t.identity for t in (*TARGETS, *(COLLECTION_TARGETS if collection_reading else ()))] + list(STATES),
                    'shortcut_queries': 'unvalidated', 'counter_limit': 256,
@@ -330,7 +350,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest: dict[str, object] = {'session': session, 'version': version, 'test_navigation': test, 'hashes': HASHES, 'reading_controls': contracts(), 'gui_diagnostics': diagnostics, 'collection_probe': collection_contract, 'collections': collections,
         'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
     manifest['windows'] = PARENTS if collection_reading else {}
+    manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
+    manifest['semantic_controls'].update(rule_contracts)
     manifest['identity_families'] = {f.name: f.contract() for f in families} if collection_reading else {}
     (output/'aac-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     return manifest

@@ -1,5 +1,9 @@
 # Continuación: colecciones accesibles de Nueva partida
 
+**Relevo histórico, actualizado el 3 de octubre de 2026:** este documento parte
+de la sonda anterior a la navegación y selección ya confirmadas. No repetirla.
+Consultar el [estado vigente](../README.md) y la [continuación de Reglas](nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir).
+
 **Continuación posterior:** se ha implementado el primer enlace AAC3 y la navegación de lectura en 0.1.7. Consultar [lectura de colecciones](lectura-colecciones-0.1.7.md) para pruebas y pendientes. El resto de este documento conserva el punto de partida de la sonda `.4`.
 
 Documento de relevo para iniciar una sesión nueva. Leer primero `AGENTS.md`; después este documento y los enlaces indicados. La petición expresa del usuario sigue prevaleciendo sobre propuestas históricas.

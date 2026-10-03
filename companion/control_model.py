@@ -1,7 +1,7 @@
 """Contrato AAC5: estado observado, valores y acciones por identidad técnica."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 from collection_model import _clean_description
@@ -21,6 +21,16 @@ class ControlState:
 
 
 @dataclass(frozen=True)
+class RuleEvidence:
+    setting: str
+    before: str
+    expected: str
+    result: str
+    request: str
+    apply_generation: int
+
+
+@dataclass(frozen=True)
 class ControlSnapshot:
     session: str
     window: str
@@ -35,6 +45,37 @@ class ControlSnapshot:
     description: str
     actions: tuple[str, ...]
     source: str
+    rule: RuleEvidence | None = None
+
+
+def parse_rule_control(payload: bytes, session: str, contracts: dict[str, dict]) -> ControlSnapshot | None:
+    """AAC6 conserva AAC5 y añade evidencia técnica sin usar etiquetas como claves."""
+    if payload.split(b'|', 1)[0] != session.encode():
+        return None
+    if payload.count(b'|AAC_RULE|') != 1:
+        raise ValueError('Encuadre AAC6 inválido.')
+    control_payload, evidence = payload.split(b'|AAC_RULE|')
+    control = parse_control(control_payload, session, contracts)
+    if control is None:
+        return None
+    fields = evidence.decode('utf-8', errors='strict').split('|')
+    if len(fields) != 6:
+        raise ValueError('Evidencia AAC6 inválida.')
+    setting, before, expected, result, request, applied = fields
+    if not re.fullmatch('g{0,256}', applied):
+        raise ValueError('Generación de aplicación AAC6 inválida.')
+    settings = contracts[control.identity].get('settings', [])
+    if control.window != 'rules' or control.role != 'adjustable' or setting not in settings:
+        raise ValueError('Ajuste AAC6 ajeno al contrato.')
+    if any(key and key not in settings for key in (before, expected)):
+        raise ValueError('Referencia de ajuste AAC6 desconocida.')
+    if result not in ('none', 'changed', 'unchanged', 'match', 'mismatch') or not re.fullmatch('r{0,4096}', request):
+        raise ValueError('Resultado o solicitud AAC6 inválido.')
+    if result in ('match', 'mismatch') and (not expected or not applied or len(applied) >= control.generation or (setting == expected) != (result == 'match')):
+        raise ValueError('Comprobación AAC6 contradictoria.')
+    if result in ('changed', 'unchanged') and (not before or not request or (setting == before) != (result == 'unchanged')):
+        raise ValueError('Cambio AAC6 contradictorio.')
+    return replace(control, rule=RuleEvidence(setting, before, expected, result, request, len(applied)))
 
 
 def parse_control(payload: bytes, session: str, contracts: dict[str, dict]) -> ControlSnapshot | None:

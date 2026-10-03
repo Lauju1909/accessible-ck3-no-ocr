@@ -25,7 +25,7 @@ class DescriptionIconTests(unittest.TestCase):
         definitions = parse((GAME / 'game/common/bookmarks/bookmarks/00_bookmarks.txt')
                             .read_text(encoding='utf-8-sig'))
         scenarios = [b for b in definitions.children if b.kind.startswith('bm_')]
-        self.assertEqual(len(scenarios), 19)
+        self.assertEqual(len(scenarios), 20)
         self.assertEqual({b.get('group') for b in scenarios},
                          {'bm_group_867', 'bm_group_1066', 'bm_group_1178'})
         roots = {b.kind + '_desc' for b in scenarios}

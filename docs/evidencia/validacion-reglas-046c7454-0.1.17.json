@@ -1,0 +1,122 @@
+{
+  "session": "046c7454-e28d-40c2-9a4f-6f76ae542a4d",
+  "version": "0.1.17-experimental",
+  "source": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\aac-dev-logs\\current\\reader.jsonl",
+  "sha256": "CE0BDC2DC7D623743B76A955A3D0FAC55D54EF6095E76F3EA53F8526900FC19C",
+  "player_confirmation": "El jugador confirma recorrido, modificación y persistencia al reabrir en la misma sesión.",
+  "inventories": [
+    {
+      "monotonic": 341653.484,
+      "utc": "2026-10-03T05:12:09Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 3,
+      "count": 81,
+      "valid": true,
+      "errors": [],
+      "activation_enabled": false
+    },
+    {
+      "monotonic": 341841.859,
+      "utc": "2026-10-03T05:15:18Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 5,
+      "count": 81,
+      "valid": true,
+      "errors": [],
+      "activation_enabled": false
+    }
+  ],
+  "match_records": 27,
+  "matched_rules": [
+    {
+      "identity": "aac_rule_black_death_frequency",
+      "observations": 3,
+      "setting": "bd_frequency_once",
+      "generation": 5,
+      "apply_generation": 3
+    },
+    {
+      "identity": "aac_rule_black_death_occurrence",
+      "observations": 2,
+      "setting": "bd_occurrence_historical",
+      "generation": 5,
+      "apply_generation": 3
+    },
+    {
+      "identity": "aac_rule_end_date",
+      "observations": 4,
+      "setting": "1453_end_date",
+      "generation": 5,
+      "apply_generation": 3
+    },
+    {
+      "identity": "aac_rule_gender_equality",
+      "observations": 4,
+      "setting": "default_gender_equality",
+      "generation": 5,
+      "apply_generation": 3
+    },
+    {
+      "identity": "aac_rule_historical_characters",
+      "observations": 4,
+      "setting": "all_historical_characters",
+      "generation": 5,
+      "apply_generation": 3
+    },
+    {
+      "identity": "aac_rule_random_harm_target",
+      "observations": 2,
+      "setting": "harm_target_all",
+      "generation": 5,
+      "apply_generation": 3
+    },
+    {
+      "identity": "aac_rule_same_sex_marriage",
+      "observations": 4,
+      "setting": "default_same_sex_marriage",
+      "generation": 5,
+      "apply_generation": 3
+    },
+    {
+      "identity": "aac_rule_sexuality_distribution",
+      "observations": 4,
+      "setting": "sexuality_distribution_most_common_homosexuality",
+      "generation": 5,
+      "apply_generation": 3
+    }
+  ],
+  "mismatch_records": 0,
+  "protocol_errors": [
+    {
+      "Name": "Descripción de colección con caracteres de control.",
+      "Count": 20
+    },
+    {
+      "Name": "Icono de descripción no reconocido: conqueror_icon.",
+      "Count": 9
+    },
+    {
+      "Name": "Icono de descripción no reconocido: disaster.",
+      "Count": 4
+    },
+    {
+      "Name": "Icono de descripción no reconocido: gold_icon.",
+      "Count": 6
+    },
+    {
+      "Name": "Icono de descripción no reconocido: government_type_adventurer.",
+      "Count": 2
+    }
+  ],
+  "accepted_tolk_outputs": 256,
+  "stderr_bytes": 0,
+  "limits": [
+    "No acredita persistencia tras reiniciar CK3.",
+    "Los errores de descripción impiden declarar lectura completa.",
+    "No valida los nuevos atajos de 0.1.18."
+  ]
+}

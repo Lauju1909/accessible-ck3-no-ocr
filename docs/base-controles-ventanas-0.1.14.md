@@ -1,5 +1,7 @@
 # Base de controles, identidades y ventanas — 0.1.14 experimental
 
+**Resultado posterior, consolidado el 3 de octubre de 2026:** las menciones siguientes a falta de prueba viva corresponden a la preparación original. La ejecución de 0.1.14 confirmó apertura/cierre de Reglas y DLC y recuperación del foco, y validó 29 identidades DLC. [0.1.15](correccion-diagnostico-identidades-0.1.15.md) corrigió AACD1; [0.1.16](correccion-reglas-0.1.16.md) corrigió el contexto `CVector2i` y completó 81 identidades de reglas. Siguen pendientes navegación y edición individuales.
+
 ## Alcance solicitado
 
 Implementar la base de los puntos 1, 2 y 3 de la investigación: controles con

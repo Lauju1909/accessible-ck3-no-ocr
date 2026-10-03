@@ -1,5 +1,7 @@
 # Bienvenida al tutorial en Nueva partida
 
+**Alcance vigente, 3 de octubre de 2026:** código revisado 0.1.16. Intro tiene confirmación histórica en 0.1.6; 0.1.14 cambió el arbitraje a atajos fijos con `enabled`. Escape solo se ofrece sobre Cerrar; las pruebas de Reglas/DLC no confirman por extensión Escape del tutorial. Las fichas e inicio del tutorial siguen pendientes. La selección y descripciones de personajes destacados del fondo y la pila de ventanas ya están implementadas. El resto conserva el historial.
+
 **0.1.6 instalada y confirmada por el jugador:** Intro ejecutó el cierre original, desapareció el modal, se anunció escenario/fecha y Atrás recuperó Nueva partida. La protección de Intro sobre el resumen también quedó comprobada. Escape no aparece en la sesión y sigue pendiente. [Entrega, regla aprendida y evidencia](cesion-atajos-0.1.6.md).
 
 Actualización viva de **0.1.5**, sesión `e4398166`: la prueba del jugador acredita que Intro sobre Cerrar ejecuta `bookmarks_confirm_guard` y Escape ejecuta `bookmarks_escape_guard`. El contexto del callback confirma selección Cerrar para Intro; `tutorial_close` sigue en 0 y el modal permanece abierto tanto en el motor como en la captura. Falta aislar por qué las asignaciones condicionales no ceden y comprobar la corrección. Véase [diagnóstico de despacho](diagnostico-despacho-0.1.5.md). Las secciones siguientes conservan la evolución anterior.

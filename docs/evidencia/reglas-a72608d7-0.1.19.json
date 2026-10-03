@@ -1,0 +1,72 @@
+{
+  "session": "a72608d7-310e-4f1b-80a4-9173851809e6",
+  "reader_sha256": "7bfe379124ced786e3c39fa9389e8e8dbf43663dd98e858a4e02329b542343df",
+  "validations": [
+    {
+      "monotonic": 344578.734,
+      "utc": "2026-10-03T06:00:55Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 3,
+      "count": 86,
+      "valid": false,
+      "errors": [
+        "Identidad desconocida o ambigua."
+      ],
+      "activation_enabled": false
+    },
+    {
+      "monotonic": 344656.593,
+      "utc": "2026-10-03T06:02:12Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 5,
+      "count": 86,
+      "valid": false,
+      "errors": [
+        "Inventario incompleto: tiempo de espera agotado."
+      ],
+      "activation_enabled": false
+    }
+  ],
+  "unknown_rows": [
+    {
+      "session": "a72608d7-310e-4f1b-80a4-9173851809e6",
+      "window": "rules",
+      "generation": 3,
+      "family": "rules",
+      "kind": "row",
+      "count": 86,
+      "index": 85,
+      "identity": "unknown",
+      "status": "unknown"
+    },
+    {
+      "session": "a72608d7-310e-4f1b-80a4-9173851809e6",
+      "window": "rules",
+      "generation": 5,
+      "family": "rules",
+      "kind": "row",
+      "count": 86,
+      "index": 85,
+      "identity": "unknown",
+      "status": "unknown"
+    }
+  ],
+  "cause": "El contrato omitía 01_empire_faith_gate_rules.txt. El motor publicó 86 filas y el adaptador conocía 85.",
+  "additional_engine_error": "Could not find data system function 'GetLandedTitpleTemplate'",
+  "additional_error_status": "Pendiente de investigar el reemplazo en 1.20.0.3; no corregido en esta entrega.",
+  "fix_version": "0.1.19-experimental",
+  "live_fix_validation": false,
+  "python_tests": 129,
+  "install_tests": 21,
+  "installed_session": "593065fe-5eb6-4fc5-910f-0d5d5ba92d10",
+  "installed_version": "0.1.19-experimental",
+  "installed_files_verified": 17,
+  "rule_sources": [
+    "game/common/game_rules/00_game_rules.txt",
+    "game/common/game_rules/01_empire_faith_gate_rules.txt"
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "source_session": "d04b9204-c3b6-4be8-842a-66348dd94f53",
+  "source_sha256": "8f18927b9a26b49ae90b2558723191e57643f3d14811b25cd9c7b874f5ac62ab",
+  "measurements": [
+    {
+      "generation": 3,
+      "begin_monotonic": 346187.156,
+      "end_monotonic": 346199.765,
+      "duration": 12.60899999999674,
+      "count": 86
+    },
+    {
+      "generation": 5,
+      "begin_monotonic": 346234.609,
+      "end_monotonic": 346248.171,
+      "duration": 13.561999999976251,
+      "count": 86
+    }
+  ],
+  "validations": [
+    {
+      "monotonic": 346199.765,
+      "utc": "2026-10-03T06:27:56Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 3,
+      "count": 86,
+      "valid": true,
+      "errors": [],
+      "activation_enabled": false
+    },
+    {
+      "monotonic": 346248.171,
+      "utc": "2026-10-03T06:28:44Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 5,
+      "count": 86,
+      "valid": true,
+      "errors": [],
+      "activation_enabled": false
+    }
+  ],
+  "second_open_unavailable": [
+    {
+      "monotonic": 346235.156,
+      "utc": "2026-10-03T06:28:31Z",
+      "event": "control_state",
+      "control": {
+        "session": "d04b9204-c3b6-4be8-842a-66348dd94f53",
+        "window": "rules",
+        "generation": 5,
+        "revision": 2,
+        "identity": "aac_control_rules_rows",
+        "section": "rules",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Reglas de juego",
+        "value": "",
+        "description": "Inventario de reglas no disponible. No se permite editar. Abajo enfoca Aplicar y después Cerrar.",
+        "actions": [],
+        "source": "game/gui/game_rules.gui:133",
+        "rule": null
+      }
+    },
+    {
+      "monotonic": 346242.421,
+      "utc": "2026-10-03T06:28:38Z",
+      "event": "control_state",
+      "control": {
+        "session": "d04b9204-c3b6-4be8-842a-66348dd94f53",
+        "window": "rules",
+        "generation": 5,
+        "revision": 6,
+        "identity": "aac_control_rules_rows",
+        "section": "rules",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Reglas de juego",
+        "value": "",
+        "description": "Inventario de reglas no disponible. No se permite editar. Abajo enfoca Aplicar y después Cerrar.",
+        "actions": [],
+        "source": "game/gui/game_rules.gui:133",
+        "rule": null
+      }
+    },
+    {
+      "monotonic": 346319.562,
+      "utc": "2026-10-03T06:29:55Z",
+      "event": "control_state",
+      "control": {
+        "session": "d04b9204-c3b6-4be8-842a-66348dd94f53",
+        "window": "rules",
+        "generation": 5,
+        "revision": 10,
+        "identity": "aac_control_rules_rows",
+        "section": "rules",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Reglas de juego",
+        "value": "",
+        "description": "Inventario de reglas no disponible. No se permite editar. Abajo enfoca Aplicar y después Cerrar.",
+        "actions": [],
+        "source": "game/gui/game_rules.gui:133",
+        "rule": null
+      }
+    },
+    {
+      "monotonic": 346321.718,
+      "utc": "2026-10-03T06:29:58Z",
+      "event": "control_state",
+      "control": {
+        "session": "d04b9204-c3b6-4be8-842a-66348dd94f53",
+        "window": "rules",
+        "generation": 5,
+        "revision": 14,
+        "identity": "aac_control_rules_rows",
+        "section": "rules",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Reglas de juego",
+        "value": "",
+        "description": "Inventario de reglas no disponible. No se permite editar. Abajo enfoca Aplicar y después Cerrar.",
+        "actions": [],
+        "source": "game/gui/game_rules.gui:133",
+        "rule": null
+      }
+    }
+  ],
+  "cause_scope": "El inventario comunicado fue válido en ambas aperturas; el mapa de navegación quedó invalidado en la segunda. El log anterior no instrumentaba el callback interno causante.",
+  "fix_version": "0.1.21-experimental",
+  "player_validation": true,
+  "cause": "La sonda instrumentada identificó aac_rules_timeout: su on_finish se ejecutó prematuramente en la segunda apertura y deshabilitó el mapa.",
+  "cause_probe": {
+    "session": "74a30b66-beb3-4683-909a-ca1b46c928d0",
+    "debug_sha256": "0a7e5b2854a1f858cdf95be8d96d766bd778eadd6b5f45cb0921533d45660323",
+    "records": [
+      "[16:00:55][D][console.cpp:1164]: Running console command: help help AACW1|74a30b66-beb3-4683-909a-ca1b46c928d0|gg|r|bookmarks>tutorial",
+      "[16:00:55][D][console.cpp:1164]: Running console command: help help AACW1|74a30b66-beb3-4683-909a-ca1b46c928d0|ggg|r|bookmarks",
+      "[16:00:56][D][console.cpp:1164]: Running console command: help help AACW1|74a30b66-beb3-4683-909a-ca1b46c928d0|gggg|r|bookmarks>rules",
+      "[16:00:57][D][console.cpp:1164]: Running console command: help help AACW1|74a30b66-beb3-4683-909a-ca1b46c928d0|ggggg|r|bookmarks",
+      "[16:00:58][D][console.cpp:1164]: Running console command: help help AACW1|74a30b66-beb3-4683-909a-ca1b46c928d0|gggggg|r|bookmarks>rules",
+      "[16:00:59][D][console.cpp:1164]: Running console command: help help AAC_RULE_INVALIDATE|74a30b66-beb3-4683-909a-ca1b46c928d0|aac_rules_timeout|yes|||gggggg",
+      "[16:00:59][D][console.cpp:1164]: Running console command: help help AAC_RULE_INVALIDATE|74a30b66-beb3-4683-909a-ca1b46c928d0|aac_identity_error_rules|yes|||gggggg",
+      "[16:01:00][D][console.cpp:1164]: Running console command: help help AAC_RULE_STATE|74a30b66-beb3-4683-909a-ca1b46c928d0|aac_rules_probe_stage=second|aac_rules_ready=|aac_rules_valid=error|aac_rules_invalid_reason=Tiempo de preparación agotado.|aac_identity_phase=error|aac_generation=gggggg|aac_identity_generation=gggggg|aac_rules_map_generation=gggggg|aac_rules_cursor=0|aac_rules_slot_0=difficulty|aac_rules_row_generation_0=gggggg|aac_rules_row_generation_85=gggggg|aac_rules_seen_difficulty=gggggg|aac_rules_scan_match=unrestricted_dynasty_legacies",
+      "[16:01:01][D][console.cpp:1164]: Running console command: help help AAC_RULE_INVALIDATE|74a30b66-beb3-4683-909a-ca1b46c928d0|aac_rules_timeout|no|||gggggg"
+    ]
+  },
+  "final_probe": {
+    "session": "c28a6e02-e99e-4deb-babc-82a0203b9588",
+    "debug_sha256": "9a2005c3637242022fbb0a7a279a38e2a9cf384ba470991a0d14c63df3725e07",
+    "records": [
+      "[16:05:08][D][console.cpp:1164]: Running console command: help help AACW1|c28a6e02-e99e-4deb-babc-82a0203b9588|gg|r|bookmarks>tutorial",
+      "[16:05:08][D][console.cpp:1164]: Running console command: help help AACW1|c28a6e02-e99e-4deb-babc-82a0203b9588|ggg|r|bookmarks",
+      "[16:05:09][D][console.cpp:1164]: Running console command: help help AACW1|c28a6e02-e99e-4deb-babc-82a0203b9588|gggg|r|bookmarks>rules",
+      "[16:05:09][D][console.cpp:1164]: Running console command: help help AAC_RULE_READY|c28a6e02-e99e-4deb-babc-82a0203b9588|first|gggg",
+      "[16:05:10][D][console.cpp:1164]: Running console command: help help AACW1|c28a6e02-e99e-4deb-babc-82a0203b9588|ggggg|r|bookmarks",
+      "[16:05:11][D][console.cpp:1164]: Running console command: help help AACW1|c28a6e02-e99e-4deb-babc-82a0203b9588|gggggg|r|bookmarks>rules",
+      "[16:05:12][D][console.cpp:1164]: Running console command: help help AAC_RULE_READY|c28a6e02-e99e-4deb-babc-82a0203b9588|second|gggggg",
+      "[16:05:13][D][console.cpp:1164]: Running console command: help help AAC_RULE_STATE|c28a6e02-e99e-4deb-babc-82a0203b9588|aac_rules_probe_stage=done|aac_rules_ready=yes|aac_rules_valid=yes|aac_rules_invalid_reason=|aac_identity_phase=row_5|aac_generation=gggggg|aac_identity_generation=gggggg|aac_rules_map_generation=gggggg|aac_rules_cursor=0|aac_rules_slot_0=difficulty|aac_rules_row_generation_0=gggggg|aac_rules_row_generation_85=gggggg|aac_rules_seen_difficulty=gggggg|aac_rules_scan_match=unrestricted_dynasty_legacies"
+    ],
+    "engine_expression_errors": 0,
+    "two_opens_ready": true,
+    "timestamp_resolution_seconds": 1,
+    "local_readiness_upper_bound_seconds": [
+      1,
+      2
+    ],
+    "scope": "Callbacks nativos instrumentados, sin edición de reglas ni inicio de partida. No acredita pulsaciones físicas ni audición."
+  },
+  "tests": {
+    "python": {
+      "passed": 133,
+      "seconds": 77.849
+    },
+    "isolated_install": {
+      "passed": 21,
+      "evidence": "runtime/dev-install-tests/8b2f250d-7281-45cd-9c0b-e6427dd8c13d"
+    }
+  },
+  "installation": {
+    "version": "0.1.21-experimental",
+    "session": "4f60b92e-14f7-4d11-8d88-0618e3905ae9",
+    "profile": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+    "verified_files": 17,
+    "receipt_sha256": "12aa723c601ea452a34a79f571f675309a7ef4ce96b944678556ec15d3afc4b4",
+    "manifest_sha256": "6dcb0059a9d1c78239786320ca8cb21162f2e263394b2221a47a63ef05b6f07a",
+    "gui_timeout_absent": true
+  },
+  "player_confirmation": {
+    "date": "2026-10-03",
+    "source": "Mensaje directo del jugador en este chat",
+    "quote": "Perfecto. ahora funciona.",
+    "version": "0.1.21-experimental",
+    "scope": "Reapertura y funcionamiento de la carga de reglas",
+    "measured_voice_latency": false,
+    "individual_shortcuts_revalidated": false
+  }
+}

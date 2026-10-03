@@ -101,6 +101,10 @@ def lifecycle(source: str, root_name: str, window: str) -> str:
     edits = []
     for event, value in (('_show', 'yes'), ('_hide', '')):
         statement = f'''on_start = "[GetVariableSystem.Set('aac_visible_{window}', '{value}')]"'''
+        if window == 'rules' and event == '_show':
+            statement += "\non_start = \"[GetVariableSystem.Clear('aac_rules_ready')]\""
+            statement += "\non_start = \"[GetVariableSystem.Clear('aac_rules_map_generation')]\""
+            statement += "\non_start = \"[GetVariableSystem.Clear('aac_rules_valid')]\""
         if window == 'rules' and event == '_hide':
             statement += "\non_start = \"[GetVariableSystem.Clear('aac_visible_rules_preset')]\""
         states = [b for b in root.children if b.kind == 'state' and b.get('name') == event]

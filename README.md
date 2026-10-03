@@ -1,4 +1,71 @@
-# Alfred's Accessible CK3 — 0.1.16 experimental
+# Alfred's Accessible CK3 — 0.1.21 experimental
+
+**0.1.21 confirmada por el jugador el 3 de octubre:** corregido el temporizador GUI que invalidaba
+la segunda apertura de Reglas. La sonda del motor confirmó ambas aperturas con
+preparación local en menos de dos segundos. Pasan 133 pruebas Python y 21 de
+instalación. El jugador confirmó que la reapertura y la carga ya funcionan; no
+se atribuyen tiempos exactos a su confirmación.
+Véase [reapertura y carga](docs/reglas-reapertura-0.1.21.md).
+
+**0.1.20 implementada e instalada:** el adaptador de personajes utiliza ahora
+`GetLandedTitleTemplate`, verificada en el volcado de CK3 1.20.0.3. Pasan
+129 pruebas Python y 21 de instalación. La confirmación con teclado y lector
+sigue pendiente. Véase [corrección y validación](docs/personajes-0.1.20.md).
+
+**Corrección 0.1.19:** la sesión `a72608d7` mostró 86 reglas vivas; el contrato
+de 0.1.18 omitía un segundo archivo y bloqueaba toda la lista. Se incorporan
+la regla y sus ajustes. Falta validación viva de la corrección. La función
+`GetLandedTitpleTemplate` también falla en 1.20.0.3; personajes sigue pendiente.
+Véase [diagnóstico y corrección](docs/correccion-reglas-0.1.19.md).
+
+## Estado actual — navegación rápida de Reglas
+
+El jugador confirmó el recorrido de edición, Aplicar y reapertura en **0.1.17**.
+El registro confirma ocho reglas comprobadas; quedan 41 errores de descripción.
+**0.1.18** añade Inicio/Fin y Re/Av Pág de 20 reglas, con posición anunciada.
+Pasan siete pruebas de navegación y cuatro de teclado. Pendiente de prueba viva.
+
+El generador ya admite **CK3 1.20.0.3** mediante versión y hashes verificados.
+0.1.18 está generado e instalado en el perfil existente de OneDrive; pasan
+**127 pruebas Python y 21 de instalación**. Pendiente de prueba viva de los
+nuevos atajos. [Compatibilidad, evidencia y arranque](docs/compatibilidad-1.20.0.3.md).
+
+## Entrega anterior — 0.1.17 experimental
+
+**Reglas ya tiene lectura, navegación, edición, Aplicar y comparación al reabrir
+implementadas y recorrido confirmado por el jugador, con límites de lectura documentados.** Arriba/Abajo
+recorre reglas y acciones; Izquierda/Derecha ajusta la regla; Intro sobre Aplicar
+solicita guardar los ajustes y cierra. Al reabrir, se reconstruyen los datos y se
+compara la clave del ajuste con la esperada. Categorías y preajustes siguen pendientes.
+
+[Entrega, teclado, pruebas y límites](docs/reglas-0.1.17.md).
+La matriz 0.1.16 siguiente conserva la cobertura confirmada anterior a esta entrega.
+
+## Revisión histórica de la base 0.1.16 — 3 de octubre de 2026
+
+Base revisada: commit `500cf89`. Las **103 pruebas Python** pasaron de nuevo
+el 3 de octubre; no se repitieron las 21 pruebas de instalación ni una sesión
+viva ese día.
+
+| Superficie | Cobertura actual |
+|---|---|
+| Menú principal | Lectura y navegación de once opciones; activación accesible de Nueva partida. Los demás destinos siguen pendientes. |
+| Bienvenida | Lectura básica y cierre por Intro confirmados en 0.1.6. El reparto de teclas cambió en 0.1.14; Escape del tutorial necesita evidencia específica. |
+| Fechas, escenarios y personajes destacados | Navegación, selección nativa y descripciones implementadas; recorridos confirmados en 0.1.8, 0.1.10 y 0.1.13. No equivale a la ficha completa. |
+| Opciones | Abrir/cerrar Reglas y DLC y recuperar el foco confirmados; Ironman tiene lectura, sin conmutación. |
+| Reglas y DLC | Identidades vivas comprobadas: 81 reglas y 29 DLC en las sesiones documentadas. Sin navegación individual ni modificación accesibles. |
+| Preajustes y ficha DLC | Lectura/cierre preparados; faltan los recorridos completos de acceso y gestión. |
+| Inicio de campaña | Empezar permanece protegido. Tutorial completo, cualquier gobernante, lobby y diseñador pendientes. |
+
+Implementación propuesta en esa revisión, ya realizada en 0.1.17: **recorrer reglas → editar un ajuste →
+Aplicar → reabrir y comprobar el valor leído de nuevo desde CK3**.
+Véase el [diseño y aceptación](docs/nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir).
+Aplicar reglas no significa guardar un preajuste ni una partida.
+
+## Historial de entregas
+
+Los párrafos siguientes describen cada versión en su momento. Los pendientes
+históricos resueltos por una versión posterior no son tareas actuales.
 
 **0.1.16 corrige un tipo incorrecto en el observador de reglas.** El índice de
 categoría es `CVector2i` y ahora se convierte con `GetString_CVector2i`, conservando
@@ -49,7 +116,7 @@ Navegación y lectura de las once opciones del panel principal de CK3, vinculada
 
 Estado revisado el 2026-09-29: la salida por Tolk/NVDA, el anuncio automático, las once opciones del menú y el recorrido por Intro hasta cerrar la bienvenida y volver están confirmados por el jugador. Escape, fichas de personajes e inicio del tutorial siguen pendientes. Véase el [estado actual y las herramientas verificadas](docs/estado-y-herramientas-2026-09-29.md).
 
-Para continuar en otra sesión desde la sonda de colecciones ya confirmada, usar el [documento de relevo](docs/continuacion-colecciones-2026-09-29.md).
+Para continuar, usar la matriz vigente y el [diseño de Reglas](docs/nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir). El [relevo de la sonda](docs/continuacion-colecciones-2026-09-29.md) conserva un punto de partida histórico ya superado.
 
 **Problema resuelto para Intro:** en 0.1.5 el bloqueador seguía capturando la tecla aunque su `shortcut` dinámico intentara liberarla. 0.1.6 mantiene el atajo fijo y deshabilita el receptor competidor mediante `enabled`. Esta regla queda registrada en `AGENTS.md` y cubierta por una prueba con los estados reales del fallo.
 
@@ -73,7 +140,9 @@ Se incluyen las opciones deshabilitadas y su motivo. El cursor se detiene en los
 
 En la bienvenida, Arriba/Abajo recorren título, introducción, recomendación y Cerrar. Para repetir, vuelve a enfocar el texto o pulsa la flecha hacia el extremo cuando ya estés en él. **Intro sobre Cerrar está confirmado.** Escape sigue pendiente de una prueba separada.
 
-Tras cerrar se anuncia escenario/fecha. Abajo enfoca Atrás e Intro regresa al menú y recupera Nueva partida; el jugador confirmó esta secuencia dos veces. Las fichas de personajes y el inicio del tutorial aún no están adaptados.
+Tras cerrar se anuncia escenario/fecha. Izquierda/Derecha recorre resumen, fechas, escenarios, personajes, Opciones y Atrás; Arriba/Abajo recorre los elementos de cada sección. Intro selecciona fechas, escenarios y personajes mediante sus acciones nativas. En Atrás, Intro regresa al menú y recupera Nueva partida. La ficha completa y el inicio del tutorial siguen pendientes.
+
+En Opciones, Arriba/Abajo recorre Reglas, Ironman y DLC. Intro abre Reglas o DLC. En Reglas, 0.1.17 añade la lista tras la ayuda: Arriba/Abajo recorre, Izquierda/Derecha ajusta, y después de la última regla aparecen Aplicar y Cerrar. Intro sobre Aplicar ejecuta la acción original; reabrir permite comprobar el valor. Espera al final de la carga para recorrer las filas. DLC conserva cabecera y Cerrar, sin navegación individual. Intro o Escape sobre Cerrar cierra; Escape fuera de Cerrar no lo hace. Ironman continúa sin conmutación. El recorrido nuevo de Reglas requiere validación viva.
 
 El registro incluye `key_input` para las cuatro flechas, Intro y Escape cuando CK3 está en primer plano: pulsación/liberación, repetición, modificadores, hora y última instantánea conocida. No registra texto escrito ni teclas de otras aplicaciones.
 
@@ -98,7 +167,7 @@ Los registros se reinician antes de cada arranque con `dev_start.bat`. El diagn�
 - La sesión `e4398166` registra 32 eventos de teclado, 15 instantáneas, 14 salidas Tolk aceptadas y 64 diagnósticos. Intro/Escape ejecutaron los bloqueadores, sin callback de cierre ni salida del tutorial. [Evidencia](docs/evidencia/cierre-e4398166-0.1.5.json). La última instantánea recibida puede estar atrasada; esta instrumentación añade el contexto capturado dentro del callback.
 - Pendientes: validar Escape por separado, tecla mantenida, modificadores, pérdida de primer plano y nueva sesión; fichas e inicio del tutorial, Cargar/Configuración y demás modales.
 
-La cobertura confirmada por el jugador incluye las once opciones del panel principal y el recorrido por Intro de Nueva partida → bienvenida → Cerrar → resumen → Atrás → Nueva partida. Personaje de la semana, selección de personajes, inicio del tutorial, suscripciones, DLC, redes y otras pantallas siguen fuera de esta cobertura. No se promete compatibilidad con otras versiones, mods, lectores, logros, Ironman o multijugador.
+La cobertura vigente se resume al principio. La selección de personajes destacados y la apertura/cierre de DLC ya tienen evidencia posterior a los primeros recorridos del menú. La ficha completa, el inicio del tutorial y las filas de DLC siguen pendientes. No se promete compatibilidad con otras versiones, mods, lectores, logros, Ironman o multijugador.
 
 ## Desarrollo y evidencia
 

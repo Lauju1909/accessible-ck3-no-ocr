@@ -1,0 +1,24 @@
+{
+  "version": "0.1.20-experimental",
+  "game_version": "1.20.0.3",
+  "python_tests": 129,
+  "install_tests": 21,
+  "probe": {
+    "session": "d89441df-1ece-4cae-8425-f1a14774a6dc",
+    "profile": "D:\\repos\\ck3\\runtime\\personajes-0.1.20\\d89441df-1ece-4cae-8425-f1a14774a6dc",
+    "payload": "D:\\repos\\ck3\\out\\personajes-0.1.20\\d89441df-1ece-4cae-8425-f1a14774a6dc",
+    "version": "0.1.20-experimental"
+  },
+  "engine_expression_errors": [],
+  "identity_observations": [],
+  "engine_check_scope": "Carga y análisis de expresiones por el motor; la sonda no publicó identidades. No acredita navegación ni lectura física.",
+  "probe_closed": true,
+  "live_player_validation": false,
+  "debug_sha256": "f6a9378d9dbda11f635310adbef6ebbe8643b88441b1ceed8189c159169c99bb",
+  "error_sha256": "c8fe93ccf104d0b23fcfbc87eaef58132d3e3a65f105c51988a3b47a7255cd7c",
+  "installed_profile": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+  "installed_session": "2b3c46b1-1e68-4604-a8c3-e45abc789108",
+  "installed_version": "0.1.20-experimental",
+  "installed_files_verified": 17,
+  "manifest_sha256": "3b7a4b7b12cb904f0fe74574aca603b68223e3e4a052f82ca7ba2846458040e2"
+}

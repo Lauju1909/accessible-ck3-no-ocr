@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-03",
+  "version": "0.1.17-experimental",
+  "base_commit": "500cf891ea2315f023acca154b7f59e4745ded07",
+  "payload": "out/reglas-0.1.17",
+  "session": "8c30ab08-cc0a-4d7d-9f6b-10f667e78f26",
+  "state": "implementado y comprobado técnicamente; pendiente de validación viva con teclado y lector",
+  "python_tests": 117,
+  "python_test_seconds": 48.201,
+  "new_rules_tests": 14,
+  "isolated_install_tests": 21,
+  "isolated_install_evidence": "runtime/dev-install-tests/6fca6703-be30-49e9-83ca-6a38a234dc49",
+  "generation_success": true,
+  "diff_check_success": true,
+  "rules_contract_count": 81,
+  "installed_in_user_profile": false,
+  "live_game_execution": false,
+  "player_confirmed": false,
+  "commands": [
+    "python -B -m unittest discover -s tests -q",
+    "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-dev-install.ps1",
+    "python -B tools/build_mod.py --output out/reglas-0.1.17",
+    "git diff --check"
+  ],
+  "scope": [
+    "lectura y ajuste nativo de reglas visibles",
+    "Aplicar mediante ApplySettings y Hide",
+    "comparación técnica del ajuste en generación nueva al reabrir",
+    "recuperación del foco por identidad",
+    "rechazo de estados caducados, desconocidos, ambiguos y del fondo"
+  ],
+  "pending": [
+    "despacho físico y audición con lector",
+    "latencia de inventario y edición en CK3",
+    "tecla mantenida y pérdida de primer plano",
+    "semántica de cerrar sin aplicar",
+    "categorías, preajustes y restablecer valores",
+    "persistencia tras reiniciar CK3"
+  ],
+  "hashes_sha256": {
+    "out/reglas-0.1.17/aac-manifest.json": "E480813B2727EAB60081878BF9C3A4AE5B0E9B2D899D36ADA400542C3802CAD2",
+    "out/reglas-0.1.17/gui/game_rules.gui": "87B637A2B4CBD1D4EC5EC8DC3B20895C4CDED6C2DF25811EEBF7C629E49DBAF9",
+    "out/reglas-0.1.17/gui/frontend_bookmarks.gui": "0E9E248A180E429687C9BA7C0A795F1775B576BA07948DCFC9A7FF95CAD741E7",
+    "tools/rules_accessibility.py": "C4E80DA3BBF05DE0B247D066DD60C9693022789484653559496FBAF229C6953F",
+    "tools/rules_inventory.py": "A7B47B1185E29C926E5F518B276CCCAED13CDDBDF72C119527722B5C185255CD",
+    "tools/semantic_gui.py": "26CE0190B69770D8AA409D802F43CDE9F79767878B4BDBEF197964A93087EA57",
+    "tools/build_mod.py": "63FEDA38FCE080D9B387E9CBC8E3F2A166F64AE2E7FF0631AFD2E8128E0DCD5F",
+    "companion/control_model.py": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C",
+    "companion/protocol.py": "3428A3C432C62455C9F3CF7C2CA76E99A05FAAB52560071313B6E453C031FCAF",
+    "tests/test_rules_accessibility.py": "65CAB0981A1D5D0F0BCB26C8B7EB861C6837E7C1943479D070C60CAEC42E2393"
+  }
+}

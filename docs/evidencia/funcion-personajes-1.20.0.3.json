@@ -1,0 +1,35 @@
+{
+  "game_version": "1.20.0.3",
+  "method": "dump_data_types ejecutado por el motor en perfil aislado",
+  "profile": "runtime/api-1.20.0.3-research",
+  "probe_closed": true,
+  "declarations": [
+    {
+      "file": "runtime\\api-1.20.0.3-research\\logs\\data_types\\data_types_script.txt",
+      "sha256": "2865423157c8cb4caabeb2230c22a609453c27a85d6b1261c9b87722b7b21eea",
+      "line": 468,
+      "text": "GetLandedTitleTemplate( Arg0 )\nDescription: Get the LandedTitleTemplate object with the provided key in their database\nDefinition type: Global promote\nReturn type: LandedTitleTemplate"
+    },
+    {
+      "file": "runtime\\api-1.20.0.3-research\\logs\\data_types\\data_types_script.txt",
+      "sha256": "2865423157c8cb4caabeb2230c22a609453c27a85d6b1261c9b87722b7b21eea",
+      "line": 2006,
+      "text": "GetLandedTitleTemplate( Arg0 )\nDescription: Get the LandedTitleTemplate object with the provided key in their database\nDefinition type: Global function\nReturn type: _null_type_"
+    },
+    {
+      "file": "runtime\\api-1.20.0.3-research\\logs\\data_types\\data_types_uncategorized.txt",
+      "sha256": "1f29d6829336cadbfbf7e58c5c9a3f5519273a6c7d6f3dfc72c45c98d1ef2dca",
+      "line": 32264,
+      "text": "BookmarkCharacter.GetLandedTitleTemplate\nDefinition type: Promote\nReturn type: LandedTitleTemplate"
+    },
+    {
+      "file": "runtime\\api-1.20.0.3-research\\logs\\data_types\\data_types_uncategorized.txt",
+      "sha256": "1f29d6829336cadbfbf7e58c5c9a3f5519273a6c7d6f3dfc72c45c98d1ef2dca",
+      "line": 82262,
+      "text": "LandedTitleTemplate.Self\nDefinition type: Function\nReturn type: [unregistered]"
+    }
+  ],
+  "old_name_present": false,
+  "implementation_changed": false,
+  "live_character_navigation_validated": false
+}

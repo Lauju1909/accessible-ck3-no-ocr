@@ -186,10 +186,10 @@ def character_identity(inventory: BookmarkInventory) -> IdentityExpression:
             f"GetBookmark('{bookmark.key}'))"
         )
         title = resolve_identity(
-            # El volcado declara GetLandedTitleTemplate solo como Promote.
-            # ObjectsEqual necesita una Function terminal; el tipo destino expone Self.
+            # CK3 1.20.0.3 declara GetLandedTitleTemplate (antes Titple).
+            # El acceso del personaje es Promote; Self produce el objeto terminal.
             "BookmarkCharacter.GetLandedTitleTemplate.Self",
-            "GetLandedTitpleTemplate",
+            "GetLandedTitleTemplate",
             bookmark.visible_titles,
         )
         branches.append((scenario_match, title))

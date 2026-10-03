@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$GameRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
     [string[]]$Commands = @('dump_data_types')
 )
@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $payload = Join-Path $projectRoot 'out/probe'
 $profile = Join-Path $projectRoot 'runtime/probe'
-$expected = '2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86'
+$expected = '94B55397ABB687A3DCD436805A5D885E6BE90FA6C693FEB44A9E3BBEEADE02A6'
 if ((Get-FileHash "$GameRoot/binaries/ck3.exe").Hash -ne $expected) { throw 'Versión no reconocida.' }
 New-Item -ItemType Directory -Force "$payload/gui", "$profile/mod" | Out-Null
 $source = [IO.File]::ReadAllText("$GameRoot/game/gui/frontend_main.gui")
@@ -29,7 +29,7 @@ for ($i = 0; $i -lt $Commands.Count; $i++) {
 $anchor = 'name = "mainmenu_panel_bottom"'
 if (($source.Split([string[]]@($anchor), [StringSplitOptions]::None)).Count -ne 2) { throw 'Raíz no única.' }
 [IO.File]::WriteAllText("$payload/gui/frontend_main.gui", $source.Replace($anchor, $anchor + $probe))
-$descriptor = "version=`"0.0.1-probe`"`nname=`"Alfred's Accessible CK3 - sonda local`"`nsupported_version=`"1.19.0.6`"`ntags={ `"Utilities`" }`n"
+$descriptor = "version=`"0.0.1-probe`"`nname=`"Alfred's Accessible CK3 - sonda local`"`nsupported_version=`"1.20.0.3`"`ntags={ `"Utilities`" }`n"
 [IO.File]::WriteAllText("$payload/descriptor.mod", $descriptor)
 $descriptor += "path=`"$($payload.Replace('\','/'))`"`n"
 [IO.File]::WriteAllText("$profile/mod/alfreds-accessible-ck3.mod", $descriptor)

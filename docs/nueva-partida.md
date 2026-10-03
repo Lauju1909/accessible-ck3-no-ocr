@@ -1,5 +1,125 @@
 # Investigación de Nueva partida
 
+**Estado actual: 0.1.21, confirmada por el jugador el 3 de octubre.** Reglas
+ya se carga y reabre correctamente en CK3 1.20.0.3. Véase
+[reapertura, preparación y confirmación](reglas-reapertura-0.1.21.md).
+
+**Antecedente de implementación: 0.1.17.** El recorrido propuesto de
+reglas se implementó y el jugador confirmó edición, Aplicar y persistencia. Véanse
+[alcance, uso y resultados técnicos](reglas-0.1.17.md). Las secciones siguientes
+conservan la base 0.1.16 y el diseño que precedió a la implementación.
+
+## Base histórica 0.1.16 — 3 de octubre de 2026
+
+Base revisada: commit `500cf89`, 0.1.16 experimental. La navegación, selección
+nativa y descripciones de fechas, escenarios y personajes destacados ya están
+implementadas, con recorridos confirmados en 0.1.8, 0.1.10 y 0.1.13. La base de
+controles y ventanas añadió Opciones, lectura de Ironman y apertura/cierre de
+Reglas y DLC con recuperación del foco. Los inventarios vivos validaron 81 reglas
+y 29 DLC. No entregan todavía navegación ni edición de esas filas.
+
+La [matriz del README](../README.md) es el resumen vigente. Los apartados
+históricos de este documento conservan contratos y diagnósticos de su fecha;
+no reiniciar la investigación de selección, cierre por Intro o pila de ventanas.
+
+## Continuación propuesta: Reglas, editar, aplicar y reabrir
+
+Estado de esta sección: **diseño propuesto, sin implementar ni validar**.
+Responde a la petición del 3 de octubre: editar una regla, guardar el cambio y
+reabrir para comprobarlo. En la GUI nativa esta operación se llama **Aplicar**.
+Guardar un preajuste con nombre o una partida son recorridos distintos.
+La primera comprobación cubre reapertura en la misma sesión de Nueva partida;
+no demuestra persistencia al reiniciar CK3 ni en una campaña guardada.
+
+### Recorrido de teclado y lector
+
+1. Desde Opciones, enfocar Reglas y pulsar Intro. Observar la apertura real y
+   publicar la ventana antes de su contenido. Anunciar carga, disponibilidad y
+   límites de cobertura; un inventario incompleto nunca equivale a lista vacía.
+2. Recorrer las reglas visibles por identidad técnica. Cada anuncio incluye
+   nombre, valor actual, descripción evaluada y aviso de bloqueo de logros cuando
+   lo muestra el juego. El foco no cambia el ajuste.
+3. Propuesta de teclado local al modal: Arriba/Abajo recorre reglas y acciones
+   finales; Izquierda/Derecha solicita el ajuste anterior/siguiente solo cuando
+   la regla enfocada permite esa acción. Intro sobre Aplicar guarda los ajustes
+   según la acción nativa. Auditar antes los atajos y plantillas de esta ventana;
+   este reparto aún no está entregado. No reutilizar Tab sin resolver su uso nativo.
+4. Después de cada ajuste, esperar un estado nuevo del motor y anunciarlo. Si no
+   cambia, indicarlo sin predecir el siguiente valor. No interpretar una llamada
+   al callback como confirmación de un cambio.
+5. Al activar Aplicar, ejecutar la secuencia nativa `ApplySettings` y `Hide`, con
+   las condiciones originales. Observar cierre y recuperación de Opciones. Decir
+   que se cerró tras solicitar aplicar; reservar la confirmación del valor para
+   su observación posterior. Mantener Cerrar (`Hide`) como acción distinta y no
+   llamarlo Cancelar ni prometer que revierte hasta comprobar su semántica.
+6. El jugador reabre Reglas con Intro. Construir una generación nueva, resolver
+   otra vez la regla y leer su ajuste actual desde CK3. Restaurar el foco por
+   identidad cuando siga visible; si desapareció o está filtrada, anunciarlo.
+   Comparar con el valor observado después de editar. Anunciar coincidencia o
+   discrepancia sin reintentar ni volver a aplicar automáticamente.
+
+### Escritura del adaptador
+
+- Añadir un módulo de adaptación de reglas, por ejemplo `tools/rules_accessibility.py`,
+  integrado desde `tools/build_mod.py`. Reutilizar `setup_identities.py`, el emisor
+  serializado, la navegación de colecciones y la pila existentes. No habilitar
+  acciones simplemente porque AACI1 haya validado un inventario.
+- Publicar cada fila desde `JominiGameRules.GetVisibleSettings`, conservando su
+  contexto `GuiGameRule`. Las fuentes locales son `GameRule.GetName`,
+  `GuiGameRule.GetSetting`, `GameRuleSetting.GetName/GetDescription` y el indicador
+  `HasFlag('blocks_achievements')`. Leer solo los datos que la GUI original muestra.
+- Reutilizar el contrato de control ajustable AAC5 para el elemento enfocado;
+  mantener por separado inventario, cursor y estados dinámicos. Ampliar los
+  contratos del manifiesto y del receptor donde falten capacidades, sin utilizar
+  texto traducido o posición de fila como identidad. La identidad del ajuste
+  seleccionado necesita verificarse en las definiciones y contratos exportados:
+  la validación de 81 reglas no acredita por sí sola identidades de sus ajustes.
+- Generar receptores en el contexto original que ejecuten `GuiGameRule.Prev/Next`
+  y conserven todos los callbacks y condiciones de cada control. Antes de actuar,
+  revalidar sesión, generación, regla enfocada, ventana efectiva y disponibilidad.
+  Tras el callback, invalidar referencias que puedan haber cambiado y volver a
+  observar. Conservar visibilidad de edición `IsHost` y
+  `Not(HasGameStartedForTheFirstTime)` donde la GUI las exige.
+- Mantener atajos fijos y resolver competencia mediante `enabled`, incluyendo
+  fondo, bloqueadores y receptores de destino. Una pulsación debe producir una
+  única acción; la vuelta al padre no puede activar otro control por la misma tecla.
+- Guardar para la comprobación únicamente identidad y valores observados antes y
+  después, más sesión y correlación del intento. Al reabrir, no reutilizar la
+  instantánea antigua como resultado; exigir nueva generación y observación viva.
+  Invalidar la comprobación al cambiar de sesión o contexto incompatible.
+- No hacer un escaneo completo por cada flecha o ajuste. El inventario de 0.1.16
+  tardó unos 12 segundos: medir carga y actualización, conservar navegación durante
+  carga con orden definido y evitar anunciar datos caducados como actuales.
+- Categorías, restablecer valores y preajustes deben tener sus propios controles,
+  estados y acciones originales. La primera entrega acotada debe declarar lo que
+  falta, sin presentarse como accesibilidad completa de Reglas. El índice de
+  categoría `CVector2i` solo invalida contexto actualmente; no es su identidad.
+
+### Comprobación y aceptación
+
+Pruebas técnicas: contratos reales de las filas y acciones; texto/valor dinámico;
+regla deshabilitada; colección vacía, parcial y desconocida; foco tras reordenar;
+mensajes atrasados; cambio de categoría y de sesión; aplicación y reapertura sin
+reutilizar caché. Verificar tanto coincidencia como discrepancia del valor nuevo.
+Una prueba que solo invoque callbacks no demuestra despacho físico del teclado.
+
+Prueba viva con teclado y lector, en un perfil de prueba: registrar versión,
+hashes y sesión; abrir Reglas, elegir una regla visible y editable y anotar su
+valor A; ajustarla y observar B; enfocar Aplicar y activarlo una sola vez; observar
+cierre y retorno a Opciones; reabrir y localizar la misma identidad en una nueva
+generación; leer B desde el motor. Repetir el recorrido y comprobar pérdida de
+primer plano, modificadores, tecla mantenida y ausencia de activación del fondo.
+Cuando el ajuste permita volver a A, restaurarlo por la misma vía y verificarlo.
+El jugador elige los cambios; el adaptador no decide ni automatiza la prueba.
+
+La evidencia debe correlacionar pulsación, receptor ejecutado, valor observado,
+Aplicar, transición de cierre, reapertura y valor nuevo. Una emisión Tolk aceptada
+no sustituye la confirmación del jugador de que oyó nombre, valor y resultado.
+Si solo se demuestra B después de reabrir, informar ese hecho; no extrapolar a
+persistencia en disco, preajustes, otras versiones, mods, Ironman o multijugador.
+
+## Investigación histórica y contratos de referencia
+
 **Actualización posterior: 0.1.8 instalada.** Lectura de grupos, escenarios y personajes con navegación sin recarga por flecha y aceptación durante la carga. [Corrección y evidencia](navegacion-colecciones-0.1.8.md). La selección y apertura de fichas siguen pendientes; los estados anteriores se conservan como historial.
 
 **Estado actualizado el 2026-09-29: 0.1.4 experimental instalada.** La entrada nativa de 0.1.2 está implementada y la llegada a Nueva partida se observó. La bienvenida recibió lectura básica, cierre y retorno en 0.1.3, pero el cierre físico por Intro/Escape falló; 0.1.4 añadió diagnóstico y ya registró esos intentos. Véanse [incidencia actual](tutorial-bienvenida.md) y [estado y herramientas](estado-y-herramientas-2026-09-29.md). La selección completa de escenarios/personajes sigue pendiente. El análisis inicial y la sonda siguientes se conservan como antecedentes.

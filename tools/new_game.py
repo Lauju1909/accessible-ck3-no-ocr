@@ -2,7 +2,7 @@
 from gui_source import apply_edits, parse
 
 BOOKMARKS = 'game/gui/frontend_bookmarks.gui'
-BOOKMARKS_HASH = 'C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267'
+BOOKMARKS_HASH = 'B10F7DF924B7FB3E319F4DADA17663D51F3C79744C8A41D6AFA9D5D6DDD7C80C'
 # tab_14 ya está definido sin tecla en shortcuts.shortcuts de esta versión.
 # Cambia el atajo del control real; no crea otro callback ni altera su enabled.
 NEW_GAME_SHORTCUT = "[Select_CString(And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.HasValue('aac_focus', 'new')), 'confirm', 'tab_14')]"

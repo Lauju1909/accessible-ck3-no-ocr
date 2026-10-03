@@ -14,8 +14,7 @@ import uuid
 from build_mod import GAME, ROOT, concatenate, generate
 from gui_source import apply_edits, parse
 
-BOOKMARKS = 'game/gui/frontend_bookmarks.gui'
-BOOKMARKS_HASH = 'C853B48F42A5A3B84208B2FC570C02F5FCB5DA217133553C6A5B70B7F8F0F267'
+from new_game import BOOKMARKS, BOOKMARKS_HASH
 
 
 def prepare(game: Path, session: str) -> dict[str, str]:

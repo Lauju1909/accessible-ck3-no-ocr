@@ -14,7 +14,7 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from bookmark_inventory import character_identity, load_inventory, resolve_identity
-from build_mod import GAME, generate
+from build_mod import GAME, GAME_VERSION, generate
 from check_bookmark_collections_probe import check, check_installed, parse_messages
 from gui_source import parse
 from probe_bookmark_collections import (
@@ -29,11 +29,11 @@ class BookmarkInventoryTests(unittest.TestCase):
         inventory = load_inventory(GAME / GROUPS, GAME / BOOKMARK_DEFINITIONS)
 
         self.assertEqual(len(inventory.groups), 3)
-        self.assertEqual(len(inventory.bookmarks), 19)
-        self.assertEqual(len(inventory.visible_character_pairs), 97)
-        self.assertEqual(inventory.maximum_grouped_bookmarks, 7)
+        self.assertEqual(len(inventory.bookmarks), 20)
+        self.assertEqual(len(inventory.visible_character_pairs), 102)
+        self.assertEqual(inventory.maximum_grouped_bookmarks, 8)
         self.assertEqual(inventory.maximum_characters, 18)
-        self.assertEqual(len(set(inventory.visible_character_pairs)), 97)
+        self.assertEqual(len(set(inventory.visible_character_pairs)), 102)
         self.assertTrue(all(str(key).startswith("bm_group_") for key in inventory.groups))
 
     def test_expressions_distinguish_unknown_and_ambiguous(self) -> None:
@@ -47,7 +47,16 @@ class BookmarkInventoryTests(unittest.TestCase):
         self.assertIn("BookmarkCharacter.GetBookmark", characters.value)
         self.assertIn("BookmarkCharacter.GetLandedTitleTemplate.Self", characters.value)
         self.assertNotIn("BookmarkCharacter.GetLandedTitleTemplate,", characters.value)
-        self.assertIn("GetLandedTitpleTemplate", characters.value)
+        evidence_path = Path(__file__).resolve().parents[1] / 'docs/evidencia/funcion-personajes-1.20.0.3.json'
+        evidence = json.loads(evidence_path.read_text(encoding='utf-8'))
+        self.assertEqual(evidence['game_version'], GAME_VERSION)
+        declaration = next(d['text'] for d in evidence['declarations']
+                           if 'Definition type: Global promote' in d['text'])
+        getter = declaration.split('( Arg0 )', 1)[0]
+        self.assertIn("Return type: LandedTitleTemplate", declaration)
+        for expression in (characters.value, characters.status, characters.known):
+            self.assertIn(getter + "('", expression)
+            self.assertNotIn('GetLandedTitpleTemplate', expression)
         self.assertIn("Concatenate('scenario_'", characters.status)
         self.assertIn("Concatenate('title_'", characters.status)
         self.assertIn("'ambiguous'", characters.status)
@@ -199,8 +208,8 @@ class BookmarkCollectionsProbeTests(unittest.TestCase):
             self.assertIn("GetVariableSystem.HasValue('aac_probe_identity_status', 'known')",
                           produced_text)
             self.assertEqual(result["groups"], 3)
-            self.assertEqual(result["bookmarks"], 19)
-            self.assertEqual(result["visible_characters"], 97)
+            self.assertEqual(result["bookmarks"], 20)
+            self.assertEqual(result["visible_characters"], 102)
             self.assertTrue((Path(str(result["profile"])) / "probe.json").is_file())
 
     def test_unknown_gui_contract_is_rejected_before_writing(self) -> None:
@@ -209,6 +218,9 @@ class BookmarkCollectionsProbeTests(unittest.TestCase):
             bookmarks = game / "game" / "gui" / "frontend_bookmarks.gui"
             bookmarks.parent.mkdir(parents=True)
             bookmarks.write_text("widget = {}", encoding="utf-8")
+            (game / 'launcher').mkdir()
+            (game / 'launcher/launcher-settings.json').write_text(
+                json.dumps({'rawVersion': GAME_VERSION}), encoding='utf-8')
             output = Path(folder) / "output"
             with patch("probe_bookmark_collections.ROOT", output):
                 with self.assertRaisesRegex(ValueError, "Contrato.*no reconocido"):
