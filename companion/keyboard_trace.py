@@ -15,32 +15,45 @@ UP = (0x101, 0x105)
 
 class KeyEdges:
     """Estado de repetición; no conserva teclas ajenas al diagnóstico."""
-    def __init__(self) -> None:
+    def __init__(self, *, character_probe: bool = False, character_details: bool = False) -> None:
         self.held: set[int] = set()
+        self.detail_labels: dict[int, str] = {}
         self.sequence = 0
+        self.character_probe = character_probe
+        self.character_details = character_details
 
-    def observe(self, code: int, message: int, foreground: bool) -> dict[str, object] | None:
+    def observe(self, code: int, message: int, foreground: bool, *, alt: bool = False, shift: bool = False) -> dict[str, object] | None:
         if not foreground:
             self.held.clear()
+            self.detail_labels.clear()
             return None
-        if code not in KEYS or message not in (*DOWN, *UP):
+        probe_key = self.character_probe and code == 0x44 and (alt or code in self.held)
+        detail_key = self.character_details and code == 0x56 and (alt or shift or code in self.held)
+        if (code not in KEYS and not probe_key and not detail_key) or message not in (*DOWN, *UP):
             return None
+        detail_label = self.detail_labels.get(code, 'alt_v' if alt else 'shift_v')
         down = message in DOWN
         repeated = down and code in self.held
         if down:
             self.held.add(code)
+            if detail_key:
+                self.detail_labels[code] = detail_label
         else:
             self.held.discard(code)
+            self.detail_labels.pop(code, None)
         self.sequence += 1
-        return {'event': 'key_input', 'key': KEYS[code], 'phase': 'down' if down else 'up',
+        return {'event': 'key_input', 'key': detail_label if detail_key else 'alt_d' if probe_key else KEYS[code], 'phase': 'down' if down else 'up',
                 'repeat': repeated, 'input_sequence': self.sequence}
 
 
 class KeyboardTrace:
     """Hook de diagnóstico con cola; nunca escribe archivos desde el callback."""
-    def __init__(self, pid: int, context: Callable[[], dict[str, object] | None]) -> None:
+    def __init__(self, pid: int, context: Callable[[], dict[str, object] | None], *,
+                 character_probe: bool = False, character_details: bool = False) -> None:
         self.pid = pid
         self.context = context
+        self.character_probe = character_probe
+        self.character_details = character_details
         self.events: Queue[dict[str, object]] = Queue(maxsize=2048)
         self.dropped = 0
         self.reported_dropped = 0
@@ -114,7 +127,7 @@ class KeyboardTrace:
             kernel.GetCurrentThreadId.restype = wintypes.DWORD
             kernel.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
             kernel.GetModuleHandleW.restype = wintypes.HMODULE
-            edges = KeyEdges()
+            edges = KeyEdges(character_probe=self.character_probe, character_details=self.character_details)
 
             @callback_type
             def callback(code: int, message: int, address: int) -> int:
@@ -123,7 +136,9 @@ class KeyboardTrace:
                         pid = wintypes.DWORD()
                         user.GetWindowThreadProcessId(user.GetForegroundWindow(), ctypes.byref(pid))
                         data = ctypes.cast(address, ctypes.POINTER(KeyboardData)).contents
-                        event = edges.observe(data.vkCode, message, pid.value == self.pid)
+                        event = edges.observe(data.vkCode, message, pid.value == self.pid,
+                                              alt=bool(user.GetAsyncKeyState(0x12) & 0x8000),
+                                              shift=bool(user.GetAsyncKeyState(0x10) & 0x8000))
                         if event is not None:
                             event.update({'source': 'windows_keyboard_hook', 'input_monotonic': time.monotonic(),
                                           'windows_time_ms': data.time, 'injected': bool(data.flags & 0x10),
@@ -142,7 +157,9 @@ class KeyboardTrace:
             hook = user.SetWindowsHookExW(13, callback, kernel.GetModuleHandleW(None), 0)
             if not hook:
                 raise ctypes.WinError(ctypes.get_last_error())
-            self.enqueue({'event': 'keyboard_trace_started', 'pid': self.pid, 'keys': list(KEYS.values())})
+            self.enqueue({'event': 'keyboard_trace_started', 'pid': self.pid,
+                          'keys': list(KEYS.values()) + (['alt_d'] if self.character_probe else [])
+                                  + (['alt_v', 'shift_v'] if self.character_details else [])})
             self.ready.set()
             while not self.stopping.is_set():
                 status = user.GetMessageW(ctypes.byref(msg), None, 0, 0)

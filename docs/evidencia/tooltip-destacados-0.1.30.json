@@ -1,0 +1,79 @@
+{
+  "version": "0.1.30-experimental",
+  "session": "ed86bf9e-eff1-4c00-8feb-f3e4ebaa707f",
+  "python_tests": 177,
+  "installation_tests": 23,
+  "installed_files": [
+    {
+      "path": "gui/frontend_main.gui",
+      "sha256": "DDC6B9854AC28368E35D26B01ADCA2603D37FF84906494B2A22A662DC9388E01"
+    },
+    {
+      "path": "gui/frontend_bookmarks.gui",
+      "sha256": "9AE6EEACD2B896D7030BD6A13727CEEFDA26C37221DC312F926230017AB90555"
+    },
+    {
+      "path": "descriptor.mod",
+      "sha256": "FF4B7F3C4FDE04BF3ED85E0F3499697FB3B645DD83779C9C56A5C9C06BA83B11"
+    },
+    {
+      "path": "aac-manifest.json",
+      "sha256": "7894BD7F5B111DDEE92EC8A7A3128AA019A5FA89731F221B8E9F8B83D3E0749F"
+    },
+    {
+      "path": "aac-runtime/companion/main.py",
+      "sha256": "D4BBCF00108556EBFFEE94ABE9C315DFBD18C946675C54BBE32B25396341CE0D"
+    },
+    {
+      "path": "aac-runtime/companion/protocol.py",
+      "sha256": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F"
+    },
+    {
+      "path": "aac-runtime/companion/speech.py",
+      "sha256": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3"
+    },
+    {
+      "path": "aac-runtime/companion/keyboard_trace.py",
+      "sha256": "ACB9F02B508D468565F650190CC1183CCFE6A0793F10DC5AD4AA63E830EC7F01"
+    },
+    {
+      "path": "aac-runtime/companion/gui_diagnostics.py",
+      "sha256": "AA72A6D5AC12465F6B355C14915C03C9FDBACB5FFEACAABD9B9622DD2D0E03E7"
+    },
+    {
+      "path": "aac-runtime/companion/collection_model.py",
+      "sha256": "F7015585C9E397972132B229004D8B27833C6D7E42DCC6F0F414BD569452E3F4"
+    },
+    {
+      "path": "aac-runtime/mod/Tolk.dll",
+      "sha256": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4"
+    },
+    {
+      "path": "aac-runtime/mod/nvdaControllerClient64.dll",
+      "sha256": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09"
+    },
+    {
+      "path": "gui/game_rules.gui",
+      "sha256": "6D0D63D6D6A30A5C40E8B799CE95DDB61C7EA0F829349B0D8CBA9ECAD9EE599D"
+    },
+    {
+      "path": "gui/window_dlc_info.gui",
+      "sha256": "9EC70B92F89ADCC737F0C2130453337D84AAB294A930DD64888FE44B4CF37F6D"
+    },
+    {
+      "path": "aac-runtime/companion/control_model.py",
+      "sha256": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C"
+    },
+    {
+      "path": "aac-runtime/companion/window_state.py",
+      "sha256": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70"
+    },
+    {
+      "path": "aac-runtime/companion/identity_model.py",
+      "sha256": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+    }
+  ],
+  "logs_unchanged": true,
+  "game_started": false,
+  "live_verified": false
+}

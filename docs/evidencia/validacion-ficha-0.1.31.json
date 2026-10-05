@@ -1,0 +1,73 @@
+{
+  "version": "0.1.31-experimental",
+  "session": "c3b018d3-18c1-4e8d-b4a0-a939fcf30f4e",
+  "player_confirmation": "Perfecto",
+  "tolk_outputs": 74,
+  "tolk_accepted": 74,
+  "protocol_errors": 0,
+  "window_transitions": 10,
+  "tooltip_identities": [
+    "aac_character_tooltip/bm_1066_rags_to_riches:d_apulia",
+    "aac_character_tooltip/bm_1066_rags_to_riches:d_bohemia",
+    "aac_character_tooltip/bm_1066_rags_to_riches:d_toledo",
+    "aac_character_tooltip/bm_1066_rags_to_riches:d_toscana"
+  ],
+  "related": [
+    {
+      "identity": "aac_character/bm_1066_rags_to_riches:d_toscana/related",
+      "name": "Personajes",
+      "value": "No hay personajes relacionados en esta ficha."
+    },
+    {
+      "identity": "aac_character/bm_1066_rags_to_riches:d_toscana/related",
+      "name": "Personajes",
+      "value": "No hay personajes relacionados en esta ficha."
+    },
+    {
+      "identity": "aac_character/bm_1066_rags_to_riches:d_munster/related",
+      "name": "hijo",
+      "value": "Brian, 18 años"
+    },
+    {
+      "identity": "aac_character/bm_1066_rags_to_riches:d_munster/related",
+      "name": "tía",
+      "value": "Bébinn, 77 años"
+    },
+    {
+      "identity": "aac_character/bm_1066_rags_to_riches:d_munster/related",
+      "name": "tía",
+      "value": "Bébinn, 77 años"
+    }
+  ],
+  "logs": [
+    {
+      "path": "aac-dev-logs/current/reader.jsonl",
+      "bytes": 826864,
+      "sha256": "B8EBE99D1AF56EA7A14A173D7DAE588C07DB2C65EC94A9D0DD82B966A26B76B2"
+    },
+    {
+      "path": "aac-dev-logs/current/session.json",
+      "bytes": 245,
+      "sha256": "2F381B36092582B6BB3DB6AF9DF4633D140903C69ADF9E58054806C561158970"
+    },
+    {
+      "path": "logs/error.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "logs/gui_warnings.log",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "aac-dev-logs/current/reader.stderr.txt",
+      "bytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    }
+  ],
+  "limits": [
+    "No acredita campaña ni Empezar",
+    "No acredita todas las fichas o localizaciones"
+  ]
+}

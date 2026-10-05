@@ -1,5 +1,6 @@
 """Cobertura de iconos contra localización real de todas las fechas del contrato."""
 from pathlib import Path
+import json
 import re
 import sys
 import unittest
@@ -9,9 +10,35 @@ sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from build_mod import GAME
 from gui_source import parse
 from collection_model import DESCRIPTION_ICONS, _clean_description
+from control_model import parse_control
 
 
 class DescriptionIconTests(unittest.TestCase):
+    def test_real_related_tooltips_keep_names_ages_culture_and_rite(self):
+        evidence = json.loads((ROOT / 'docs/evidencia/relacionados-bd376690-0.1.27.json').read_text(encoding='utf-8-sig'))
+        payload = evidence['rejected_frame']
+        sid, window, gen, rev, identity, section, role = payload.split('|')[:7]
+        contract = {identity: dict(window=window, section=section, role=role, actions=[], source='observed')}
+        control = parse_control(payload.encode(), sid, contract)
+        for text in ('Harald la Piedra de Esmerilado (hijo)', 'Knud (hijo)',
+                     'Años: 25', 'Años: 23', 'Cultura: danesa', 'Rito: Rito romano'):
+            self.assertIn(text, control.value)
+        self.assertNotIn('\x15', control.value)
+        with self.assertRaises(ValueError):
+            _clean_description('\x15unknown; Texto')
+
+    def test_observed_difficulty_and_government_frames_decode(self):
+        evidence=json.loads((ROOT/'docs/evidencia/ficha-7208a992-0.1.25.json').read_text(encoding='utf-8'))
+        for field,payload in evidence['rejected_frames'].items():
+            sid,window,gen,rev,identity,section,role=payload.split('|')[:7]
+            contract={identity:dict(window=window,section=section,role=role,actions=[],source='observed')}
+            control=parse_control(payload.encode(),sid,contract)
+            self.assertIn('Media' if field=='difficulty' else 'Feudal',control.value)
+        with self.assertRaises(ValueError):
+            _clean_description('\x15unknown_style Texto')
+        for style,text in (('easy','Fácil'),('medium','Media'),('hard','Avanzada')):
+            self.assertEqual(_clean_description(f'\x15difficulty_{style} {text}\x15!'),text)
+
     def test_all_icons_keep_semantic_text_in_source_and_engine_forms(self):
         for icon, meaning in DESCRIPTION_ICONS.items():
             for prefix in ('@', '\x16'):

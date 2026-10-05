@@ -104,6 +104,11 @@ def parse_control(payload: bytes, session: str, contracts: dict[str, dict]) -> C
     name, rest = text.split('|AAC_VALUE|')
     value, description = rest.split('|AAC_DESCRIPTION|')
     name, value, description = (_clean_description(s) for s in (name, value, description))
+    # GetRelation devuelve etiquetas como «(hijo)»: conservar el parentesco
+    # como nombre semántico, sin el envoltorio visual del retrato.
+    if window == 'character' and identity.startswith('aac_character/') and identity.endswith('/related'):
+        if name.startswith('(') and name.endswith(')'):
+            name = name[1:-1].strip()
     if visible == 'no' and any((name, value, description)):
         raise ValueError('Un control oculto no debe publicar su contenido.')
     if visible == 'yes' and not name:

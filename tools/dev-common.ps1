@@ -130,6 +130,16 @@ function ConvertTo-DevBytes($Value) { return ,([Text.Encoding]::UTF8.GetBytes(($
 function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [string]$GameRoot) {
     $manifest = Get-Content -LiteralPath (Join-Path $Payload 'aac-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($manifest.gui_diagnostics -and $manifest.gui_diagnostics.experiment -ne 'baseline') { throw 'Las variantes de atajos son solo para perfiles de investigación; no se instalan con este instalador.' }
+    if ($manifest.character_probe -and $manifest.character_probe.enabled) {
+        $probe = $manifest.character_probe
+        if ($probe.protocol -ne 'AACD1' -or $probe.target -ne 'character_probe_key' -or
+            $probe.mode -ne 'installed-keyboard-entry' -or $probe.starts_campaign -ne $false -or
+            $probe.reads_character_fields -ne $false -or $probe.automatic_input -ne $false -or
+            $probe.marker -ne ('character-callback-probe-1:' + $manifest.session) -or
+            $manifest.collection_probe.enabled -or $manifest.test_navigation) {
+            throw 'Contrato de sonda Alt+D no instalable.'
+        }
+    }
     if ($manifest.collection_probe -and $manifest.collection_probe.enabled) {
         if ($manifest.collection_probe.protocol -ne 'AAC_COLLECTION1' -or
             $manifest.collection_probe.mode -ne 'installed-keyboard-entry' -or

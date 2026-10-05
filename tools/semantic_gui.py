@@ -87,16 +87,19 @@ CONTROLS = (
 )
 
 
-def publisher(control: SemanticControl, session: str) -> str:
+def publisher(control: SemanticControl, session: str, *, identity_expression: str | None = None,
+              focus_expression: str | None = None) -> str:
     c = control
+    focused = focus_expression or c.focused()
     section = 'options' if c.window == 'bookmarks' else c.window
     state = f"Select_CString({c.enabled}, 'yes', 'no')"
     actions = f"Select_CString({c.enabled}, '{','.join(c.actions)}', '')"
-    content = join([f"'{c.identity}|{section}|{c.role}|yes|'", state, "'|'", c.checked,
+    identity = identity_expression or f"'{c.identity}'"
+    content = join([identity, f"'|{section}|{c.role}|yes|'", state, "'|'", c.checked,
                     "'|na|no|'", actions, "'|'", c.name, "'|AAC_VALUE|'", c.value,
                     "'|AAC_DESCRIPTION|'", c.description])
     signature = join([get('aac_generation'), get('aac_revision'), content])
-    gate = f"And({c.focused()}, Not(EqualTo_string({signature}, {get('aac_semantic_signature')})))"
+    gate = f"And({focused}, Not(EqualTo_string({signature}, {get('aac_semantic_signature')})))"
     command = join([f"'help help AAC5|{session}|{c.window}|'", get('aac_generation'), "'|'",
                     get('aac_revision'), "'|'", content, "'|AAC_END| " + 'x'*8192 + "'"])
     updates = (
@@ -111,7 +114,7 @@ def publisher(control: SemanticControl, session: str) -> str:
     if c.key == 'ironman':
         statements += '\n' + set_value('aac_ironman_pending', f"Select_CString(GetVariableSystem.HasValue('aac_semantic_dirty', 'yes'), '', {get('aac_ironman_pending')})")
     return f'''widget = {{ name = {c.identity}_publisher size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({c.focused()}, GetVariableSystem.Exists('aac_bm_transport_pulse'))]"
+        visible = "[And({focused}, GetVariableSystem.Exists('aac_bm_transport_pulse'))]"
         state = {{ name = _show duration = 0.01 {statements} }}
     }}'''
 

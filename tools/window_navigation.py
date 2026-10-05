@@ -6,7 +6,8 @@ from gui_source import apply_edits, parse
 
 PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
            'rules': ['bookmarks'], 'rules_preset': ['rules'],
-           'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc']}
+           'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc'],
+           'character': ['bookmarks']}
 MODALS = ('rules', 'rules_preset', 'dlc_info')
 
 
@@ -20,6 +21,7 @@ def exists(name: str) -> str:
 
 def desired() -> str:
     value = "Select_CString(GameSetup.ShouldShowTutorialPrompt, 'tutorial', 'bookmarks')"
+    value = f"Select_CString(And({exists('aac_character_open')}, Not(GameSetup.ShouldShowTutorialPrompt)), 'character', {value})"
     for window, condition in (
         ('dlc', "GetVariableSystem.Exists('show_dlc_list')"),
         ('rules', exists('aac_visible_rules')),
@@ -41,7 +43,7 @@ def active(window: str) -> str:
         if name == 'rules_preset':
             condition = f"And({exists('aac_visible_rules')}, {condition})"
         modal = f"Select_CString({condition}, '{name}', {modal})"
-    condition = observed(window) if window in ('bookmarks', 'tutorial') else f"EqualTo_string({modal}, '{window}')"
+    condition = observed(window) if window in ('bookmarks', 'tutorial', 'character') else f"EqualTo_string({modal}, '{window}')"
     return (f"And(GetVariableSystem.Exists('aac_bookmarks_active'), And({condition}, "
             f"And(GetVariableSystem.HasValue('aac_window', '{window}'), "
             f"EqualTo_string({get('aac_window_pending')}, ''))))")

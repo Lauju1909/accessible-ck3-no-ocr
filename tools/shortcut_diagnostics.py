@@ -120,10 +120,10 @@ def observer(target: Target, session: str) -> str:
     }}'''
 
 
-def initialization(session: str) -> str:
+def initialization(session: str, extra_targets: tuple[Target, ...] = ()) -> str:
     same = f"GetVariableSystem.HasValue('aac_diag_session', '{session}')"
     names = ['aac_diag_cursor', 'aac_diag_previous_kind']
-    for target in (*TARGETS, *COLLECTION_TARGETS):
+    for target in (*TARGETS, *COLLECTION_TARGETS, *extra_targets):
         names.extend(f'aac_diag_{field}_{target.identity}' for field in
                      ('count', 'overflow', 'callback', 'out', 'sent', 'name', 'raw', 'shortcut', 'query_context'))
     names.extend(f'aac_diag_{field}_{identity}' for identity in STATES
@@ -157,14 +157,15 @@ def state_observer(surface: str, session: str) -> str:
     return result
 
 
-def instrument(source: str, surface: str, session: str, experiment: str = 'baseline', *, collections: bool = False) -> str:
+def instrument(source: str, surface: str, session: str, experiment: str = 'baseline', *,
+               collections: bool = False, extra_targets: tuple[Target, ...] = ()) -> str:
     if experiment not in EXPERIMENTS:
         raise ValueError('Experimento de atajos desconocido.')
     tree = parse(source)
     root_name = 'mainmenu_panel_bottom' if surface == 'main' else 'frontend_bookmarks'
     root = next(b for b in tree.children if b.get('name') == root_name)
     edits: list[tuple[int, int, str]] = []
-    for target in (*TARGETS, *(COLLECTION_TARGETS if collections else ())):
+    for target in (*TARGETS, *(COLLECTION_TARGETS if collections else ()), *extra_targets):
         if target.surface != surface:
             continue
         if target.override:
@@ -190,7 +191,7 @@ def instrument(source: str, surface: str, session: str, experiment: str = 'basel
                           else 'shortcut = "tab_14"'))
     if surface == 'main':
         init = next(b for b in root.children if b.get('name') == 'aac_initialize')
-        edits.append((init.closing, init.closing, '\n'+initialization(session)))
+        edits.append((init.closing, init.closing, '\n'+initialization(session, extra_targets)))
     if surface == 'bookmarks' and experiment == 'root-escape':
         # Control inerte; reutiliza identidad del guard retirado, sin duplicar OnSkipTutorial.
         target = next(t for t in TARGETS if t.identity == 'bookmarks_escape_guard')
@@ -207,9 +208,10 @@ def instrument(source: str, surface: str, session: str, experiment: str = 'basel
     return apply_edits(source, edits)
 
 
-def transport(*, collection_probe: bool = False, collections: bool = False, windows: bool = False) -> str:
+def transport(*, collection_probe: bool = False, collections: bool = False, windows: bool = False,
+              extra_targets: tuple[Target, ...] = ()) -> str:
     """Un único emisor por superficie, turnos justos y buzón persistente por receptor."""
-    identities = [t.identity for t in (*TARGETS, *(COLLECTION_TARGETS if collections else ()))] + list(STATES)
+    identities = [t.identity for t in (*TARGETS, *(COLLECTION_TARGETS if collections else ()), *extra_targets)] + list(STATES)
     def choose(field: str) -> str:
         return select_field(identities, field)
     cursor = get('aac_diag_cursor')

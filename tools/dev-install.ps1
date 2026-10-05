@@ -1,7 +1,8 @@
 ﻿param(
     [string]$GameRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
     [string]$UserDir,
-    [switch]$CollectionProbe
+    [switch]$CollectionProbe,
+    [switch]$CharacterProbe
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-common.ps1"
@@ -12,15 +13,18 @@ try {
     $python = (Get-Command python -ErrorAction Stop).Source
     $buildArguments = @('-B', "$PSScriptRoot/build_mod.py", '--game', $GameRoot, '--output', $payload)
     if ($CollectionProbe) { $buildArguments += '--collection-probe' }
+    if ($CharacterProbe) { $buildArguments += '--character-probe' }
     & $python @buildArguments
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el mod; no se ha instalado nada.' }
     Install-DevPayload -Payload $payload -Repo $repo -UserDir $UserDir -GameRoot $GameRoot
-    if ($CollectionProbe) {
+    if ($CharacterProbe) {
+        Write-Output 'Sonda de carga y Alt+D instalada en disco. La carga en CK3 aún no está comprobada.'
+    } elseif ($CollectionProbe) {
         Write-Output 'Para arrancar la sonda con la compañera del lector: dev_start_collection_probe.bat.'
         Write-Output 'Sonda de colecciones instalada. Al entrar en Nueva partida publicará identidades y cambiará una vez de escenario; nunca inicia una campaña.'
     } else {
         $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw | ConvertFrom-Json
         Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output "$($manifest.version), CK3 $($manifest.game_version): Intro cambia Ironman en Opciones; DLC permite consultar filas con flechas, Inicio/Fin y Re/Av Pág. Pendiente de confirmar estos recorridos con teclado y lector."
+        Write-Output "$($manifest.version), CK3 $($manifest.game_version): Alt+V lee la ficha del personaje seleccionado. Arriba/Abajo recorre campos; Re/Av Pág cambia de categoría y Escape vuelve. Lectura nueva pendiente de validación viva."
     }
 } catch { Write-Error $_; exit 1 }

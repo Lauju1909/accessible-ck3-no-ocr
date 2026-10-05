@@ -1,5 +1,113 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**0.1.31 confirmada por el jugador.** Sesión `c3b018d3`: 74 anuncios Tolk
+aceptados, cero errores de protocolo, motor, GUI o stderr del lector. Tooltips
+de cuatro destacados; ficha de Matilda sin acompañantes y ficha de Murchad
+con «hijo. Brian, 18 años» y «tía. Bébinn, 77 años». Diez transiciones de
+ventana; el jugador confirmó «Perfecto». No extender a campaña ni Empezar.
+Se corrige la referencia antigua Alt+I en metadatos a Alt+V.
+Véase `docs/evidencia/validacion-ficha-0.1.31.json`.
+
+**0.1.31: arranque principal y parentescos.** El jugador confirmó 0.1.30;
+sesión `206ce0c0` con tooltips de Harald, Guillermo y Malcolm sin errores de
+protocolo observados. `dev_start.bat` usa ahora la resolución del perfil
+habitual de la ficha; el bat de ficha delega en él. Relacionados anuncia
+parentesco, nombre y edad, sin encabezado redundante. Shift+V conserva el
+tooltip original. Nueva voz/arranque completo pendientes de prueba humana.
+Véase `docs/arranque-y-parentescos-0.1.31.md`.
+
+**0.1.30: Shift+V en destacados.** Consulta GetTooltip de la fila enfocada
+antes de seleccionar, mediante su contexto vivo e identidad técnica.
+No cambia la selección ni usa el seleccionado como sustituto del enfocado.
+Revalida sesión, generación, contexto, modalidad y lista preparada dentro
+del callback; conserva Shift+V de relacionados. Pendiente de prueba física.
+Véase `docs/tooltip-destacados-0.1.30.md`.
+
+**0.1.29: Alt+V y relacionados individuales.** A petición del jugador se
+sustituye Alt+I por Alt+V. Arriba/Abajo recorre acompañantes y Shift+V lee
+solo el tooltip del enfocado. Se elimina el campo `related_details`.
+Cursor temporal ligado al búfer/propietario/generación; no tratar el índice
+como identidad persistente ni seleccionar al hijo como gobernante.
+Pendiente de prueba física de los nuevos atajos. Véase
+`docs/ficha-teclado-0.1.29.md`.
+
+**0.1.28 instalada: corrección de detalles de relacionados.** El jugador
+confirmó oír los hijos en 0.1.27, sesión `bd376690`. Dos intentos de detalles
+fallaron porque el decodificador rechazaba U+0015 seguido de `T;`, formato de
+título del tooltip. CK3 sí entregó Harald (25), Knud (23), cultura y rito.
+Se admite ese formato concreto conservando el texto; 18 pruebas enfocadas
+aprobadas, incluida reproducción del mensaje real. Pendiente de nueva prueba
+con lector. Evidencia: `docs/evidencia/relacionados-bd376690-0.1.27.json`.
+
+**0.1.27: lectura de relacionados y lemas implementada.** La categoría
+Personajes relacionados lee conjuntamente nombres/parentescos y, con Abajo,
+tooltips completos de `GetRelatedCharacters`. No es toda la familia ni una
+lista de acciones: `bm_portrait` vacía el callback izquierdo. La identidad
+publicada es del campo colectivo del propietario; el índice solo serializa
+el escaneo. El búfer se invalida por propietario/generación/reapertura/tamaño
+y se publica completo; vacío y timeout tienen estados distintos. Pendiente
+de prueba viva. Véase `docs/personajes-relacionados-0.1.27.md`.
+
+**0.1.26 instalada, selección y voz breve:** la sesión `7208a992` demostró lectura de
+campos del seleccionado por Alt+I, pero también un desfase al pulsar flechas
+durante la reconstrucción de la lista después de Escape. La GUI sobrescribía
+la identidad a restaurar con una lista parcial; el lector conservaba otro
+cursor. Reproducción: volver a Harald y Abajo durante carga acababa en Guillermo;
+la corrección llega a Svend. Congelar la identidad de restauración y conservar
+los movimientos en orden. AAC4 publica ahora el foco real con contrato
+`focus: engine`; no reconstruir un segundo cursor para ese contrato.
+La voz de ficha usa etiqueta y valor, categoría solo al cambiar. Se corrigen
+los formatos observados de dificultad/gobierno y no se narran estados internos.
+Pasan 171 pruebas Python y 23 de instalación/reversión; verificados 17 archivos.
+La corrección necesita nueva prueba viva. Subtítulo y una etiqueta relacionada
+tienen errores de localización pendientes, sin reconstrucción de datos.
+Consultar `docs/correccion-ficha-0.1.26.md` y la evidencia `ficha-7208a992-0.1.25.json`.
+
+**0.1.25: ficha de destacados implementada e instalada el 5 de octubre.**
+Alt+I abre nombre, edad y otros campos del `BookmarkCharacter` seleccionado.
+Arriba/Abajo recorre campos, Re/Av Pág categorías, Alt+I repite y Escape vuelve.
+Reutiliza AAC5, pila de ventanas y Tolk; las identidades incluyen persona y campo.
+La GUI deshabilita receptores del fondo mediante `enabled` y protege Empezar.
+Pasan 167 pruebas Python (10 específicas de ficha) y 23 de instalación/reversión.
+Pendiente de prueba viva: no extender la confirmación de Alt+D a Alt+I ni a datos.
+Rasgos, habilidades, relacionados, tooltips adicionales y campaña pendientes.
+Usar `dev_start_character_details.bat`; la sonda histórica Alt+D no lee campos.
+Consultar `docs/ficha-personaje-0.1.25.md`.
+
+**Antecedente: alternativas de atajo investigadas antes de implementar:**
+Ctrl+D está ocupado por el modo de mapa de desarrollo; Ctrl+I se usa en el
+editor de nodos del motor. Alt+I es la recomendación tras revisar los ocho
+catálogos de atajos y 558 GUI de CK3 1.20.0.3: solo se encontró el alias
+`_alt_i`, sin receptor. No se encontró conflicto global en NVDA revisado.
+Es evidencia estática; la prueba física de Alt+D no valida Alt+I. El jugador
+pidió investigar antes de implementar. Véase
+`docs/atajos-ficha-personaje-2026-10-05.md`.
+
+**Carga y Alt+D comprobados en vivo el 5 de octubre:** sesión `1c6a0f84`,
+variante `0.1.24-character-callback-probe.1`. CK3 emitió la marca de carga y
+contadores 0/1/2; dos pulsaciones físicas sin repetición correspondieron a dos
+callbacks, uno por pulsación, en Nueva partida. Tolk aceptó los tres avisos;
+errores del motor y lector vacíos. El jugador confirmó: «Sí, escuché los tres».
+La carga desde arranque y este despacho
+ya están acreditados; no repetir esta fase como bloqueo. Siguiente paso: leer
+selección, identidad, nombre y edad conservando la señal independiente.
+No acredita recarga en caliente, campos de personaje ni la ficha. Véanse
+`docs/sonda-carga-personaje-2026-10-03.md` y
+`docs/evidencia/validacion-sonda-carga-2026-10-05.json`.
+
+**Ficha de personaje investigada el 3 de octubre; sin implementación:** el
+jugador propuso Alt+D, Re/Av Pág por categorías y Arriba/Abajo por elementos,
+con reutilización en campaña. `GameSetup.GetSelectedCharacter` devuelve
+`BookmarkCharacter`, sin rasgos/habilidades ni conversión directa a `Character`
+en el contrato revisado. Lobby y campaña tienen contextos de personaje completo.
+Las sondas temporales no publicaron detalles; el archivo activo quedó restaurado
+con hash idéntico. La causa de la falta de emisión no se aisló: no dar por
+demostrada una recarga, un fallo de getter o de selección. Consultar
+`docs/ficha-personaje-investigacion-2026-10-03.md` y su evidencia antes de retomar.
+La sonda posterior del 5 de octubre resuelve carga desde arranque y callback
+Alt+D para su recorrido; no explica el fallo de las sondas temporales. No repetir
+pruebas aisladas como validación de teclado. La selección confirmada conserva su alcance.
+
 **Selección de personajes confirmada el 3 de octubre en 0.1.24:** el jugador
 confirmó poder seleccionar personajes en CK3 1.20.0.3. La sesión `64fe4fdb`
 registra dos activaciones nativas y selección observada de Roberto «Frangópulo»

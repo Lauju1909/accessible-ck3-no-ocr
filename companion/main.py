@@ -11,7 +11,7 @@ import time
 from protocol import Decoder, Focus, Item
 from speech import Speech
 from keyboard_trace import KeyboardTrace
-from gui_diagnostics import DiagnosticDecoder
+from gui_diagnostics import DiagnosticDecoder, CharacterProbeFeedback
 from collection_model import CollectionMessage, CollectionStore, CollectionView
 from control_model import ControlSnapshot
 from window_state import WindowStack, WindowTransition
@@ -22,7 +22,7 @@ def collection_item(view: CollectionView) -> Item:
     message = view.message
     return Item(message.session, message.window, message.generation, message.revision,
                 view.identity, view.identity, message.collection, True,
-                view.name, view.description, 'text', view.state)
+                view.name, view.description, 'text', source=view.source)
 
 class GameProcess:
     def __init__(self, pid: int) -> None:
@@ -83,6 +83,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       identity_families=manifest.get('identity_families', {}))
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
+    probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
+    probe_notice: str | None = None
     focus = Focus()
     collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
     recorder = Recorder(audit)
@@ -96,7 +98,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
         return {'session': item.session, 'window': item.window, 'focus': item.logical_id,
                 'generation': item.generation, 'revision': item.revision}
 
-    keyboard = KeyboardTrace(pid, keyboard_context)
+    keyboard = KeyboardTrace(pid, keyboard_context, character_probe=probe_feedback.enabled,
+                             character_details=manifest.get('character_details', {}).get('enabled', False))
     active = False
     last_item: Item | None = None
     last_spoken: tuple[object, ...] | None = None
@@ -135,8 +138,10 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     stream.seek(offset)
                     chunk = stream.read(1024*1024)
                     offset += len(chunk)
-                # No pasan por Focus, last_item ni Speech: conservar todos los receptores.
-                for record in gui_decoder.feed(chunk):
+                # Conservar todos los receptores sin mover el foco. Solo la sonda
+                # optativa puede producir un aviso, después de procesar ventanas.
+                gui_records = gui_decoder.feed(chunk)
+                for record in gui_records:
                     recorder.write(record)
                 for error in gui_decoder.errors:
                     recorder.write({'event': 'gui_diagnostic_error', 'error': error})
@@ -144,6 +149,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 for item in decoder.feed(chunk):
                     if isinstance(item, WindowTransition):
                         if stack.apply(item):
+                            if item.path[-1] != 'bookmarks':
+                                probe_notice = None
                             last_item = None
                             cancelled = identities_observed.cancel('Inventario interrumpido por cambio de ventana.')
                             if cancelled is not None:
@@ -190,10 +197,24 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         recorder.write({'event': 'snapshot', 'item': asdict(item), 'foreground': active})
                 for error in decoder.errors:
                     recorder.write({'event': 'protocol_error', 'error': error})
+                if decoder.errors and stack.path == ('bookmarks', 'character') and last_item is None:
+                    notice = 'No se pudo leer este campo de la ficha. Puedes pasar al siguiente o volver con Escape. El error quedó registrado.'
+                    recorder.write({'event': 'character_field_error', 'text': notice})
+                    if speech and active:
+                        speech.say(notice)
                 decoder.errors.clear()
                 for error in collections.errors:
                     recorder.write({'event': 'collection_error', 'error': error})
                 collections.errors.clear()
+                # Los logs pueden agrupar entrada/salida del tutorial y el primer
+                # diagnóstico en un bloque. Decidir la voz con la ventana final.
+                if stack.path == ('bookmarks',):
+                    for record in gui_records:
+                        notice = probe_feedback.accept(record, current_generation=stack.stamp[0])
+                        if notice is not None:
+                            recorder.write({'event': 'character_probe_observed', 'session': manifest['session'],
+                                            'marker': probe_feedback.marker, 'count': record['callback_count'], 'text': notice})
+                            probe_notice = notice
             expired = collections.expire()
             identity_expired = identities_observed.expire()
             if identity_expired is not None:
@@ -203,6 +224,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 item = collection_item(expired)
                 if focus.accept(item):
                     last_item = item
+            if probe_notice is not None and active and speech:
+                speech.say(probe_notice)
+                recorder.write({'event': 'character_probe_notice', 'text': probe_notice})
+                probe_notice = None
+                last_item = None
             if last_item is not None:
                 # El último control recibido reemplaza los intermedios del mismo bloque del log.
                 key = (last_item.window, last_item.generation, last_item.revision, last_item.identity,

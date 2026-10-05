@@ -1,0 +1,230 @@
+{
+  "date": "2026-10-05",
+  "timezone": "Asia/Tokyo",
+  "session": "1c6a0f84-65fa-46c8-a54c-bf07225ce5c6",
+  "version": "0.1.24-character-callback-probe.1",
+  "game_contract_version": "1.20.0.3",
+  "scope": "Carga de la GUI instrumentada desde arranque y recepción física de Alt+D en Nueva partida; no lectura de campos ni ficha.",
+  "result": {
+    "session": "1c6a0f84-65fa-46c8-a54c-bf07225ce5c6",
+    "load_verified": true,
+    "callback_verified": true,
+    "keyboard_sequence_verified": true,
+    "speech_outputs_accepted": true,
+    "player_heard": null,
+    "counts": [
+      0,
+      1,
+      2
+    ],
+    "issues": [],
+    "passed": true,
+    "reader_sha256": "b8a2469cabf2b4f58b0de63a75393ae88b8e4c7f9a1e6a49848434b7b6149383",
+    "user_dir": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+    "engine_error_log_bytes": 0,
+    "scope": "Carga y callback diagnóstico; no ficha ni selección, campaña o audición humana."
+  },
+  "player_confirmation": {
+    "execution_report": "Listo. Revísalo.",
+    "heard_all_three": true,
+    "hearing_confirmation_requested": true,
+    "hearing_confirmation": "Sí, escuché los tres",
+    "date": "2026-10-05"
+  },
+  "review": {
+    "reader_records": 71,
+    "all_tolk_outputs": 5,
+    "rejected_tolk_outputs": 0,
+    "protocol_or_diagnostic_errors": 0,
+    "reader_stderr_bytes": 0,
+    "engine_error_log_bytes": 0,
+    "installed_files_verified": 17,
+    "probe_still_installed": true,
+    "review_changed_installed_files": false
+  },
+  "load_and_callbacks": [
+    {
+      "utc": "2026-10-04T23:52:48Z",
+      "monotonic": 42660.546,
+      "callback_count": 0,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "context": {
+        "generation": 2,
+        "revision": 1,
+        "window": "bookmarks",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "summary",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "last_callback": null,
+      "widget_name": "character-callback-probe-1:1c6a0f84-65fa-46c8-a54c-bf07225ce5c6"
+    },
+    {
+      "utc": "2026-10-04T23:52:56Z",
+      "monotonic": 42668.046,
+      "callback_count": 1,
+      "callback_delta": 1,
+      "callbacks_coalesced": false,
+      "context": {
+        "generation": 2,
+        "revision": 1,
+        "window": "bookmarks",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "summary",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "last_callback": {
+        "generation": 2,
+        "revision": 1,
+        "window": "bookmarks",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "summary",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "widget_name": "character-callback-probe-1:1c6a0f84-65fa-46c8-a54c-bf07225ce5c6"
+    },
+    {
+      "utc": "2026-10-04T23:53:14Z",
+      "monotonic": 42686.015,
+      "callback_count": 2,
+      "callback_delta": 1,
+      "callbacks_coalesced": false,
+      "context": {
+        "generation": 2,
+        "revision": 1,
+        "window": "bookmarks",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "summary",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "last_callback": {
+        "generation": 2,
+        "revision": 1,
+        "window": "bookmarks",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "summary",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "widget_name": "character-callback-probe-1:1c6a0f84-65fa-46c8-a54c-bf07225ce5c6"
+    }
+  ],
+  "keyboard": [
+    {
+      "utc": "2026-10-04T23:52:56Z",
+      "key": "alt_d",
+      "phase": "down",
+      "repeat": false,
+      "injected": false,
+      "input_monotonic": 42667.796,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": true
+      }
+    },
+    {
+      "utc": "2026-10-04T23:52:56Z",
+      "key": "alt_d",
+      "phase": "up",
+      "repeat": false,
+      "injected": false,
+      "input_monotonic": 42667.921,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": true
+      }
+    },
+    {
+      "utc": "2026-10-04T23:53:13Z",
+      "key": "alt_d",
+      "phase": "down",
+      "repeat": false,
+      "injected": false,
+      "input_monotonic": 42685.531,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": true
+      }
+    },
+    {
+      "utc": "2026-10-04T23:53:14Z",
+      "key": "alt_d",
+      "phase": "up",
+      "repeat": false,
+      "injected": false,
+      "input_monotonic": 42685.671,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      }
+    }
+  ],
+  "probe_speech": [
+    {
+      "utc": "2026-10-04T23:52:48Z",
+      "accepted": true,
+      "text": "Sonda de carga 1c6a0f84 recibida desde CK3. Contador de Alt D: 0. Pulsa y suelta Alt D una vez; espera el anuncio."
+    },
+    {
+      "utc": "2026-10-04T23:52:56Z",
+      "accepted": true,
+      "text": "Contador de Alt D: 1."
+    },
+    {
+      "utc": "2026-10-04T23:53:14Z",
+      "accepted": true,
+      "text": "Contador de Alt D: 2."
+    }
+  ],
+  "observed_reception_delay_ms": [
+    250.0,
+    484.0
+  ],
+  "timing_limit": "Desde pulsación registrada hasta recepción del diagnóstico; no medición de audición ni instante exacto del callback.",
+  "installed_hashes": {
+    "gui/frontend_main.gui": "6DEB1B44038A8B17343F8EE9E3D34228220D1A28FE0EC4889D7E03F281F4F78A",
+    "gui/frontend_bookmarks.gui": "49ECCD360F2BBF08EC2F0A9FDC0307F3F0D9D01AF86D4BFB2910AE2F674B3154",
+    "descriptor.mod": "B04401BA2D6C18167ECA1EF26319C825C68A6999F3B18CDA406E2DD806E61843",
+    "aac-manifest.json": "5EEACEF331A2282798260C168B1A151F1C3516F294CB0FD7830DE016C74E7128",
+    "aac-runtime/companion/main.py": "E9EAE737706C578220A1F213E69F0EB8C5E565808363FECDFC0B756864D587DF",
+    "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+    "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+    "aac-runtime/companion/keyboard_trace.py": "DCFB2C084854025FFB910BAD8AE7515BBFE935613FF8E97D7D2F9BAB8C8619DB",
+    "aac-runtime/companion/gui_diagnostics.py": "13C5D5CBB4A6F5D21BE8360E0DF5D593F3FAD48C73D9EDAB31D1BB475A02FB07",
+    "aac-runtime/companion/collection_model.py": "8085935FC4E7E641B832086E6EFCBD56D48EC6ACC6D5FB76D16B0DC75103FCF1",
+    "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+    "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+    "gui/game_rules.gui": "1EDC94EB015DD445DF54767F1C365F6E4771BBD5E2C911104583D59976924188",
+    "gui/window_dlc_info.gui": "25152EE92968294985494575379B02140CD3CAFC0E04B888ECB924A105EBD790",
+    "aac-runtime/companion/control_model.py": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C",
+    "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+    "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+  },
+  "source_report_sha256": "E8A9DCB9631F8C7E26E8DAA193BBFE1C266C39398C3039D8D7A8ED6F1ACE628E",
+  "next_step": "Añadir lecturas escalonadas de HasSelectedCharacter, identidad, nombre y edad, manteniendo la señal de carga y el contador independientes.",
+  "limitations": [
+    "No acredita recarga en caliente ni explica la falta de emisión de las sondas temporales del 3 de octubre.",
+    "No acredita campos del personaje, ficha completa, Empezar o campaña.",
+    "Una pérdida y recuperación de primer plano entre las pulsaciones no certifica todos los casos de foco o tecla mantenida.",
+    "La confirmación humana comprende los tres anuncios de esta sonda; no la ficha ni otros recorridos."
+  ]
+}

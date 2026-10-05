@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-03",
+  "game_version": "1.20.0.3",
+  "mod_version": "0.1.24-experimental",
+  "base_commit": "db086b1d9ccba699dd5a0a075e343eaa92bceb36",
+  "status": {
+    "investigated": true,
+    "panel_implemented": false,
+    "new_fields_live_verified": false,
+    "panel_player_confirmed": false
+  },
+  "user_request": {
+    "open_details": "Alt+D",
+    "change_category": "PageUp/PageDown",
+    "navigate_items": "Up/Down",
+    "reuse_in_campaign": true,
+    "temporary_probe_and_restoration_authorized": true
+  },
+  "sources": [
+    {
+      "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Crusader Kings III\\game\\gui\\frontend_bookmarks.gui",
+      "sha256": "B10F7DF924B7FB3E319F4DADA17663D51F3C79744C8A41D6AFA9D5D6DDD7C80C",
+      "selected_context_line": 1589,
+      "related_models_lines": [1706, 1778]
+    },
+    {
+      "path": "D:\\repos\\ck3\\runtime\\api-1.20.0.3-research\\logs\\data_types\\data_types_uncategorized.txt",
+      "sha256": "1F29D6829336CADBFBF7E58C5C9A3F5519273A6C7D6F3DFC72C45C98D1EF2DCA",
+      "bookmark_character_declarations_start_line": 32240,
+      "selected_character_return_type": "BookmarkCharacter",
+      "selected_character_declaration_line": 69990,
+      "note": "Volcado local ignorado por Git; no es una evaluación viva de todos los getters."
+    }
+  ],
+  "static_findings": {
+    "bookmark_character": {
+      "declared_fields": ["name", "age", "culture", "religion_name_presented_as_rite", "government", "subheading", "dynasty", "house", "title", "difficulty", "description", "related_characters", "tooltip"],
+      "traits_or_skills_collection_declared": false,
+      "direct_character_promotion_declared": false,
+      "related_characters_are_full_family": false,
+      "scope": "Contrato revisado de BookmarkCharacter; no prueba imposibilidad de otras vías."
+    },
+    "lobby": {
+      "source": "game/gui/multiplayer_lobby.gui:175",
+      "character_context": "LobbyView.GetSelectedPlayable.GetCharacter",
+      "personality_traits_model": "Character.GetTraitIndices",
+      "trait_context": "GetTraitForIndex(int32.GetInt)",
+      "visibility_condition": "Trait.IsPersonality",
+      "live_verified_in_this_research": false
+    },
+    "campaign": {
+      "traits_source": "game/gui/window_character.gui:1205",
+      "traits_context": "CharacterWindow.GetTraitArrays",
+      "skills_source": "game/gui/window_character.gui:1249",
+      "skills_model": "CharacterWindow.GetSkills",
+      "trait_description": "Trait.GetFullDescription(Character.Self, Character.GetRite.Self)",
+      "live_verified_in_this_research": false
+    }
+  },
+  "existing_live_selection": {
+    "session": "83fa350d-35fd-4e40-b037-5d1244fb39bd",
+    "identity": "bm_1066_hastings:k_norway",
+    "name": "Harald Hardrada",
+    "selected": true,
+    "generation": 2,
+    "revision": 26,
+    "position": 3,
+    "count": 5,
+    "scope": "Selección, nombre y descripción ya publicados por el adaptador; no prueba campos nuevos."
+  },
+  "temporary_probe": {
+    "marker": "3f269aaf-790c-46ae-ac35-00185e01cc97",
+    "target": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3\\gui\\frontend_bookmarks.gui",
+    "original_sha256": "C96C97B80B444EADD53FFF8ACC6AFD944DAE0FF4EEC6A0CFF72D388AF2FFF022",
+    "restored_sha256": "C96C97B80B444EADD53FFF8ACC6AFD944DAE0FF4EEC6A0CFF72D388AF2FFF022",
+    "attempts": [
+      {"variant": "mailbox_show", "captured_details_messages": 0, "new_error_log_bytes": 0, "restored_hash_verified": true},
+      {"variant": "mailbox_trigger_on_create", "captured_details_messages": 0, "new_error_log_bytes": 0, "restored_hash_verified": true},
+      {"variant": "direct_console_and_alt_d", "captured_details_messages": 0, "new_error_log_bytes": 0, "restored_hash_verified": true}
+    ],
+    "last_instrumented_sha256": "E182505B55EC5110D2D7145474088A52C0F20DEAEFF68D2FE3BE865DC9799960",
+    "restoration_strategy": "Hash preconditions; bounded 50-second operation; restoration in finally in same process.",
+    "last_observed_files_bytes": {"observed-debug.log": 0, "observed-error.log": 0},
+    "observed_files_preserve_all_attempts": false,
+    "game_arguments_included_debug_mode": true,
+    "file_copy_hot_reload_verified": false,
+    "alt_d_callback_verified": false,
+    "failure_cause_isolated": false,
+    "runtime_artifacts_tracked_by_git": false
+  },
+  "shortcut_conflicts": {
+    "Alt+D": ["domicile", "faith_details", "holy_site_inventory", "mass_directives"],
+    "PageUp": "zoom_out",
+    "PageDown": "zoom_in",
+    "handoff_requirement": "Fixed shortcuts; disable competing live receivers with enabled."
+  },
+  "functional_tests_run_for_panel": false,
+  "next_blocker": "Demostrar carga y callback diagnóstico en CK3 antes de validar los getters nuevos."
+}

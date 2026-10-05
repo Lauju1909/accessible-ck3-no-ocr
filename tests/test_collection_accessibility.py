@@ -263,7 +263,11 @@ class CollectionGuiTests(unittest.TestCase):
         evidence = json.loads((ROOT / 'docs/evidencia/colecciones-51a70912-revision4.json').read_text(encoding='utf-8-sig'))
         with TemporaryDirectory() as directory:
             manifest = generate(GAME, Path(directory), str(uuid.uuid4()), False)
-        model = CollectionStore(SESSION, manifest['collections'])
+        # Esta captura histórica no incluía foco emitido por el motor. Mantener
+        # su contrato anterior; el contrato nuevo se prueba con frames nuevos.
+        legacy = {key: {name: value for name, value in spec.items() if name != 'focus'}
+                  for key, spec in manifest['collections'].items()}
+        model = CollectionStore(SESSION, legacy)
         revision = 0
         for section, context, expected in (('groups', 'groups', 3), ('scenarios', 'bm_group_1066', 5),
                                            ('characters', 'bm_1066_rags_to_riches', 5)):
@@ -356,7 +360,7 @@ class CollectionGuiTests(unittest.TestCase):
         up = next(b for b in tree.descendants() if b.get('name') == 'aac_collection_move_up')
         values = {'aac_bookmarks_active': 'yes', 'aac_window': 'bookmarks',
                   'aac_bookmarks_focus': 'scenarios', 'aac_col_seen': 'c5',
-                  'aac_col_pos_scenarios_5': 'p3', 'aac_col_journal': ''}
+                  'aac_col_pos_scenarios_5': 'p3', 'aac_col_journal': '', 'aac_col_activation_ready': 'yes'}
         values.update({f'aac_col_slot_scenarios_{index}': f'bm_{index}' for index in range(5)})
         self.run_state(down, values)
         self.assertEqual(values['aac_col_pos_scenarios_5'], 'p4')

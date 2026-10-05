@@ -1,5 +1,24 @@
 # Estado y herramientas para continuar Alfred's Accessible CK3
 
+**0.1.26:** corregida la restauración de selección durante carga tras Escape
+y reducida la verbosidad de ficha. La sesión `7208a992` aporta campos vivos
+y el fallo reproducido. [Diagnóstico y corrección](correccion-ficha-0.1.26.md);
+pendiente de nueva validación física.
+
+**5 de octubre, 0.1.25:** implementada e instalada la lectura del personaje
+seleccionado por Alt+I, con campos y categorías. Pasan 167 pruebas Python y
+23 de instalación/reversión. Pendiente de validación viva del nuevo atajo y
+los datos; no equivale a ficha de campaña. Consultar
+[implementación e instrucciones](ficha-personaje-0.1.25.md).
+
+**5 de octubre: carga y Alt+D acreditados en ejecución del jugador.** La sesión
+`1c6a0f84` de `0.1.24-character-callback-probe.1` muestra marca de carga de CK3,
+contador 0/1/2 y dos callbacks por dos pulsaciones físicas, sin repetición.
+Los tres avisos fueron aceptados por Tolk; logs de errores vacíos. El jugador
+confirmó oír los tres. Siguiente paso: selección, identidad, nombre y
+edad; la ficha y la recarga en caliente no quedan validadas por esta prueba.
+[Evidencia y alcance](sonda-carga-personaje-2026-10-03.md).
+
 **Selección de personajes confirmada el 3 de octubre en 0.1.24:** el jugador
 confirmó poder seleccionar personajes en CK3 1.20.0.3. La sesión `64fe4fdb`
 registra dos activaciones nativas y selección observada de Roberto «Frangópulo»

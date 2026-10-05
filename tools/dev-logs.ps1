@@ -14,7 +14,9 @@ function Reset-DevLogs([string]$UserDir) {
         (Join-Path $gameLogs 'gui_warnings.log'),
         (Join-Path $auditDir 'reader.jsonl'),
         (Join-Path $auditDir 'reader.stderr.txt'),
-        (Join-Path $auditDir 'session.json')
+        (Join-Path $auditDir 'session.json'),
+        (Join-Path $auditDir 'character-probe-manifest.json'),
+        (Join-Path $auditDir 'character-probe-install.json')
     )
     foreach ($path in $targets) {
         Assert-NoLinks $path

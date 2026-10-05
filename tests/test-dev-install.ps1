@@ -4,11 +4,14 @@ $repo = Split-Path $PSScriptRoot -Parent
 $testRoot = Join-Path $repo ('runtime/dev-install-tests/' + [Guid]::NewGuid().ToString())
 $payload = Join-Path $testRoot 'payload'
 $probePayload = Join-Path $testRoot 'collection-probe-payload'
+$characterPayload = Join-Path $testRoot 'character-probe-payload'
 $game = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III'
 & python -B "$repo/tools/build_mod.py" --output $payload --game $game
 if ($LASTEXITCODE -ne 0) { throw 'No se generó el payload de prueba.' }
 & python -B "$repo/tools/build_mod.py" --output $probePayload --game $game --collection-probe
 if ($LASTEXITCODE -ne 0) { throw 'No se generó el payload instalable de la sonda.' }
+& python -B "$repo/tools/build_mod.py" --output $characterPayload --game $game --character-probe
+if ($LASTEXITCODE -ne 0) { throw 'No se generó la sonda Alt+D.' }
 $script:passed = 0
 function Assert-True($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
 function Assert-Throws([scriptblock]$Action, [string]$Message) {
@@ -323,5 +326,35 @@ Test-Case 'una GUI de reglas ajena bloquea la migración y no se elimina' {
     Assert-Throws { Install-Test $dir } 'Sobrescribió una GUI ajena.'
     Uninstall-DevPayload $dir | Out-Null
     Assert-True ([IO.File]::ReadAllText($foreign) -eq 'GUI ajena') 'Eliminó la GUI ajena.'
+}
+Test-Case 'sonda Alt+D se instala y la actualización habitual la retira sin cambiar configuración' {
+    $dir = Join-Path $testRoot 'character-probe'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $configHash = Get-HashOrNull $paths.Config
+    Install-DevPayload -Payload $characterPayload -Repo $repo -UserDir $dir -GameRoot $game | Out-Null
+    $receipt = Read-DevReceipt $paths
+    foreach ($file in $receipt.files.PSObject.Properties) {
+        Assert-True ((Get-HashOrNull (Join-Path $paths.Target $file.Name)) -eq $file.Value) 'Hash instalado incorrecto.'
+    }
+    Assert-True (Select-String -LiteralPath (Join-Path $paths.Target 'gui/frontend_bookmarks.gui') -Pattern 'name = aac_character_probe_key' -Quiet) 'Falta el receptor.'
+    Install-Test $dir
+    Assert-True ((Get-HashOrNull $paths.Config) -eq $configHash) 'Cambió la configuración al restaurar.'
+    Assert-True (-not (Select-String -LiteralPath (Join-Path $paths.Target 'gui/frontend_bookmarks.gui') -Pattern 'name = aac_character_probe_key' -Quiet)) 'La sonda siguió activa.'
+    Uninstall-DevPayload $dir | Out-Null
+}
+Test-Case 'rechaza una sonda Alt+D con selección automática o campaña declarada' {
+    $manifestPath = Join-Path $characterPayload 'aac-manifest.json'
+    $before = [IO.File]::ReadAllBytes($manifestPath)
+    try {
+        foreach ($field in @('starts_campaign', 'automatic_input', 'reads_character_fields')) {
+            $manifest = [Text.Encoding]::UTF8.GetString($before) | ConvertFrom-Json
+            $manifest.character_probe.$field = $true
+            [IO.File]::WriteAllBytes($manifestPath, (ConvertTo-DevBytes $manifest))
+            $dir = Join-Path $testRoot ('character-tampered-' + $field)
+            Assert-Throws { Install-DevPayload -Payload $characterPayload -Repo $repo -UserDir $dir -GameRoot $game } 'Instaló un contrato de sonda no autorizado.'
+            Assert-True (-not (Test-Path -LiteralPath $dir)) 'Creó un perfil pese al rechazo.'
+        }
+    } finally { [IO.File]::WriteAllBytes($manifestPath, $before) }
 }
 Write-Output "$script:passed pruebas de instalación aprobadas. Evidencia aislada: $testRoot"

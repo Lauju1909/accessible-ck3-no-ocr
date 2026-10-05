@@ -1,0 +1,231 @@
+{
+  "session": "7208a992-275c-486a-86ed-f1b464a5f3c7",
+  "version": "0.1.25-experimental",
+  "reader_sha256": "18ee614a8fb586de3cfb6b9ef8ab78ee803ca95aa0f4e31e7db9d5b8510e5bf9",
+  "events": {
+    "controller_loaded": 1,
+    "start": 1,
+    "gui_diagnostic_started": 1,
+    "reader": 1,
+    "keyboard_trace_started": 1,
+    "foreground_gained": 2,
+    "gui_diagnostic": 990,
+    "snapshot": 98,
+    "tolk_output": 106,
+    "key_input": 184,
+    "window_transition": 10,
+    "tolk_silence": 12,
+    "collection_message": 127,
+    "collection_view": 48,
+    "control_state": 47,
+    "protocol_error": 8,
+    "character_field_error": 8,
+    "foreground_lost": 2,
+    "game_disconnected": 1,
+    "gui_diagnostic_coverage": 1,
+    "keyboard_trace_stopped": 1
+  },
+  "tolk_accepted": 106,
+  "player_report": "Problema al seleccionar personajes y exceso de verbosidad.",
+  "characters": [
+    {
+      "identity": "bm_1066_hastings:k_england",
+      "index": 0,
+      "name": "Rey Harold de Inglaterra",
+      "visible": true,
+      "enabled": true,
+      "status": "known"
+    },
+    {
+      "identity": "bm_1066_hastings:d_normandy",
+      "index": 1,
+      "name": "Guillermo el Bastardo",
+      "visible": true,
+      "enabled": true,
+      "status": "known"
+    },
+    {
+      "identity": "bm_1066_hastings:k_norway",
+      "index": 2,
+      "name": "Harald Hardrada",
+      "visible": true,
+      "enabled": true,
+      "status": "known"
+    },
+    {
+      "identity": "bm_1066_hastings:k_denmark",
+      "index": 3,
+      "name": "Rey Svend de Dinamarca",
+      "visible": true,
+      "enabled": true,
+      "status": "known"
+    },
+    {
+      "identity": "bm_1066_hastings:k_scotland",
+      "index": 4,
+      "name": "Rey Malcolm de Escocia",
+      "visible": true,
+      "enabled": true,
+      "status": "known"
+    }
+  ],
+  "observed_field_values": {
+    "name": "Harald Hardrada",
+    "age": "51 años",
+    "culture": "noruega",
+    "religion": "Rito romano",
+    "dynasty": "Yngling",
+    "house": "Sin casa en esta ficha.",
+    "title": "Noruega",
+    "tier": "Rey"
+  },
+  "rejected_frames": {
+    "difficulty": "7208a992-275c-486a-86ed-f1b464a5f3c7|character|ggggg|rrrrrrrrr|aac_character/bm_1066_hastings:k_norway/difficulty|character|text|yes|yes|na|na|no||Identidad. Dificultad, 4 de 4|AAC_VALUE|\u0015difficulty_medium Media\u0015!|AAC_DESCRIPTION|",
+    "government": "7208a992-275c-486a-86ed-f1b464a5f3c7|character|ggggg|rrrrrrrrrrrrrrrrrrr|aac_character/bm_1066_hastings:k_norway/government|character|text|yes|yes|na|na|no||Cultura, rito y gobierno. Gobierno, 3 de 3|AAC_VALUE|\u0015TOOLTIP:GOVERNMENT_TYPE,feudal_government \u0015L; \u0016government_type_feudal! Feudal\u0015!\u0015!|AAC_DESCRIPTION|"
+  },
+  "selection_attempts": [
+    {
+      "time": 45771.265,
+      "last_spoken_focus": "bm_1066_hastings:k_norway",
+      "observed_selected_after": "bm_1066_hastings:k_norway"
+    },
+    {
+      "time": 45916.171,
+      "last_spoken_focus": "bm_1066_hastings:k_scotland",
+      "observed_selected_after": "bm_1066_hastings:k_norway"
+    },
+    {
+      "time": 45930.5,
+      "last_spoken_focus": "bm_1066_hastings:k_scotland",
+      "observed_selected_after": "bm_1066_hastings:k_norway"
+    },
+    {
+      "time": 45934.734,
+      "last_spoken_focus": "bm_1066_hastings:k_scotland",
+      "observed_selected_after": "bm_1066_hastings:k_norway"
+    },
+    {
+      "time": 45939.14,
+      "last_spoken_focus": "bm_1066_hastings:k_denmark",
+      "observed_selected_after": "bm_1066_hastings:d_normandy"
+    },
+    {
+      "time": 45944.875,
+      "last_spoken_focus": "bm_1066_hastings:k_norway",
+      "observed_selected_after": "bm_1066_hastings:k_england"
+    },
+    {
+      "time": 45953.546,
+      "last_spoken_focus": "bm_1066_hastings:k_scotland",
+      "observed_selected_after": "bm_1066_hastings:k_norway"
+    }
+  ],
+  "loading_navigation": [
+    {
+      "monotonic": 45869.156,
+      "utc": "2026-10-05T00:46:17Z",
+      "event": "key_input",
+      "key": "escape",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 105,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 45869.125,
+      "windows_time_ms": 45869125,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "7208a992-275c-486a-86ed-f1b464a5f3c7",
+        "window": "character",
+        "focus": "aac_character/bm_1066_hastings:k_norway/unavailable",
+        "generation": 5,
+        "revision": 32
+      }
+    },
+    {
+      "monotonic": 45869.312,
+      "utc": "2026-10-05T00:46:17Z",
+      "event": "collection_message",
+      "message": {
+        "session": "7208a992-275c-486a-86ed-f1b464a5f3c7",
+        "window": "bookmarks",
+        "generation": 6,
+        "revision": 2,
+        "collection": "characters",
+        "context": "bm_1066_hastings",
+        "kind": "begin",
+        "intent": "stay",
+        "count": 5,
+        "row": null
+      }
+    },
+    {
+      "monotonic": 45869.875,
+      "utc": "2026-10-05T00:46:18Z",
+      "event": "key_input",
+      "key": "down",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 107,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 45869.875,
+      "windows_time_ms": 45869875,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "7208a992-275c-486a-86ed-f1b464a5f3c7",
+        "window": "bookmarks",
+        "focus": "aac_collection_characters",
+        "generation": 6,
+        "revision": 2
+      }
+    },
+    {
+      "monotonic": 45870.484,
+      "utc": "2026-10-05T00:46:18Z",
+      "event": "collection_message",
+      "message": {
+        "session": "7208a992-275c-486a-86ed-f1b464a5f3c7",
+        "window": "bookmarks",
+        "generation": 6,
+        "revision": 2,
+        "collection": "characters",
+        "context": "bm_1066_hastings",
+        "kind": "end",
+        "intent": "stay",
+        "count": 5,
+        "row": null
+      }
+    },
+    {
+      "monotonic": 45870.718,
+      "utc": "2026-10-05T00:46:19Z",
+      "event": "collection_message",
+      "message": {
+        "session": "7208a992-275c-486a-86ed-f1b464a5f3c7",
+        "window": "bookmarks",
+        "generation": 6,
+        "revision": 3,
+        "collection": "characters",
+        "context": "bm_1066_hastings",
+        "kind": "navigate",
+        "intent": "D",
+        "count": 5,
+        "row": null
+      }
+    }
+  ],
+  "logic_reproduction": {
+    "before": "d_normandy",
+    "after": "k_denmark",
+    "expected": "k_denmark"
+  }
+}

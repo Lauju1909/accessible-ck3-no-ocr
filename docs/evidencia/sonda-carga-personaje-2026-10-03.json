@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-03",
+  "game_version": "1.20.0.3",
+  "version": "0.1.24-character-callback-probe.1",
+  "base_commit": "db086b1d9ccba699dd5a0a075e343eaa92bceb36",
+  "status": {
+    "implemented": true,
+    "technically_checked": true,
+    "game_launched": false,
+    "installed_in_player_profile": false,
+    "live_load_verified": false,
+    "physical_alt_d_verified": false,
+    "player_heard_confirmed": false,
+    "character_panel_implemented": false
+  },
+  "tests": {
+    "python_suite": {"passed": 157, "failed": 0},
+    "focused_probe_tests": {"passed": 12, "included_in_suite": true},
+    "installation_and_restoration": {"passed": 23, "profile": "runtime/dev-install-tests/4fa69c09-00aa-47e2-a579-f4876b436105"},
+    "log_reset": {"passed": 6, "profile": "runtime/dev-log-tests/dff30edc-5b4a-41dc-81e2-d1ec09e4f33d"},
+    "powershell_syntax": "passed",
+    "git_diff_check": "passed",
+    "note": "Evaluador, generación contra la instalación local, protocolo y perfiles desechables. No acreditan ejecución de callbacks ni teclado dentro de CK3."
+  },
+  "player_profile_read_only_verification": {
+    "path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+    "managed_files_verified": 17,
+    "modified": false,
+    "frontend_bookmarks_sha256": "C96C97B80B444EADD53FFF8ACC6AFD944DAE0FF4EEC6A0CFF72D388AF2FFF022"
+  },
+  "prepared_payload": {
+    "path": "out/character-callback-probe-prepared",
+    "session": "bbd3e57e-ee9c-461a-9408-d370297ce9b8",
+    "note": "El lanzador genera otra sesión y verifica su instalación antes de arrancar.",
+    "hashes": {
+      "gui/frontend_bookmarks.gui": "C369870B9EDBEBA0A8A6C689D8C46701ED82009C8ECFB6E058DFFDAF75CA6DA3",
+      "aac-manifest.json": "5986E8BB63A3856B468F6DDC70AF6858CB4A630A346BB5577AA18F5B46BDA350",
+      "descriptor.mod": "B04401BA2D6C18167ECA1EF26319C825C68A6999F3B18CDA406E2DD806E61843"
+    }
+  },
+  "source_hashes": {
+    "tools/character_callback_probe.py": "8B50E18A4158C3DF19FBD36992E3AEC5404A7E045C8FCB33492C63FC6F6C18AB",
+    "tools/check_character_probe.py": "F94288807B6EBF5B3EA84372BAFD5720D3B717F8AA03637AE43267669F5F0DAE",
+    "tools/character-probe.ps1": "4B548760B69AB8D69F76DF6DAD90D93ABF745E8AB084DEB0F00753CA3B5356B4",
+    "companion/gui_diagnostics.py": "13C5D5CBB4A6F5D21BE8360E0DF5D593F3FAD48C73D9EDAB31D1BB475A02FB07",
+    "companion/keyboard_trace.py": "DCFB2C084854025FFB910BAD8AE7515BBFE935613FF8E97D7D2F9BAB8C8619DB",
+    "companion/main.py": "E9EAE737706C578220A1F213E69F0EB8C5E565808363FECDFC0B756864D587DF"
+  },
+  "expected_player_sequence": [
+    "Cerrar CK3; abrir NVDA; ejecutar dev_start_character_probe.bat.",
+    "Entrar en Nueva partida y cerrar la bienvenida con teclado.",
+    "Esperar marca emitida desde CK3 y contador 0.",
+    "Pulsar y soltar Alt+D; esperar contador 1.",
+    "Pulsar y soltar Alt+D; esperar contador 2.",
+    "Cerrar CK3 y ejecutar check_character_probe.bat antes de otro arranque.",
+    "Retirar la variante con restore_character_probe.bat."
+  ],
+  "limitations": [
+    "La copia de archivos no demuestra carga; solo la marca recibida desde la GUI puede acreditarla.",
+    "El contador se publica con un observador separado del callback y no consulta campos de personaje.",
+    "Los datos del hook de Windows solos no acreditan el despacho de CK3.",
+    "La aceptación de Tolk no demuestra audición humana.",
+    "El experimento no valida ficha, selección, Empezar ni campaña."
+  ]
+}

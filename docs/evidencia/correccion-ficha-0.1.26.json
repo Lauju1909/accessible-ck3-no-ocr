@@ -1,0 +1,38 @@
+{
+  "version": "0.1.26-experimental",
+  "installed_session": "a52814f6-c333-4e50-aea1-510cedea06a9",
+  "game_version": "1.20.0.3",
+  "tests": {
+    "python": 171,
+    "installation": 23
+  },
+  "live_correction_validated": false,
+  "player_confirmation": null,
+  "previous_session_logs_unchanged": true,
+  "installed_files": {
+    "gui/frontend_main.gui": "F61E968B89D40DD691E000459206330DA2A28C3F8E4E772707EDDF601C39CF7E",
+    "gui/frontend_bookmarks.gui": "1469C3576787F4B83E69A3CF4FE7530E95B23325B8ADBC9C9601DDA712B30208",
+    "descriptor.mod": "DAF9494BEA1F8F54347163B7E8DBDA9D8DB5C171604094BE1C4DAC8E92133179",
+    "aac-manifest.json": "97C542FD6A0F6B829B148317E5F0C3BE68673718F3070B8F042EDDB713135037",
+    "aac-runtime/companion/main.py": "D4BBCF00108556EBFFEE94ABE9C315DFBD18C946675C54BBE32B25396341CE0D",
+    "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+    "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+    "aac-runtime/companion/keyboard_trace.py": "9E6185E9F1CF8A5F839B7CF182FCD870816953BD3A99E60C95CECB9AE70DD10E",
+    "aac-runtime/companion/gui_diagnostics.py": "AA72A6D5AC12465F6B355C14915C03C9FDBACB5FFEACAABD9B9622DD2D0E03E7",
+    "aac-runtime/companion/collection_model.py": "FB1D9412BDCD55ADD4686C5F046A67C282749E7744370BC7EB71A70C18CE6ED1",
+    "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+    "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+    "gui/game_rules.gui": "0624EBE5F531098FA42955EBF7CD5BDC51BC3707D3B4819F3F6FA55CDD6B9E3F",
+    "gui/window_dlc_info.gui": "201FDE120B0DDAD7A9C1260E2F9EE199CB9850B79FD40F4213BE3B17C60E3F32",
+    "aac-runtime/companion/control_model.py": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C",
+    "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+    "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+  },
+  "source_hashes": {
+    "tools/bookmark_accessibility.py": "c833f6149b862b9c48760132c5cde3355dc63a164b7dee99041e95a97a7210db",
+    "tools/character_details.py": "d6918c75608b033cc8a02a791f374fc679a995a0f22f515f07c70f42c7950a9c",
+    "companion/collection_model.py": "fb1d9412bdcd55add4686c5f046a67c282749e7744370bc7eb71a70c18ce6ed1",
+    "companion/main.py": "d4bbcf00108556ebffee94abe9c315dfbd18c946675c54bbe32b25396341ce0d",
+    "tests/test_character_selection_restore.py": "97156d04ad03c8a73f3afbf5bf06e5480b2085d531ff5c888319efb90656aa53"
+  }
+}

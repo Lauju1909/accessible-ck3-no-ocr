@@ -1,4 +1,58 @@
-# Alfred's Accessible CK3 — 0.1.24 experimental
+# Alfred's Accessible CK3 — 0.1.31 experimental
+
+**0.1.31 confirmada por el jugador:** 74 anuncios aceptados, sin errores en
+la sesión `c3b018d3`. Usa `dev_start.bat` para el recorrido confirmado. La ficha
+y los tooltips se incluyen en el arranque principal con el perfil habitual.
+Los acompañantes se anuncian por parentesco, nombre y edad, sin «Relacionado».
+[Integración y prueba](docs/arranque-y-parentescos-0.1.31.md).
+
+**0.1.30: Shift+V lee el tooltip del personaje destacado enfocado**, antes
+de seleccionarlo con Intro. Conserva Shift+V sobre los relacionados dentro
+de la ficha y Alt+V para abrirla. Pendiente de prueba física.
+[Pasos y alcance](docs/tooltip-destacados-0.1.30.md).
+
+**0.1.29: ficha con Alt+V y tooltips con Shift+V.** Arriba/Abajo recorre
+individualmente los acompañantes en Personajes relacionados. Shift+V lee
+el tooltip del enfocado; ya no existe una fila de detalles. Alt+V repite
+el nombre y parentesco. Pendiente de prueba física de estos atajos.
+[Pasos y alcance](docs/ficha-teclado-0.1.29.md).
+
+**0.1.27: relacionados y lemas en la ficha de destacados.** En Alt+I,
+Re/Av Pág llega a Personajes relacionados: nombres y parentescos; Abajo lee
+sus tooltips completos. Linaje incluye lemas de dinastía y casa. Se recorre
+la colección viva del seleccionado, sin simular clics ni añadir acciones
+que los retratos originales no tienen. Pendiente de prueba viva con lector.
+[Alcance y pasos de prueba](docs/personajes-relacionados-0.1.27.md).
+
+**0.1.26: corregida la desincronización al seleccionar tras cerrar la ficha.**
+Las flechas durante la carga conservan la posición por identidad y la voz usa
+el foco que emite el motor. La ficha anuncia etiqueta y valor; la categoría
+solo al cambiar de sección. Se corrigen los formatos de dificultad y gobierno
+y se retiran los estados técnicos de la voz. Pendiente de nueva prueba viva.
+[Diagnóstico, evidencia e instrucciones](docs/correccion-ficha-0.1.26.md).
+
+**0.1.25: lectura del personaje seleccionado implementada.** Alt+I abre la
+ficha de destacados en Nueva partida: nombre, edad, cultura, rito, gobierno,
+linaje, títulos e historia. Arriba/Abajo recorre campos, Re/Av Pág cambia de
+categoría, Alt+I repite y Escape recupera la navegación anterior. Pendiente de
+validación viva y confirmación con lector; no amplía la cobertura a campaña,
+rasgos o habilidades. Para probar: `dev_start_character_details.bat`.
+[Instrucciones, evidencia técnica y pendientes](docs/ficha-personaje-0.1.25.md).
+
+**Carga y Alt+D comprobados en vivo el 5 de octubre:** sesión `1c6a0f84`,
+variante `0.1.24-character-callback-probe.1`. Marca emitida por CK3, contadores
+0/1/2 y dos pulsaciones físicas con un callback cada una. Los tres avisos fueron
+aceptados por Tolk, sin errores registrados. El jugador confirmó oír los tres.
+El siguiente paso es leer los datos del personaje; la ficha aún no está implementada.
+La carga demostrada es desde arranque, no recarga en caliente.
+[Resultado y alcance](docs/sonda-carga-personaje-2026-10-03.md).
+
+**Ficha de personaje investigada el 3 de octubre:** destacados utiliza
+`BookmarkCharacter`; la selección de cualquier gobernante y la ficha de campaña
+acceden a `Character`. Se documentan los campos, rasgos, tooltips y conflictos de
+Alt+D/Re/Av Pág para un panel reutilizable. No está implementado: la sonda
+temporal no publicó detalles válidos y el archivo instalado quedó restaurado
+con hash idéntico. [Hallazgos, evidencia y continuación](docs/ficha-personaje-investigacion-2026-10-03.md).
 
 **Selección de personajes confirmada por el jugador el 3 de octubre:** la sesión
 `64fe4fdb` en CK3 1.20.0.3 registra dos activaciones nativas y el estado seleccionado

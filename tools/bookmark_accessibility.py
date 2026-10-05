@@ -1,7 +1,7 @@
 """Lectura de colecciones mediante los modelos vivos ya validados por la sonda .4."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from bookmark_inventory import BookmarkInventory, IdentityExpression, character_identity, load_inventory, resolve_identity
@@ -22,6 +22,7 @@ class CollectionSpec:
     source: str
     maximum: int
     description: str = "''"
+    authoritative_focus: bool = False
 
 
 def selected_key(predicate: str, keys: tuple[str, ...]) -> str:
@@ -86,8 +87,8 @@ def _slot_name(spec: CollectionSpec, index: int) -> str:
     return f'aac_col_slot_{spec.key}_{index}'
 
 
-def _move_position(spec: CollectionSpec, count: int, direction: str) -> str:
-    current = get(_position_name(spec, count))
+def _move_position(spec: CollectionSpec, count: int, direction: str, variable: str | None = None) -> str:
+    current = get(variable or _position_name(spec, count))
     delta = 1 if direction == 'down' else -1
     fallback = f"'p{max(0, min(count - 1, delta))}'"
     result = fallback
@@ -95,6 +96,10 @@ def _move_position(spec: CollectionSpec, count: int, direction: str) -> str:
         target = max(0, min(count - 1, index + delta))
         result = f"Select_CString(EqualTo_string({current}, 'p{index}'), 'p{target}', {result})"
     return result
+
+
+def _projection(spec: CollectionSpec, count: int, start: int) -> str:
+    return f'aac_col_restore_{spec.key}_{count}_{start}'
 
 
 def _focused_identity(spec: CollectionSpec) -> str:
@@ -169,6 +174,8 @@ def message(session: str, spec: CollectionSpec, kind: str) -> str:
         header += ["'|'", f"Select_CString({spec.visible}, {spec.name}, '')",
                    "'|AAC_DESCRIPTION|'",
                    f"Select_CString({spec.visible}, {spec.description}, '')"]
+    elif spec.authoritative_focus and kind in ('end', 'navigate'):
+        header += ["'|'", get('aac_col_focus_identity'), "'||||||'", "'|AAC_DESCRIPTION|'"]
     else:
         header += ["'|||||||'", "'|AAC_DESCRIPTION|'"]
     return concatenate([*header, "'|AAC_END|'", "' " + 'x' * 8192 + "'"])
@@ -203,6 +210,9 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
                    for index in range(spec.maximum)]
     initialize += [guarded(_position_name(spec, count), "'p0'", selected(spec))
                    for count in range(1, spec.maximum + 1)]
+    initialize += [guarded(_projection(spec, count, start), f"'p{start}'", selected(spec))
+                   for count in range(1, spec.maximum + 1) for start in range(count)]
+    initialize += [guarded('aac_col_restore_identity', get('aac_saved_focus_' + spec.key), selected(spec))]
     # Disparar por condición explícita: un hijo cuya visibilidad propia ya era
     # true no recibe necesariamente _show al mostrarse su padre en CK3.
     complete = f"And({gate}, And({empty}, GetVariableSystem.HasValue('aac_col_phase', Concatenate('row_', {get('aac_col_count')}))))"
@@ -214,8 +224,8 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
         row_slots.append(guarded(_slot_name(spec, index), spec.identity.value, slot_gate))
         # La posición solo recorre; la identidad recordada decide la restauración.
         restore = (f"And({slot_gate}, And(GetVariableSystem.HasValue('aac_col_row_known', 'yes'), "
-                   f"EqualTo_string({get('aac_col_row_identity')}, {get('aac_saved_focus_' + spec.key)})))")
-        row_slots.extend(guarded(_position_name(spec, count), f"'p{index}'", restore)
+                   f"EqualTo_string({get('aac_col_row_identity')}, {get('aac_col_restore_identity')})))")
+        row_slots.extend(guarded(_position_name(spec, count), get(_projection(spec, count, index)), restore)
                          for count in range(index + 1, spec.maximum + 1))
     invalid = f"And({row_gate}, And({spec.visible}, Not({spec.identity.known})))"
     observed_selected = (f"And({row_gate}, And({spec.visible}, "
@@ -253,6 +263,7 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
             {dependent_resets}
             {guarded(f'aac_col_selected_{spec.key}', get('aac_col_observed_selected'),
                      f"Not(EqualTo_string({get('aac_col_observed_selected')}, ''))")}
+            {guarded('aac_col_journal', "''", complete) if spec.authoritative_focus else ''}
             {guarded('aac_collection_pending', message(session, spec, 'end'), complete)}
             {guarded('aac_col_phase', "'sent'", gate)}
         }}
@@ -315,9 +326,11 @@ def navigation(rows: tuple[CollectionSpec, ...]) -> str:
             {guarded('aac_col_journal', f"Concatenate({get('aac_col_journal')}, '{'D' if direction == 'down' else 'U'}')", gate)}
             {chr(10).join(guarded(_position_name(spec, count), _move_position(spec, count, direction), selected(spec))
                            for spec in rows for count in range(1, spec.maximum + 1))}
-            {chr(10).join(guarded('aac_col_focus_identity', _focused_identity(spec), selected(spec))
+            {chr(10).join(guarded(_projection(spec, count, start), _move_position(spec, count, direction, _projection(spec, count, start)), selected(spec))
+                           for spec in rows for count in range(1, spec.maximum + 1) for start in range(count))}
+            {chr(10).join(guarded('aac_col_focus_identity', _focused_identity(spec), f"And({selected(spec)}, GetVariableSystem.HasValue('aac_col_activation_ready', 'yes'))")
                            for spec in rows)}
-            {chr(10).join(guarded('aac_saved_focus_' + spec.key, _focused_identity(spec), selected(spec))
+            {chr(10).join(guarded('aac_saved_focus_' + spec.key, _focused_identity(spec), f"And({selected(spec)}, GetVariableSystem.HasValue('aac_col_activation_ready', 'yes'))")
                            for spec in rows)}
         }}
         button = {{ name = aac_collection_key_{direction} size = {{ 1 1 }} alpha = 0
@@ -334,7 +347,7 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, object]
     inventory = load_inventory(game / GROUPS, game / BOOKMARK_DEFINITIONS)
     if any(bookmark.group is None for bookmark in inventory.bookmarks):
         raise ValueError('Escenarios sin grupo requieren un adaptador adicional.')
-    rows = specs(inventory)
+    rows = tuple(replace(spec, authoritative_focus=True) for spec in specs(inventory))
     tree = parse(source)
     native = _native_actions(tree)
     root = next(b for b in tree.children if b.get('name') == 'frontend_bookmarks')
@@ -366,7 +379,7 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, object]
         contexts = ['groups'] if row.key == 'groups' else list(inventory.groups) if row.key == 'scenarios' else list(inventory.bookmark_keys)
         members = ({group: [b.key for b in inventory.bookmarks if b.group == group] for group in inventory.groups}
                    if row.key == 'scenarios' else {})
-        contract[row.key] = dict(identities=identities, contexts=contexts, source=row.source,
+        contract[row.key] = dict(identities=identities, contexts=contexts, source=row.source, focus='engine',
                                  members=members, activation={
                                      'groups': 'GameSetup.SelectBookmarkGroup',
                                      'scenarios': 'GameSetup.SetSelectedBookmark',

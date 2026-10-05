@@ -18,6 +18,27 @@ DESCRIPTION_ICONS = {
     'stewardship_lifestyle_icon': 'Estilo de vida: administración',
     'martial_lifestyle_icon': 'Estilo de vida: marcial',
     'warning_icon': 'Advertencia',
+    # Iconos de *_government_with_icon en la localización de CK3 1.20.0.3.
+    'government_type_feudal': 'Gobierno feudal',
+    'government_type_clan': 'Gobierno de clan',
+    'government_type_republic': 'Gobierno republicano',
+    'government_type_tribal': 'Gobierno tribal',
+    'government_type_theocracy': 'Gobierno teocrático',
+    'government_type_holy_order': 'Orden militar',
+    'government_type_monastic_holy_order': 'Orden militar monástica',
+    'government_type_ecclesiastical': 'Gobierno eclesiástico',
+    'government_type_mercenary': 'Gobierno mercenario',
+    'government_type_administrative': 'Gobierno administrativo',
+    'government_type_adventurer': 'Aventurero sin tierras',
+    'government_type_nomad': 'Gobierno nómada',
+    'government_type_herder': 'Gobierno de pastores',
+    'government_type_mandala': 'Gobierno mandala',
+    'government_type_wanua': 'Gobierno wanua',
+    'government_type_meritocratic': 'Gobierno meritocrático',
+    'government_type_steppe_admin': 'Gobierno administrativo de la estepa',
+    'government_type_ritsuryo': 'Gobierno ritsuryō',
+    'government_type_soryo': 'Gobierno sōryō',
+    'government_type_celestial': 'Gobierno celestial',
 }
 
 
@@ -52,17 +73,18 @@ class CollectionMessage:
     intent: str
     count: int
     row: CollectionRow | None = None
+    focus_identity: str = ''
 
 
 def _clean_description(value: str) -> str:
     if any(c in value for c in '[]$'):
         raise ValueError('Descripción de colección sin resolver.')
     # Enlaces ya evaluados: conservar la etiqueta, retirar solo metadatos.
-    value = re.sub(r'\x15(?:E;|TOOLTIP:GAME_CONCEPT,[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
+    value = re.sub(r'\x15(?:E;|L;|T;|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
     value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', _describe_icon, value)
     # CK3 serializa las marcas tipográficas con U+0015 en el log vivo.
     # Quitar solo formatos conocidos, sin consumir los saltos de párrafo.
-    value = re.sub(r'(?:#|\x15)(?:!|(?:bold|italic|weak|P|N|V|EMP|low|high|T|F)(?=[ \t\r\n]|$)[ \t]*)',
+    value = re.sub(r'(?:#|\x15)(?:!|(?:difficulty_(?:easy|medium|hard)|bold|italic|weak|P|N|V|EMP|low|high|T|F)(?=[ \t\r\n]|$)[ \t]*)',
                    '', value, flags=re.IGNORECASE)
     if any(ord(c) < 32 and c not in '\r\n\t' for c in value):
         raise ValueError('Descripción de colección con caracteres de control.')
@@ -103,6 +125,11 @@ def parse_collection(payload: bytes, session: str, *, version: int = 3,
     if not re.fullmatch(r'[A-Za-z0-9_:.-]+', context):
         raise ValueError('Contexto AAC3 inválido.')
     row = None
+    focus_identity = ''
+    if version == 4 and kind in ('end', 'navigate') and contract and contract.get('focus') == 'engine':
+        if identity and (not re.fullmatch(r'[A-Za-z0-9_:.-]+', identity) or identity not in contract['identities']):
+            raise ValueError('Foco de colección ajeno al contrato.')
+        focus_identity, identity = identity, ''
     if kind == 'row':
         if not index.isdecimal() or not 0 <= int(index) < int(count):
             raise ValueError('Índice AAC3 fuera de la colección.')
@@ -120,7 +147,7 @@ def parse_collection(payload: bytes, session: str, *, version: int = 3,
         row = CollectionRow(identity, int(index), visible == 'yes', selected == 'yes', enabled == 'yes', status, name, description)
     elif any((identity, index, visible, selected, enabled, status, name, description)):
         raise ValueError('Metadatos inesperados en límite AAC3.')
-    return CollectionMessage(sid, window, len(gen), len(rev), collection, context, kind, intent, int(count), row)
+    return CollectionMessage(sid, window, len(gen), len(rev), collection, context, kind, intent, int(count), row, focus_identity)
 
 
 @dataclass(frozen=True)
@@ -211,6 +238,8 @@ class CollectionStore:
             rows = self.collections.get(key, ())
             if not rows:
                 return self._view(m, self._label(m.collection), 'Colección vacía. No hay elementos visibles.', 'empty')
+            if spec.get('focus') == 'engine':
+                return self._engine_focus(m, rows)
             position = self.positions[key][1]
             for step in m.intent:
                 position = max(0, min(len(rows) - 1, position + (1 if step == 'D' else -1)))
@@ -265,6 +294,8 @@ class CollectionStore:
         if not rows:
             self.positions.pop(key, None)
             return self._view(m, self._label(m.collection), 'Colección vacía. No hay elementos visibles.', 'empty')
+        if spec.get('focus') == 'engine':
+            return self._engine_focus(m, rows)
         old_id, old_index = self.positions.get(key, ('', 0))
         position = next((i for i, row in enumerate(rows) if row.identity == old_id), None)
         changed = bool(old_id) and position is None
@@ -274,6 +305,13 @@ class CollectionStore:
             position = max(0, min(len(rows) - 1, position + (1 if m.intent == 'down' else -1)))
         notice = 'El elemento anterior desapareció; foco trasladado. ' if changed else ''
         return self._focused(m, rows, position, notice)
+
+    def _engine_focus(self, m: CollectionMessage, rows: tuple[CollectionRow, ...]) -> CollectionView:
+        position = next((i for i, row in enumerate(rows) if row.identity == m.focus_identity), None)
+        if position is None:
+            self.errors.append('Foco del motor ausente de la colección visible.')
+            return self._view(m, self._label(m.collection), 'Foco no disponible. Cambia de sección para reintentar.', 'error')
+        return self._focused(m, rows, position)
 
     def _focused(self, m: CollectionMessage, rows: tuple[CollectionRow, ...], position: int,
                  notice: str = '') -> CollectionView:

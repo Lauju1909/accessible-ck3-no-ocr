@@ -1,0 +1,9 @@
+{
+  "session": "bd376690-c0e4-4a8f-aa02-bb8bc22fdca8",
+  "version": "0.1.27-experimental",
+  "rejected_frame": "bd376690-c0e4-4a8f-aa02-bb8bc22fdca8|character|ggg|rrrrrrrrrrrrrrrrr|aac_character/bm_1066_hastings:k_denmark/related_details|character|text|yes|yes|na|na|no||Detalles de relacionados|AAC_VALUE|Harald la Piedra de Esmerilado (hijo). \u0015T; Harald la Piedra de Esmerilado\u0015!\nAños: 25\n\u0015E; \u0015TOOLTIP:GAME_CONCEPT,culture Cultura\u0015!\u0015!: danesa\n\u0015E; \u0015TOOLTIP:GAME_CONCEPT,rite Rito\u0015!\u0015!: Rito romano. Knud (hijo). \u0015T; Knud\u0015!\nAños: 23\n\u0015E; \u0015TOOLTIP:GAME_CONCEPT,culture Cultura\u0015!\u0015!: danesa\n\u0015E; \u0015TOOLTIP:GAME_CONCEPT,rite Rito\u0015!\u0015!: Rito romano. |AAC_DESCRIPTION|",
+  "error": "Descripción de colección con caracteres de control.",
+  "related_names_player_confirmed": true,
+  "related_details_player_confirmed": false,
+  "engine_error_log_bytes": 0
+}

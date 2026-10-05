@@ -1,0 +1,110 @@
+{
+  "date": "2026-10-05",
+  "version": "0.1.25-experimental",
+  "game_version": "1.20.0.3",
+  "installed_session": "29abe65a-797e-4837-bd05-265b8a8f4f96",
+  "installed_path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "status": "implemented_and_technically_checked",
+  "live_validation": false,
+  "player_confirmation": null,
+  "tests": {
+    "installation_and_rollback": 23,
+    "python": 167,
+    "character_details": 10
+  },
+  "character_details": {
+    "enabled": true,
+    "shortcut": "Alt+I",
+    "provider": "BookmarkCharacter",
+    "selected_only": true,
+    "starts_campaign": false,
+    "protocol": "AAC5"
+  },
+  "files": [
+    {
+      "path": "gui/frontend_main.gui",
+      "sha256": "405F447BB86DBCAEC615892C7DAE48C426E9C736E868C78672F321684255E60A"
+    },
+    {
+      "path": "gui/frontend_bookmarks.gui",
+      "sha256": "35CDB88CE55C6E81B57E69DF7020C70D49CD1A06D46A13658C691E75FE0FE980"
+    },
+    {
+      "path": "descriptor.mod",
+      "sha256": "6A9FCAAFB7D294BBB65D7D215E0499D599FBFDD9FA12B097F60ABCF7A6C4C224"
+    },
+    {
+      "path": "aac-manifest.json",
+      "sha256": "C6F1A2C3F10003402165DD8E5B28BBAF734FCFF93B6DC7896898DA138C302720"
+    },
+    {
+      "path": "aac-runtime/companion/main.py",
+      "sha256": "A13326F084BD475DB5FEBBE1684AA2A62BE6072562C5B21F3AE2769A04883591"
+    },
+    {
+      "path": "aac-runtime/companion/protocol.py",
+      "sha256": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F"
+    },
+    {
+      "path": "aac-runtime/companion/speech.py",
+      "sha256": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3"
+    },
+    {
+      "path": "aac-runtime/companion/keyboard_trace.py",
+      "sha256": "9E6185E9F1CF8A5F839B7CF182FCD870816953BD3A99E60C95CECB9AE70DD10E"
+    },
+    {
+      "path": "aac-runtime/companion/gui_diagnostics.py",
+      "sha256": "AA72A6D5AC12465F6B355C14915C03C9FDBACB5FFEACAABD9B9622DD2D0E03E7"
+    },
+    {
+      "path": "aac-runtime/companion/collection_model.py",
+      "sha256": "185F326232B5C7FF04EA74737418EE4F0AFA5D4294191DCFF9B8520B025BEF8F"
+    },
+    {
+      "path": "aac-runtime/mod/Tolk.dll",
+      "sha256": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4"
+    },
+    {
+      "path": "aac-runtime/mod/nvdaControllerClient64.dll",
+      "sha256": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09"
+    },
+    {
+      "path": "gui/game_rules.gui",
+      "sha256": "D31579D1E1EB6CA136A801E597CFA806AA2C241CFBF549DBD8D1185566D680C7"
+    },
+    {
+      "path": "gui/window_dlc_info.gui",
+      "sha256": "764B02A103263DDFB9AC6440152256A364244C5B417B0CC8E8D68417C36BD9FA"
+    },
+    {
+      "path": "aac-runtime/companion/control_model.py",
+      "sha256": "760651E0E73D451493CBC23705D85D8EDEA9B3BD5898AACF81F9DF465C0ABD3C"
+    },
+    {
+      "path": "aac-runtime/companion/window_state.py",
+      "sha256": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70"
+    },
+    {
+      "path": "aac-runtime/companion/identity_model.py",
+      "sha256": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+    }
+  ],
+  "source_hashes": {
+    "tools/build_mod.py": "02B42FB9DED93210AE66510A8DDA307E25101A71C3517B5F8A83CB7B9CB0492A",
+    "tools/window_navigation.py": "E57A82EBA39ADF15F7B69B75A3FE02CF1CDB0D59050426328AB79A1E43CAB1FE",
+    "companion/collection_model.py": "185F326232B5C7FF04EA74737418EE4F0AFA5D4294191DCFF9B8520B025BEF8F",
+    "tests/test_character_details.py": "35779FA59110983266C3A03D34F796209E3CD649AB9FA4CBCFB216F60E024A47",
+    "tools/semantic_gui.py": "F2CEDFBB8F1C6ED10E864D6DEFEE74E7BD71A5F722D79E2844A8FE2B21E13B73",
+    "companion/main.py": "A13326F084BD475DB5FEBBE1684AA2A62BE6072562C5B21F3AE2769A04883591",
+    "tools/character_details.py": "7374ADF7A5A39A7F6633BF8E6CF5D3E640770890FFE29A0D7097DA3BEB883ED6",
+    "companion/keyboard_trace.py": "9E6185E9F1CF8A5F839B7CF182FCD870816953BD3A99E60C95CECB9AE70DD10E"
+  },
+  "installation_test_evidence": "runtime/dev-install-tests/a8743da0-d035-411b-8de8-3bf66c84b013",
+  "pending": [
+    "Alt+I físico y voz del jugador",
+    "Campos vivos y cambio de selección",
+    "Relacionados y tooltips adicionales",
+    "Character en lobby/campaña, rasgos y habilidades"
+  ]
+}

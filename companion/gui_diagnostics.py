@@ -7,7 +7,7 @@ import re
 PREFIX = b'Running console command: help help AACD1|'
 END = b'|AAC_DEND|'
 MAX_MESSAGE = 32768
-WINDOW_IDS = frozenset(('', 'main', 'tutorial', 'bookmarks', 'rules', 'rules_preset', 'dlc', 'dlc_info'))
+WINDOW_IDS = frozenset(('', 'main', 'tutorial', 'bookmarks', 'rules', 'rules_preset', 'dlc', 'dlc_info', 'character'))
 
 
 @dataclass(frozen=True)
@@ -60,6 +60,44 @@ class GuiDiagnostic:
                 'shortcut_query_status': 'unvalidated' if self.shortcut_context else 'not_observed',
                 'shortcut_contains_expression': any(c in self.raw_shortcut + self.shortcut for c in '[]$'),
                 'timing': 'received; context sampled in engine; callback context captured before action'}
+
+
+class CharacterProbeFeedback:
+    """Avisos optativos, solo tras recibir la marca emitida por CK3 en AACD1."""
+    def __init__(self, session: str, config: dict[str, object]) -> None:
+        self.session = session
+        self.enabled = config.get('enabled') is True
+        self.marker = f'character-callback-probe-1:{session}'
+        self.enabled = self.enabled and config.get('marker') == self.marker
+        self.last_count: int | None = None
+        self.overflow_reported = False
+
+    def accept(self, record: dict[str, object], *, current_generation: int | None = None) -> str | None:
+        context = record.get('context')
+        if (not self.enabled or record.get('session') != self.session
+                or record.get('target') != 'character_probe_key'
+                or record.get('widget_name') != self.marker
+                or not isinstance(context, dict) or context.get('window') != 'bookmarks'
+                or context.get('bookmarks_active') is not True
+                or context.get('tutorial_prompt') is not False):
+            return None
+        if current_generation is not None and context.get('generation') != current_generation:
+            return None
+        count = record.get('callback_count')
+        if type(count) is not int or not 0 <= count <= 256:
+            return None
+        overflow = record.get('counter_overflow') is True
+        if self.last_count is not None and (count < self.last_count or
+                (count == self.last_count and (not overflow or self.overflow_reported))):
+            return None
+        first = self.last_count is None
+        self.last_count = count
+        if overflow:
+            self.overflow_reported = True
+            return 'Sonda Alt D: contador saturado; el recuento posterior no es válido.'
+        prefix = f'Sonda de carga {self.session[:8]} recibida desde CK3. ' if first else ''
+        suffix = ' Pulsa y suelta Alt D una vez; espera el anuncio.' if count == 0 else ''
+        return f'{prefix}Contador de Alt D: {count}.{suffix}'
 
 
 class DiagnosticDecoder:
