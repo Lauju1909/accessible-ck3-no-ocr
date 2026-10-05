@@ -6,6 +6,7 @@ juego. No se extraen gobernantes, culturas ni otros datos desde la historia.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cache
 import hashlib
 import json
 from pathlib import Path
@@ -17,6 +18,38 @@ REGIONS = 'game/map_data/geographical_regions'
 TITLES = 'game/common/landed_titles'
 CONTRACT = Path(__file__).with_name('geography_contract.json')
 TITLE_KEY = re.compile(r'[hekdcb]_[A-Za-z0-9_-]+')
+EXCLUDED_PREFIXES = (
+    'hunt_animal', 'custom_', 'seasonal_region', 'et_867', 'et_1066',
+    'et_1178', 'tgp_', 'material_', 'graphical_', 'special',
+    'ghw_region_', 'dlc_', 'heritage_', 'mpo_', 'cp4_',
+)
+EXCLUDED_SUFFIXES = ('_nomad_area', '_river_region', '_earthquake_region', '_jure_region')
+# CK3 1.20.0.3: sin localización en ninguno de sus nueve idiomas. Las demás
+# claves world_* conservan sus nombres vivos (Britania, Germania, etc.).
+TECHNICAL_WORLD_REGIONS = frozenset({
+    'world_africa_north_east', 'world_africa_north_west',
+    'world_asia_and_india', 'world_asia_khitan_steppe',
+    'world_asia_north_east_and_korea', 'world_asia_shiwei_steppe',
+    'world_asia_north_east_and_korea_weak_earthquake_region',
+    'world_asia_southeast_islands_weak_earthquake_region',
+    'world_atlantic', 'world_horse_buildings_in_hills_and_mountains',
+})
+
+
+def exclusion_reason(key: str) -> str | None:
+    """Política de presentación por clave original, independiente del idioma."""
+    if key in ('global_flood_region', 'paddy_fields_region', 'board_game_fidchell_region',
+               'sea_mediterranean_sea', 'sea_atlantic_ocean', 'sea_north_atlantic'):
+        return key
+    for prefix in EXCLUDED_PREFIXES:
+        if key.startswith(prefix):
+            return prefix + '*'
+    for suffix in EXCLUDED_SUFFIXES:
+        if key.endswith(suffix):
+            return '*' + suffix
+    if key in TECHNICAL_WORLD_REGIONS:
+        return 'technical_world_name'
+    return None
 
 
 @dataclass(frozen=True)
@@ -58,6 +91,7 @@ class Geography:
     menus: dict[str, Menu]
     county_members: dict[str, frozenset[str]]
     non_county_provinces: tuple[int, ...]
+    excluded_regions: dict[str, str]
 
 
 def verify_sources(game: Path) -> dict[str, str]:
@@ -140,7 +174,6 @@ def build_geography(regions: dict[str, Region], titles: dict[str, Title]) -> Geo
         return county_cache[key]
 
     members: dict[str, frozenset[str]] = {}
-    own: dict[str, frozenset[str]] = {}
     non_county: set[int] = set()
 
     def region_counties(key: str, ancestors: frozenset[str] = frozenset()) -> frozenset[str]:
@@ -154,13 +187,25 @@ def build_geography(regions: dict[str, Region], titles: dict[str, Title]) -> Geo
             direct = set(c for title in region.titles for c in counties(title))
             direct.update(province_county[p] for p in region.provinces if p in province_county)
             nested = set(c for child in region.regions for c in region_counties(child, ancestors | {key}))
-            own[key] = frozenset(direct - nested)
             members[key] = frozenset(direct | nested)
         return members[key]
 
     for key in regions:
         region_counties(key)
+    # Validar y conservar todas las definiciones, también las ocultas. El motor
+    # sigue publicando el inventario completo para comprobar compatibilidad.
+    excluded = {key: reason for key in regions if (reason := exclusion_reason(key)) is not None}
+    excluded.update({key: 'no_navigable_territory' for key in regions
+                     if key not in excluded and not members[key]})
     menus: dict[str, Menu] = {}
+
+    @cache
+    def visible_children(key: str) -> tuple[str, ...]:
+        result: dict[str, None] = {}
+        for child in regions[key].regions:
+            for visible in visible_children(child) if child in excluded else (child,):
+                result[visible] = None
+        return tuple(result)
 
     def remember(entries: tuple[Entry, ...]) -> str:
         raw = json.dumps([(e.key, e.kind, e.child) for e in entries], separators=(',', ':'))
@@ -195,16 +240,24 @@ def build_geography(regions: dict[str, Region], titles: dict[str, Title]) -> Geo
     def region_menu(key: str) -> str:
         menu_key = 'r_' + key
         if menu_key not in menus:
-            region = regions[key]
-            entries = tuple(Entry(child, 'region', region_menu(child)) for child in region.regions)
-            entries += territory_entries(own[key], 'k')
+            subregions = sorted(visible_children(key), key=lambda child: -len(visible_children(child)))
+            entries = tuple(Entry(child, 'region', region_menu(child)) for child in subregions)
+            covered = frozenset(c for child in subregions for c in members[child])
+            # Los condados de agrupaciones ocultas siguen en su región original;
+            # los ya accesibles por una subregión visible no se duplican aquí.
+            entries += territory_entries(members[key] - covered, 'k')
             menus[menu_key] = Menu(menu_key, entries)
         return menu_key
 
-    # Todas las definiciones, incluidas las regiones superpuestas y marítimas.
-    root = tuple(Entry(key, 'region', region_menu(key)) for key in regions)
+    retained = [key for key in regions if key not in excluded]
+    nested = {child for key in retained for child in visible_children(key)}
+    # Solo quitar de la raíz las relaciones nativas; el solapamiento territorial
+    # no implica parentesco. sorted conserva el orden original en los empates.
+    roots = sorted((key for key in retained if key not in nested),
+                   key=lambda key: -len(visible_children(key)))
+    root = tuple(Entry(key, 'region', region_menu(key)) for key in roots)
     menus['root'] = Menu('root', root)
-    return Geography(regions, titles, menus, members, tuple(sorted(non_county)))
+    return Geography(regions, titles, menus, members, tuple(sorted(non_county)), excluded)
 
 
 def load_geography(game: Path) -> Geography:

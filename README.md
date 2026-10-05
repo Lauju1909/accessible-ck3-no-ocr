@@ -1,4 +1,46 @@
-﻿# Alfred's Accessible CK3 — 0.1.35 experimental
+# Alfred's Accessible CK3 — 0.1.41 experimental
+
+**0.1.41 instalada: corrección de Nueva partida sin foco.** La sesión del
+fallo abrió la pantalla, pero dejó vacíos la ventana y el foco del adaptador.
+La apertura ahora solicita explícitamente su inicialización, con protección
+frente a duplicados y callbacks tardíos. Se conserva la organización de regiones.
+El recorrido posterior recuperó el foco y la voz: 264 anuncios aceptados,
+sin errores de protocolo, GUI o lector. [Validación y alcance](docs/validacion-regiones-0.1.41.md).
+[Diagnóstico y comprobaciones](docs/correccion-nueva-partida-0.1.41.md).
+
+**0.1.40 instalada: regiones organizadas por jerarquía.** La lista principal
+muestra 21 regiones; otras 52 siguen accesibles dentro de sus agrupaciones.
+Se ocultan Fidchell, Mediterráneo, océano Atlántico y Atlántico norte.
+Las regiones se ordenan por cantidad de subregiones inmediatas, de mayor a menor.
+Los filtros funcionan por clave técnica, independientemente del idioma.
+Pendiente de prueba con teclado y lector.
+[Detalle y comprobaciones](docs/organizacion-regiones-0.1.40.md).
+
+**0.1.39 instalada: filtro de nombres técnicos corregido.** Quedan 77 regiones.
+Se conservan Britania, Germania, Europa occidental y las demás regiones con
+nombre traducido. Solo se excluyen las diez claves `world_*` sin localización
+verificadas en los nueve idiomas, además de terremotos, `*_jure_region`,
+`paddy_fields_region` y regiones sin territorios navegables.
+[Detalle y comprobaciones](docs/filtrado-nombres-tecnicos-0.1.39.md).
+
+**0.1.38 instalada: revertida la ampliación del filtro.** Se recuperan las
+130 regiones de 0.1.36 y se conservan sus 570 exclusiones iniciales. Vuelven
+terremotos, `world_*`, `*_jure_region`, `paddy_fields_region` y regiones vacías.
+La ampliación de 0.1.37 se retiró a petición del jugador por filtrar demasiado.
+[Reversión y comprobaciones](docs/reversion-filtros-0.1.38.md).
+
+**0.1.37 histórica (revertida en 0.1.38): ampliación del filtro de regiones.** Quedan 13 regiones. Se excluyen
+también los terremotos, `world_*`, `*_jure_region`, `paddy_fields_region` y
+las regiones sin territorios navegables, incluidas sus cadenas vacías.
+Se conservan las que permiten entrar directamente en reinos o condados.
+[Detalle y comprobaciones](docs/filtrado-regiones-0.1.37.md).
+
+**0.1.36 instalada: filtro de regiones por identificador interno.** El navegador muestra
+130 de las 700 definiciones de CK3; se ocultan las 570 agrupaciones solicitadas,
+incluidos los 32 ríos, en cualquier idioma. Los territorios de agrupaciones
+ocultas siguen accesibles desde las regiones conservadas que los contienen.
+Pendiente de prueba física del filtro con teclado y lector.
+[Alcance y comprobaciones](docs/filtrado-regiones-0.1.36.md).
 
 **0.1.35: recorrido confirmado y log revisado.** Sesión `c0f9d43d`:
 452 anuncios aceptados y ningún fallo funcional del adaptador o lector.
@@ -195,7 +237,7 @@ viva ese día.
 | Opciones | Abrir/cerrar Reglas y DLC y recuperar el foco confirmados; Ironman tiene lectura, sin conmutación. |
 | Reglas y DLC | Identidades vivas comprobadas: 81 reglas y 29 DLC en las sesiones documentadas. Sin navegación individual ni modificación accesibles. |
 | Preajustes y ficha DLC | Lectura/cierre preparados; faltan los recorridos completos de acceso y gestión. |
-| Elegir otro personaje | Entrada nativa y navegador de regiones/subregiones/reinos/ducados/condados implementados en 0.1.32; pendiente de prueba con lector. Selección del gobernante desde un título pendiente. |
+| Elegir otro personaje | Recorrido geográfico confirmado en 0.1.35. Organización de 0.1.40 con 21 regiones principales y 73 navegables en total; recorrido revisado en 0.1.41 (ocho regiones raíz y navegación hasta condados). Selección del gobernante desde un título pendiente. |
 | Inicio de campaña | Empezar permanece protegido. Tutorial completo, selección de cualquier gobernante y diseñador pendientes. |
 
 Implementación propuesta en esa revisión, ya realizada en 0.1.17: **recorrer reglas → editar un ajuste →

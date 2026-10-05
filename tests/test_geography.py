@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -11,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from build_mod import GAME
 from control_model import parse_control
-from geography_inventory import Region, Title, build_geography, load_geography
+from geography_inventory import (TECHNICAL_WORLD_REGIONS, Region, Title, build_geography,
+                                 exclusion_reason, load_geography)
 from geography_gui import build
 from gui_source import parse
 from keyboard_trace import KeyEdges
@@ -31,12 +33,32 @@ def fixture():
         ('k_one', None, None), ('d_one', 'k_one', None), ('c_one', 'd_one', None),
         ('b_one', 'c_one', 1), ('c_two', 'd_one', None), ('b_two', 'c_two', 2))}
     regions = {key: Region(key, subregions, members, provinces) for key, subregions, members, provinces in (
-        ('world', ('island',), ('c_two',), ()), ('island', (), (), (1,)),
-        ('overlap', ('island',), (), ()), ('sea', (), (), (999,)))}
+        ('yellow_river_region', (), (), (999,)),
+        ('world', ('island', 'custom_fixture'), (), ()), ('island', (), (), (1,)),
+        ('custom_fixture', (), ('c_two',), ()),
+        ('overlap', ('island',), (), ()), ('sea', (), ('c_two',), (999,)))}
     return build_geography(regions, titles)
 
 
 class InventoryTests(unittest.TestCase):
+    def test_sort_counts_immediate_visible_subregions_and_preserves_ties(self):
+        base = fixture()
+        definitions = (
+            ('leaf', ()), ('one', ('leaf',)), ('two', ('leaf', 'one')),
+            ('custom_bridge', ('two',)),
+            ('parent', ('leaf', 'one', 'custom_bridge')),
+            ('tie', ('leaf', 'one', 'two')),
+            ('independent', ()),
+        )
+        regions = {key: Region(key, children, ('c_one',), ()) for key, children in definitions}
+        geo = build_geography(regions, base.titles)
+        self.assertEqual([e.key for e in geo.menus['root'].entries], ['parent', 'tie', 'independent'])
+        for key in ('parent', 'tie'):
+            self.assertEqual([e.key for e in geo.menus['r_' + key].entries], ['two', 'one', 'leaf'])
+        self.assertEqual([e.key for e in geo.menus['r_two'].entries], ['one', 'leaf'])
+        # La misma tierra sin relación nativa no se elimina por solapamiento.
+        self.assertEqual(geo.county_members['independent'], geo.county_members['parent'])
+
     def test_partial_kingdom_keeps_only_region_counties(self):
         geo = fixture()
         row = geo.menus['r_island'].entries[0]
@@ -48,10 +70,12 @@ class InventoryTests(unittest.TestCase):
         direct = geo.menus['r_world'].entries[1]
         self.assertEqual(geo.menus[geo.menus[direct.child].entries[0].child].entries[0].key, 'c_two')
 
-    def test_sea_is_present_and_empty_not_assigned_fictitious_county(self):
-        geo = fixture()
-        self.assertIn('sea', [e.key for e in geo.menus['root'].entries])
-        self.assertFalse(geo.menus['r_sea'].entries)
+    def test_empty_sea_is_hidden_without_assigning_fictitious_county(self):
+        base = fixture()
+        geo = build_geography({'sea': Region('sea', (), (), (999,))}, base.titles)
+        self.assertFalse(geo.menus['root'].entries)
+        self.assertNotIn('r_sea', geo.menus)
+        self.assertEqual(geo.excluded_regions['sea'], 'no_navigable_territory')
         self.assertEqual(geo.non_county_provinces, (999,))
 
     def test_cycle_and_missing_reference_fail_closed(self):
@@ -62,7 +86,26 @@ class InventoryTests(unittest.TestCase):
     def test_all_actual_regions_and_counties_are_reachable_without_leaking_neighbors(self):
         geo = load_geography(GAME)
         self.assertEqual(len(geo.regions), 700)
-        self.assertEqual({r.key for r in geo.menus['root'].entries}, set(geo.regions))
+        roots = {r.key for r in geo.menus['root'].entries}
+        visible = {e.key for m in geo.menus.values() for e in m.entries if e.kind == 'region'}
+        self.assertEqual(len(roots), 21)
+        self.assertEqual(len(visible), 73)
+        self.assertEqual(len(geo.excluded_regions), 627)
+        self.assertIn('world_asia', roots)
+        self.assertNotIn('world_asia_east', roots)
+        self.assertNotIn('world_europe_west_britannia', roots)
+        self.assertNotIn('world_europe_west_germania', roots)
+        self.assertEqual(sum(key.endswith('_earthquake_region') for key in visible), 0)
+        self.assertTrue({'world_asia', 'world_europe_west_britannia',
+                         'world_europe_west_germania', 'world_europe_west'} <= visible)
+        self.assertFalse({'world_asia_shiwei_steppe', 'world_africa_north_east',
+                          'great_yuan_de_jure_region', 'paddy_fields_region',
+                          'sea_baltic_sea', 'sea_english_channel', 'sea_irish_sea'} & visible)
+        self.assertTrue(all(geo.county_members[key] for key in visible))
+        self.assertEqual(visible, set(geo.regions) - geo.excluded_regions.keys())
+        self.assertFalse(any(e.key in geo.excluded_regions for m in geo.menus.values()
+                             for e in m.entries if e.kind == 'region'))
+        self.assertFalse(any('r_' + key in geo.menus for key in geo.excluded_regions))
         cache = {}
 
         def reachable(key):
@@ -71,8 +114,98 @@ class InventoryTests(unittest.TestCase):
                     for c in (reachable(entry.child) if entry.child else (entry.key,)))
             return cache[key]
 
-        for key, members in geo.county_members.items():
-            self.assertEqual(reachable('r_' + key), members, key)
+        for key in visible:
+            self.assertEqual(reachable('r_' + key), geo.county_members[key], key)
+        self.assertEqual(reachable('root'), frozenset(c for key in visible for c in geo.county_members[key]))
+        visited = set()
+        def visit(key):
+            if key in visited:
+                return
+            visited.add(key)
+            for entry in geo.menus[key].entries:
+                if entry.child:
+                    visit(entry.child)
+        visit('root')
+        self.assertEqual(visited, set(geo.menus))
+
+    def test_requested_patterns_and_unrelated_keys(self):
+        excluded = ('hunt_animal_bear', 'custom_aragonese', 'seasonal_region_winter',
+                    'arab_nomad_area', 'et_867_toledo_region', 'et_1066_toledo_region',
+                    'et_1178_toledo_region', 'tgp_ba_region', 'global_flood_region',
+                    'material_test', 'graphical_east_asia', 'yellow_river_region',
+                    'yangtze_river_region', 'pearl_river_region', 'amur_river_region',
+                    'special_mongol_empire_start_region', 'ghw_region_finland_&_estonia',
+                    'dlc_tgp_mainland_southeast_asia_region', 'heritage_test', 'mpo_test', 'cp4_test',
+                    'world_asia_shiwei_steppe', 'world_africa_north_east',
+                    'world_asia_southeast_islands_weak_earthquake_region',
+                    'himalaya_earthquake_region', 'great_yuan_de_jure_region',
+                    'togskol_khanatede_jure_region', 'paddy_fields_region',
+                    'board_game_fidchell_region', 'sea_mediterranean_sea',
+                    'sea_atlantic_ocean', 'sea_north_atlantic')
+        for key in excluded:
+            with self.subTest(key=key):
+                self.assertIsNotNone(exclusion_reason(key))
+        for key in ('world_asia', 'world_europe_west_britannia', 'world_europe_west_germania',
+                    'world_europe_west',
+                    'asia', 'sea_black_sea', 'sea_red_sea', 'israel_region', 'my_world_land',
+                    'global_flood_region_extra', 'river_valley', 'arab_nomad_area_extra',
+                    'himalaya_earthquake_region_extra', 'paddy_fields_region_extra'):
+            with self.subTest(key=key):
+                self.assertIsNone(exclusion_reason(key))
+
+    def test_hidden_nested_groups_preserve_territory_and_visible_descendants(self):
+        base = fixture()
+        regions = dict(base.regions)
+        regions['world'] = Region('world', ('custom_outer', 'island'), (), ())
+        regions['custom_outer'] = Region('custom_outer', ('special_inner',), ('c_two',), ())
+        regions['special_inner'] = Region('special_inner', ('island',), ('c_two',), ())
+        geo = build_geography(regions, base.titles)
+        self.assertEqual([e.key for e in geo.menus['r_world'].entries], ['island', 'k_one'])
+        self.assertEqual(geo.county_members['world'], {'c_one', 'c_two'})
+        kingdom = geo.menus['r_world'].entries[1]
+        duchy = geo.menus[kingdom.child].entries[0]
+        self.assertEqual([e.key for e in geo.menus[duchy.child].entries], ['c_two'])
+        self.assertEqual([e.key for e in geo.menus['root'].entries], ['world', 'overlap', 'sea'])
+
+    def test_empty_chains_are_hidden_and_indirect_territories_remain(self):
+        base = fixture()
+        regions = dict(base.regions)
+        regions.update({
+            'empty_sea': Region('empty_sea', (), (), (999,)),
+            'empty_parent': Region('empty_parent', ('empty_sea',), (), ()),
+            'empty_grandparent': Region('empty_grandparent', ('empty_parent',), (), ()),
+            'mixed': Region('mixed', ('empty_parent', 'custom_fixture'), (), ()),
+        })
+        geo = build_geography(regions, base.titles)
+        for key in ('empty_sea', 'empty_parent', 'empty_grandparent'):
+            self.assertEqual(geo.excluded_regions[key], 'no_navigable_territory')
+            self.assertNotIn('r_' + key, geo.menus)
+        self.assertEqual([e.key for e in geo.menus['r_mixed'].entries], ['k_one'])
+        self.assertEqual(geo.county_members['mixed'], {'c_two'})
+        self.assertIn('sea', [e.key for e in geo.menus['root'].entries])
+
+    def test_hidden_definitions_still_validate_cycles_and_missing_references(self):
+        for child in ('custom_loop', 'missing'):
+            with self.subTest(child=child), self.assertRaises(ValueError):
+                build_geography({'custom_loop': Region('custom_loop', (child,), (), ())}, {})
+
+    def test_technical_world_keys_are_unlocalized_in_all_nine_game_languages(self):
+        geo = load_geography(GAME)
+        world_keys = {key for key in geo.regions if key.startswith('world_')}
+        pattern = re.compile(r'^\s*(world_[A-Za-z0-9_]+):', re.MULTILINE)
+        for language in ('english', 'french', 'german', 'japanese', 'korean',
+                         'polish', 'russian', 'simp_chinese', 'spanish'):
+            with self.subTest(language=language):
+                directory = GAME / 'game/localization' / language
+                files = tuple(directory.rglob('*.yml'))
+                self.assertTrue(files)
+                localized = {key for file in files
+                             for key in pattern.findall(file.read_text(encoding='utf-8-sig'))}
+                self.assertEqual(world_keys - localized, TECHNICAL_WORLD_REGIONS)
+                for key in ('world_europe_west_britannia', 'world_europe_west_germania',
+                            'world_europe_west'):
+                    self.assertIn(key, localized)
+                    self.assertIsNone(exclusion_reason(key))
 
 
 class GeographyGuiTests(unittest.TestCase):
@@ -131,7 +264,6 @@ class GeographyGuiTests(unittest.TestCase):
 
     def test_shared_subregion_returns_to_the_route_used(self):
         self.key('down')
-        self.key('down')
         self.assertEqual(self.e.values['aac_geo_cursor'], 'region_overlap')
         self.key('enter')
         self.key('enter')
@@ -141,10 +273,10 @@ class GeographyGuiTests(unittest.TestCase):
         self.key('back')
         self.assertEqual(self.e.values['aac_geo_cursor'], 'region_overlap')
 
-    def test_empty_list_and_root_reset_allow_return(self):
+    def test_last_region_and_root_reset_allow_return(self):
         self.key('end')
         self.key('enter')
-        self.assertEqual(self.e.values['aac_geo_cursor'], '')
+        self.assertEqual(self.e.values['aac_geo_cursor'], 'k_one')
         self.key('back')
         self.assertEqual(self.e.values['aac_geo_cursor'], 'region_sea')
         self.key('root')
@@ -186,6 +318,47 @@ class GeographyGuiTests(unittest.TestCase):
         self.key('back')
         self.assertEqual(self.e.values['aac_geo_open'], '')
 
+    def test_filtered_size_is_not_used_as_engine_compatibility_count(self):
+        self.assertEqual(len(self.geo.regions), 6)
+        self.assertEqual(self.e.values['aac_geo_root_count'], '3')
+        self.assertTrue(self.evaluate(self.blocks['aac_geo_enter'].get('enabled')))
+        self.e.environment['GetAllGeographicalRegions'] = ['world', 'island', 'overlap', 'sea']
+        self.assertFalse(self.evaluate(self.blocks['aac_geo_enter'].get('enabled')))
+        self.assertFalse(any('region_yellow_river_region' in key or 'region_custom_fixture' in key
+                             for key in self.contracts))
+
+    def test_localized_names_do_not_change_filtered_navigation(self):
+        for label in ('Mundo', 'World', 'Welt', '世界'):
+            with self.subTest(label=label):
+                self.key('home')
+                self.e.environment['GeographicalRegion'] = SimpleNamespace(GetNameNoTooltip=label)
+                self.e.run(self.state('aac_control_geography_region_publisher'))
+                message = self.e.values['aac_bm_pending'].split('AAC5|', 1)[1].split('|AAC_END|', 1)[0]
+                item = parse_control(message.encode(), SESSION, self.contracts)
+                self.assertEqual(item.name, 'Región. ' + label)
+                self.assertEqual(item.value, '1 de 3')
+                self.assertEqual(item.identity, 'aac_geography/root/region_world')
+                self.key('down')
+                self.assertEqual(self.e.values['aac_geo_cursor'], 'region_overlap')
+
+    def test_all_regions_filtered_announces_empty_and_allows_back(self):
+        self.geo = build_geography({'yellow_river_region': self.geo.regions['yellow_river_region']},
+                                   self.geo.titles)
+        source, self.contracts = build(self.geo, SESSION)
+        self.blocks = {b.get('name'): b for b in parse(source).descendants() if b.get('name')}
+        self.setUp()
+        self.assertEqual(self.e.values['aac_geo_root_count'], '0')
+        self.assertEqual(self.e.values['aac_geo_cursor'], '')
+        producer = self.blocks['aac_control_geography_empty_publisher']
+        self.e.values['aac_bm_transport_pulse'] = 'yes'
+        self.assertTrue(self.evaluate(producer.get('visible')))
+        self.e.run(self.state('aac_control_geography_empty_publisher'))
+        message = self.e.values['aac_bm_pending'].split('AAC5|', 1)[1].split('|AAC_END|', 1)[0]
+        item = parse_control(message.encode(), SESSION, self.contracts)
+        self.assertIn('no contiene', item.value)
+        self.key('back')
+        self.assertEqual(self.e.values['aac_geo_open'], '')
+
     def test_page_and_edges_do_not_wrap(self):
         self.key('page_down')
         self.assertEqual(self.e.values['aac_geo_cursor'], 'region_sea')
@@ -201,7 +374,7 @@ class GeographyGuiTests(unittest.TestCase):
         message = self.e.values['aac_bm_pending'].split('AAC5|', 1)[1].split('|AAC_END|', 1)[0]
         item = parse_control(message.encode(), SESSION, self.contracts)
         self.assertEqual(item.name, 'Región. Mundo')
-        self.assertEqual(item.value, '1 de 4')
+        self.assertEqual(item.value, '1 de 3')
         self.key('enter')
         self.key('enter')
         self.e.environment['Title'] = SimpleNamespace(IsValid=True, HasHolder=True,

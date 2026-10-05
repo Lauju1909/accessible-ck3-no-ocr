@@ -1,0 +1,354 @@
+{
+  "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+  "reported_version": "0.1.40",
+  "events": {
+    "controller_loaded": 1,
+    "start": 1,
+    "gui_diagnostic_started": 1,
+    "reader": 1,
+    "keyboard_trace_started": 1,
+    "foreground_gained": 5,
+    "foreground_lost": 5,
+    "tolk_silence": 5,
+    "gui_diagnostic": 32,
+    "snapshot": 2,
+    "key_input": 58,
+    "tolk_output": 1,
+    "game_disconnected": 1,
+    "gui_diagnostic_coverage": 1,
+    "keyboard_trace_stopped": 1
+  },
+  "files": {
+    "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\aac-dev-logs\\current\\reader.jsonl": {
+      "bytes": 62119,
+      "sha256": "0fa17dcd724afada575321890ee3b56e7fec07fd98e7b767a8e7c081ca142ddf"
+    },
+    "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\aac-dev-logs\\current\\session.json": {
+      "bytes": 245,
+      "sha256": "4bb0f0b816c8bd6ab4db747141934e68a11c2da1e7ec236b98f55701f5fc24dc"
+    },
+    "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\logs\\debug.log": {
+      "bytes": 735543,
+      "sha256": "1bd09087f9e37794891aba999b6ab362803ad47a7474dbfd537e61294671acb9"
+    },
+    "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\logs\\error.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\logs\\gui_warnings.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\aac-dev-logs\\current\\reader.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "selected_events": [
+    {
+      "monotonic": 70556.812,
+      "utc": "2026-10-05T07:37:45Z",
+      "event": "gui_diagnostic",
+      "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+      "target": "main_new",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "new_game_button",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 1,
+        "window": "",
+        "main_focus": "continue",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 70556.89,
+      "utc": "2026-10-05T07:37:45Z",
+      "event": "snapshot",
+      "item": {
+        "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+        "window": "main",
+        "generation": 1,
+        "revision": 1,
+        "logical_id": "continue",
+        "identity": "continue_button_disabled",
+        "section": "single",
+        "enabled": false,
+        "name": "Continuar",
+        "description": "No se encontraron partidas guardadas",
+        "role": "button",
+        "value": "",
+        "checked": null,
+        "selected": null,
+        "busy": false,
+        "actions": [],
+        "source": ""
+      },
+      "foreground": false
+    },
+    {
+      "monotonic": 70561.093,
+      "utc": "2026-10-05T07:37:49Z",
+      "event": "snapshot",
+      "item": {
+        "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+        "window": "main",
+        "generation": 1,
+        "revision": 2,
+        "logical_id": "new",
+        "identity": "new_game_button",
+        "section": "single",
+        "enabled": true,
+        "name": "Nueva partida",
+        "description": "",
+        "role": "button",
+        "value": "",
+        "checked": null,
+        "selected": null,
+        "busy": false,
+        "actions": [],
+        "source": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 70561.093,
+      "utc": "2026-10-05T07:37:49Z",
+      "event": "tolk_output",
+      "accepted": true,
+      "text": "Nueva partida"
+    },
+    {
+      "monotonic": 70562.296,
+      "utc": "2026-10-05T07:37:50Z",
+      "event": "gui_diagnostic",
+      "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+      "target": "bookmarks_confirm_guard",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "widget_name": "aac_bookmarks_block_confirm",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 70566.25,
+      "utc": "2026-10-05T07:37:54Z",
+      "event": "gui_diagnostic",
+      "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+      "target": "bookmarks_state",
+      "callback_count": 0,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "widget_name": "bookmarks",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": null,
+      "last_callback": null,
+      "callback_delta": 0,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "not_observed",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 70566.375,
+      "utc": "2026-10-05T07:37:54Z",
+      "event": "gui_diagnostic",
+      "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+      "target": "main_new",
+      "callback_count": 1,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "widget_name": "new_game_button",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "last_callback": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": true,
+        "bookmarks_active": false,
+        "tutorial_prompt": null
+      },
+      "callback_delta": 1,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 70597.203,
+      "utc": "2026-10-05T07:38:25Z",
+      "event": "gui_diagnostic",
+      "session": "4239464f-17fa-4404-b5f3-d33a18403340",
+      "target": "bookmarks_confirm_guard",
+      "callback_count": 1,
+      "counter_overflow": false,
+      "context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "widget_name": "aac_bookmarks_block_confirm",
+      "raw_shortcut": "",
+      "shortcut": "",
+      "shortcut_context": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "last_callback": {
+        "generation": 1,
+        "revision": 2,
+        "window": "",
+        "main_focus": "new",
+        "tutorial_focus": "",
+        "bookmarks_focus": "",
+        "main_active": false,
+        "bookmarks_active": true,
+        "tutorial_prompt": false
+      },
+      "callback_delta": 1,
+      "callbacks_coalesced": false,
+      "shortcut_query_status": "unvalidated",
+      "shortcut_contains_expression": false,
+      "timing": "received; context sampled in engine; callback context captured before action"
+    },
+    {
+      "monotonic": 70612.593,
+      "utc": "2026-10-05T07:38:40Z",
+      "event": "game_disconnected"
+    }
+  ],
+  "conclusion": "Nueva partida activa, ventana y foco vacíos; sin transición AACW1. El motor siguió emitiendo callbacks. No se ha aislado por qué no se ejecutó la transición del observador.",
+  "physical_validation": "pending",
+  "installation": {
+    "version": "0.1.41-experimental",
+    "session": "1f34859a-8e6b-4094-ad45-b5b95c29eddc",
+    "verified_files": 19,
+    "hashes": {
+      "gui/frontend_main.gui": "208BCEB1D75672D764D53E8F75AE27845B50088858798247D993610A639D5159",
+      "gui/frontend_bookmarks.gui": "7C8A90D0DF47111E513EBE5260F8BE6A5E73769D66DBDFACB12F4F223DAAB521",
+      "descriptor.mod": "756788F4C9084289B9771BA5A50EB13E4C6D95C5F4B428278DD08E3FF22864EF",
+      "aac-manifest.json": "618055667A79E82772BF1C1C2A352F20D6B83D516B8671126EEAFD979188A51A",
+      "aac-runtime/companion/main.py": "CC5A390A60FDEFB08CF4713F3C337DB616FEABE9554F6E977AF706F6A9C68152",
+      "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+      "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+      "aac-runtime/companion/keyboard_trace.py": "8BB23E7D3F8F4602ED14C80F34F9168434634D1DDB5369C78AAD7DDA03E0D307",
+      "aac-runtime/companion/gui_diagnostics.py": "8D93D854F29EC69747DF0A8E2578D57816417ED96BBE013D7DB72811C705F8FC",
+      "aac-runtime/companion/collection_model.py": "2938DCB010BF40DD65DCD1CD27E9BE2767A61FCF88E1C7A85D1DE4FBCA24C5CC",
+      "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+      "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+      "gui/game_rules.gui": "34F5A08AFF337D5A42B71D6C0F050D53508965B1FB4264FEBFCB00AF2FF5EA03",
+      "gui/window_dlc_info.gui": "42CD825B85E53CC49627028DE719238E4E0DF4FD3DE4E752532A82C48D257D9A",
+      "aac-runtime/companion/control_model.py": "101F40C67C0A29AE530D11247A8415CC0F7BE82444C1C4DD5B7AC84DBAE58829",
+      "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+      "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745",
+      "gui/multiplayer_lobby.gui": "878F39187AC295D9C45CCA59BBDFECB178B693244F62B40262587A2E964E5B27",
+      "gui/multiplayer_types.gui": "D92E7ED3985BE7D7D9732254010CA1174FEA17118C7969B8E2B7330BC9EA3769"
+    }
+  },
+  "tests": {
+    "focused_passed": 24,
+    "full_suite_passed": 211,
+    "git_diff_check": "passed"
+  }
+}

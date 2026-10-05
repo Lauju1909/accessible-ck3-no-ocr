@@ -1,0 +1,170 @@
+{
+  "date": "2026-10-05",
+  "version": "0.1.41-experimental",
+  "session": "0cbb6ad9-8305-46c3-b2c6-14d8ef2ac8bf",
+  "reviewed_from_utc": "2026-10-05T07:46:12Z",
+  "reviewed_through_utc": "2026-10-05T07:55:21Z",
+  "events": {
+    "controller_loaded": 1,
+    "start": 1,
+    "gui_diagnostic_started": 1,
+    "reader": 1,
+    "keyboard_trace_started": 1,
+    "foreground_gained": 3,
+    "foreground_lost": 3,
+    "tolk_silence": 5,
+    "gui_diagnostic": 184,
+    "snapshot": 265,
+    "tolk_output": 264,
+    "key_input": 486,
+    "window_transition": 3,
+    "collection_message": 4,
+    "collection_view": 2,
+    "control_state": 260
+  },
+  "accepted_speech": 264,
+  "rejected_speech": 0,
+  "protocol_error_events": 0,
+  "gui_warnings_bytes": 0,
+  "reader_stderr_bytes": 0,
+  "window_transitions": [
+    {
+      "session": "0cbb6ad9-8305-46c3-b2c6-14d8ef2ac8bf",
+      "generation": 2,
+      "revision": 1,
+      "path": [
+        "bookmarks"
+      ]
+    },
+    {
+      "session": "0cbb6ad9-8305-46c3-b2c6-14d8ef2ac8bf",
+      "generation": 3,
+      "revision": 1,
+      "path": [
+        "lobby"
+      ]
+    },
+    {
+      "session": "0cbb6ad9-8305-46c3-b2c6-14d8ef2ac8bf",
+      "generation": 4,
+      "revision": 1,
+      "path": [
+        "lobby",
+        "geography"
+      ]
+    }
+  ],
+  "visited_root_regions": [
+    {
+      "identity": "aac_geography/root/region_world_persian_empire",
+      "name": "Región. Antigua Persia",
+      "position": "1 de 21"
+    },
+    {
+      "identity": "aac_geography/root/region_world_africa",
+      "name": "Región. África",
+      "position": "2 de 21"
+    },
+    {
+      "identity": "aac_geography/root/region_world_steppe",
+      "name": "Región. Estepa",
+      "position": "3 de 21"
+    },
+    {
+      "identity": "aac_geography/root/region_world_europe",
+      "name": "Región. Europa",
+      "position": "4 de 21"
+    },
+    {
+      "identity": "aac_geography/root/region_world_innovation_camels",
+      "name": "Región. Oriente Medio, Persia o norte de África",
+      "position": "5 de 21"
+    },
+    {
+      "identity": "aac_geography/root/region_world_asia",
+      "name": "Región. Asia Oriental",
+      "position": "6 de 21"
+    },
+    {
+      "identity": "aac_geography/root/region_world_innovation_elephants",
+      "name": "Región. India o sudeste de Asia",
+      "position": "7 de 21"
+    },
+    {
+      "identity": "aac_geography/root/region_world_asia_minor",
+      "name": "Región. Asia Menor",
+      "position": "8 de 21"
+    }
+  ],
+  "visited_geography_menus": [
+    "m_047daacc2bed3a842d02e600",
+    "m_4c19f786764ccd484b8589f2",
+    "m_64d5ce0fc53e6acbf5f60312",
+    "m_6a5dcf88d3a5a03d5e0e3a0c",
+    "m_723d8b8b97c98b948729bda7",
+    "m_84080c640a7148a6d12a870b",
+    "m_8469b272b05be0302867c680",
+    "m_85be359bbc961649b91d7a86",
+    "m_87899126e5bb71010957e60e",
+    "m_8f6a2ecbccf00b4d0f2bd15e",
+    "m_99ef14a0402ff813b4ee4e4b",
+    "m_eacbc44197abb79723978574",
+    "m_f129b1443254463c9eaf6099",
+    "m_fbdf0844935702757d604312",
+    "r_world_africa",
+    "r_world_africa_east",
+    "r_world_asia",
+    "r_world_asia_east",
+    "r_world_asia_japan",
+    "r_world_asia_sakhalin_hokkaido",
+    "r_world_europe",
+    "r_world_europe_west",
+    "r_world_europe_west_britannia",
+    "r_world_europe_west_iberia",
+    "r_world_persian_empire",
+    "root"
+  ],
+  "observed_key_down_counts": {
+    "down": 122,
+    "enter": 33,
+    "right": 5,
+    "g": 1,
+    "backspace": 29,
+    "up": 46,
+    "alt_v": 1,
+    "shift_v": 1,
+    "home": 4,
+    "end": 1
+  },
+  "diagnostic_overflow_events": 0,
+  "native_engine_errors": "Tutorial, historia de personajes, sucesión japonesa y popularidad de doctrina bloqueada por DLC; rutas nativas, sin errores GUI.",
+  "validation_scope": "Apertura de Nueva partida sin bienvenida, entrada al lobby/geografía, navegación y retorno entre niveles; no certifica tutorial, reapertura de Nueva partida, selección de gobernante ni campaña.",
+  "tests_previously_passed": 211,
+  "log_sources": {
+    "reader": {
+      "path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\aac-dev-logs\\current\\reader.jsonl",
+      "bytes": 792615,
+      "sha256": "f5a84921464e44c49ce65958f81bbc0c6679e74d55e4ca0a2be4cbd287b56780"
+    },
+    "debug": {
+      "path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\logs\\debug.log",
+      "bytes": 4967059,
+      "sha256": "ab4ff1567323ff1ea13a88b36671b4fe2f51c57b3beeea984dd5dbd5e7216505"
+    },
+    "engine_errors": {
+      "path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\logs\\error.log",
+      "bytes": 3014,
+      "sha256": "beb8f98416796e9b9cfafb651b7cf67321388ec19437408796aa9d5753724e8f"
+    },
+    "gui_warnings": {
+      "path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\logs\\gui_warnings.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "reader_stderr": {
+      "path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\aac-dev-logs\\current\\reader.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

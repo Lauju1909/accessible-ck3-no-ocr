@@ -65,6 +65,9 @@ def controller(session: str) -> str:
         if window in ('main', 'lobby', 'geography'):
             continue
         gate = f"And(GetVariableSystem.Exists('aac_bookmarks_active'), {observed(window)})"
+        allowed = f'aac_transition_allowed_{window}'
+        initialize = f"And({gate}, Not(GetVariableSystem.HasValue('aac_window', '{window}')))"
+        apply_gate = f"And({gate}, {exists(allowed)})"
         changes = (
             ('aac_bm_pending', "''"), ('aac_bm_dispatch', "''"),
             ('aac_collection_pending', "''"), ('aac_col_generation', "''"),
@@ -74,21 +77,23 @@ def controller(session: str) -> str:
             ('aac_revision', "'r'"), ('aac_window', f"'{window}'"),
             ('aac_stack', path(window)),
         )
-        statements = '\n'.join(
-            f'on_finish = "[GetVariableSystem.Set(\'{name}\', Select_CString({gate}, {value}, {get(name)}))]"'
+        statements = f'on_finish = "[GetVariableSystem.Set(\'{allowed}\', Select_CString({initialize}, \'yes\', \'\'))]"\n'
+        statements += '\n'.join(
+            f'on_finish = "[GetVariableSystem.Set(\'{name}\', Select_CString({apply_gate}, {value}, {get(name)}))]"'
             for name, value in changes)
         # No restablecer foco al volver de un hijo; solo inicializar la primera entrada.
         initial = {'bookmarks': 'summary', 'tutorial': 'title'}.get(window, 'summary')
         focus = f'aac_{window}_focus'
-        statements += f'''\non_finish = "[GetVariableSystem.Set('{focus}', Select_CString(And({gate}, EqualTo_string({get(focus)}, '')), '{initial}', {get(focus)}))]"'''
+        statements += f'''\non_finish = "[GetVariableSystem.Set('{focus}', Select_CString(And({apply_gate}, EqualTo_string({get(focus)}, '')), '{initial}', {get(focus)}))]"'''
         command = (f"Concatenate('help help AACW1|{session}|', Concatenate({get('aac_generation')}, "
                    f"Concatenate('|r|', Concatenate({get('aac_stack')}, '|AAC_END| {'x'*8192}'))))")
-        statements += f'''\non_finish = "[GetVariableSystem.Set('aac_window_pending', Select_CString({gate}, {command}, {get('aac_window_pending')}))]"'''
+        statements += f'''\non_finish = "[GetVariableSystem.Set('aac_window_pending', Select_CString({apply_gate}, {command}, {get('aac_window_pending')}))]"'''
         name = f'aac_enter_{window}' if window in ('tutorial', 'bookmarks') else f'aac_window_observer_{window}'
         result += f'''widget = {{ name = {name}
             size = {{ 1 1 }} alwaystransparent = yes
             visible = "[{gate}]"
             state = {{ name = _show duration = 0.01 {statements} }}
+            state = {{ name = aac_initialize_{window} trigger_on_create = yes duration = 0.01 {statements} }}
         }}'''
     return result
 

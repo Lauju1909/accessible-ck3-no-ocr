@@ -207,7 +207,7 @@ def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, 
         position = {{ 0 80 }} layer = windows_layer modal = yes modality = all
         visible = "[{equals('aac_geo_open', 'yes')}]" using = Window_Background
         text_multi = {{ position = {{ 20 20 }} size = {{ 580 120 }}
-            raw_text = "Exploración geográfica. Arriba y Abajo recorren la lista. Intro entra. Retroceso vuelve. G abre todas las regiones." }}
+            raw_text = "Exploración geográfica. Arriba y Abajo recorren la lista. Intro entra. Retroceso vuelve. G vuelve a la lista principal de regiones." }}
         widget = {{ name = aac_geography_controller size = {{ 1 1 }} alwaystransparent = yes
             state = {{ name = aac_geo_noop duration = 0.01 }}
             {keyboard(session, len(geography.regions))} {actions(session)} {widgets} {requester} {loaders(geography, session)}

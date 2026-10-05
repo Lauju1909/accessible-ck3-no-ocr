@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.35-experimental'
+VERSION = '0.1.41-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -395,6 +395,10 @@ def generate(game: Path, output: Path, session: str, test: bool,
         manifest['character_details'] = dict(enabled=True, shortcut='Alt+V', provider='BookmarkCharacter',
                                             selected_only=True, starts_campaign=False, protocol='AAC5')
         manifest['geography'] = dict(enabled=True, regions=len(geography.regions), menus=len(geography.menus),
+            visible_regions=len(geography.regions) - len(geography.excluded_regions),
+            root_regions=len(geography.menus['root'].entries),
+            nested_regions=len(geography.regions) - len(geography.excluded_regions) - len(geography.menus['root'].entries),
+            excluded_regions=geography.excluded_regions,
             entries=sum(len(menu.entries) for menu in geography.menus.values()),
             hierarchy='original-de-jure-geographical-membership', names='live-game-data',
             shortcuts={'open': 'G', 'enter': 'Intro', 'back': 'Retroceso'},

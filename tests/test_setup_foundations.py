@@ -24,6 +24,9 @@ from window_state import WindowStack, WindowTransition
 from gui_source import parse
 from bookmark_accessibility import CollectionSpec, scan
 from bookmark_inventory import IdentityExpression
+from new_game import BOOKMARKS, protect_bookmarks
+from tutorial import adapt_tutorial
+from setup_windows import adapt_bookmarks
 
 SESSION = 'foundations-test'
 CONTRACTS = {c.identity: c.contract() for c in CONTROLS}
@@ -169,6 +172,44 @@ class WindowTests(unittest.TestCase):
         # Un callback de entrada al modal que terminó tarde no vuelve a apropiarse del foco.
         engine.run(state)
         self.assertEqual(engine.values['aac_window'], 'bookmarks')
+
+    def test_bookmarks_initializes_without_observer_show_and_reopens(self):
+        source = adapt_bookmarks(adapt_tutorial(protect_bookmarks(
+            (GAME / BOOKMARKS).read_text(encoding='utf-8-sig')), SESSION, '', collections=True), SESSION)
+        root = next(b for b in parse(source).children if b.get('name') == 'frontend_bookmarks')
+        states = {b.get('name'): b for b in root.descendants()
+                  if b.kind == 'state' and (b.get('name') or '').startswith('aac_initialize_')}
+        show = next(b for b in root.children if b.get('name') == '_show')
+        hide = next(b for b in root.children if b.get('name') == '_hide')
+        for tutorial in (False, True):
+            with self.subTest(tutorial=tutorial):
+                engine = GuiEvaluator()
+                engine.environment['GameSetup'].ShouldShowTutorialPrompt = tutorial
+                engine.environment['PdxGuiTriggerAllAnimations'] = lambda name: engine.run(states[name]) if name in states else None
+                engine.values.update(aac_generation='g', aac_window='', aac_bookmarks_focus='')
+                window = 'tutorial' if tutorial else 'bookmarks'
+                initial = 'title' if tutorial else 'summary'
+                state = states['aac_initialize_' + window]
+                self.assertEqual(state.get('trigger_on_create'), 'yes')
+                # Creación temprana antes de activar la pantalla: no mutar.
+                engine.run(state)
+                self.assertEqual(engine.values['aac_window'], '')
+                # Reproduce el fallo: ningún _show de los observadores se ejecuta.
+                for _ in range(2):
+                    engine.run(show, 'on_start')
+                    engine.run(show)
+                    self.assertEqual(engine.values['aac_window'], window)
+                    self.assertEqual(engine.values['aac_' + window + '_focus'], initial)
+                    transition = decoder().feed(('Running console command: ' + engine.values['aac_window_pending']).encode())[0]
+                    self.assertEqual(transition.path[-1], window)
+                    generation = engine.values['aac_generation']
+                    pending = engine.values['aac_window_pending']
+                    engine.run(state)
+                    self.assertEqual(engine.values['aac_generation'], generation)
+                    self.assertEqual(engine.values['aac_window_pending'], pending)
+                    engine.run(hide, 'on_start')
+                    engine.run(state)
+                    self.assertEqual(engine.values['aac_generation'], generation)
 
     def test_modal_gate_needs_no_gamesetup_context(self):
         engine = GuiEvaluator()

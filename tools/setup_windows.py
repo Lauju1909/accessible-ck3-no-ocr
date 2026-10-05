@@ -4,7 +4,7 @@ from __future__ import annotations
 from gui_source import apply_edits, parse
 from semantic_gui import CONTROLS, additions
 from tutorial import MODIFIERS, focused
-from window_navigation import controller, observed, lifecycle
+from window_navigation import controller, desired, observed, lifecycle
 
 
 def native_fallback(button, shortcut: str, name: str) -> str:
@@ -66,6 +66,10 @@ def adapt_bookmarks(source: str, session: str) -> str:
                  'aac_saved_focus_groups', 'aac_saved_focus_scenarios', 'aac_saved_focus_characters'):
         init.append(f"on_start = \"[GetVariableSystem.Clear('{name}')]\"")
     edits.append((show.closing, show.closing, '\n' + '\n'.join(init)))
+    # Tras activar Nueva partida, inicializar explícitamente la ventana efectiva.
+    # Un observador que nace visible puede no recibir _show; no depender de él.
+    edits.append((show.closing, show.closing,
+                  f'\non_finish = "[PdxGuiTriggerAllAnimations(Concatenate(\'aac_initialize_\', {desired()}))]"'))
     edits.append((root.closing, root.closing, controller(session) + additions('bookmarks', session)))
     # La lista DLC hereda DlcCollection del control nativo.
     dlc = next(b for b in tree.descendants() if b.get('name') == 'dlc_list_overlay')

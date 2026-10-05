@@ -1,5 +1,76 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**0.1.41: log revisado antes del commit solicitado por el jugador.** Sesión
+`0cbb6ad9`: Nueva partida publica ventana/foco y resumen; después lobby y
+geografía. 264 anuncios Tolk aceptados, 260 controles, cero errores de
+protocolo/GUI/lector, stderr vacío. Raíz de 21 regiones; recorridas ocho,
+subregiones de Persia/África/Europa/Asia y títulos hasta condados, con retornos.
+Britania queda dentro de Europa occidental; Asia Oriental tiene dos niveles
+con identidades distintas. Malcolm III con apodo aceptado. G, Intro,
+Retroceso, flechas, Inicio y Fin observados; Re/Av Pág ausentes. No extender
+al tutorial, reapertura de Nueva partida, selección de gobernante o campaña.
+Errores de historia/sucesión/religión/tutorial en archivos nativos. Sin
+saturación de diagnósticos. Véase `docs/validacion-regiones-0.1.41.md` y JSON.
+
+**0.1.41 instalada: Nueva partida sin foco corregida.** En la sesión
+4239464f, el callback nativo abrió Nueva partida y activó bookmarks, pero
+window y bookmarks_focus quedaron vacíos; ninguna transición AACW1.
+El motor siguió emitiendo callbacks: no atribuir una congelación general ni
+el fallo al filtro geográfico. La apertura solicita explícitamente inicializar
+la ventana efectiva; trigger_on_create cubre creación y _show sigue cubriendo
+transiciones. Inicialización idempotente, con revalidación de pantalla/modal.
+Prueba automatizada sin _show de observadores, con y sin tutorial, reapertura
+y duplicados. Verificados 19 archivos. Pendiente de prueba física con lector.
+Véase `docs/correccion-nueva-partida-0.1.41.md` y su evidencia JSON.
+
+**0.1.40 instalada: jerarquía y ordenación de regiones.** 21 regiones raíz,
+52 anidadas y 627 excluidas de las 700 definiciones. Se añaden las exclusiones
+board_game_fidchell_region, sea_mediterranean_sea, sea_atlantic_ocean y
+sea_north_atlantic. Se conserva sea_black_sea. Solo las relaciones nativas
+retiran duplicados de la raíz; las regiones menores siguen dentro de sus padres.
+Orden descendente por subregiones inmediatas visibles, estable en empates.
+Las dos Asia Oriental son world_asia y su hija world_asia_east, ambas conservadas.
+Verificados 19 archivos instalados. Pendiente de prueba física con lector.
+Véase `docs/organizacion-regiones-0.1.40.md` y su evidencia JSON.
+
+**0.1.39 instalada: aclaración del filtro `world_*`.** El jugador se refiere a los
+nombres anunciados literalmente como `world_asia_shiwei_steppe` o
+`world_africa_north_east`; conservar Britania, Germania y Europa occidental.
+Nunca filtrar todas las claves internas `world_*`. Se identificaron diez claves
+sin localización en los nueve idiomas de CK3 1.20.0.3; se excluyen por lista
+explícita revisada y probada. También se añaden los nueve terremotos,
+`*_jure_region`, `paddy_fields_region` y regiones sin condados alcanzables.
+Resultado: 77 visibles, 623 exclusiones. Pendiente de prueba física.
+Véase `docs/filtrado-nombres-tecnicos-0.1.39.md`.
+
+**0.1.38 instalada: revertidos los filtros añadidos en 0.1.37.** El jugador
+indicó que habían filtrado demasiado. Se recuperan las 130 regiones de 0.1.36,
+con 570 exclusiones iniciales. Vuelven terremotos, `world_*`, `*_jure_region`,
+`paddy_fields_region` y regiones vacías. No reaplicar la ampliación retirada
+sin una nueva decisión del jugador. Pasan 29 pruebas geográficas; geografía y
+contratos semánticos idénticos al payload 0.1.36. Verificados 19 archivos
+instalados. Pendiente de prueba física. Véase `docs/reversion-filtros-0.1.38.md`.
+
+**0.1.37 histórica (revertida en 0.1.38): filtro ampliado a 13 regiones.** Se añaden `world_*`,
+`*_earthquake_region`, `*_jure_region`, `paddy_fields_region` y regiones sin
+condados alcanzables. El jugador aclaró que las regiones con territorios
+directos deben conservarse. Se ocultan también las cadenas vacías. Cuatro
+agrupaciones marítimas conservan `c_magadha` según el contrato local; no
+descartarlas solo por su nombre. 687 exclusiones, 700 definiciones de motor.
+Pasan 208 pruebas Python (29 geográficas); verificados 19 archivos instalados.
+Pendiente de prueba física. Véase `docs/filtrado-regiones-0.1.37.md` y su evidencia.
+
+**0.1.36 instalada: regiones filtradas por claves originales.** Se muestran
+130 de 700 definiciones; 570 excluidas por los prefijos solicitados, sufijos
+`_nomad_area`/`_river_region` y clave `global_flood_region`. Incluye 32 ríos.
+El filtro se aplica en todos los menús; las agrupaciones ocultas conservan sus
+territorios dentro de las regiones admitidas, sin añadir condados exteriores.
+El inventario completo y el conteo vivo de compatibilidad siguen siendo 700.
+Pasan 207 pruebas Python y 25 de instalación; verificados 19 archivos instalados.
+Pendiente de prueba física del filtro; no extender la confirmación de 0.1.35.
+La independencia del idioma usa claves, no supone traducción de mensajes propios.
+Véase `docs/filtrado-regiones-0.1.36.md` y su evidencia JSON.
+
 **0.1.35: recorrido confirmado y log revisado antes del commit.** Sesión
 `c0f9d43d`: 452 anuncios aceptados, 446 controles, cero fallos funcionales
 de protocolo/voz/GUI, stderr vacío. Abajo saturó el contador auxiliar de
