@@ -1,0 +1,431 @@
+{
+  "version": "0.1.34-experimental",
+  "game_version": "1.20.0.3",
+  "date": "2026-10-05",
+  "failed_session": "a6ceeec0-b700-4628-9985-51f99ba0031a",
+  "installed_session": "b1bbeb49-0176-40d5-b5d6-0782b09ff1ac",
+  "installed_target": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "verified_files": 19,
+  "installed_hashes": {
+    "gui/frontend_main.gui": "7022C54F5A18F54BEC7279FB241D59022DE7F741A160A291BB9942D86578BA93",
+    "gui/frontend_bookmarks.gui": "E349BCC764F76523EAF95AF0C3E8050E57B2C0A3B1864FFFF1530E434CB8AF43",
+    "descriptor.mod": "B0BE3682AD34BD44A06877AE1C39696FF699C2983718BC6B9FE358EF4EC90DD6",
+    "aac-manifest.json": "DBB902C5257BCAEA5C45F7BDFF39AFFF83A1ECAFBDAA0F6B86CE0E5072693747",
+    "aac-runtime/companion/main.py": "CC5A390A60FDEFB08CF4713F3C337DB616FEABE9554F6E977AF706F6A9C68152",
+    "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+    "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+    "aac-runtime/companion/keyboard_trace.py": "8BB23E7D3F8F4602ED14C80F34F9168434634D1DDB5369C78AAD7DDA03E0D307",
+    "aac-runtime/companion/gui_diagnostics.py": "8D93D854F29EC69747DF0A8E2578D57816417ED96BBE013D7DB72811C705F8FC",
+    "aac-runtime/companion/collection_model.py": "F7015585C9E397972132B229004D8B27833C6D7E42DCC6F0F414BD569452E3F4",
+    "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+    "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+    "gui/game_rules.gui": "4E91B11B86D805B7D5A9EDB783B2B17ACF0A241AB3ED51B576C2D175FEBBD4FC",
+    "gui/window_dlc_info.gui": "5D2E3B21238E8A8FD6E6639124A2469B9C938D38A6433E04C0CC535A282CBBD3",
+    "aac-runtime/companion/control_model.py": "101F40C67C0A29AE530D11247A8415CC0F7BE82444C1C4DD5B7AC84DBAE58829",
+    "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+    "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745",
+    "gui/multiplayer_lobby.gui": "4201E4932F93AE98387C7178BED42CB57E6A8968C6C5FAEEB29B6323D1609F7A",
+    "gui/multiplayer_types.gui": "D92E7ED3985BE7D7D9732254010CA1174FEA17118C7969B8E2B7330BC9EA3769"
+  },
+  "source_hashes": {
+    "tools/lobby_accessibility.py": "718F537E65DFF267D005271469B8D1BDCAC15EB11AAF7E2E2A29C2EDAB056CE0",
+    "tools/build_mod.py": "0072A53EA426A135B2165F54CCFC8A058B5E2A461E590F84DC506868DB90E26B",
+    "tests/test_geography.py": "8A3605A6ECEA8DB4B11A741DDF046FEF88B26FDE46881223C77B7769A5637D56"
+  },
+  "tests": {
+    "full_suite": 199,
+    "geography": 22,
+    "log": "runtime/geography-0.1.34-tests.txt"
+  },
+  "live_probe": {
+    "probe": {
+      "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+      "payload": "D:\\repos\\ck3\\out\\tutorial-probe\\8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+      "profile": "D:\\repos\\ck3\\runtime\\tutorial-probe\\8f1261ae-d40c-477d-9dfb-a2c312fa4990"
+    },
+    "markers": [
+      "AAC_LOBBY1|8f1261ae-d40c-477d-9dfb-a2c312fa4990|created||||ggg|single|AAC_END|",
+      "AAC_LOBBY1|8f1261ae-d40c-477d-9dfb-a2c312fa4990|initialized||8f1261ae-d40c-477d-9dfb-a2c312fa4990|yes|ggg|single|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|1|open|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|2|enter|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|3|enter|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|4|back|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|5|back|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|6|back|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|7|open|AAC_END|",
+      "AAC_PROBE_GEO|8f1261ae-d40c-477d-9dfb-a2c312fa4990|8|back|AAC_END|"
+    ],
+    "transitions": [
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "generation": 2,
+        "revision": 1,
+        "path": [
+          "bookmarks",
+          "tutorial"
+        ]
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "generation": 3,
+        "revision": 1,
+        "path": [
+          "bookmarks"
+        ]
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "generation": 4,
+        "revision": 1,
+        "path": [
+          "lobby"
+        ]
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "generation": 5,
+        "revision": 1,
+        "path": [
+          "lobby",
+          "geography"
+        ]
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "generation": 6,
+        "revision": 1,
+        "path": [
+          "lobby"
+        ]
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "generation": 7,
+        "revision": 1,
+        "path": [
+          "lobby",
+          "geography"
+        ]
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "generation": 8,
+        "revision": 1,
+        "path": [
+          "lobby"
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "lobby",
+        "generation": 4,
+        "revision": 2,
+        "identity": "aac_control_lobby_summary",
+        "section": "lobby",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Elegir otro personaje",
+        "value": "G abre todas las regiones. Usa Arriba y Abajo para recorrer, Intro para entrar y Retroceso para volver. Escape sale al menú principal.",
+        "description": "",
+        "actions": [],
+        "source": "game/gui/multiplayer_lobby.gui",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 5,
+        "revision": 3,
+        "identity": "aac_geography/root/region_global_flood_region",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Región. global_flood_region",
+        "value": "1 de 700",
+        "description": "",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 5,
+        "revision": 4,
+        "identity": "aac_control_geography_loading",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Exploración geográfica",
+        "value": "Cargando la lista de regiones y territorios.",
+        "description": "",
+        "actions": [],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 5,
+        "revision": 5,
+        "identity": "aac_geography/r_global_flood_region/region_yellow_river_region",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Subregión. Río Amarillo",
+        "value": "1 de 32",
+        "description": "",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 5,
+        "revision": 6,
+        "identity": "aac_control_geography_loading",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Exploración geográfica",
+        "value": "Cargando la lista de regiones y territorios.",
+        "description": "",
+        "actions": [],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 5,
+        "revision": 7,
+        "identity": "aac_geography/r_yellow_river_region/k_guannei",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Reino. Reino de Guannei",
+        "value": "Titular: Wáng Li Cān de Guannei. 1 de 5",
+        "description": "",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 5,
+        "revision": 8,
+        "identity": "aac_geography/r_global_flood_region/region_yellow_river_region",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Subregión. Río Amarillo",
+        "value": "1 de 32",
+        "description": "",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 5,
+        "revision": 9,
+        "identity": "aac_geography/root/region_global_flood_region",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Región. global_flood_region",
+        "value": "1 de 700",
+        "description": "",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "lobby",
+        "generation": 6,
+        "revision": 2,
+        "identity": "aac_control_lobby_summary",
+        "section": "lobby",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Elegir otro personaje",
+        "value": "G abre todas las regiones. Usa Arriba y Abajo para recorrer, Intro para entrar y Retroceso para volver. Escape sale al menú principal.",
+        "description": "",
+        "actions": [],
+        "source": "game/gui/multiplayer_lobby.gui",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 7,
+        "revision": 2,
+        "identity": "aac_control_geography_loading",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Exploración geográfica",
+        "value": "Cargando la lista de regiones y territorios.",
+        "description": "",
+        "actions": [],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "geography",
+        "generation": 7,
+        "revision": 3,
+        "identity": "aac_geography/root/region_global_flood_region",
+        "section": "geography",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Región. global_flood_region",
+        "value": "1 de 700",
+        "description": "",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions",
+        "rule": null
+      },
+      {
+        "session": "8f1261ae-d40c-477d-9dfb-a2c312fa4990",
+        "window": "lobby",
+        "generation": 8,
+        "revision": 2,
+        "identity": "aac_control_lobby_summary",
+        "section": "lobby",
+        "role": "text",
+        "state": {
+          "visible": true,
+          "enabled": true,
+          "checked": null,
+          "selected": null,
+          "busy": false
+        },
+        "name": "Elegir otro personaje",
+        "value": "G abre todas las regiones. Usa Arriba y Abajo para recorrer, Intro para entrar y Retroceso para volver. Escape sale al menú principal.",
+        "description": "",
+        "actions": [],
+        "source": "game/gui/multiplayer_lobby.gui",
+        "rule": null
+      }
+    ],
+    "errors": []
+  },
+  "engine_error_headers": [
+    "[14:01:17][E][characterhistory.cpp:544]: japanese_yamato_30 is not landed and cannot be set as employer of japanese_saeki_2_9 in 867.1.1 at file: history/characters/japanese.txt line: 88387. The command won't execute.",
+    "[14:01:18][E][characterhistory.cpp:544]: han_30000 is not landed and cannot be set as employer of han_30005 in 1066.1.1 at file: history/characters/han.txt line: 142764. The command won't execute.",
+    "[14:01:18][E][characterhistory.cpp:544]: han_30000 is not landed and cannot be set as employer of han_30006 in 1066.1.1 at file: history/characters/han.txt line: 142777. The command won't execute.",
+    "[14:01:18][E][characterhistory.cpp:544]: han_30000 is not landed and cannot be set as employer of han_30007 in 1066.1.1 at file: history/characters/han.txt line: 142790. The command won't execute.",
+    "[14:01:22][E][characterhistory.cpp:102]: han_6741 can't get council position minister_grand_marshal in 1066.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:01:22][E][characterhistory.cpp:102]: han_6605 can't get council position minister_works in 1066.9.15 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:01:22][E][characterhistory.cpp:102]: han_7163 can't get council position minister_justice in 1066.9.15 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:01:22][E][characterhistory.cpp:102]: han_6340 can't get council position minister_personnel in 1066.9.15 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:01:22][E][succession_order.cpp:798]: Failed build succession for 'Yorimichi Fujiwara of e_japan (Internal ID: 28068 - Historical ID japanese_fujiwara_9)' due to unhandled succession order [invalid].",
+    "[14:01:23][E][succession_order.cpp:798]: Failed build succession for 'Yorimichi Fujiwara of e_japan (Internal ID: 28068 - Historical ID japanese_fujiwara_9)' due to unhandled succession order [invalid].",
+    "[14:01:28][E][jomini_script_system.cpp:304]: Script system error!",
+    "[14:01:28][E][jomini_script_system.cpp:304]: Script system error!",
+    "[14:01:28][E][jomini_script_system.cpp:304]: Script system error!"
+  ],
+  "engine_error_sha256": "464A944AE0EF1BA20B74291C44C11EC3B6D9369EFDA731E981EA045DD432A757",
+  "probe_debug_sha256": "41ACD2837A1A64E07E44C02DFF900D24CD1D8F935B08C92F218693321DEE26DB",
+  "status": {
+    "confirmed_with_reader": false,
+    "installed": true,
+    "physical_keyboard_checked": false,
+    "implemented": true,
+    "automated_checks_passed": true,
+    "live_engine_callbacks_checked": true
+  },
+  "limits": [
+    "Sonda de callbacks en un perfil aislado; no simula ni acredita pulsaciones físicas.",
+    "No se ejecutó la compañera de voz en la sonda; los mensajes fueron aceptados por su decodificador fuera de línea.",
+    "El motor conserva errores de historia, sucesión y scripts nativos, sin errores GUI en esta sonda.",
+    "El primer nombre de región procede sin traducir del juego: global_flood_region.",
+    "No se seleccionó un gobernante ni se inició campaña."
+  ]
+}

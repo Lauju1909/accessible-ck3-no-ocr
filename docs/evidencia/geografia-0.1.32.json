@@ -1,0 +1,77 @@
+{
+  "version": "0.1.32-experimental",
+  "game_version": "1.20.0.3",
+  "date": "2026-10-05",
+  "installed_session": "0ec33c39-04f8-4f74-a17c-b0144c225978",
+  "installed_target": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "verified_installed_files": 19,
+  "installed_hashes": {
+    "gui/frontend_main.gui": "2EA34549B92FFF139EACA8214ED9EABCCC225CCE6D6A81E5ADDC5FA2D9DEF45C",
+    "gui/frontend_bookmarks.gui": "AAD4956082E067B89FE737CE6BD4F213F44EB977DB6BB455192D8D9598CDDBE5",
+    "descriptor.mod": "A80E7DD5899C01A2EF509764C6F97919A7B3D8D133B28C0DF3566969C5A98432",
+    "aac-manifest.json": "CBD23D6D8BDDF3F3B6D86D2587D2C7A0A37AFCDDE78B1AAB913567C3B4647E36",
+    "aac-runtime/companion/main.py": "CC5A390A60FDEFB08CF4713F3C337DB616FEABE9554F6E977AF706F6A9C68152",
+    "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+    "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+    "aac-runtime/companion/keyboard_trace.py": "8BB23E7D3F8F4602ED14C80F34F9168434634D1DDB5369C78AAD7DDA03E0D307",
+    "aac-runtime/companion/gui_diagnostics.py": "8D93D854F29EC69747DF0A8E2578D57816417ED96BBE013D7DB72811C705F8FC",
+    "aac-runtime/companion/collection_model.py": "F7015585C9E397972132B229004D8B27833C6D7E42DCC6F0F414BD569452E3F4",
+    "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+    "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+    "gui/game_rules.gui": "42AD61228C0772FEE6679241DD30C9EF399C28B9B75A92D6168D747BAFBE8ADA",
+    "gui/window_dlc_info.gui": "501B1C8ED11D3BAB52241C56E2AA690078D21162303E764E60591E5009A86B49",
+    "aac-runtime/companion/control_model.py": "101F40C67C0A29AE530D11247A8415CC0F7BE82444C1C4DD5B7AC84DBAE58829",
+    "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+    "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745",
+    "gui/multiplayer_lobby.gui": "E877F874D90DBCF4867CE697606717EA716263949099FAF93E715E1DB54CB8C8",
+    "gui/multiplayer_types.gui": "7661A4704FA36E63166102D7654EDBEE88CF20A4BCEF54A9C0AEE14E1FDE8857"
+  },
+  "source_hashes": {
+    "tools/geography_inventory.py": "2b49dcd9666cce5a8cb792f55d7665cd81b97e60b0d4c3ec91fe4de728e22517",
+    "tools/geography_gui.py": "c189907c8d2b14709d9dd2c2388870ae961dd51f6fd42ef7caf5ec9dfb352182",
+    "tools/lobby_accessibility.py": "490710147fb02df4eb4e324a07f5146fc847252ce9429d95a86ff9a91db8cd48",
+    "tools/geography_contract.json": "9ea6df6388332d75a3046570dd6ac5dff0523721a626d7fefb3823343c61b483",
+    "tests/test_geography.py": "9edab61c418c06f685435ac8d4e8195a6c40e6608468d52a4d2ed261fc214d51",
+    "tools/build_mod.py": "0b5e9e89ae9693f74c7675ad05152dbe14e0af95b550d3eedd7f749ab469b494",
+    "tools/dev-common.ps1": "5751b9a91c08e93a31ad25b36ff93a908a97ae69e4019c8cba1b4d54296b6440",
+    "companion/keyboard_trace.py": "8bb23e7d3f8f4602ed14c80f34f9168434634d1ddb5369c78aad7dda03e0d307",
+    "companion/main.py": "cc5a390a60fdefb08cf4713f3c337db616feabe9554f6e977af706f6a9c68152"
+  },
+  "inventory": {
+    "regions": 700,
+    "titles": 17679,
+    "menus": 3417,
+    "entries": 11389,
+    "non_county_provinces": 261
+  },
+  "checks": {
+    "full_python_suite": {
+      "passed": 195,
+      "log": "runtime/geography-unittest.txt",
+      "scope": "Antes del último ajuste de contextos y ciclo de vida; comprobado después con la suite enfocada."
+    },
+    "final_geography_suite": {
+      "passed": 19,
+      "command": "python -B -m unittest discover -s tests -p test_geography.py -q"
+    },
+    "installation_suite": {
+      "passed": 25,
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/test-dev-install.ps1",
+      "evidence": "runtime/dev-install-tests/30da48a7-1f89-42d7-b23e-1c4e7de8aa8d"
+    }
+  },
+  "status": {
+    "investigated": true,
+    "implemented": true,
+    "automated_checks_passed": true,
+    "installed": true,
+    "live_engine_checked": false,
+    "confirmed_by_player_with_reader": false
+  },
+  "limits": [
+    "Navegación de regiones hasta condados; no selecciona gobernante.",
+    "Jerarquía de iure original y pertenencia de las definiciones verificadas.",
+    "Sin prueba física de G, Intro ni Retroceso en el lobby.",
+    "Empezar protegido; campaña no validada."
+  ]
+}

@@ -7,7 +7,7 @@ import re
 PREFIX = b'Running console command: help help AACD1|'
 END = b'|AAC_DEND|'
 MAX_MESSAGE = 32768
-WINDOW_IDS = frozenset(('', 'main', 'tutorial', 'bookmarks', 'rules', 'rules_preset', 'dlc', 'dlc_info', 'character'))
+WINDOW_IDS = frozenset(('', 'main', 'tutorial', 'bookmarks', 'rules', 'rules_preset', 'dlc', 'dlc_info', 'character', 'lobby', 'geography'))
 
 
 @dataclass(frozen=True)

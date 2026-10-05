@@ -71,7 +71,7 @@ def publisher(reading: Reading, session: str, *, collections: bool = False) -> s
     r = reading
     description = r.description
     if collections and r.window == 'bookmarks' and r.logical_id == 'summary':
-        description = "Concatenate(GameSetup.GetSelectedDate.GetStringLong, '. Nueva partida. Izquierda y derecha recorren resumen, grupos, escenarios, personajes, opciones y Atrás. Arriba y abajo recorren elementos, también durante la carga. Intro selecciona el elemento enfocado. Opciones permite abrir Reglas, leer Ironman y abrir DLC. Desde el resumen, abajo enfoca Atrás e Intro vuelve al menú.')"
+        description = "Concatenate(GameSetup.GetSelectedDate.GetStringLong, '. Nueva partida. Izquierda y derecha recorren resumen, grupos, escenarios, personajes, Elegir otro personaje, opciones y Atrás. Arriba y abajo recorren elementos, también durante la carga. Intro selecciona el elemento enfocado. Elegir otro personaje abre el mapa; dentro, G explora las regiones. Opciones permite abrir Reglas, leer Ironman y abrir DLC. Desde el resumen, abajo enfoca Atrás e Intro vuelve al menú.')"
     command = concatenate([
         f"'help help AAC2|{session}|{r.window}|'", "GetVariableSystem.Get('aac_generation')", "'|'",
         "GetVariableSystem.Get('aac_revision')",

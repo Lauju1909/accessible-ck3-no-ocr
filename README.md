@@ -1,4 +1,40 @@
-# Alfred's Accessible CK3 — 0.1.31 experimental
+﻿# Alfred's Accessible CK3 — 0.1.35 experimental
+
+**0.1.35: recorrido confirmado y log revisado.** Sesión `c0f9d43d`:
+452 anuncios aceptados y ningún fallo funcional del adaptador o lector.
+El contador auxiliar de Abajo llegó a su límite de 256; la navegación y
+la voz continuaron. [Validación y alcance](docs/validacion-geografia-0.1.35.md).
+
+**0.1.35 instalada: corregidos los silencios de titulares con apodos.**
+El jugador confirmó el recorrido de 0.1.34. Cuatro mensajes de Noruega,
+Uppland y Skara se rechazaban por el formato de sus apodos. La reproducción
+del log recupera los cuatro sin errores; pasan 54 pruebas enfocadas. Falta
+confirmar esos anuncios con lector. [Detalle](docs/apodos-geografia-0.1.35.md).
+
+**0.1.34: corregido el arranque del adaptador del mapa.** La sesión `a6ceeec0`
+demuestra que 0.1.33 creaba el widget, pero no ejecutaba `_show`; por eso G
+seguía inactivo. Se utiliza un estado explícito al crear el widget, con
+protección frente a doble inicialización y callbacks posteriores al cierre.
+Instalada y verificados sus 19 archivos. Pasan 199 pruebas; una sonda del
+motor comprobó apertura, descenso, retorno y reapertura, con nombres y
+titular vivos. La confirmación con teclado y lector sigue pendiente.
+[Diagnóstico y comprobaciones](docs/correccion-arranque-lobby-0.1.34.md).
+
+**0.1.33: corrección de activación del lobby.** El adaptador se inicializa
+al aparecer su widget en el mapa de un jugador y utiliza un bloque explícito
+de la plantilla. Ya no requiere la marca enviada desde Nueva partida. Se
+corrige el anuncio de Elegir otro personaje para leer la fecha directamente.
+Falló de nuevo en la sesión `a6ceeec0`; la corrección posterior está descrita
+arriba. 0.1.32 también falló al pulsar G en `f86c7b85`.
+[Corrección y prueba de 0.1.33](docs/correccion-lobby-0.1.33.md).
+
+**0.1.32: primera navegación para Elegir otro personaje.** Derecha desde
+Personajes llega al botón; Intro abre el mapa nativo. G abre las regiones,
+Intro desciende por subregiones y títulos hasta condados, y Retroceso vuelve
+al elemento anterior. Los títulos consultan nombre y titular en el juego.
+Pendiente de prueba física con lector. Todavía no selecciona al gobernante
+desde un condado; Empezar sigue protegido. Usar `dev_start.bat`.
+[Recorrido y alcance](docs/eleccion-geografica-0.1.32.md).
 
 **0.1.31 confirmada por el jugador:** 74 anuncios aceptados, sin errores en
 la sesión `c3b018d3`. Usa `dev_start.bat` para el recorrido confirmado. La ficha
@@ -159,7 +195,8 @@ viva ese día.
 | Opciones | Abrir/cerrar Reglas y DLC y recuperar el foco confirmados; Ironman tiene lectura, sin conmutación. |
 | Reglas y DLC | Identidades vivas comprobadas: 81 reglas y 29 DLC en las sesiones documentadas. Sin navegación individual ni modificación accesibles. |
 | Preajustes y ficha DLC | Lectura/cierre preparados; faltan los recorridos completos de acceso y gestión. |
-| Inicio de campaña | Empezar permanece protegido. Tutorial completo, cualquier gobernante, lobby y diseñador pendientes. |
+| Elegir otro personaje | Entrada nativa y navegador de regiones/subregiones/reinos/ducados/condados implementados en 0.1.32; pendiente de prueba con lector. Selección del gobernante desde un título pendiente. |
+| Inicio de campaña | Empezar permanece protegido. Tutorial completo, selección de cualquier gobernante y diseñador pendientes. |
 
 Implementación propuesta en esa revisión, ya realizada en 0.1.17: **recorrer reglas → editar un ajuste →
 Aplicar → reabrir y comprobar el valor leído de nuevo desde CK3**.

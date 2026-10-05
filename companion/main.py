@@ -99,7 +99,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 'generation': item.generation, 'revision': item.revision}
 
     keyboard = KeyboardTrace(pid, keyboard_context, character_probe=probe_feedback.enabled,
-                             character_details=manifest.get('character_details', {}).get('enabled', False))
+                             character_details=manifest.get('character_details', {}).get('enabled', False),
+                             geography=manifest.get('geography', {}).get('enabled', False))
     active = False
     last_item: Item | None = None
     last_spoken: tuple[object, ...] | None = None

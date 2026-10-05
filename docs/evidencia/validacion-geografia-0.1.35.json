@@ -1,0 +1,119 @@
+{
+  "session": "c0f9d43d-811b-4267-8003-80ade2498882",
+  "version": "0.1.35-experimental",
+  "date": "2026-10-05",
+  "player_confirmation": "Perfecto",
+  "last_record_utc": "2026-10-05T05:53:37Z",
+  "reader_events": 2615,
+  "control_states": 446,
+  "tolk_outputs": 452,
+  "tolk_rejected": 0,
+  "functional_errors": [],
+  "diagnostic_limit": [
+    {
+      "monotonic": 64183.687,
+      "utc": "2026-10-05T05:51:32Z",
+      "event": "gui_diagnostic_error",
+      "error": "Contador saturado: geography_down; recuento posterior incompleto."
+    }
+  ],
+  "reader_stderr_bytes": 0,
+  "window_transitions": [
+    {
+      "session": "c0f9d43d-811b-4267-8003-80ade2498882",
+      "generation": 2,
+      "revision": 1,
+      "path": [
+        "bookmarks"
+      ]
+    },
+    {
+      "session": "c0f9d43d-811b-4267-8003-80ade2498882",
+      "generation": 3,
+      "revision": 1,
+      "path": [
+        "lobby"
+      ]
+    },
+    {
+      "session": "c0f9d43d-811b-4267-8003-80ade2498882",
+      "generation": 4,
+      "revision": 1,
+      "path": [
+        "lobby",
+        "geography"
+      ]
+    }
+  ],
+  "geography_callbacks": [
+    {
+      "max_counter": 22.0,
+      "observations": 20,
+      "target": "geography_back"
+    },
+    {
+      "max_counter": 256.0,
+      "observations": 119,
+      "target": "geography_down"
+    },
+    {
+      "max_counter": 1.0,
+      "observations": 1,
+      "target": "geography_end"
+    },
+    {
+      "max_counter": 22.0,
+      "observations": 22,
+      "target": "geography_enter"
+    },
+    {
+      "max_counter": 1.0,
+      "observations": 1,
+      "target": "geography_open"
+    },
+    {
+      "max_counter": 8.0,
+      "observations": 6,
+      "target": "geography_page_up"
+    },
+    {
+      "max_counter": 111.0,
+      "observations": 39,
+      "target": "geography_up"
+    }
+  ],
+  "announcements_after_counter_limit": 43,
+  "nickname_targets_in_this_session": 0,
+  "engine_error_headers": [
+    "[14:39:27][E][tutorialstate.h:288]: Invalid lesson key 'reactive_advice_religion', at file: tutorial.txt line: 15",
+    "[14:39:29][E][characterhistory.cpp:544]: japanese_yamato_30 is not landed and cannot be set as employer of japanese_saeki_2_9 in 867.1.1 at file: history/characters/japanese.txt line: 88387. The command won't execute.",
+    "[14:39:30][E][characterhistory.cpp:544]: han_30000 is not landed and cannot be set as employer of han_30005 in 1066.1.1 at file: history/characters/han.txt line: 142764. The command won't execute.",
+    "[14:39:30][E][characterhistory.cpp:544]: han_30000 is not landed and cannot be set as employer of han_30006 in 1066.1.1 at file: history/characters/han.txt line: 142777. The command won't execute.",
+    "[14:39:30][E][characterhistory.cpp:544]: han_30000 is not landed and cannot be set as employer of han_30007 in 1066.1.1 at file: history/characters/han.txt line: 142790. The command won't execute.",
+    "[14:39:34][E][characterhistory.cpp:102]: han_6741 can't get council position minister_grand_marshal in 1066.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:39:34][E][characterhistory.cpp:102]: han_7308 can't get council position councillor_spymaster in 1066.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:39:34][E][characterhistory.cpp:102]: han_6605 can't get council position minister_works in 1066.9.15 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:39:34][E][characterhistory.cpp:102]: han_7163 can't get council position minister_justice in 1066.9.15 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:39:34][E][characterhistory.cpp:102]: han_6340 can't get council position minister_personnel in 1066.9.15 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[14:39:35][E][succession_order.cpp:798]: Failed build succession for 'Yorimichi Fujiwara of e_japan (Internal ID: 28068 - Historical ID japanese_fujiwara_9)' due to unhandled succession order [invalid].",
+    "[14:39:36][E][succession_order.cpp:798]: Failed build succession for 'Yorimichi Fujiwara of e_japan (Internal ID: 28068 - Historical ID japanese_fujiwara_9)' due to unhandled succession order [invalid].",
+    "[14:39:41][E][jomini_script_system.cpp:304]: Script system error!",
+    "[14:39:41][E][jomini_script_system.cpp:304]: Script system error!",
+    "[14:39:42][E][tutorialstate.h:288]: Invalid lesson key 'reactive_advice_religion', at file: tutorial.txt line: 15"
+  ],
+  "engine_error_assessment": "Solo errores de tutorial, historia, sucesión y efectos nativos; sin errores GUI o del adaptador.",
+  "reader_snapshot_sha256": "B479277BA75EF4F8AEFF061B07ED88894B083FB23C7B87DAAFCB60AB8A65226D",
+  "limits": [
+    "Instantánea de una sesión todavía abierta; no se reinició ni truncó ningún log.",
+    "El contador de diagnóstico de Abajo se saturó en 256; por diseño no cuenta pulsaciones posteriores. La navegación y los anuncios siguen funcionando.",
+    "Noruega, Uppland y Skara no se recorrieron en esta sesión: su corrección conserva la reproducción de fe7f3814 y las regresiones específicas.",
+    "Hay nombres técnicos de regiones que el juego entrega sin traducir.",
+    "No acredita selección del gobernante ni inicio de campaña."
+  ],
+  "final_checks": {
+    "installation_log": "runtime/geography-0.1.35-install-tests.txt",
+    "python_log": "runtime/geography-0.1.35-final-tests.txt",
+    "installation_tests": 25,
+    "python_tests": 201
+  }
+}

@@ -1,5 +1,72 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**0.1.35: recorrido confirmado y log revisado antes del commit.** Sesión
+`c0f9d43d`: 452 anuncios aceptados, 446 controles, cero fallos funcionales
+de protocolo/voz/GUI, stderr vacío. Abajo saturó el contador auxiliar de
+diagnóstico en 256 (aviso previsto); 43 anuncios posteriores acreditan que
+navegación/voz siguen. No contar callbacks posteriores con ese contador.
+Errores nativos de tutorial/historia/sucesión/religión; no errores GUI.
+Se observaron G, Intro, Retroceso, flechas, Fin y Re Pág; no ampliar a
+Inicio, Av Pág, selección de gobernante o campaña. No revisitaron los tres
+titulares con apodos: conservar la reproducción anterior para su corrección.
+Véase `docs/validacion-geografia-0.1.35.md` y su evidencia JSON.
+
+**0.1.35 instalada; recorrido de 0.1.34 confirmado por el jugador.**
+Sesión `fe7f3814`: cuatro silencios de Noruega (dos), Uppland y Skara.
+CK3 publicó el dato, pero el decodificador rechazó el enlace de apodo
+`U+0015 TOOLTIP:NICKNAME,<clave>,<id>`. Se admite su formato concreto,
+conservando nombre y apodo y rechazando metadatos malformados/desconocidos.
+Reproducción completa: 136 controles válidos, cero errores, cuatro recuperados.
+Pasan 54 pruebas enfocadas; verificados 19 archivos instalados. No extender
+la confirmación humana de navegación a los anuncios corregidos: pendientes.
+Véase `docs/apodos-geografia-0.1.35.md` y su evidencia JSON.
+
+**0.1.34: fallo de creación identificado.** La sesión `a6ceeec0` de 0.1.33
+emitió `AAC_LOBBY1 created` con la marca de entrada y generación correctas,
+pero ninguna marca de `_show` ni inicialización. No atribuirlo a pérdida
+de variables ni a conflicto de G. El widget visible al crearse no ejecutó
+ese estado. Ahora `trigger_on_create` prepara el adaptador tras construir
+sus hijos; `_show` conserva la reapertura. La inicialización es idempotente,
+requiere widget vivo y excluye multijugador. Las pruebas anteriores
+invocaban `_show` directamente: no acreditaban este ciclo de vida.
+Instalada y verificados 19 archivos. Pasan 199 pruebas, incluidas 22
+geográficas. La sonda `8f1261ae` comprobó inicialización, abrir 700 regiones,
+entrar en Río Amarillo y Reino de Guannei con su titular, retorno por identidad,
+cierre y reapertura. Doce controles válidos, cero errores de protocolo o GUI;
+hay errores nativos de historia/sucesión/scripts. La sonda invoca callbacks,
+no teclas físicas, y no ejecuta Tolk: pendiente de confirmación humana.
+Véase `docs/correccion-arranque-lobby-0.1.34.md` y
+`docs/evidencia/correccion-arranque-lobby-0.1.34.json`.
+
+**0.1.33 instalada: corrección de inicialización del lobby.** 0.1.32 falló en la
+sesión `f86c7b85`: siete G sin modificadores, ninguna transición AACW1 al
+lobby/geografía; la captura del jugador sí mostraba el mapa. No se ha aislado
+si la marca anterior se perdió o el adaptador no llegó a inicializarse.
+0.1.33 usa un bloque explícito en JominiMultiplayerLobby y ciclo de vida de
+su widget hijo, sin depender de aac_lobby_requested. Marcas AAC_LOBBY1 en
+debug.log identifican created/show_before_init/initialized sin depender del
+transporte de voz. Empezar queda bloqueado en un jugador incluso antes de
+inicializar. Nombre de acceso y fecha usan etiqueta de navegación y getter
+vivo, sin Localize(PICK_ANY_CHARACTER). Pendiente de nueva prueba física;
+no dar por demostrada la resolución viva. Pasan 198 pruebas generales y 21
+específicas; verificados 19 archivos instalados. Véase
+`docs/correccion-lobby-0.1.33.md` y su evidencia JSON.
+
+**0.1.32: entrada y navegador geográfico implementados e instalados.** Desde Personajes,
+Derecha llega a Elegir otro personaje; Intro conserva las tres animaciones
+nativas hasta OnCustomStart. En el lobby G abre las 700 definiciones de región;
+Intro desciende por sus subregiones y títulos de iure originales hasta condados.
+Retroceso restaura menú y elemento por identidad; Escape hace lo mismo dentro
+del navegador. Nombres y titulares se consultan en el motor. Hay regiones
+solapadas, marítimas y sin nombre traducido útil: no inventar una partición.
+Empezar permanece protegido; no selecciona todavía al gobernante desde títulos.
+Los estados de lobby/geografía usan AACW1/AAC5 y 19 archivos instalables.
+Pendiente de carga y prueba física con lector; no extender la confirmación
+0.1.31 a esta superficie. Pasan 195 pruebas generales, 19 geográficas tras los
+ajustes finales y 25 de instalación. Verificados los 19 archivos del perfil
+habitual. Véase `docs/eleccion-geografica-0.1.32.md` y la evidencia
+`docs/evidencia/geografia-0.1.32.json`.
+
 **0.1.31 confirmada por el jugador.** Sesión `c3b018d3`: 74 anuncios Tolk
 aceptados, cero errores de protocolo, motor, GUI o stderr del lector. Tooltips
 de cuatro destacados; ficha de Matilda sin acompañantes y ficha de Murchad

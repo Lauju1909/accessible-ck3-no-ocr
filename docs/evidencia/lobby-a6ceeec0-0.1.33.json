@@ -1,0 +1,25 @@
+{
+  "session": "a6ceeec0-b700-4628-9985-51f99ba0031a",
+  "version": "0.1.33-experimental",
+  "lobby_markers": [
+    "AAC_LOBBY1|a6ceeec0-b700-4628-9985-51f99ba0031a|created|a6ceeec0-b700-4628-9985-51f99ba0031a||yes|gg|single"
+  ],
+  "g_presses": 2,
+  "plain_g": 2,
+  "window_transitions": [
+    {
+      "session": "a6ceeec0-b700-4628-9985-51f99ba0031a",
+      "generation": 2,
+      "revision": 1,
+      "path": [
+        "bookmarks"
+      ]
+    }
+  ],
+  "diagnosis": [
+    "oncreate del widget del lobby se ejecutó.",
+    "La marca de entrada y generación sobrevivieron; no hubo pérdida de estos valores.",
+    "No se emitieron show_before_init ni initialized; la inicialización dependiente de _show no se ejecutó."
+  ],
+  "reader_sha256": "6a34486b199808bd86553cc7752dd94fdd827bde519ef2932eeb696d1415f7b7"
+}

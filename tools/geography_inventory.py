@@ -1,0 +1,212 @@
+"""Jerarquía geográfica de los archivos locales; los nombres se evalúan en CK3.
+
+Las regiones usan la tierra de iure original, como especifica el contrato del
+juego. No se extraen gobernantes, culturas ni otros datos desde la historia.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from gui_source import Block, TOKEN, parse
+
+REGIONS = 'game/map_data/geographical_regions'
+TITLES = 'game/common/landed_titles'
+CONTRACT = Path(__file__).with_name('geography_contract.json')
+TITLE_KEY = re.compile(r'[hekdcb]_[A-Za-z0-9_-]+')
+
+
+@dataclass(frozen=True)
+class Title:
+    key: str
+    parent: str | None
+    province: int | None
+
+
+@dataclass(frozen=True)
+class Region:
+    key: str
+    regions: tuple[str, ...]
+    titles: tuple[str, ...]
+    provinces: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Entry:
+    key: str
+    kind: str
+    child: str = ''
+
+    @property
+    def identity(self) -> str:
+        return ('region_' if self.kind == 'region' else '') + self.key
+
+
+@dataclass(frozen=True)
+class Menu:
+    key: str
+    entries: tuple[Entry, ...]
+
+
+@dataclass(frozen=True)
+class Geography:
+    regions: dict[str, Region]
+    titles: dict[str, Title]
+    menus: dict[str, Menu]
+    county_members: dict[str, frozenset[str]]
+    non_county_provinces: tuple[int, ...]
+
+
+def verify_sources(game: Path) -> dict[str, str]:
+    expected: dict[str, str] = json.loads(CONTRACT.read_text(encoding='utf-8'))
+    actual = {p.relative_to(game).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest().upper()
+              for directory in (REGIONS, TITLES) for p in sorted((game / directory).glob('*.txt'))}
+    if actual != expected:
+        changed = sorted(key for key in actual.keys() | expected.keys() if actual.get(key) != expected.get(key))
+        raise ValueError(f'Contrato geográfico no reconocido: {changed}')
+    return actual
+
+
+def atoms(source: str, block: Block) -> tuple[str, ...]:
+    if block.children or block.properties:
+        raise ValueError(f'Lista geográfica con estructura no admitida: {block.kind}')
+    return tuple(m.group().strip('"') for m in TOKEN.finditer(source[block.opening + 1:block.closing])
+                 if not m.group().startswith('#'))
+
+
+def read_definitions(game: Path) -> tuple[dict[str, Region], dict[str, Title]]:
+    regions: dict[str, Region] = {}
+    titles: dict[str, Title] = {}
+
+    def add_title(block: Block, parent: str | None) -> None:
+        provinces = {p.value for p in block.properties if p.key == 'province'}
+        if len(provinces) > 1:
+            raise ValueError(f'Provincias contradictorias: {block.kind}')
+        # b_yalachi declara 5505 dos veces en el archivo 1.20.0.3 verificado.
+        province = next(iter(provinces), None)
+        title = Title(block.kind, parent, int(province) if province else None)
+        if block.kind in titles and titles[block.kind] != title:
+            raise ValueError(f'Título con jerarquía contradictoria: {block.kind}')
+        titles[block.kind] = title
+        for child in block.children:
+            if TITLE_KEY.fullmatch(child.kind):
+                add_title(child, block.kind)
+
+    for file in sorted((game / TITLES).glob('*.txt')):
+        for block in parse(file.read_text(encoding='utf-8-sig')).children:
+            if TITLE_KEY.fullmatch(block.kind):
+                add_title(block, None)
+    for file in sorted((game / REGIONS).glob('*.txt')):
+        source = file.read_text(encoding='utf-8-sig')
+        for block in parse(source).children:
+            if block.kind in regions:
+                raise ValueError(f'Región duplicada: {block.kind}')
+            lists = {child.kind: atoms(source, child) for child in block.children
+                     if child.kind in ('regions', 'hegemonies', 'empires', 'kingdoms', 'duchies', 'counties', 'provinces')}
+            if len(lists) != sum(child.kind in lists for child in block.children):
+                raise ValueError(f'Lista geográfica repetida: {block.kind}')
+            regions[block.kind] = Region(block.kind, lists.get('regions', ()),
+                tuple(t for kind in ('hegemonies', 'empires', 'kingdoms', 'duchies', 'counties')
+                      for t in lists.get(kind, ())), tuple(map(int, lists.get('provinces', ()))))
+    return regions, titles
+
+
+def build_geography(regions: dict[str, Region], titles: dict[str, Title]) -> Geography:
+    children: dict[str, list[str]] = {key: [] for key in titles}
+    province_county: dict[int, str] = {}
+    for title in titles.values():
+        if title.parent:
+            children[title.parent].append(title.key)
+        if title.province is not None:
+            ancestor = title.parent
+            while ancestor and not ancestor.startswith('c_'):
+                ancestor = titles[ancestor].parent
+            if ancestor:
+                if title.province in province_county:
+                    raise ValueError(f'Provincia asignada dos veces: {title.province}')
+                province_county[title.province] = ancestor
+
+    county_cache: dict[str, frozenset[str]] = {}
+
+    def counties(key: str) -> frozenset[str]:
+        if key not in titles:
+            raise ValueError(f'Título de región desconocido: {key}')
+        if key not in county_cache:
+            county_cache[key] = (frozenset((key,)) if key.startswith('c_') else
+                                 frozenset(c for child in children[key] for c in counties(child)))
+        return county_cache[key]
+
+    members: dict[str, frozenset[str]] = {}
+    own: dict[str, frozenset[str]] = {}
+    non_county: set[int] = set()
+
+    def region_counties(key: str, ancestors: frozenset[str] = frozenset()) -> frozenset[str]:
+        if key in ancestors:
+            raise ValueError(f'Ciclo entre regiones: {key}')
+        if key not in regions:
+            raise ValueError(f'Subregión desconocida: {key}')
+        if key not in members:
+            region = regions[key]
+            non_county.update(p for p in region.provinces if p not in province_county)
+            direct = set(c for title in region.titles for c in counties(title))
+            direct.update(province_county[p] for p in region.provinces if p in province_county)
+            nested = set(c for child in region.regions for c in region_counties(child, ancestors | {key}))
+            own[key] = frozenset(direct - nested)
+            members[key] = frozenset(direct | nested)
+        return members[key]
+
+    for key in regions:
+        region_counties(key)
+    menus: dict[str, Menu] = {}
+
+    def remember(entries: tuple[Entry, ...]) -> str:
+        raw = json.dumps([(e.key, e.kind, e.child) for e in entries], separators=(',', ':'))
+        key = 'm_' + hashlib.sha256(raw.encode()).hexdigest()[:24]
+        menu = Menu(key, entries)
+        if key in menus and menus[key] != menu:
+            raise ValueError('Colisión de identidad de menú geográfico')
+        menus[key] = menu
+        return key
+
+    def territory_entries(county_keys: frozenset[str], tier: str) -> tuple[Entry, ...]:
+        groups: dict[str, set[str]] = {}
+        for county in sorted(county_keys):
+            ancestor = county
+            while not ancestor.startswith(tier + '_') and titles[ancestor].parent:
+                candidate = titles[ancestor].parent
+                if candidate is None or candidate[0] not in ('k', 'd', 'c'):
+                    break
+                ancestor = candidate
+            # Los condados/ducados sin un superior de ese rango siguen accesibles.
+            if not ancestor.startswith(tier + '_'):
+                ancestor = county
+                if tier == 'k' and titles[county].parent and titles[county].parent.startswith('d_'):
+                    ancestor = titles[county].parent
+            groups.setdefault(ancestor, set()).add(county)
+        result = []
+        for key, group in sorted(groups.items()):
+            child = '' if key.startswith('c_') else remember(territory_entries(frozenset(group), 'd' if key.startswith('k_') else 'c'))
+            result.append(Entry(key, {'k': 'kingdom', 'd': 'duchy', 'c': 'county'}[key[0]], child))
+        return tuple(result)
+
+    def region_menu(key: str) -> str:
+        menu_key = 'r_' + key
+        if menu_key not in menus:
+            region = regions[key]
+            entries = tuple(Entry(child, 'region', region_menu(child)) for child in region.regions)
+            entries += territory_entries(own[key], 'k')
+            menus[menu_key] = Menu(menu_key, entries)
+        return menu_key
+
+    # Todas las definiciones, incluidas las regiones superpuestas y marítimas.
+    root = tuple(Entry(key, 'region', region_menu(key)) for key in regions)
+    menus['root'] = Menu('root', root)
+    return Geography(regions, titles, menus, members, tuple(sorted(non_county)))
+
+
+def load_geography(game: Path) -> Geography:
+    verify_sources(game)
+    return build_geography(*read_definitions(game))

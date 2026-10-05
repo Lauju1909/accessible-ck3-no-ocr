@@ -1,0 +1,358 @@
+{
+  "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+  "version": "0.1.32-experimental",
+  "reader_sha256": "f244c4efdb1e6eaa043b7928d30880679d5a4cd372a5e87f31e223cc90b8aafb",
+  "g_down": [
+    {
+      "monotonic": 58910.609,
+      "utc": "2026-10-05T04:23:38Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 15,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58910.609,
+      "windows_time_ms": 58910609,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58933.375,
+      "utc": "2026-10-05T04:24:01Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 33,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58933.359,
+      "windows_time_ms": 58933359,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58961.171,
+      "utc": "2026-10-05T04:24:29Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 65,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58961.156,
+      "windows_time_ms": 58961156,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58964.765,
+      "utc": "2026-10-05T04:24:33Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 73,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58964.734,
+      "windows_time_ms": 58964734,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58969.562,
+      "utc": "2026-10-05T04:24:37Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 81,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58969.546,
+      "windows_time_ms": 58969546,
+      "injected": false,
+      "modifiers": {
+        "shift": true,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58969.875,
+      "utc": "2026-10-05T04:24:38Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 83,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58969.859,
+      "windows_time_ms": 58969859,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": true,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58975.187,
+      "utc": "2026-10-05T04:24:43Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 89,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58975.187,
+      "windows_time_ms": 58975187,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58978.406,
+      "utc": "2026-10-05T04:24:46Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 99,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58978.375,
+      "windows_time_ms": 58978375,
+      "injected": false,
+      "modifiers": {
+        "shift": true,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58980.0,
+      "utc": "2026-10-05T04:24:48Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 105,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58979.984,
+      "windows_time_ms": 58979984,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58980.39,
+      "utc": "2026-10-05T04:24:48Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 107,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58980.375,
+      "windows_time_ms": 58980375,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": true,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    },
+    {
+      "monotonic": 58981.218,
+      "utc": "2026-10-05T04:24:49Z",
+      "event": "key_input",
+      "key": "g",
+      "phase": "down",
+      "repeat": false,
+      "input_sequence": 109,
+      "source": "windows_keyboard_hook",
+      "input_monotonic": 58981.218,
+      "windows_time_ms": 58981218,
+      "injected": false,
+      "modifiers": {
+        "shift": false,
+        "ctrl": false,
+        "alt": false
+      },
+      "last_snapshot": {
+        "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+        "window": "bookmarks",
+        "focus": "aac_control_bookmarks_other",
+        "generation": 2,
+        "revision": 9
+      }
+    }
+  ],
+  "window_transitions": [
+    {
+      "session": "f86c7b85-ba9b-44ce-bca8-dc8a821c1b68",
+      "generation": 2,
+      "revision": 1,
+      "path": [
+        "bookmarks"
+      ]
+    }
+  ],
+  "tolk_outputs": 8,
+  "tolk_accepted": 8,
+  "reader_stderr_bytes": 0,
+  "diagnostic_coverage": {
+    "monotonic": 59066.625,
+    "utc": "2026-10-05T04:26:15Z",
+    "event": "gui_diagnostic_coverage",
+    "observed": [
+      "bookmark_tooltip",
+      "bookmarks_alt_guard",
+      "bookmarks_back",
+      "bookmarks_confirm_guard",
+      "bookmarks_down",
+      "bookmarks_escape_guard",
+      "bookmarks_state",
+      "character_close",
+      "character_open",
+      "character_previous",
+      "character_repeat",
+      "character_up",
+      "collection_activate_characters",
+      "collection_activate_groups",
+      "collection_activate_scenarios",
+      "collection_down",
+      "collection_left",
+      "collection_right",
+      "collection_up",
+      "main_alt_guard",
+      "main_confirm_guard",
+      "main_down",
+      "main_new",
+      "main_state",
+      "tutorial_down"
+    ],
+    "not_observed": [
+      "character_down",
+      "character_next",
+      "character_tooltip",
+      "choose_other",
+      "geography_back",
+      "geography_down",
+      "geography_end",
+      "geography_enter",
+      "geography_escape",
+      "geography_home",
+      "geography_open",
+      "geography_page_down",
+      "geography_page_up",
+      "geography_root",
+      "geography_up",
+      "tutorial_close",
+      "tutorial_state"
+    ],
+    "note": "Ausencia de observación no prueba ausencia del control ni de callbacks."
+  },
+  "observed": [
+    "El jugador informa de G sin resultado; su captura muestra el mapa nativo de selección.",
+    "El hook registra G sin modificadores con CK3 en primer plano.",
+    "No hay transición AACW1 a lobby/geography ni diagnóstico de geography_open.",
+    "El último snapshot accesible sigue en bookmarks; no demuestra la ventana efectiva al pulsar.",
+    "error.log contiene 72 errores de localización PICK_ANY_CHARACTER y otros errores de historia/script."
+  ],
+  "unresolved": [
+    "La ausencia de emisión no distingue pérdida de aac_lobby_requested, fallo del ciclo de vida o fallo del emisor del lobby. No se demuestra un conflicto de G."
+  ],
+  "changes": "Solo revisión y registro de evidencia; sin modificar ni instalar el mod ni reiniciar registros."
+}

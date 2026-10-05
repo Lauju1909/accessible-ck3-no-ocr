@@ -80,6 +80,9 @@ def _clean_description(value: str) -> str:
     if any(c in value for c in '[]$'):
         raise ValueError('Descripción de colección sin resolver.')
     # Enlaces ya evaluados: conservar la etiqueta, retirar solo metadatos.
+    # GetUINameNoTooltip conserva el enlace del apodo: clave y personaje
+    # son metadatos; el texto localizado aparece después y debe leerse.
+    value = re.sub(r'\x15TOOLTIP:NICKNAME,[A-Za-z0-9_]+,[0-9]+[ \t]+', '', value)
     value = re.sub(r'\x15(?:E;|L;|T;|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
     value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', _describe_icon, value)
     # CK3 serializa las marcas tipográficas con U+0015 en el log vivo.

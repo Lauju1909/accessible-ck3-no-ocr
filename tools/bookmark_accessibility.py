@@ -294,8 +294,8 @@ def scan(session: str, spec: CollectionSpec, actions: tuple[str, ...],
     }}'''
 
 
-def navigation(rows: tuple[CollectionSpec, ...]) -> str:
-    order = ('summary', 'groups', 'scenarios', 'characters', 'options', 'back')
+def navigation(rows: tuple[CollectionSpec, ...], *, other: bool = False) -> str:
+    order = ('summary', 'groups', 'scenarios', 'characters', *(('other',) if other else ()), 'options', 'back')
     result = ''
     for direction, delta in (('left', -1), ('right', 1)):
         target = get('aac_bookmarks_focus')
@@ -340,7 +340,7 @@ def navigation(rows: tuple[CollectionSpec, ...]) -> str:
     return result
 
 
-def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, object]]:
+def adapt(source: str, game: Path, session: str, *, other: bool = False) -> tuple[str, dict[str, object]]:
     from probe_bookmark_collections import GROUPS, GROUPS_HASH, BOOKMARK_DEFINITIONS, BOOKMARK_DEFINITIONS_HASH, _verify_hash
     _verify_hash(game / GROUPS, GROUPS_HASH)
     _verify_hash(game / BOOKMARK_DEFINITIONS, BOOKMARK_DEFINITIONS_HASH)
@@ -370,7 +370,7 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, object]
         'scenarios': tuple(row for row in rows if row.key == 'characters'),
         'characters': (),
     }
-    edits.append((root.closing, root.closing, navigation(rows) + ''.join(
+    edits.append((root.closing, root.closing, navigation(rows, other=other) + ''.join(
         scan(session, row, native[row.key], dependencies[row.key]) for row in rows)))
     contract = {}
     for row in rows:

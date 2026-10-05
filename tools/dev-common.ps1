@@ -5,6 +5,8 @@ $script:DevId = 'alfreds-accessible-ck3'
 $script:ManagedFiles = @('gui/frontend_main.gui','gui/frontend_bookmarks.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/companion/keyboard_trace.py','aac-runtime/companion/gui_diagnostics.py','aac-runtime/companion/collection_model.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
 $script:WindowFiles = @('gui/game_rules.gui','gui/window_dlc_info.gui','aac-runtime/companion/control_model.py','aac-runtime/companion/window_state.py','aac-runtime/companion/identity_model.py')
 $script:ManagedFiles += $script:WindowFiles
+$script:BeforeGeographyFiles = @($script:ManagedFiles)
+$script:ManagedFiles += @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui')
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -45,16 +47,17 @@ function Read-DevReceipt($Paths) {
     $receipt = Get-Content -LiteralPath $Paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($receipt.schema -ne 1 -or $receipt.owner -ne $script:DevId -or $receipt.user_dir -ne $Paths.Root) { throw 'Manifiesto de instalación ajeno o incompatible.' }
     $names = @($receipt.files.PSObject.Properties.Name)
-    $keyboardFiles = @($script:ManagedFiles | Where-Object { $_ -ne 'aac-runtime/companion/gui_diagnostics.py' })
+    $keyboardFiles = @($script:BeforeGeographyFiles | Where-Object { $_ -ne 'aac-runtime/companion/gui_diagnostics.py' })
     $previousFiles = @($keyboardFiles | Where-Object { $_ -ne 'aac-runtime/companion/keyboard_trace.py' })
     $legacyFiles = @($previousFiles | Where-Object { $_ -ne 'gui/frontend_bookmarks.gui' })
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
     $previousInventory = -not @(Compare-Object ($previousFiles | Sort-Object) ($names | Sort-Object)).Count
     $keyboardInventory = -not @(Compare-Object ($keyboardFiles | Sort-Object) ($names | Sort-Object)).Count
     $preCollectionsInventory = $false
     $preWindowsInventory = $false
-    foreach ($inventory in @($script:ManagedFiles, $keyboardFiles, $previousFiles, $legacyFiles)) {
+    foreach ($inventory in @($script:BeforeGeographyFiles, $keyboardFiles, $previousFiles, $legacyFiles)) {
         $oldNames = @($inventory | Where-Object { $_ -ne 'aac-runtime/companion/collection_model.py' })
         if (-not @(Compare-Object ($oldNames | Sort-Object) ($names | Sort-Object)).Count) { $preCollectionsInventory = $true }
         foreach ($candidate in @($inventory, $oldNames)) {
@@ -62,7 +65,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $currentInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

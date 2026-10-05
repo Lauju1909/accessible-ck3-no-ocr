@@ -1,0 +1,57 @@
+{
+  "session": "fe7f3814-1753-48db-8b3d-b93004fb67d3",
+  "cases": [
+    {
+      "raw": "fe7f3814-1753-48db-8b3d-b93004fb67d3|geography|gggg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|aac_geography/r_world_europe_north/k_norway|geography|text|yes|yes|na|na|no|activate|Reino. Reino de Noruega|AAC_VALUE|Titular: \u0015high Rey\u0015! \u0015high Haraldr IV\u0015! «\u0015high \u0015TOOLTIP:NICKNAME,nick_haardraade,31280 \u0015L; Hardrada\u0015!\u0015!\u0015!» de Noruega. 3 de 5|AAC_DESCRIPTION|",
+      "contract": {
+        "window": "geography",
+        "section": "geography",
+        "role": "text",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions"
+      },
+      "expected_value": "Titular: Rey Haraldr IV «Hardrada» de Noruega. 3 de 5"
+    },
+    {
+      "raw": "fe7f3814-1753-48db-8b3d-b93004fb67d3|geography|gggg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|aac_geography/r_world_europe_north/k_norway|geography|text|yes|yes|na|na|no|activate|Reino. Reino de Noruega|AAC_VALUE|Titular: \u0015high Rey\u0015! \u0015high Haraldr IV\u0015! «\u0015high \u0015TOOLTIP:NICKNAME,nick_haardraade,31280 \u0015L; Hardrada\u0015!\u0015!\u0015!» de Noruega. 3 de 5|AAC_DESCRIPTION|",
+      "contract": {
+        "window": "geography",
+        "section": "geography",
+        "role": "text",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions"
+      },
+      "expected_value": "Titular: Rey Haraldr IV «Hardrada» de Noruega. 3 de 5"
+    },
+    {
+      "raw": "fe7f3814-1753-48db-8b3d-b93004fb67d3|geography|gggg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|aac_geography/m_18f9c6e084e3e8b9fed0f486/d_svealand|geography|text|yes|yes|na|na|no|activate|Ducado. Ducado de Uppland|AAC_VALUE|Titular: \u0015high Príncipe\u0015! \u0015high Erik III\u0015! «\u0015high \u0015TOOLTIP:NICKNAME,nick_the_heathen_rebel,34225 \u0015L; el/la Hereje\u0015!\u0015!\u0015!» de Uppland. 6 de 7|AAC_DESCRIPTION|",
+      "contract": {
+        "window": "geography",
+        "section": "geography",
+        "role": "text",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions"
+      },
+      "expected_value": "Titular: Príncipe Erik III «el/la Hereje» de Uppland. 6 de 7"
+    },
+    {
+      "raw": "fe7f3814-1753-48db-8b3d-b93004fb67d3|geography|gggg|rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr|aac_geography/m_c12a27269b576b7d6905e6c5/c_skara|geography|text|yes|yes|na|na|no|activate|Condado. Principado-obispado de Skara|AAC_VALUE|Titular: \u0015high Príncipe-obispo\u0015! \u0015high Adalvard\u0015! «\u0015high \u0015TOOLTIP:NICKNAME,nick_the_young,31085 \u0015L; el/la Joven\u0015!\u0015!\u0015!» de Skara. 3 de 4|AAC_DESCRIPTION|",
+      "contract": {
+        "window": "geography",
+        "section": "geography",
+        "role": "text",
+        "actions": [
+          "activate"
+        ],
+        "source": "game/map_data/geographical_regions"
+      },
+      "expected_value": "Titular: Príncipe-obispo Adalvard «el/la Joven» de Skara. 3 de 4"
+    }
+  ]
+}

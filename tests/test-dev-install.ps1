@@ -133,9 +133,16 @@ Test-Case 'rechaza junctions sin tocar su destino' {
     Assert-Throws { Install-Test $linked } 'Aceptó un destino redirigido mediante junction.'
     Assert-True (-not @(Get-ChildItem -LiteralPath $outside -Force).Count) 'Escribió a través de un enlace.'
 }
+function Remove-TestGeography($Paths, $Receipt) {
+    foreach ($relative in @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui')) {
+        $Receipt.files.PSObject.Properties.Remove($relative)
+        Remove-Item -LiteralPath (Join-Path $Paths.Target $relative)
+    }
+}
 function Convert-TestToLegacy([string]$Dir) {
     $paths = Get-DevPaths $Dir
     $receipt = Read-DevReceipt $paths
+    Remove-TestGeography $paths $receipt
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
     Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/keyboard_trace.py')
@@ -174,6 +181,7 @@ Test-Case 'actualizar desde 0.1.3 añade el diagnóstico y conserva la activaci�
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
+    Remove-TestGeography $paths $receipt
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
     Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/keyboard_trace.py')
@@ -190,6 +198,7 @@ Test-Case 'diagnóstico ajeno impide migración y se conserva al desinstalar' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
+    Remove-TestGeography $paths $receipt
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
     Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/keyboard_trace.py')
@@ -205,6 +214,7 @@ Test-Case 'actualizar desde 0.1.4 añade diagnóstico GUI sin cambiar activació
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
+    Remove-TestGeography $paths $receipt
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
     Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py')
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
@@ -219,6 +229,7 @@ Test-Case 'receptor GUI ajeno bloquea migración y se conserva al retirar 0.1.4'
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
+    Remove-TestGeography $paths $receipt
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/gui_diagnostics.py')
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     $foreign = Join-Path $paths.Target 'aac-runtime/companion/gui_diagnostics.py'
@@ -272,6 +283,7 @@ Test-Case 'migrar desde 0.1.6 añade el modelo de colecciones y conserva la conf
     $paths = Get-DevPaths $dir
     $before = [IO.File]::ReadAllText($paths.Config)
     $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    Remove-TestGeography $paths $receipt
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/collection_model.py')
     Remove-Item -LiteralPath (Join-Path $paths.Target 'aac-runtime/companion/collection_model.py')
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
@@ -285,6 +297,7 @@ Test-Case 'modelo de colecciones ajeno bloquea migración y se conserva' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    Remove-TestGeography $paths $receipt
     $receipt.files.PSObject.Properties.Remove('aac-runtime/companion/collection_model.py')
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     $foreign = Join-Path $paths.Target 'aac-runtime/companion/collection_model.py'
@@ -299,7 +312,7 @@ Test-Case 'migrar desde 0.1.13 incorpora ventanas y contratos sin modificar conf
     $paths = Get-DevPaths $dir
     $before = [IO.File]::ReadAllText($paths.Config)
     $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($relative in $script:WindowFiles) {
+    foreach ($relative in ($script:WindowFiles + @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui'))) {
         $receipt.files.PSObject.Properties.Remove($relative)
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
     }
@@ -316,7 +329,7 @@ Test-Case 'una GUI de reglas ajena bloquea la migración y no se elimina' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($relative in $script:WindowFiles) {
+    foreach ($relative in ($script:WindowFiles + @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui'))) {
         $receipt.files.PSObject.Properties.Remove($relative)
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
     }
@@ -357,4 +370,34 @@ Test-Case 'rechaza una sonda Alt+D con selección automática o campaña declara
         }
     } finally { [IO.File]::WriteAllBytes($manifestPath, $before) }
 }
+
+Test-Case 'migrar 0.1.31 incorpora geografía y conserva configuración' {
+    $dir = Join-Path $testRoot 'migration-geography'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    $configBefore = Get-HashOrNull $paths.Config
+    Remove-TestGeography $paths $receipt
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    Install-Test $dir
+    $receipt = Read-DevReceipt $paths
+    Assert-True (@($receipt.files.PSObject.Properties).Count -eq 19) 'No incorporó las dos GUI del lobby.'
+    Assert-True ((Get-HashOrNull $paths.Config) -eq $configBefore) 'Modificó la configuración al migrar.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $paths.Target 'gui/multiplayer_lobby.gui'))) 'No retiró el lobby.'
+}
+Test-Case 'GUI del lobby ajena bloquea migración y se conserva al retirar' {
+    $dir = Join-Path $testRoot 'foreign-geography'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    Remove-TestGeography $paths $receipt
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $foreign = Join-Path $paths.Target 'gui/multiplayer_lobby.gui'
+    [IO.File]::WriteAllText($foreign, 'GUI ajena')
+    Assert-Throws { Install-Test $dir } 'Sobrescribió el lobby ajeno.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True ([IO.File]::ReadAllText($foreign) -eq 'GUI ajena') 'Eliminó la GUI ajena.'
+}
+
 Write-Output "$script:passed pruebas de instalación aprobadas. Evidencia aislada: $testRoot"

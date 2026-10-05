@@ -11,13 +11,15 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.31-experimental'
+VERSION = '0.1.35-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
 HASHES = {
+    'game/gui/multiplayer_lobby.gui': '55704CF6AEC8DEAF01A0077AA19731FF7F1047F9491AA524B978DED7FC3F156F',
+    'game/gui/multiplayer_types.gui': '93912D008D2362955470E7F42029280C41E3E316E28D8D1055EE09DFBE8BC3A3',
     BOOKMARKS: BOOKMARKS_HASH,
     'game/gui/shared/buttons.gui': '88403785A1ACDACC628730AAA101A04B2AE6293E74AA706A93E0E1695F3B1A0C',
     'binaries/ck3.exe': '94B55397ABB687A3DCD436805A5D885E6BE90FA6C693FEB44A9E3BBEEADE02A6',
@@ -226,7 +228,7 @@ def verify_game_contract(game: Path) -> None:
     if metadata.get('rawVersion') != GAME_VERSION:
         raise ValueError(f'Versión de CK3 no admitida: {metadata.get("rawVersion")}; se requiere {GAME_VERSION}.')
     for relative, expected in HASHES.items():
-        if hashlib.sha256((game/relative).read_bytes()).hexdigest().upper() != expected:
+        if not (game/relative).is_file() or hashlib.sha256((game/relative).read_bytes()).hexdigest().upper() != expected:
             raise ValueError(f'Contrato de versión no reconocido: {relative}')
 
 
@@ -242,11 +244,13 @@ def generate(game: Path, output: Path, session: str, test: bool,
         raise ValueError('La sonda Alt+D requiere baseline sin otras sondas ni navegación automática.')
     from character_callback_probe import TARGET as probe_target, VERSION as probe_version
     from character_details import TARGETS as detail_targets
+    from lobby_accessibility import TARGETS as lobby_targets
     details = not (character_probe or collection_probe or test) and experiment == 'baseline'
     probe_targets = (probe_target,) if character_probe else ()
-    extra_targets = detail_targets if details else probe_targets
+    extra_targets = (*detail_targets, *lobby_targets) if details else probe_targets
     allowed = {'gui/frontend_bookmarks.gui', 'gui/frontend_main.gui', 'gui/game_rules.gui',
-               'gui/window_dlc_info.gui', 'descriptor.mod', 'aac-manifest.json'}
+               'gui/window_dlc_info.gui', 'gui/multiplayer_lobby.gui', 'gui/multiplayer_types.gui',
+               'descriptor.mod', 'aac-manifest.json'}
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
         raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
@@ -298,7 +302,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
             if prop.key == 'onclick' and prop.value not in result:
                 raise ValueError('Se perdió un callback nativo')
     (output/'gui').mkdir(parents=True, exist_ok=True)
-    (output/'gui/frontend_main.gui').write_text(instrument(result, 'main', session, extra_targets=detail_targets if details else ()), encoding='utf-8-sig')
+    (output/'gui/frontend_main.gui').write_text(instrument(result, 'main', session, extra_targets=extra_targets), encoding='utf-8-sig')
     bookmarks = (game/BOOKMARKS).read_text(encoding='utf-8-sig')
     collection_reading = not collection_probe and experiment == 'baseline' and not test
     adapted = adapt_tutorial(protect_bookmarks(bookmarks), session,
@@ -307,7 +311,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     collections: dict[str, object] = {}
     if collection_reading:
         from bookmark_accessibility import adapt
-        adapted, collections = adapt(adapted, game, session)
+        adapted, collections = adapt(adapted, game, session, other=details)
     from setup_windows import adapt_bookmarks, adapt_modal
     from setup_identities import load_families
     from semantic_gui import CONTROLS
@@ -316,6 +320,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     rule_contracts = {}
     dlc_contracts = {}
     character_contracts = {}
+    geography_contracts = {}
     if collection_reading:
         adapted = adapt_bookmarks(adapted, session)
         from rules_inventory import initialization as initialize_rules
@@ -346,10 +351,23 @@ def generate(game: Path, output: Path, session: str, test: bool,
         from character_callback_probe import adapt as adapt_character_probe
         adapted = adapt_character_probe(adapted, session)
     if details:
+        from geography_inventory import load_geography
+        from lobby_accessibility import adapt_bookmarks as adapt_other, adapt_lobby, adapt_types
+        geography = load_geography(game)
+        adapted, geography_contracts = adapt_other(adapted, session)
         from character_details import adapt as adapt_character_details
         adapted, character_contracts = adapt_character_details(adapted, game, session)
+    for filename in ('multiplayer_lobby.gui', 'multiplayer_types.gui'):
+        lobby_source = (game / 'game/gui' / filename).read_text(encoding='utf-8-sig')
+        if details:
+            if filename == 'multiplayer_lobby.gui':
+                lobby_source, new_contracts = adapt_lobby(lobby_source, geography, session)
+                geography_contracts.update(new_contracts)
+            else:
+                lobby_source = adapt_types(lobby_source)
+        (output / 'gui' / filename).write_text(lobby_source, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
-        collections=collection_reading, extra_targets=detail_targets if details else ()), encoding='utf-8-sig')
+        collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
     collection_contract: dict[str, object] = {'enabled': False}
     if collection_probe:
         from probe_bookmark_collections import instrument_payload
@@ -372,9 +390,16 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['semantic_controls'].update(rule_contracts)
     manifest['semantic_controls'].update(dlc_contracts)
     manifest['semantic_controls'].update(character_contracts)
+    manifest['semantic_controls'].update(geography_contracts)
     if details:
         manifest['character_details'] = dict(enabled=True, shortcut='Alt+V', provider='BookmarkCharacter',
                                             selected_only=True, starts_campaign=False, protocol='AAC5')
+        manifest['geography'] = dict(enabled=True, regions=len(geography.regions), menus=len(geography.menus),
+            entries=sum(len(menu.entries) for menu in geography.menus.values()),
+            hierarchy='original-de-jure-geographical-membership', names='live-game-data',
+            shortcuts={'open': 'G', 'enter': 'Intro', 'back': 'Retroceso'},
+            starts_campaign=False, selects_character=False,
+            non_county_provinces=list(geography.non_county_provinces))
     manifest['identity_families'] = {f.name: f.contract() for f in families} if collection_reading else {}
     if character_probe:
         from character_callback_probe import contract as character_probe_contract

@@ -66,7 +66,17 @@ class TutorialGuiTests(unittest.TestCase):
             actions=[p.value for b in tree.descendants() for p in b.properties if p.key=='onclick']
             for b in original.descendants():
                 for p in b.properties:
-                    if p.key=='onclick': self.assertIn(p.value, actions)
+                    if p.key != 'onclick':
+                        continue
+                    if b.get('name') == 'pick_any_character_button':
+                        # Desde 0.1.32 el despacho conserva el orden nativo en
+                        # un callback diferido que revalida ventana y generación.
+                        dispatch = next(x for x in tree.descendants() if x.get('name') == 'aac_choose_other_dispatch')
+                        native_name = p.value.split("'")[1]
+                        self.assertTrue(any(native_name in q.value and 'aac_choose_allowed' in q.value
+                                            for x in dispatch.descendants() for q in x.properties if q.key == 'on_finish'))
+                    else:
+                        self.assertTrue(p.value in actions, p.value)
             for b in tree.descendants():
                 if any(p.key=='shortcut' and ('confirm' in p.value) for p in b.properties):
                     self.assertFalse(any(p.key=='onclick' and ('OnPlayTutorial' in p.value or 'StartGame' in p.value) for p in b.properties))

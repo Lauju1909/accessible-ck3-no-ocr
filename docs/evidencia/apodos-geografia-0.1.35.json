@@ -1,0 +1,73 @@
+{
+  "version": "0.1.35-experimental",
+  "installed_session": "e23d3f3a-d311-4b35-b907-75151add56c4",
+  "verified_files": 19,
+  "installed_hashes": {
+    "gui/frontend_main.gui": "219561CA986C88AC3104BCA31A41AD08D46DC0470FB9EA8616E13796EA8353AD",
+    "gui/frontend_bookmarks.gui": "70DFF08AF52BBFEA73336750B9B489A62DA4D2CAEEB0834E6EAB472008F07B8E",
+    "descriptor.mod": "778A3A4DBBAC98C186AB69A6C0484B0727711B6A333247FAA6585EDA12BC124F",
+    "aac-manifest.json": "6FEC7755E9B90484AE1C51DDDF3F0E9E12E8F278EB18F46C95BB92D5279A71DF",
+    "aac-runtime/companion/main.py": "CC5A390A60FDEFB08CF4713F3C337DB616FEABE9554F6E977AF706F6A9C68152",
+    "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+    "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+    "aac-runtime/companion/keyboard_trace.py": "8BB23E7D3F8F4602ED14C80F34F9168434634D1DDB5369C78AAD7DDA03E0D307",
+    "aac-runtime/companion/gui_diagnostics.py": "8D93D854F29EC69747DF0A8E2578D57816417ED96BBE013D7DB72811C705F8FC",
+    "aac-runtime/companion/collection_model.py": "2938DCB010BF40DD65DCD1CD27E9BE2767A61FCF88E1C7A85D1DE4FBCA24C5CC",
+    "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+    "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+    "gui/game_rules.gui": "845FE9DEB76CF6E9BC6A6B714EF5F967A3938A5B5AB3ACD3E57CF57C43A2D150",
+    "gui/window_dlc_info.gui": "D6BAAC5F29A82A452E9B90C6FEA7AD4F374848585B660932A94B8D323EFAFD64",
+    "aac-runtime/companion/control_model.py": "101F40C67C0A29AE530D11247A8415CC0F7BE82444C1C4DD5B7AC84DBAE58829",
+    "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+    "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745",
+    "gui/multiplayer_lobby.gui": "73A67C354636D2088654F2200F3654CAB7F168E56D5DDA4194AB039141EA3FE7",
+    "gui/multiplayer_types.gui": "D92E7ED3985BE7D7D9732254010CA1174FEA17118C7969B8E2B7330BC9EA3769"
+  },
+  "decoder_sha256": "2938DCB010BF40DD65DCD1CD27E9BE2767A61FCF88E1C7A85D1DE4FBCA24C5CC",
+  "tests": {
+    "core": 11,
+    "character_details": 16,
+    "total": 54,
+    "nickname_regression": 2,
+    "description_icons": 4,
+    "collections": 21
+  },
+  "replay": {
+    "session": "fe7f3814-1753-48db-8b3d-b93004fb67d3",
+    "message_counts": {
+      "Item": 3,
+      "WindowTransition": 3,
+      "CollectionMessage": 6,
+      "ControlSnapshot": 136
+    },
+    "errors": [],
+    "recovered": [
+      {
+        "identity": "aac_geography/r_world_europe_north/k_norway",
+        "name": "Reino. Reino de Noruega",
+        "value": "Titular: Rey Haraldr IV «Hardrada» de Noruega. 3 de 5"
+      },
+      {
+        "identity": "aac_geography/r_world_europe_north/k_norway",
+        "name": "Reino. Reino de Noruega",
+        "value": "Titular: Rey Haraldr IV «Hardrada» de Noruega. 3 de 5"
+      },
+      {
+        "identity": "aac_geography/m_18f9c6e084e3e8b9fed0f486/d_svealand",
+        "name": "Ducado. Ducado de Uppland",
+        "value": "Titular: Príncipe Erik III «el/la Hereje» de Uppland. 6 de 7"
+      },
+      {
+        "identity": "aac_geography/m_c12a27269b576b7d6905e6c5/c_skara",
+        "name": "Condado. Principado-obispado de Skara",
+        "value": "Titular: Príncipe-obispo Adalvard «el/la Joven» de Skara. 3 de 4"
+      }
+    ]
+  },
+  "player_confirmed": {
+    "scope": "Recorrido geográfico, con silencios concretos pendientes corregidos en 0.1.35.",
+    "version": "0.1.34-experimental",
+    "session": "fe7f3814-1753-48db-8b3d-b93004fb67d3"
+  },
+  "fixed_announcements_heard": false
+}

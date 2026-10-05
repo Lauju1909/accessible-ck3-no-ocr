@@ -15,12 +15,13 @@ UP = (0x101, 0x105)
 
 class KeyEdges:
     """Estado de repetición; no conserva teclas ajenas al diagnóstico."""
-    def __init__(self, *, character_probe: bool = False, character_details: bool = False) -> None:
+    def __init__(self, *, character_probe: bool = False, character_details: bool = False, geography: bool = False) -> None:
         self.held: set[int] = set()
         self.detail_labels: dict[int, str] = {}
         self.sequence = 0
         self.character_probe = character_probe
         self.character_details = character_details
+        self.geography = geography
 
     def observe(self, code: int, message: int, foreground: bool, *, alt: bool = False, shift: bool = False) -> dict[str, object] | None:
         if not foreground:
@@ -29,7 +30,8 @@ class KeyEdges:
             return None
         probe_key = self.character_probe and code == 0x44 and (alt or code in self.held)
         detail_key = self.character_details and code == 0x56 and (alt or shift or code in self.held)
-        if (code not in KEYS and not probe_key and not detail_key) or message not in (*DOWN, *UP):
+        geographic_key = self.geography and code in (0x47, 0x08)
+        if (code not in KEYS and not probe_key and not detail_key and not geographic_key) or message not in (*DOWN, *UP):
             return None
         detail_label = self.detail_labels.get(code, 'alt_v' if alt else 'shift_v')
         down = message in DOWN
@@ -42,18 +44,20 @@ class KeyEdges:
             self.held.discard(code)
             self.detail_labels.pop(code, None)
         self.sequence += 1
-        return {'event': 'key_input', 'key': detail_label if detail_key else 'alt_d' if probe_key else KEYS[code], 'phase': 'down' if down else 'up',
+        label = ('g' if code == 0x47 else 'backspace') if geographic_key else detail_label if detail_key else 'alt_d' if probe_key else KEYS[code]
+        return {'event': 'key_input', 'key': label, 'phase': 'down' if down else 'up',
                 'repeat': repeated, 'input_sequence': self.sequence}
 
 
 class KeyboardTrace:
     """Hook de diagnóstico con cola; nunca escribe archivos desde el callback."""
     def __init__(self, pid: int, context: Callable[[], dict[str, object] | None], *,
-                 character_probe: bool = False, character_details: bool = False) -> None:
+                 character_probe: bool = False, character_details: bool = False, geography: bool = False) -> None:
         self.pid = pid
         self.context = context
         self.character_probe = character_probe
         self.character_details = character_details
+        self.geography = geography
         self.events: Queue[dict[str, object]] = Queue(maxsize=2048)
         self.dropped = 0
         self.reported_dropped = 0
@@ -127,7 +131,7 @@ class KeyboardTrace:
             kernel.GetCurrentThreadId.restype = wintypes.DWORD
             kernel.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
             kernel.GetModuleHandleW.restype = wintypes.HMODULE
-            edges = KeyEdges(character_probe=self.character_probe, character_details=self.character_details)
+            edges = KeyEdges(character_probe=self.character_probe, character_details=self.character_details, geography=self.geography)
 
             @callback_type
             def callback(code: int, message: int, address: int) -> int:
@@ -159,7 +163,8 @@ class KeyboardTrace:
                 raise ctypes.WinError(ctypes.get_last_error())
             self.enqueue({'event': 'keyboard_trace_started', 'pid': self.pid,
                           'keys': list(KEYS.values()) + (['alt_d'] if self.character_probe else [])
-                                  + (['alt_v', 'shift_v'] if self.character_details else [])})
+                                  + (['alt_v', 'shift_v'] if self.character_details else [])
+                                  + (['g', 'backspace'] if self.geography else [])})
             self.ready.set()
             while not self.stopping.is_set():
                 status = user.GetMessageW(ctypes.byref(msg), None, 0, 0)

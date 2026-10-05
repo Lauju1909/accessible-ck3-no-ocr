@@ -25,6 +25,6 @@ try {
     } else {
         $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw | ConvertFrom-Json
         Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output "$($manifest.version), CK3 $($manifest.game_version): Alt+V lee la ficha del personaje seleccionado. Arriba/Abajo recorre campos; Re/Av Pág cambia de categoría y Escape vuelve. Lectura nueva pendiente de validación viva."
+        Write-Output "$($manifest.version), CK3 $($manifest.game_version): Elegir otro personaje abre el mapa nativo. G abre regiones; Intro entra y Retroceso vuelve. Pendiente de prueba con teclado y lector. Alt+V conserva la ficha de destacados."
     }
 } catch { Write-Error $_; exit 1 }
