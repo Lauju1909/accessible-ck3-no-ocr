@@ -91,6 +91,8 @@ def publisher(control: SemanticControl, session: str, *, identity_expression: st
               focus_expression: str | None = None) -> str:
     c = control
     focused = focus_expression or c.focused()
+    if c.window in ('lobby', 'geography', 'lobby_character') and c.key != 'difficulty_adjustment':
+        focused = f"And({focused}, Not(GetVariableSystem.HasValue('aac_difficulty_notice', 'yes')))"
     section = 'options' if c.window == 'bookmarks' else c.window
     state = f"Select_CString({c.enabled}, 'yes', 'no')"
     actions = f"Select_CString({c.enabled}, '{','.join(c.actions)}', '')"

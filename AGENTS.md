@@ -1,5 +1,48 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**0.1.51 probada; revisión sin bugs del mod en `11bb04ed`.**
+El jugador indica «Listo»; 54 anuncios Tolk aceptados, cero errores de
+protocolo y stderr vacío. Dos descripciones de Hasan 13641 conservan
+ventaja +2 en desierto y tierras áridas. Snapshot obsoleto rechazado por
+protección; recorrido continúa. Errores nativos de localización, historia,
+sucesión, tutorial y dogma bloqueado por DLC, sin GUI/animaciones.
+Revisión hasta 01:53:21 UTC con CK3 abierto. Commit autorizado por la
+condición del jugador. No extender a X/Z ni Alt+R nuevos en esta sesión.
+Véase `docs/validacion-ventaja-0.1.51.md` y evidencia JSON.
+
+**0.1.51 instalada: descripción de ventaja en rasgos corregida.**
+El rechazo de `advantage_icon` en `44a94cd5`, Hasan 13641, silenciaba
+la descripción. Se admite el icono concreto; conserva ventaja +2 en
+desierto/tierras áridas sin repetir etiquetas ni perder efectos. Los 77
+mensajes AAC5 reales pasan; 35 pruebas pertinentes aprobadas. Verificados
+los 19 archivos del perfil habitual, generación `4cfbd0ef`, sin arrancar
+ni modificar registros. Pendiente de nueva prueba física; commit sigue
+condicionado a revisión sin bugs. Véase `docs/ventaja-rasgos-0.1.51.md`
+y su evidencia JSON.
+
+**0.1.50: log revisado en `44a94cd5`; commit retenido por bug.**
+97 anuncios Tolk aceptados, un rechazo de descripción por `advantage_icon`
+en ficha de personaje 13641 (`c_qazwin`), stderr vacío. Se observan seis
+cambios X/Z en mapa y Alt+R desde mapa/geografía, con retorno a Estepa.
+Dos inventarios de Reglas se interrumpen por cierre; no prueban fallo de
+inventario completo. No extender a edición verificada, extremos ni atajos
+desde ficha. No se modifica código en esta revisión. Véase
+`docs/validacion-reglas-dificultad-0.1.50.md` y su evidencia JSON.
+
+**0.1.50 instalada: Reglas y dificultad en Elegir otro personaje.**
+Alt+R reutiliza OpenGameRules y el adaptador existente; reglas admite origen
+en lobby, geografía y ficha, con retorno por identidad. X/Z solicitan el nivel
+superior/inferior entre Muy fácil y Muy difícil, sin vueltas en los extremos.
+Prev/Next busca el destino observado sin aplicar opciones intermedias;
+ApplySettings se ejecuta una sola vez y se lee después. El mapa transporta
+identidades de Reglas; fondo y respaldos Escape ceden mediante enabled.
+No cambiar el HUD por un conflicto de Alt+R no demostrado en esta superficie.
+Solo elección inicial de un jugador; pendiente de prueba física.
+Pasan 261 pruebas generales, 12 específicas finales y 25 de instalación.
+Verificados los 19 archivos del perfil habitual; juego cerrado y registros
+anteriores sin cambios. Generación `a01af501`.
+Véase `docs/reglas-y-dificultad-lobby-0.1.50.md`.
+
 **0.1.49 instalada: iconos y DLC recomendado.** Corregidas etiquetas de iconos
 duplicadas/pegadas: comparar solo texto contiguo completo tras retirar
 formatos; conservar iconos sin etiqueta y los efectos. Los 116 mensajes de

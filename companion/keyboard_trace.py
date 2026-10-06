@@ -31,7 +31,8 @@ class KeyEdges:
         probe_key = self.character_probe and code == 0x44 and (alt or code in self.held)
         detail_key = self.character_details and code == 0x56 and (alt or shift or code in self.held)
         geographic_key = self.geography and code in (0x47, 0x08)
-        if (code not in KEYS and not probe_key and not detail_key and not geographic_key) or message not in (*DOWN, *UP):
+        option_key = self.geography and (code in (0x58, 0x5A) or (code == 0x52 and (alt or code in self.held)))
+        if (code not in KEYS and not probe_key and not detail_key and not geographic_key and not option_key) or message not in (*DOWN, *UP):
             return None
         detail_label = self.detail_labels.get(code, 'alt_v' if alt else 'shift_v')
         down = message in DOWN
@@ -44,7 +45,8 @@ class KeyEdges:
             self.held.discard(code)
             self.detail_labels.pop(code, None)
         self.sequence += 1
-        label = ('g' if code == 0x47 else 'backspace') if geographic_key else detail_label if detail_key else 'alt_d' if probe_key else KEYS[code]
+        label = ({0x52: 'alt_r', 0x58: 'x', 0x5A: 'z'}[code] if option_key else
+                 ('g' if code == 0x47 else 'backspace') if geographic_key else detail_label if detail_key else 'alt_d' if probe_key else KEYS[code])
         return {'event': 'key_input', 'key': label, 'phase': 'down' if down else 'up',
                 'repeat': repeated, 'input_sequence': self.sequence}
 
@@ -164,7 +166,7 @@ class KeyboardTrace:
             self.enqueue({'event': 'keyboard_trace_started', 'pid': self.pid,
                           'keys': list(KEYS.values()) + (['alt_d'] if self.character_probe else [])
                                   + (['alt_v', 'shift_v'] if self.character_details else [])
-                                  + (['g', 'backspace'] if self.geography else [])})
+                                  + (['g', 'backspace', 'alt_r', 'x', 'z'] if self.geography else [])})
             self.ready.set()
             while not self.stopping.is_set():
                 status = user.GetMessageW(ctypes.byref(msg), None, 0, 0)

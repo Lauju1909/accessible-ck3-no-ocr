@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.49-experimental'
+VERSION = '0.1.51-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -401,6 +401,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
         manifest['lobby_character_details'] = dict(enabled=True, shortcut='Alt+V', tooltip_shortcut='Shift+V',
             provider='LobbyView.GetSelectedPlayable.GetCharacter', focused_holder='Title.GetHolder',
             selected_only=True, selects_focused_before_reading=True, starts_campaign=False, protocol='AAC5')
+        manifest['lobby_options'] = dict(enabled=True, rules='Alt+R', difficulty_up='X', difficulty_down='Z',
+            shared_rules_window=True, initial_single_player_only=True, difficulty_limits='clamped',
+            difficulty_value='observed-after-apply', starts_campaign=False)
         manifest['geography'] = dict(enabled=True, regions=len(geography.regions), menus=len(geography.menus),
             visible_regions=len(geography.regions) - len(geography.excluded_regions),
             root_regions=len(geography.menus['root'].entries),

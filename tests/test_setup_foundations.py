@@ -449,7 +449,14 @@ class GeneratedSetupTests(unittest.TestCase):
                 for p in b.properties:
                     if p.key == 'shortcut' and p.value in ('confirm', 'close_window'):
                         if (b.get('name') or '').startswith('aac_native_fallback_'):
-                            self.assertEqual(b.get('enabled'), "[Not(GetVariableSystem.Exists('aac_bookmarks_active'))]")
+                            engine = GuiEvaluator()
+                            gate = b.get('enabled')[1:-1]
+                            self.assertTrue(eval(gate, {'__builtins__': {}}, engine.environment))
+                            for owner in ('aac_bookmarks_active', 'aac_lobby_active'):
+                                engine.values.clear()
+                                engine.values[owner] = 'yes'
+                                blocked = owner == 'aac_bookmarks_active' or b.get('name').startswith('aac_native_fallback_rules_')
+                                self.assertEqual(bool(eval(gate, {'__builtins__': {}}, engine.environment)), not blocked)
                         else:
                             self.assertTrue((b.get('name') or '').startswith('aac_semantic_'))
                             self.assertIn('aac_window', b.get('enabled'))

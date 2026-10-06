@@ -1,0 +1,38 @@
+{
+  "session": "11bb04ed-53d2-4d13-b47f-0f20698da691",
+  "version": "0.1.51-experimental",
+  "review_date": "2026-10-06",
+  "last_reviewed_event_utc": "2026-10-06T01:53:21Z",
+  "session_still_running": true,
+  "protocol_errors": 0,
+  "tolk_outputs": 54,
+  "tolk_rejected": 0,
+  "corrected_descriptions": [
+    {
+      "monotonic": 136254.656,
+      "utc": "2026-10-06T01:52:40Z",
+      "event": "tolk_output",
+      "accepted": true,
+      "text": "Descripción de rasgos. Justo. Administración: +2\nIntriga: -3\nAprendizaje: +1\nOpinión de Vasallo provinciano: +15\nOpinión de minoritarios: +15\nAumenta la legitimidad inicial\nOpinión sobre personajes de rasgo justo: +10\nOpinión sobre personajes de rasgo Arbitrario: -10\n\nVirtuoso para los zaidianos\nPeso de virtud: 90\n Legalismo es un dogma central: 90\nOpinión zaidiana: +10\nPiedad: +1.00/mes\nOpinión de fervorosos: +10\n\nHasan tiene un fuerte sentido de la justicia.. Ferviente. Marcial: +2\nPiedad mensual: Piedad. +20%\nOpinión sobre fes diferentes: -35\nCoste conversión de fe: Piedad. +20%\nGanancia de realización espiritual: +25%\nPérdida de realización espiritual: +100%\nDogmas personales: +1\nOpinión de fervorosos: +15\n Modificador de mando. Ventaja en desierto: +2\n Modificador de mando. Ventaja en tierras áridas: +2\nOpinión sobre personajes de rasgo ferviente de la misma fe: +15\nOpinión sobre personajes de rasgo Cínico: -10\n\nVirtuoso para los zaidianos\nPeso de virtud: 50\n Fe constante es un dogma central: 50\nOpinión zaidiana: +10\nPiedad: +1.00/mes\nOpinión de fervorosos: +10\n\nLa convicción religiosa arde con fuerza en el corazón de Hasan.. Insensible. Diplomacia: -2\nIntriga: +2\nGanancia de temor: +25%\nGanancia de tiranía: -20%\nDeclive de temor: -25%\nOpinión sobre atracción: -5\nOpinión de familia cercana: -5\nOpinión de todo vasallo refinado: -10\n\nCalificado de cruel y despiadado, Hasan siente indiferencia hacia los demás.."
+    },
+    {
+      "monotonic": 136261.484,
+      "utc": "2026-10-06T01:52:47Z",
+      "event": "tolk_output",
+      "accepted": true,
+      "text": "Descripción de rasgos. Justo. Administración: +2\nIntriga: -3\nAprendizaje: +1\nOpinión de Vasallo provinciano: +15\nOpinión de minoritarios: +15\nAumenta la legitimidad inicial\nOpinión sobre personajes de rasgo justo: +10\nOpinión sobre personajes de rasgo Arbitrario: -10\n\nVirtuoso para los zaidianos\nPeso de virtud: 90\n Legalismo es un dogma central: 90\nOpinión zaidiana: +10\nPiedad: +1.00/mes\nOpinión de fervorosos: +10\n\nHasan tiene un fuerte sentido de la justicia.. Ferviente. Marcial: +2\nPiedad mensual: Piedad. +20%\nOpinión sobre fes diferentes: -35\nCoste conversión de fe: Piedad. +20%\nGanancia de realización espiritual: +25%\nPérdida de realización espiritual: +100%\nDogmas personales: +1\nOpinión de fervorosos: +15\n Modificador de mando. Ventaja en desierto: +2\n Modificador de mando. Ventaja en tierras áridas: +2\nOpinión sobre personajes de rasgo ferviente de la misma fe: +15\nOpinión sobre personajes de rasgo Cínico: -10\n\nVirtuoso para los zaidianos\nPeso de virtud: 50\n Fe constante es un dogma central: 50\nOpinión zaidiana: +10\nPiedad: +1.00/mes\nOpinión de fervorosos: +10\n\nLa convicción religiosa arde con fuerza en el corazón de Hasan.. Insensible. Diplomacia: -2\nIntriga: +2\nGanancia de temor: +25%\nGanancia de tiranía: -20%\nDeclive de temor: -25%\nOpinión sobre atracción: -5\nOpinión de familia cercana: -5\nOpinión de todo vasallo refinado: -10\n\nCalificado de cruel y despiadado, Hasan siente indiferencia hacia los demás.."
+    }
+  ],
+  "stderr_bytes": 0,
+  "mod_bugs_found": false,
+  "native_errors": "FRONTEND_CONTINUE_TT, historia, sucesión, tutorial y tenet_acts_of_apostles dlc-locked en pam_effects.txt",
+  "background_rejection": "Una revisión 1 obsoleta tras revisión 6; protección prevista",
+  "logs": {
+    "logs/debug.log": "82F3969229DE14DD5E55DA3B190B6225D3D008C79036AA452374F2A32D39AC25",
+    "logs/error.log": "FBD4C32300A97BEDE0C2F68A0C47A6F49FB971698B54AF6C2757244B26C49C40",
+    "aac-dev-logs/current/reader.jsonl": "638ECD0A4E24B111D0DA9B42540E4CDD2D9573AAFC8F96B740B2305F0787A523",
+    "aac-dev-logs/current/session.json": "C99F1D152816FD7A027DD6F697435DF7303D570B34F2542B5F9DF46352BDBCBC",
+    "aac-dev-logs/current/reader.stderr.txt": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  "hash_note": "Hashes leídos con acceso compartido mientras CK3 estaba abierto; no implican final de sesión."
+}

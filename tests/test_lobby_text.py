@@ -11,6 +11,33 @@ from control_model import parse_control
 
 
 class LobbyTextTests(unittest.TestCase):
+    def test_qazwin_advantage_description_and_entire_session_decode(self):
+        fixture = json.loads((ROOT / 'tests/fixtures/lobby-text-44a94cd5.json').read_text(encoding='utf-8'))
+        self.assertEqual(len(fixture['frames']), 77)
+        recovered = []
+        for frame in fixture['frames']:
+            parts = frame.split('|', 13)
+            dynamic = parts[4].startswith('aac_lobby_character/')
+            identity = parts[4].rsplit('/', 1)[0] if dynamic else parts[4]
+            contract = {identity: dict(window=parts[1], section=parts[5], role=parts[6],
+                actions=parts[12].split(',') if parts[12] else [],
+                source='game/gui/multiplayer_lobby.gui', dynamic_character_id=dynamic)}
+            item = parse_control(frame.encode(), fixture['session'], contract)
+            if parts[4] == 'aac_lobby_character/c_qazwin/trait_descriptions/13641':
+                recovered.append(item.value)
+        self.assertEqual(len(recovered), 1)
+        for effect in ('Ventaja en desierto: +2', 'Ventaja en tierras áridas: +2',
+                       'vasallo refinado: -10'):
+            self.assertIn(effect, recovered[0])
+        self.assertNotIn('Ventaja. Ventaja', recovered[0])
+        self.assertNotIn('\x16', recovered[0])
+        self.assertEqual(_clean_description('\x16advantage_icon!\x15N -2\x15!'), 'Ventaja. -2')
+        self.assertEqual(_clean_description('Ventaja en desierto:\n\x16advantage_icon!+2'),
+                         'Ventaja en desierto:\n Ventaja. +2')
+        self.assertIn('Ventaja. +2', _clean_description('Desventaja en desierto: \x16advantage_icon!+2'))
+        with self.assertRaisesRegex(ValueError, 'unknown_icon'):
+            _clean_description('\x16unknown_icon!')
+
     def test_nanzhao_native_descriptions_preserve_effects_without_duplicate_icons(self):
         fixture = json.loads((ROOT / 'tests/fixtures/lobby-text-77e73d08.json').read_text(encoding='utf-8'))
         self.assertEqual(len(fixture['frames']), 116)

@@ -55,7 +55,7 @@ def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, 
         changes = [('aac_lc_request', f"'{mode}'"), ('aac_lc_title', table('key')),
                    ('aac_lc_person', 'UIntToString(Character.GetID)'), ('aac_lc_menu', get('aac_geo_menu')),
                    ('aac_lc_cursor', get('aac_geo_cursor')), ('aac_lc_generation', get('aac_generation')),
-                   ('aac_bm_pending', "''"), ('aac_lc_status', "''"), ('aac_lc_described', "''"), ('aac_lc_elapsed', "''")]
+                   ('aac_bm_pending', "''"), ('aac_difficulty_notice', "''"), ('aac_lc_status', "''"), ('aac_lc_described', "''"), ('aac_lc_elapsed', "''")]
         statements += '\n' + '\n'.join(set_value(k, f"Select_CString({allowed}, {v}, {get(k)})", 'onclick') for k,v in changes)
         statements += f'''\nonclick = "[PdxGuiWidget.AccessParent.TriggerAnimation(Select_CString({allowed}, 'aac_lc_select', 'aac_lc_noop'))]"'''
         requests.append(f'button = {{ name = aac_lc_{mode} size = {{ 1 1 }} alpha = 0 shortcut = {shortcut} enabled = "[{gate}]" {statements} }}')
@@ -128,7 +128,7 @@ def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, 
             if direction != 'tooltip':
                 for field in reversed(FIELDS):
                     value = f"Select_CString({equals('aac_lc_focus', field.key)}, '{destination(field.key, direction)}', {value})"
-            for name, expression in (('aac_lc_focus', value), ('aac_semantic_signature', "''"), ('aac_bm_pending', "''"),
+            for name, expression in (('aac_lc_focus', value), ('aac_semantic_signature', "''"), ('aac_bm_pending', "''"), ('aac_difficulty_notice', "''"),
                                      ('aac_lc_category_notice', "'yes'" if direction in ('previous', 'next') else "''")):
                 statements += '\n' + set_value(name, f"Select_CString({allowed}, {expression}, {get(name)})", 'onclick')
         body += f'button = {{ name = aac_lc_{direction} size = {{ 1 1 }} alpha = 0 shortcut = {shortcut} enabled = "[{gate}]" {statements} }}'

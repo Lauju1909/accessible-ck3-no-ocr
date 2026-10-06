@@ -18,8 +18,16 @@ def equals(name: str, value: str) -> str:
     return f"GetVariableSystem.HasValue('{name}', '{value}')"
 
 
-def lobby_active(session: str) -> str:
+def lobby_present(session: str) -> str:
     return f"And(Not(GetVariableSystem.Exists('aac_bookmarks_active')), And({equals('aac_lobby_session', session)}, And({equals('aac_lobby_active', 'yes')}, Not(GameIsMultiplayer))))"
+
+
+def lobby_unobstructed(session: str) -> str:
+    return f"And({lobby_present(session)}, Not(Or({equals('aac_visible_rules', 'yes')}, {equals('aac_visible_rules_preset', 'yes')})))"
+
+
+def lobby_active(session: str) -> str:
+    return f"And({lobby_unobstructed(session)}, Not({equals('aac_difficulty_busy', 'yes')}))"
 
 
 def geography_active(session: str) -> str:
@@ -41,7 +49,7 @@ def guarded(name: str, value: str, event: str = 'on_finish') -> str:
 
 def clear_reading(event: str = 'onclick') -> str:
     return '\n'.join(guarded(name, value, event) for name, value in (
-        ('aac_bm_pending', "''"), ('aac_semantic_signature', "''"),
+        ('aac_bm_pending', "''"), ('aac_semantic_signature', "''"), ('aac_difficulty_notice', "''"),
         ('aac_geo_leaf', "''"), ('aac_lc_request', "''"), ('aac_lc_status', "''"), ('aac_lc_described', "''")))
 
 
@@ -214,7 +222,7 @@ def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, 
         }} }}'''
     panel = f'''window = {{ name = aac_geography_window size = {{ 620 160 }} parentanchor = top|hcenter
         position = {{ 0 80 }} layer = windows_layer modal = yes modality = all
-        visible = "[{equals('aac_geo_open', 'yes')}]" using = Window_Background
+        visible = "[And({equals('aac_geo_open', 'yes')}, Not(Or({equals('aac_visible_rules', 'yes')}, {equals('aac_visible_rules_preset', 'yes')})))]" using = Window_Background
         text_multi = {{ position = {{ 20 20 }} size = {{ 580 120 }}
             raw_text = "[Select_CString({equals('aac_lc_open', 'yes')}, 'Ficha del gobernante. Arriba y Abajo recorren campos; Re Pág y Av Pág cambian de categoría. Alt+V repite; Shift+V lee su información. Escape vuelve al territorio.', 'Exploración geográfica. Arriba y Abajo recorren. Intro entra. Retroceso vuelve. Alt+V selecciona al titular y abre su ficha; Shift+V selecciona y lee su información. Escape vuelve.')]" }}
         widget = {{ name = aac_geography_controller size = {{ 1 1 }} alwaystransparent = yes

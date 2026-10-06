@@ -1,0 +1,58 @@
+{
+  "version": "0.1.50-experimental",
+  "game_version": "1.20.0.3",
+  "scope": "Elección inicial de un jugador: lobby, geografía y ficha",
+  "runtime_verified": false,
+  "player_confirmed": false,
+  "logs_before_install": {
+    "logs/debug.log": "44C47B4B9A87BF4B5BD7A0D6139B06663BCB250C8A0B1FD3596BDD116D4B9E63",
+    "logs/error.log": "06A066C903F5EC343A6F46C4F622E5208E4B1C275C296E9F2EA6160257F8D28D",
+    "aac-dev-logs/current/reader.jsonl": "EE582074ADC84921668A9F98E78E0607E591E3F80570D8FA24DBC3C1594330F2",
+    "aac-dev-logs/current/session.json": "0FE2950F7ABF163E279863D4135BA9B038D533473E06ADFAB8F08DD191ED022E"
+  },
+  "tests": {
+    "installation": {
+      "passed": 25,
+      "evidence": "runtime/dev-install-tests/98280dde-a718-4b68-a6e3-f9cec0495d10"
+    },
+    "final_focused": {
+      "note": "Después del último ajuste de comprobación de dificultad.",
+      "seconds": 0.785,
+      "passed": 12
+    },
+    "general": {
+      "passed": 261,
+      "seconds": 311.89
+    }
+  },
+  "installation": {
+    "game_started": false,
+    "logs_unchanged": true,
+    "session": "a01af501-b4dd-4e1e-8e4f-76d5c3d6e80a",
+    "verified_files": {
+      "gui/frontend_main.gui": "53F43FA15230CFA78D7BD0E869DF57273F69876C2120C6B76F60C486619A5F28",
+      "gui/frontend_bookmarks.gui": "92C7A9CDE74B922A72682BA2A0B8E6B1B677B862614D149FAC6E679E59D62548",
+      "descriptor.mod": "EEAE14398334F1D82FEB74FB7C8997A3A11EE3823D7C16B5E50C8CEFE43E57BC",
+      "aac-manifest.json": "54A66B3A5FC434E24B05D798869787978D329103A956BB1316DFCF7BE53B58F7",
+      "aac-runtime/companion/main.py": "CC5A390A60FDEFB08CF4713F3C337DB616FEABE9554F6E977AF706F6A9C68152",
+      "aac-runtime/companion/protocol.py": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F",
+      "aac-runtime/companion/speech.py": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3",
+      "aac-runtime/companion/keyboard_trace.py": "170A5A156C1D8BB77FB32A939B025F2D644799A557F145BB24174835B8AD4BD7",
+      "aac-runtime/companion/gui_diagnostics.py": "67720585B7D163777AFAA80877B21A260526902FF6B3E510B6985874CCE56219",
+      "aac-runtime/companion/collection_model.py": "0DB8EAF7A88962400EDF1E020FAFF071CC8E90F9C0A9E85932F8EA3F43A5A1DD",
+      "aac-runtime/mod/Tolk.dll": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4",
+      "aac-runtime/mod/nvdaControllerClient64.dll": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09",
+      "gui/game_rules.gui": "B25644BC2720A5837B94A7B4C023F8EA91E346B90BD70D75F8AA050A879F650B",
+      "gui/window_dlc_info.gui": "605280FAEC7C483F2E75EA77C752C7FD838F9F177397CB6566DFDC75F7FA729F",
+      "aac-runtime/companion/control_model.py": "83F3206F666F07E7CDFB34D2FDD941EC8A5CE5E7F2B51521EFF1CA15E3B29975",
+      "aac-runtime/companion/window_state.py": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70",
+      "aac-runtime/companion/identity_model.py": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745",
+      "gui/multiplayer_lobby.gui": "5F6E353922062A89D879927992F383077EC3E143422A6DE97822978E77C83E68",
+      "gui/multiplayer_types.gui": "3B777584C6D6CECA7A3E2438288E599F62947111ABE59DE154BD52A859B285E1"
+    },
+    "payload": "out/reglas-y-dificultad-0.1.50-final",
+    "profile": "C:/Users/alfre/OneDrive/Documentos/Paradox Interactive/Crusader Kings III",
+    "config_verified": true,
+    "descriptor_verified": true
+  }
+}

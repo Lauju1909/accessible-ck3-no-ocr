@@ -252,6 +252,25 @@ class RulesTests(unittest.TestCase):
         self.assertIn('no coincide', result.description)
         self.assertEqual(self.calls, ['next', 'apply', 'hide'])
 
+    def test_same_native_rules_can_edit_apply_and_reopen_from_lobby(self):
+        self.engine.values.pop('aac_bookmarks_active')
+        self.engine.values['aac_lobby_active'] = 'yes'
+        self.prepare_row()
+        original = self.publish()
+        self.assertTrue(self.enabled('aac_semantic_rules_row_right'))
+        self.execute('aac_semantic_rules_row_right', 'onclick')
+        changed = self.publish()
+        self.assertNotEqual(original.value, changed.value)
+        self.engine.values['aac_rules_focus'] = 'apply'
+        self.assertTrue(self.enabled('aac_semantic_rules_apply_confirm'))
+        self.execute('aac_semantic_rules_apply_confirm', 'onclick')
+        self.engine.values.update(aac_generation='gggg', aac_revision='r', aac_semantic_signature='')
+        self.scan()
+        self.row(0)
+        self.engine.values['aac_rules_focus'] = 'rows'
+        self.assertEqual(self.publish().rule.result, 'match')
+        self.assertEqual(self.calls, ['next', 'apply', 'hide'])
+
     def test_apply_same_generation_cannot_claim_reopen(self):
         self.prepare_row()
         self.execute('aac_semantic_rules_row_right', 'onclick')

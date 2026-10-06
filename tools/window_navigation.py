@@ -5,7 +5,7 @@ from gui_source import apply_edits, parse
 
 
 PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
-           'rules': ['bookmarks'], 'rules_preset': ['rules'],
+           'rules': ['bookmarks', 'lobby', 'geography', 'lobby_character'], 'rules_preset': ['rules'],
            'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc'],
            'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby'], 'lobby_character': ['geography']}
 MODALS = ('rules', 'rules_preset', 'dlc_info')
@@ -44,7 +44,10 @@ def active(window: str) -> str:
             condition = f"And({exists('aac_visible_rules')}, {condition})"
         modal = f"Select_CString({condition}, '{name}', {modal})"
     condition = observed(window) if window in ('bookmarks', 'tutorial', 'character') else f"EqualTo_string({modal}, '{window}')"
-    return (f"And(And(GetVariableSystem.Exists('aac_bookmarks_active'), Not(GetVariableSystem.HasValue('aac_lobby_active', 'yes'))), And({condition}, "
+    owner = "And(GetVariableSystem.Exists('aac_bookmarks_active'), Not(GetVariableSystem.HasValue('aac_lobby_active', 'yes')))"
+    if window in ('rules', 'rules_preset'):
+        owner = f"Or({owner}, And(Not(GameIsMultiplayer), And({exists('aac_lobby_active')}, Not(GetVariableSystem.Exists('aac_bookmarks_active')))))"
+    return (f"And({owner}, And({condition}, "
             f"And(GetVariableSystem.HasValue('aac_window', '{window}'), "
             f"EqualTo_string({get('aac_window_pending')}, ''))))")
 

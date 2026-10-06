@@ -11,9 +11,12 @@ def native_fallback(button, shortcut: str, name: str) -> str:
     callbacks = '\n'.join(f'onclick = "{p.value}"' for p in button.properties if p.key == 'onclick')
     if not callbacks:
         raise ValueError(f'Receptor nativo sin callback: {name}')
+    owner = "GetVariableSystem.Exists('aac_bookmarks_active')"
+    if name.startswith('rules_'):
+        owner = f"Or({owner}, GetVariableSystem.HasValue('aac_lobby_active', 'yes'))"
     return f'''button = {{ name = aac_native_fallback_{name} size = {{ 1 1 }} alpha = 0
         shortcut = {shortcut}
-        enabled = "[Not(GetVariableSystem.Exists('aac_bookmarks_active'))]"
+        enabled = "[Not({owner})]"
         {callbacks}
     }}'''
 

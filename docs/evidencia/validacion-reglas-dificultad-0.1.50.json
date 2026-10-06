@@ -1,0 +1,77 @@
+{
+  "session": "44a94cd5-ca12-444e-9e24-57aeb43ae6ba",
+  "version": "0.1.50-experimental",
+  "review_date": "2026-10-06",
+  "commit_performed": false,
+  "reason": "Bug de lectura de descripción: advantage_icon rechazado",
+  "tolk_outputs": 97,
+  "tolk_rejected": 0,
+  "protocol_errors": [
+    {
+      "monotonic": 135418.359,
+      "utc": "2026-10-06T01:38:44Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: advantage_icon."
+    }
+  ],
+  "difficulty_announcements": [
+    "Difícil",
+    "Normal",
+    "Difícil",
+    "Muy difícil",
+    "Difícil",
+    "Normal"
+  ],
+  "window_paths": [
+    "bookmarks",
+    "lobby",
+    "lobby>rules",
+    "lobby",
+    "lobby>geography",
+    "lobby>geography>rules",
+    "lobby>geography",
+    "lobby>geography>lobby_character",
+    "lobby>geography",
+    "lobby"
+  ],
+  "interrupted_identity_scans": [
+    {
+      "monotonic": 135329.531,
+      "utc": "2026-10-06T01:37:15Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 4,
+      "count": 86,
+      "valid": false,
+      "received_count": 51,
+      "errors": [
+        "Inventario interrumpido por cambio de ventana."
+      ],
+      "activation_enabled": false
+    },
+    {
+      "monotonic": 135339.812,
+      "utc": "2026-10-06T01:37:25Z",
+      "event": "identity_validation",
+      "family": "rules",
+      "window": "rules",
+      "generation": 7,
+      "count": 86,
+      "valid": false,
+      "received_count": 28,
+      "errors": [
+        "Inventario interrumpido por cambio de ventana."
+      ],
+      "activation_enabled": false
+    }
+  ],
+  "stderr_bytes": 0,
+  "logs": {
+    "logs/debug.log": "6D5A1296619E5953137B74D4B191F1372A4851CB9CD5F7430156C9E77CBC8EAE",
+    "logs/error.log": "D1DC8F7B01C71C8A745D298AE9569DCB086B3765E16D4EAD795F26B5CF0E893E",
+    "aac-dev-logs/current/reader.jsonl": "33CA7D5596D9AD820C5933D2BC20F63EC9F20A826BDFC5B2EA616C4453EFB4DE",
+    "aac-dev-logs/current/session.json": "79509A5C6929F45FB4E7F37A85CEEC41E1CD17E562F06188ED9BE2EC3C1F0729",
+    "aac-dev-logs/current/reader.stderr.txt": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  }
+}

@@ -1,4 +1,19 @@
-# Alfred's Accessible CK3 — 0.1.49 experimental
+# Alfred's Accessible CK3 — 0.1.51 experimental
+
+**0.1.51 instalada: descripción de rasgos corregida.** Se admite `advantage_icon`,
+conservando los efectos de ventaja sin repetir etiquetas. Los 77 mensajes
+AAC5 de la sesión `44a94cd5` se decodifican completos. Pendiente de nueva
+prueba física de otros recorridos. Dos lecturas de la descripción corregida
+aceptadas por Tolk en `11bb04ed`, sin errores del mod observados.
+[Detalle](docs/ventaja-rasgos-0.1.51.md) y
+[validación](docs/validacion-ventaja-0.1.51.md).
+
+**0.1.50 instalada: Reglas y dificultad en Elegir otro personaje.**
+Alt+R abre la ventana de Reglas existente desde el mapa, la geografía o su
+ficha, con retorno al mismo punto. X aumenta y Z reduce la dificultad un nivel,
+anunciando el resultado y respetando los extremos. Solo en la elección inicial
+de un jugador. Pendiente de prueba física con lector.
+[Detalle y validación](docs/reglas-y-dificultad-lobby-0.1.50.md).
 
 **0.1.49 instalada: etiquetas de iconos y DLC recomendado.** Corregidas las etiquetas
 repetidas o pegadas en las descripciones. Alt+V añade «DLC recomendado» al

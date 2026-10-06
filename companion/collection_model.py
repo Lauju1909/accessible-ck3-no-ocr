@@ -22,6 +22,7 @@ DESCRIPTION_ICONS = {
     'stress_loss_icon': 'Pérdida de estrés',
     'dread_icon': 'Temor',
     'command_modifier_icon': 'Modificador de mando',
+    'advantage_icon': 'Ventaja',
     'sin_icon': 'Pecaminoso',
     'virtue_icon': 'Virtuoso',
     'gold_icon': 'Oro',
@@ -77,6 +78,10 @@ def _describe_icon(match: re.Match[str]) -> str:
     meaning = DESCRIPTION_ICONS[icon]
     label = re.escape(meaning)
     before, after = match.string[:match.start()], match.string[match.end():]
+    # El efecto nativo inserta el terreno entre «Ventaja» y su valor.
+    if icon == 'advantage_icon' and re.search(
+            r'(?<!\w)' + label + r' en [^:\r\n.!?]+:[ \t\xa0]*\Z', before, re.IGNORECASE):
+        return ' '
     # Comparar solo etiquetas completas contiguas, sin cruzar líneas ni
     # quitar repeticiones que pertenezcan al texto original del juego.
     if (re.search(r'(?<!\w)' + label + r'[ \t\xa0]*:?[ \t\xa0]*\Z', before, re.IGNORECASE)

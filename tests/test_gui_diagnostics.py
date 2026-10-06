@@ -117,6 +117,7 @@ class GuiEvaluator:
             'EqualTo_string': lambda a, b: a == b, 'Concatenate': lambda a, b: a+b,
             'ExecuteConsoleCommand': self.commands.append,
             'GameSetup': SimpleNamespace(ShouldShowTutorialPrompt=True),
+            'GameIsMultiplayer': False,
         }
 
     def run(self, block: Block, event: str = 'on_finish') -> None:
