@@ -1,4 +1,64 @@
-# Alfred's Accessible CK3 — 0.1.41 experimental
+# Alfred's Accessible CK3 — 0.1.49 experimental
+
+**0.1.49 instalada: etiquetas de iconos y DLC recomendado.** Corregidas las etiquetas
+repetidas o pegadas en las descripciones. Alt+V añade «DLC recomendado» al
+final de Identidad, con el texto y la condición originales del aviso de
+All Under Heaven. Pendiente de prueba física con lector.
+[Detalle y validación](docs/iconos-y-dlc-0.1.49.md).
+
+**0.1.48 instalada: ficha y descripción general.** Corregidos los 19 rechazos
+de `f77994eb`; los 147 mensajes reales pasan en reproducción. Alt+V añade
+género, orientación sexual y nombre de nacimiento en Identidad; Situación
+permite consultar ubicación/encarcelamiento e información adicional.
+[Detalle y validación](docs/ficha-y-tooltip-0.1.48.md).
+
+**0.1.47 instalada: Shift+V y rasgos de otras religiones.** La sesión
+`53594273` registra veinte rechazos por enlaces de dogmas e iconos Oro/Virtuoso.
+Corregidos; los 129 mensajes reales pasan en reproducción. Shift+V sobre
+Cónyuge o Heredero consulta al gobernante principal: sus fichas propias
+siguen pendientes. [Diagnóstico](docs/tooltip-rasgos-0.1.47.md).
+
+
+**0.1.46 instalada: descripciones de rasgos.** La prueba `6c1fedfd`
+confirma la carga de nombres y Dificultad de 0.1.45, pero cinco errores
+silencian descripciones. El decodificador admite sus iconos y formatos
+nativos; los 60 mensajes reales pasan sin errores en reproducción.
+Commit pendiente por los fallos encontrados. [Detalle](docs/descripciones-rasgos-0.1.46.md).
+
+**0.1.45 instalada: corrección de rasgos que no terminaban de cargar.** Inicialización
+sin depender de `_show`, relojes con callback válido y revalidación del
+personaje. Shift+V admite el enlace nativo de provincia; Dificultad parte
+de `AccessGameRules`. El log confirma el fallo anterior, no la nueva lectura.
+[Diagnóstico y validación](docs/rasgos-0.1.45.md).
+
+**0.1.44 instalada: ficha del gobernante y textos rechazados.** Cultura, cónyuge,
+herencia y Shift+V se corrigen a partir de los mensajes reales de `06b84385`.
+La ficha añade dificultad, dificultades del personaje, rasgos de personalidad
+y sus descripciones completas. Cultura, rito y casa usan las etiquetas del
+panel original. Shift+V en Rasgos lee sus descripciones. Pendiente de prueba
+física con lector. [Detalle y evidencia](docs/ficha-completa-0.1.44.md).
+
+**0.1.43 instalada: fichas según la pantalla y corrección de consulta.** La sesión
+`58c8d863` seleccionó destacados pero no abrió su ficha: la comprobación
+esperaba vaciar la memoria del último anuncio. Corregido con reproducción
+del emisor real. Destacados utiliza su historia y acompañantes; el mapa,
+el gobernante seleccionado, incluido su señor. Los receptores se excluyen
+entre pantallas mediante `enabled`; una consulta cancelada no caduca la
+siguiente. Shift+V también lee al destacado desde su ficha abierta y conserva
+la consulta individual de acompañantes. Pasan 228 pruebas Python y 25 de
+instalación; verificados los 19 archivos instalados. Pendiente de validación
+física. Arrancar con `dev_start.bat`.
+[Diagnóstico, controles y pruebas](docs/fichas-por-contexto-0.1.43.md).
+
+**0.1.42 instalada: titulares y selección antes de consultar.** Los ducados
+sin titular dejan sus condados al final del menú, con su ducado de origen.
+Cada condado anuncia a su titular real, aunque sea rey. Alt+V y Shift+V
+seleccionan primero al personaje enfocado y comprueban la selección antes
+de abrir su ficha o leer su información, en destacados y en geografía.
+Escape desde la ficha geográfica recupera el territorio. Pendiente de prueba
+viva. Pasan 222 pruebas Python y 25 de instalación; verificados los 19 archivos
+del perfil habitual. Empezar sigue protegido. Arrancar con `dev_start.bat`.
+[Detalle y comprobaciones](docs/titulares-y-seleccion-0.1.42.md).
 
 **0.1.41 instalada: corrección de Nueva partida sin foco.** La sesión del
 fallo abrió la pantalla, pero dejó vacíos la ventana y el foco del adaptador.

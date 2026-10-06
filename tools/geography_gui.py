@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from geography_inventory import Geography
+from geography_projection import candidates, load_rows
 from semantic_gui import SemanticControl, publisher
 from shortcut_diagnostics import Target, callbacks, get, join, set_value
 from tutorial import MODIFIERS
@@ -18,11 +19,11 @@ def equals(name: str, value: str) -> str:
 
 
 def lobby_active(session: str) -> str:
-    return f"And({equals('aac_lobby_session', session)}, And({equals('aac_lobby_active', 'yes')}, Not(GameIsMultiplayer)))"
+    return f"And(Not(GetVariableSystem.Exists('aac_bookmarks_active')), And({equals('aac_lobby_session', session)}, And({equals('aac_lobby_active', 'yes')}, Not(GameIsMultiplayer))))"
 
 
 def geography_active(session: str) -> str:
-    return f"And({lobby_active(session)}, And({equals('aac_geo_open', 'yes')}, And({equals('aac_window', 'geography')}, EqualTo_string({get('aac_window_pending')}, ''))))"
+    return f"And(Not({equals('aac_lc_open', 'yes')}), And({lobby_active(session)}, And({equals('aac_geo_open', 'yes')}, And({equals('aac_window', 'geography')}, EqualTo_string({get('aac_window_pending')}, '')))))"
 
 
 def table(field: str, row: str | None = None) -> str:
@@ -41,7 +42,7 @@ def guarded(name: str, value: str, event: str = 'on_finish') -> str:
 def clear_reading(event: str = 'onclick') -> str:
     return '\n'.join(guarded(name, value, event) for name, value in (
         ('aac_bm_pending', "''"), ('aac_semantic_signature', "''"),
-        ('aac_geo_leaf', "''")))
+        ('aac_geo_leaf', "''"), ('aac_lc_request', "''"), ('aac_lc_status', "''"), ('aac_lc_described', "''")))
 
 
 def loaders(geography: Geography, session: str) -> str:
@@ -51,14 +52,16 @@ def loaders(geography: Geography, session: str) -> str:
                       set_value(f'aac_geo_{menu.key}_first', f"'{menu.entries[0].identity if menu.entries else ''}'"),
                       set_value(f'aac_geo_{menu.key}_last', f"'{menu.entries[-1].identity if menu.entries else ''}'")]
         for index, entry in enumerate(menu.entries):
-            fields = {'key': entry.key, 'kind': entry.kind, 'child': entry.child, 'position': str(index + 1)}
+            fields = {'key': entry.key, 'kind': entry.kind, 'child': entry.child, 'position': str(index + 1), 'origin': ''}
             fields.update({name: menu.entries[max(0, min(len(menu.entries) - 1, index + delta))].identity
                            for name, delta in (('up', -1), ('down', 1), ('page_up', -20), ('page_down', 20))})
             statements.extend(set_value(f'aac_geo_{menu.key}_{entry.identity}_{name}', f"'{value}'")
                               for name, value in fields.items())
+        if any(entry.kind == 'duchy' for entry in menu.entries):
+            statements = load_rows(geography, menu)
         gate = f"And({geography_active(session)}, And({equals('aac_geo_menu', menu.key)}, {equals('aac_geo_loading', menu.key)}))"
         statements += [set_value('aac_geo_allowed', f"Select_CString({gate}, 'yes', '')"),
-                       guarded('aac_geo_cursor', f"Select_CString(EqualTo_string({get('aac_geo_cursor')}, ''), {meta('first')}, {get('aac_geo_cursor')})"),
+                       guarded('aac_geo_cursor', f"Select_CString(Or(EqualTo_string({get('aac_geo_cursor')}, ''), EqualTo_string({table('position')}, '')), {meta('first')}, {get('aac_geo_cursor')})"),
                        guarded('aac_geo_loaded', f"'{menu.key}'"), guarded('aac_geo_loading', "''")]
         states.append(f"state = {{ name = aac_geo_load_{menu.key} duration = 0.01 {' '.join(statements)} }}")
     return '\n'.join(states)
@@ -140,14 +143,14 @@ def actions(session: str) -> str:
 def publications(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, object]]]:
     base = SemanticControl('geography', 'row', 'text', "''", SOURCE, actions=('activate',))
     identity = join(["'aac_geography/'", get('aac_geo_menu'), "'/'", get('aac_geo_cursor')])
-    contracts = {f'aac_geography/{menu.key}/{entry.identity}': base.contract()
-                 for menu in geography.menus.values() for entry in menu.entries}
+    contracts = {f'aac_geography/{menu.key}/{row.entry.identity}': base.contract()
+                 for menu in geography.menus.values() for row in candidates(geography, menu)}
     position = join([table('position'), "' de '", meta('count')])
     notice = f"Select_CString({equals('aac_geo_leaf', 'yes')}, 'Último nivel. ', '')"
     title_kind = f"Select_CString(EqualTo_string({table('kind')}, 'kingdom'), 'Reino. ', Select_CString(EqualTo_string({table('kind')}, 'duchy'), 'Ducado. ', 'Condado. '))"
     widgets = []
     counts_ok = f"EqualTo_int32(GetDataModelSize(GetAllGeographicalRegions), '(int32){len(geography.regions)}')"
-    normal = f'And({ready(session)}, {counts_ok})'
+    normal = f"And(And({ready(session)}, {counts_ok}), Not(Or({equals('aac_lc_described', 'yes')}, {equals('aac_lc_status', 'failed')})))"
     is_region = f"EqualTo_string({table('kind')}, 'region')"
     # Las promociones pueden evaluarse incluso ocultas. Mantener un contexto
     # válido de su propio tipo; solo la fila enfocada y preparada puede emitir.
@@ -156,6 +159,9 @@ def publications(geography: Geography, session: str) -> tuple[str, dict[str, dic
     if county is None:
         raise ValueError('No hay títulos de condado para enlazar el contexto geográfico.')
     title_key = f"Select_CString(And({normal}, And(Not({is_region}), Not(EqualTo_string({table('key')}, '')))), {table('key')}, '{county}')"
+    origin_key = f"Select_CString(EqualTo_string({table('origin')}, ''), '{county}', {table('origin')})"
+    origin_text = join(["' ('", f'GetTitleByKey({origin_key}).GetNameNoTooltip', "').'"])
+    origin = f"Select_CString(EqualTo_string({table('origin')}, ''), '', {origin_text})"
     for kind, context, label in (
         ('region', f'GetGeographicalRegion({region_key})', 'GeographicalRegion.GetNameNoTooltip'),
         ('title', f'GetTitleByKey({title_key})', 'Title.GetNameNoTooltip'),
@@ -172,8 +178,8 @@ def publications(geography: Geography, session: str) -> tuple[str, dict[str, dic
             content = publisher(control, session, identity_expression=identity, focus_expression=row_gate)
         else:
             for suffix, available, value in (
-                ('holder', 'And(Title.IsValid, Title.HasHolder)', join(["'Titular: '", 'Title.GetHolder.GetUINameNoTooltip', "'. '", position])),
-                ('vacant', 'And(Title.IsValid, Not(Title.HasHolder))', join(["'Sin titular. '", position])),
+                ('holder', 'And(Title.IsValid, Title.HasHolder)', join(["'Titular: '", 'Title.GetHolder.GetUINameNoTooltip', "'.'", origin, "' '", position])),
+                ('vacant', 'And(Title.IsValid, Not(Title.HasHolder))', join(["'Sin titular.'", origin, "' '", position])),
                 ('unavailable', 'Not(Title.IsValid)', "'Título no disponible en esta fecha.'"),
             ):
                 # Es una entrada del navegador: se puede entrar en sus
@@ -195,7 +201,10 @@ def publications(geography: Geography, session: str) -> tuple[str, dict[str, dic
 
 
 def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, object]]]:
+    from lobby_character import build as build_character
     widgets, contracts = publications(geography, session)
+    character_widgets, character_contracts = build_character(geography, session)
+    contracts.update(character_contracts)
     needs_load = f"And({geography_active(session)}, And(Not(EqualTo_string({get('aac_geo_menu')}, {get('aac_geo_loaded')})), EqualTo_string({get('aac_geo_loading')}, '')))"
     requester = f'''widget = {{ name = aac_geo_request_menu size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{needs_load}]" state = {{ name = _show duration = 0.01
@@ -207,10 +216,10 @@ def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, 
         position = {{ 0 80 }} layer = windows_layer modal = yes modality = all
         visible = "[{equals('aac_geo_open', 'yes')}]" using = Window_Background
         text_multi = {{ position = {{ 20 20 }} size = {{ 580 120 }}
-            raw_text = "Exploración geográfica. Arriba y Abajo recorren la lista. Intro entra. Retroceso vuelve. G vuelve a la lista principal de regiones." }}
+            raw_text = "[Select_CString({equals('aac_lc_open', 'yes')}, 'Ficha del gobernante. Arriba y Abajo recorren campos; Re Pág y Av Pág cambian de categoría. Alt+V repite; Shift+V lee su información. Escape vuelve al territorio.', 'Exploración geográfica. Arriba y Abajo recorren. Intro entra. Retroceso vuelve. Alt+V selecciona al titular y abre su ficha; Shift+V selecciona y lee su información. Escape vuelve.')]" }}
         widget = {{ name = aac_geography_controller size = {{ 1 1 }} alwaystransparent = yes
             state = {{ name = aac_geo_noop duration = 0.01 }}
-            {keyboard(session, len(geography.regions))} {actions(session)} {widgets} {requester} {loaders(geography, session)}
+            {keyboard(session, len(geography.regions))} {actions(session)} {widgets} {requester} {loaders(geography, session)} {character_widgets}
         }}
     }}'''
     return panel, contracts

@@ -14,6 +14,22 @@ from control_model import parse_control
 
 
 class DescriptionIconTests(unittest.TestCase):
+    def test_adjacent_icon_labels_are_spoken_once_without_joining_words(self):
+        cases = (
+            ('Administración: @skill_stewardship_icon!#P +2#!', 'Administración: +2'),
+            ('@skill_martial_icon! Marcial: #P +2#!', 'Marcial: +2'),
+            ('Opinión de todo refinado\x16courtly_icon!: -10', 'Opinión de todo refinado: -10'),
+            ('refinado@courtly_icon!+2', 'refinado +2'),
+            ('Efecto@courtly_icon!: -10', 'Efecto Refinado: -10'),
+            ('Refinado\n\n@courtly_icon! +2', 'Refinado\n\nRefinado. +2'),
+            ('Refinado\n@courtly_icon! +2', 'Refinado\n Refinado. +2'),
+            ('superrefinado@courtly_icon! +2', 'superrefinado Refinado. +2'),
+            ('@courtly_icon! refinados', 'Refinado. refinados'),
+        )
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                self.assertEqual(_clean_description(raw), expected)
+
     def test_real_related_tooltips_keep_names_ages_culture_and_rite(self):
         evidence = json.loads((ROOT / 'docs/evidencia/relacionados-bd376690-0.1.27.json').read_text(encoding='utf-8-sig'))
         payload = evidence['rejected_frame']

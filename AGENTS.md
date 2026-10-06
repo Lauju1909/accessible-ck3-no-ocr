@@ -1,5 +1,106 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**0.1.49 instalada: iconos y DLC recomendado.** Corregidas etiquetas de iconos
+duplicadas/pegadas: comparar solo texto contiguo completo tras retirar
+formatos; conservar iconos sin etiqueta y los efectos. Los 116 mensajes de
+`77e73d08` pasan en reproducción. Alt+V añade `dlc_recommendation` al final
+de Identidad: `IsBetterPlayedWithTGP(Character)` y `pdi_better_with_tgp`,
+como `multiplayer_types.gui:2071`, separado de HasDifficultyInfo. Si no
+hay aviso, indicarlo. Pasan 249 pruebas Python y 25 de instalación; verificados
+los 19 archivos del perfil habitual, sin arrancar ni cambiar los registros.
+Pendiente de prueba física; véase
+`docs/iconos-y-dlc-0.1.49.md` y su evidencia JSON.
+
+**0.1.48 probada; log revisado en `77e73d08`.** 128 anuncios Tolk
+aceptados, cero errores de protocolo/GUI/animaciones y stderr vacío. Se
+observan rasgos y descripciones, Shift+V general, género y orientación de
+Nanzhao/Fujian. No se observan Situación como campos individuales ni fichas
+de cónyuge/heredero. Queda un defecto menor: etiquetas de iconos repetidas
+o pegadas («Administración: Administración», «refinadoRefinado»). Commit
+pendiente por la condición de no encontrar bugs. Véase
+`docs/validacion-ficha-0.1.48.md` y su evidencia JSON.
+
+**0.1.48 instalada: paridad de datos de Alt+V y Shift+V.** `f77994eb`
+contiene 19 rechazos: realización espiritual (16), influencia (1), tiempo (1)
+y V; de herencia (1). Los 147 mensajes reales pasan tras admitir esos formatos.
+Alt+V añade género, orientación sexual y nombre de nacimiento a Identidad;
+Situación añade ubicación/encarcelamiento e información adicional. Getters
+compartidos con Shift+V y condiciones nativas conservadas. Pendiente de prueba
+física. Véase `docs/ficha-y-tooltip-0.1.48.md` y su evidencia JSON.
+
+**0.1.47 instalada: revisión de Shift+V en `53594273`.** Veinte errores
+silencian descripciones/consultas por TENET, gold_icon y virtue_icon. La GUI
+publica el texto; no atribuir a despacho ni carga de rasgos. Los 129 mensajes
+reales pasan al admitir esos formatos concretos. Cónyuge/Heredero siguen
+consultando el tooltip del gobernante principal; sus fichas no están vinculadas.
+Sarica y Batir son nombres observados, no fichas abiertas. Pendiente de prueba
+física de la corrección; véase `docs/tooltip-rasgos-0.1.47.md` y evidencia JSON.
+
+**0.1.46 instalada; 0.1.45 confirmada en `6c1fedfd`.** El jugador confirma
+funcionamiento; nombres de rasgos y Dificultad Normal observados para Causantín
+15162 y Rhodri 12538. 102 salidas Tolk aceptadas; sin errores GUI/animaciones
+y stderr vacío. Cinco errores silencian descripciones: iconos de estrés son
+el primer rechazo, pero hay quince iconos nuevos y otros formatos de rasgos.
+Los 60 mensajes reales pasan tras corregirlos; conservar signos y efectos.
+No extender la confirmación a estas descripciones corregidas. Commit pendiente
+porque la condición del jugador exige no encontrar bugs en el log.
+Véase `docs/descripciones-rasgos-0.1.46.md` y su evidencia JSON.
+
+**0.1.45 instalada: fallo de rasgos revisado en `4c6ef817`.** Haraldr 31280: seis
+mensajes Cargando, ningún resultado ni timeout; no atribuir al lector.
+Inicializador solo `_show` y relojes vacíos corregidos con creación/condición
+idempotentes y callback NOP. El motor registra tres animaciones sin propiedades;
+no hay traza de índice/propietario que permita afirmar dónde se detuvo el búfer.
+Las pruebas previas invocaban `_show` directamente. Un error de Shift+V procede
+del enlace PROVINCE, ahora admitido por formato numérico específico; 34 mensajes
+reales conservados. Dificultad usa el getter global AccessGameRules. Pendiente
+de nueva prueba física; véase `docs/rasgos-0.1.45.md` y su evidencia JSON.
+
+**0.1.44 instalada: ficha del gobernante y decodificación corregida.** Sesión `06b84385`:
+apertura de Harold, ID 32399, y lectura de nombre/edad/persona/rito/linaje/
+título/heredero. Nueve errores silencian cultura, cónyuge, herencia y tooltip.
+28 mensajes reales reproducidos sin errores tras admitir sus enlaces
+numéricos concretos y marca L. Cultura, rito y casa siguen los getters de las
+etiquetas originales. Rasgos: GetTraitIndices + IsPersonality, publicación
+atómica por ID/generación/tamaño; GetFullDescription con Character y Rite.
+Nueva categoría Rasgos, Shift+V lee descripciones; incorpora dificultad de
+partida y dificultades del personaje. Orientación/ubicación/nombre de
+nacimiento del tooltip consultan getters con contexto, evitando Localize
+sin Character. Pendiente de prueba física de esta corrección. No atribuir
+el recorrido de Harold a rasgos ni a los textos corregidos.
+Véase `docs/ficha-completa-0.1.44.md` y su evidencia JSON.
+
+**0.1.43 instalada: corrección de consulta y fichas por contexto.** Sesión `58c8d863`:
+cinco Alt+V y tres Shift+V físicos, selección observada de Harald/Svend,
+cinco avisos de fallo y ninguna apertura de ficha. Solo destacados; no
+atribuir a esta sesión un conflicto probado con el lobby. `aac_bm_dispatch`
+conserva el último anuncio: esperar que esté vacío bloqueaba la confirmación.
+Regresión con el emisor real, antes falla y después pasa. Separación de
+receptores por superficie con `enabled`. Ficha de mapa ligada al
+`LobbyView.GetSelectedPlayable.GetCharacter`, añade señor; conserva vínculo
+con título/ID. Shift+V en ficha de destacado lee su tooltip, salvo Relacionados,
+que conserva al acompañante enfocado. Plazos por intervalos reiniciados en
+cada solicitud, sin finales antiguos. Pasan 228 pruebas Python y 25 de
+instalación. Verificados 19 archivos instalados con CK3 cerrado; no se arrancó
+ni se reiniciaron los registros. Pendiente de prueba física.
+Véase `docs/fichas-por-contexto-0.1.43.md` y su evidencia JSON.
+
+**0.1.42 instalada: titulares y selección enfocada.** Los ducados válidos
+sin titular se sustituyen por sus condados al final; se añade el ducado de
+origen y se consulta el titular del propio condado, aunque sea rey. Inglaterra
+observada: siete ducados y diez condados directos; 40 condados alcanzables.
+Alt+V/Shift+V seleccionan primero la fila enfocada en destacados y verifican
+el reescaneo antes de leer. En geografía solicitan `DefaultOnCharacterClick`
+para el titular y verifican `LobbyView.GetSelectedPlayable.GetCharacter`;
+no usan `LobbyView.Control` ni Empezar. La ficha usa `Character`, identidad
+con ID vivo y retorno a la misma ruta. Shift+V compone los textos del cooltip
+nativo, pues `Character` no tiene `BookmarkCharacter.GetTooltip`.
+Pasan 222 pruebas generales y 25 de instalación; comprobaciones finales
+enfocadas aprobadas. Verificados los 19 archivos del perfil habitual, sesión
+de generación `76619e8d`. No se arrancó CK3. Pendiente de carga/prueba física;
+no extender la confirmación de 0.1.41.
+Véase `docs/titulares-y-seleccion-0.1.42.md` y su evidencia JSON.
+
 **0.1.41: log revisado antes del commit solicitado por el jugador.** Sesión
 `0cbb6ad9`: Nueva partida publica ventana/foco y resumen; después lobby y
 geografía. 264 anuncios Tolk aceptados, 260 controles, cero errores de

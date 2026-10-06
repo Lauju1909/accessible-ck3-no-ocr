@@ -1,0 +1,126 @@
+{
+  "session": "4c6ef817-e2ba-42fb-8a0d-621903bae51e",
+  "events": {
+    "controller_loaded": 1,
+    "start": 1,
+    "gui_diagnostic_started": 1,
+    "foreground_gained": 3,
+    "reader": 1,
+    "keyboard_trace_started": 1,
+    "foreground_lost": 3,
+    "tolk_silence": 9,
+    "key_input": 252,
+    "gui_diagnostic": 220,
+    "snapshot": 132,
+    "tolk_output": 131,
+    "window_transition": 7,
+    "collection_message": 78,
+    "collection_view": 28,
+    "control_state": 101,
+    "protocol_error": 1,
+    "game_disconnected": 1,
+    "gui_diagnostic_coverage": 1,
+    "keyboard_trace_stopped": 1
+  },
+  "trait_controls": [
+    {
+      "utc": "2026-10-05T10:00:51Z",
+      "identity": "aac_lobby_character/k_norway/traits/31280",
+      "value": "Cargando rasgos."
+    },
+    {
+      "utc": "2026-10-05T10:00:54Z",
+      "identity": "aac_lobby_character/k_norway/trait_descriptions/31280",
+      "value": "Cargando rasgos."
+    },
+    {
+      "utc": "2026-10-05T10:00:55Z",
+      "identity": "aac_lobby_character/k_norway/traits/31280",
+      "value": "Cargando rasgos."
+    },
+    {
+      "utc": "2026-10-05T10:00:57Z",
+      "identity": "aac_lobby_character/k_norway/trait_descriptions/31280",
+      "value": "Cargando rasgos."
+    },
+    {
+      "utc": "2026-10-05T10:00:58Z",
+      "identity": "aac_lobby_character/k_norway/trait_descriptions/31280",
+      "value": "Cargando rasgos."
+    },
+    {
+      "utc": "2026-10-05T10:01:01Z",
+      "identity": "aac_lobby_character/k_norway/traits/31280",
+      "value": "Cargando rasgos."
+    }
+  ],
+  "protocol_errors": [
+    {
+      "monotonic": 79183.796,
+      "utc": "2026-10-05T10:01:32Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    }
+  ],
+  "native_animation_errors": [
+    "[18:58:19][E][pdx_gui_animation_runtime_state.cpp:717]: Animation triggered has no valid state properties or sound effects",
+    "[18:59:44][E][pdx_gui_animation_runtime_state.cpp:717]: Animation triggered has no valid state properties or sound effects",
+    "[18:59:44][E][pdx_gui_animation_runtime_state.cpp:717]: Animation triggered has no valid state properties or sound effects"
+  ],
+  "log_sha256": {
+    "logs\\debug.log": "45c2d0fd82fcd14300fdb142efabb91c51a37ac4067e643091856f8b7f56b257",
+    "logs\\error.log": "ce8f2fd59c8bd1fb10e7334b681af80b28e923bd0421eb7ec752b44ed9d5b86c",
+    "aac-dev-logs\\current\\reader.jsonl": "c8b2dc0f41500db911e084bda0f1f8f17ac979c6d0c488e20aa6cef966967649"
+  },
+  "runtime_fix_verified": false,
+  "installation": {
+    "session": "0995a008-1661-453b-b7ef-e48f65e20e0e",
+    "version": "0.1.45-experimental",
+    "files_verified": {
+      "gui/frontend_main.gui": true,
+      "gui/frontend_bookmarks.gui": true,
+      "descriptor.mod": true,
+      "aac-manifest.json": true,
+      "aac-runtime/companion/main.py": true,
+      "aac-runtime/companion/protocol.py": true,
+      "aac-runtime/companion/speech.py": true,
+      "aac-runtime/companion/keyboard_trace.py": true,
+      "aac-runtime/companion/gui_diagnostics.py": true,
+      "aac-runtime/companion/collection_model.py": true,
+      "aac-runtime/mod/Tolk.dll": true,
+      "aac-runtime/mod/nvdaControllerClient64.dll": true,
+      "gui/game_rules.gui": true,
+      "gui/window_dlc_info.gui": true,
+      "aac-runtime/companion/control_model.py": true,
+      "aac-runtime/companion/window_state.py": true,
+      "aac-runtime/companion/identity_model.py": true,
+      "gui/multiplayer_lobby.gui": true,
+      "gui/multiplayer_types.gui": true
+    },
+    "original_logs_unchanged": {
+      "logs\\debug.log": true,
+      "logs\\error.log": true,
+      "aac-dev-logs\\current\\reader.jsonl": true
+    },
+    "game_started": false
+  },
+  "tests": {
+    "general": {
+      "run": 241,
+      "passed": 240,
+      "seconds": 234.465,
+      "error": "El entorno simulado de test_failed_selection_never_opens_previous_person no definía NOP; corregido el fixture."
+    },
+    "focused_selection_after_fixture_fix": {
+      "run": 5,
+      "passed": 5,
+      "seconds": 0.396
+    },
+    "lobby_focused": {
+      "run": 20,
+      "passed": 20,
+      "seconds": 0.21
+    },
+    "git_diff_check": "passed"
+  }
+}

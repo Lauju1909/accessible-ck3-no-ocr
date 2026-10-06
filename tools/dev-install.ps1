@@ -25,6 +25,6 @@ try {
     } else {
         $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw | ConvertFrom-Json
         Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output "$($manifest.version), CK3 $($manifest.game_version): Elegir otro personaje abre el mapa nativo. G abre regiones; Intro entra y Retroceso vuelve. Pendiente de prueba con teclado y lector. Alt+V conserva la ficha de destacados."
+        Write-Output "$($manifest.version), CK3 $($manifest.game_version): G abre regiones; Intro entra y Retroceso vuelve. Los condados de ducados sin titular aparecen al final. Alt+V y Shift+V seleccionan primero al personaje enfocado y consultan la ficha correspondiente a destacados o al mapa. Pendiente de prueba con teclado y lector."
     }
 } catch { Write-Error $_; exit 1 }

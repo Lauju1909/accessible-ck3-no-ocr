@@ -141,6 +141,8 @@ def _activation(spec: CollectionSpec, actions: tuple[str, ...]) -> str:
             f"And({spec.visible}, And({spec.identity.known}, "
             f"EqualTo_string({spec.identity.value}, {get('aac_col_focus_identity')})))))")
     lifecycle = [
+        set_value('aac_inspect_mode', "''", 'onclick'),
+        set_value('aac_inspect_status', "''", 'onclick'),
         set_value('aac_col_activation_ready', "''", 'onclick'),
         set_value('aac_col_generation', "''", 'onclick'),
         set_value('aac_collection_pending', "''", 'onclick'),
@@ -304,6 +306,8 @@ def navigation(rows: tuple[CollectionSpec, ...], *, other: bool = False) -> str:
         gate = f'And({MODIFIERS}, {active("bookmarks")})'
         result += f'''
         state = {{ name = aac_collection_section_{direction} duration = 0.01
+            {guarded('aac_inspect_mode', "''", gate)}
+            {guarded('aac_inspect_status', "''", gate)}
             {sequence('bookmarks')}
             {guarded('aac_bookmarks_focus', target, gate)}
             {guarded('aac_col_move', "'stay'", gate)}
@@ -323,6 +327,8 @@ def navigation(rows: tuple[CollectionSpec, ...], *, other: bool = False) -> str:
         # Las nuevas pulsaciones se acumulan mientras ese buzón esté ocupado.
         result += f'''
         state = {{ name = aac_collection_move_{direction} duration = 0.01
+            {guarded('aac_inspect_mode', "''", gate)}
+            {guarded('aac_inspect_status', "''", gate)}
             {guarded('aac_col_journal', f"Concatenate({get('aac_col_journal')}, '{'D' if direction == 'down' else 'U'}')", gate)}
             {chr(10).join(guarded(_position_name(spec, count), _move_position(spec, count, direction), selected(spec))
                            for spec in rows for count in range(1, spec.maximum + 1))}

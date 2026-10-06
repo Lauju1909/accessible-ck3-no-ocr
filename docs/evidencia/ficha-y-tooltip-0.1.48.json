@@ -1,0 +1,66 @@
+{
+  "version": "0.1.48-experimental",
+  "reviewed_session": "f77994eb-4b0b-417d-b512-b996e524ef50",
+  "diagnosis": "diagnostico-shift-v-f77994eb.json",
+  "replay": {
+    "frames": 147,
+    "errors": 0
+  },
+  "tests": {
+    "lobby": {
+      "run": 25,
+      "passed": 25,
+      "seconds": 0.325
+    },
+    "description_icons": {
+      "run": 4,
+      "passed": 4,
+      "seconds": 1.729
+    },
+    "general": {
+      "run": 246,
+      "passed": 246,
+      "seconds": 254.075
+    },
+    "git_diff_check": "passed"
+  },
+  "new_fields": [
+    "gender",
+    "sexuality",
+    "birth_name",
+    "location",
+    "obscured"
+  ],
+  "runtime_verified": false,
+  "installation": {
+    "session": "4b911828-226a-4d1c-9ffa-10c9eb44feb1",
+    "version": "0.1.48-experimental",
+    "files_verified": {
+      "gui/frontend_main.gui": true,
+      "gui/frontend_bookmarks.gui": true,
+      "descriptor.mod": true,
+      "aac-manifest.json": true,
+      "aac-runtime/companion/main.py": true,
+      "aac-runtime/companion/protocol.py": true,
+      "aac-runtime/companion/speech.py": true,
+      "aac-runtime/companion/keyboard_trace.py": true,
+      "aac-runtime/companion/gui_diagnostics.py": true,
+      "aac-runtime/companion/collection_model.py": true,
+      "aac-runtime/mod/Tolk.dll": true,
+      "aac-runtime/mod/nvdaControllerClient64.dll": true,
+      "gui/game_rules.gui": true,
+      "gui/window_dlc_info.gui": true,
+      "aac-runtime/companion/control_model.py": true,
+      "aac-runtime/companion/window_state.py": true,
+      "aac-runtime/companion/identity_model.py": true,
+      "gui/multiplayer_lobby.gui": true,
+      "gui/multiplayer_types.gui": true
+    },
+    "reviewed_logs_unchanged": {
+      "logs\\debug.log": true,
+      "logs\\error.log": true,
+      "aac-dev-logs\\current\\reader.jsonl": true
+    },
+    "game_started": false
+  }
+}

@@ -7,7 +7,7 @@ from pathlib import Path
 from bookmark_inventory import character_identity, load_inventory
 import character_related
 import bookmark_tooltip
-from bookmark_accessibility import specs
+from bookmark_accessibility import specs, _native_actions
 from gui_source import apply_edits, parse
 from semantic_gui import SemanticControl, publisher
 from shortcut_diagnostics import Target, get, join, set_value
@@ -97,20 +97,17 @@ def field_control(field: Field, known: str) -> SemanticControl:
     value = f"Select_CString(EqualTo_string({field.value}, ''), 'Sin texto en esta ficha.', {field.value})"
     return SemanticControl('character', field.key, 'text', label, field.source,
                            value=value,
-                           condition=f'And(GameSetup.HasSelectedCharacter, {known})')
+                           condition=f"And(Not(GetVariableSystem.HasValue('aac_character_tooltip', 'yes')), And(GameSetup.HasSelectedCharacter, {known}))")
 
 
 def keyboard(session: str) -> str:
     same_session = f"GetVariableSystem.HasValue('aac_character_session', '{session}')"
     result = ''
-    for direction, shortcut in {'open': '_alt_v', **KEYS}.items():
-        window = 'bookmarks' if direction == 'open' else 'character'
-        modifiers = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))' if direction in ('open', 'repeat') else MODIFIERS
+    for direction, shortcut in KEYS.items():
+        modifiers = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))' if direction == 'repeat' else MODIFIERS
         if direction == 'tooltip':
             modifiers = "And(IsShiftDown, Not(Or(IsCtrlDown, IsAltDown)))"
-        gate = f'And({same_session}, And({active(window)}, {modifiers}))'
-        if direction == 'tooltip':
-            gate = f"And({gate}, GetVariableSystem.HasValue('aac_character_focus', 'related'))"
+        gate = f'And({same_session}, And({active("character")}, {modifiers}))'
         # La salida se difiere: el mismo Escape no llega a Atrás en el padre.
         if direction == 'close':
             action = "PdxGuiWidget.AccessParent.TriggerAnimation('aac_character_close_deferred')"
@@ -119,11 +116,10 @@ def keyboard(session: str) -> str:
         else:
             changes = [('aac_semantic_signature', "''"), ('aac_bm_pending', "''"),
                        ('aac_related_tooltip', "'yes'" if direction == 'tooltip' else "''")]
+            tooltip = "Select_CString(GetVariableSystem.HasValue('aac_character_focus', 'related'), '', 'yes')" if direction == 'tooltip' else "''"
+            changes.append(('aac_character_tooltip', tooltip))
             changes.append(('aac_character_category_notice', "'yes'" if direction in ('previous', 'next') else "''"))
-            if direction == 'open':
-                changes += [('aac_character_focus', "'name'"), ('aac_character_open', "'yes'"),
-                            ('aac_related_owner', "''")]
-            elif direction != 'tooltip':
+            if direction != 'tooltip':
                 value = "'name'"
                 for field in reversed(FIELDS):
                     value = f"Select_CString(GetVariableSystem.HasValue('aac_character_focus', '{field.key}'), '{destination(field.key, direction)}', {value})"
@@ -175,11 +171,24 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, dict[st
     contracts[status.identity] = status.contract()
     contracts[unknown.identity] = unknown.contract()
     widgets = keyboard(session) + missing + character_related.observer(owner, known_owner)
-    tooltip_widgets, tooltip_control = bookmark_tooltip.build(session, specs(inventory)[2])
+    failed = SemanticControl('bookmarks', 'selection_failed', 'text', "'Personaje'", SOURCE,
+        value="'No se ha confirmado la selección del personaje enfocado. Vuelve a pulsar Alt+V o Shift+V.'")
+    widgets += publisher(failed, session, focus_expression=f"And({active('bookmarks')}, GetVariableSystem.HasValue('aac_inspect_status', 'failed'))")
+    contracts[failed.identity] = failed.contract()
+    native_actions = _native_actions(parse((game / SOURCE).read_text(encoding='utf-8-sig')))['characters']
+    tooltip_widgets, tooltip_control = bookmark_tooltip.build(session, specs(inventory)[2], native_actions)
     widgets += tooltip_widgets
     contracts.update({f'aac_character_tooltip/{bookmark.key}:{title}': tooltip_control.contract()
                       for bookmark in inventory.bookmarks for title in bookmark.visible_titles})
     selected_widgets = unknown_widgets
+    card_tooltip = replace(tooltip_control, window='character', key='tooltip',
+                           condition=f'And(GameSetup.HasSelectedCharacter, {identity.known})')
+    contracts.update({f'aac_character/{bookmark.key}:{title}/tooltip': card_tooltip.contract()
+                      for bookmark in inventory.bookmarks for title in bookmark.visible_titles})
+    tooltip_gate = bookmark_tooltip.conjunction(active('character'), card_tooltip.condition,
+        "GetVariableSystem.HasValue('aac_character_tooltip', 'yes')")
+    selected_widgets += publisher(card_tooltip, session,
+        identity_expression=join(["'aac_character/'", identity.value, "'/tooltip'"]), focus_expression=tooltip_gate)
     for field, control in zip(FIELDS, controls, strict=True):
         expression = join(["'aac_character/'", identity.value, f"'/{field.key}'"])
         if field.available:
@@ -215,6 +224,9 @@ def adapt(source: str, game: Path, session: str) -> tuple[str, dict[str, dict[st
             edits.append((block.closing, block.closing, '\n' + enabled))
     show = next(block for block in root.children if block.kind == 'state' and block.get('name') == '_show')
     init = '\n'.join((set_value('aac_character_open', "''", 'on_start'),
+                      set_value('aac_inspect_mode', "''", 'on_start'),
+                      set_value('aac_inspect_status', "''", 'on_start'),
+                      set_value('aac_character_tooltip', "''", 'on_start'),
                       set_value('aac_character_focus', "'name'", 'on_start'),
                       set_value('aac_character_session', f"'{session}'", 'on_start')))
     edits.extend(((show.closing, show.closing, '\n' + init), (root.closing, root.closing, '\n' + widgets)))

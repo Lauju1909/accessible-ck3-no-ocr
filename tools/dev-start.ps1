@@ -44,7 +44,7 @@ try {
         Write-Output 'Sonda activa: entra en Nueva partida con teclado. Tras cerrar la bienvenida, publicará las colecciones y cambiará una vez de escenario.'
     } else {
         Write-Output 'Arriba/Abajo recorre el menú. Intro sobre Nueva partida abre la pantalla; el inicio de campaña permanece protegido.'
-        Write-Output 'Ficha: selecciona un personaje con Intro y pulsa Alt+V. Arriba/Abajo lee campos; Re/Av Pág cambia de categoría; Escape vuelve. Shift+V lee el tooltip del destacado o acompañante enfocado.'
+        Write-Output 'Ficha: enfoca un personaje con las flechas. Alt+V lo selecciona y abre su ficha; Shift+V lo selecciona y lee su información. En destacados se lee su ficha de presentación; en geografía, la del gobernante del mapa. Arriba/Abajo lee campos; Re/Av Pág cambia de categoría; Escape vuelve.'
     }
     $game = Start-Process -FilePath "$GameRoot/binaries/ck3.exe" -ArgumentList @('-debug_mode', ('-userdir="'+$paths.Root.Replace('\','/')+'"'), '-gdpr-compliant') -WorkingDirectory "$GameRoot/binaries" -PassThru
     $arguments = @('-B', (Join-Path $paths.Target 'aac-runtime/companion/main.py'), '--log', $logs.DebugLog, '--manifest', (Join-Path $paths.Target 'aac-manifest.json'), '--pid', [string]$game.Id, '--audit', (Join-Path $auditDir 'reader.jsonl'))

@@ -11,13 +11,15 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.41-experimental'
+VERSION = '0.1.49-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
 HASHES = {
+    'game/gui/shared/portraits.gui': '100C69221B42E0953261BD43B88613FA08BCB7F04D1BBEF18BA3C7AECDAB9FD1',
+    'game/gui/shared/cooltip.gui': '6D698DC58C09386016042680DD171956AC8DA5DDD108E3D94A55C6B9EA22F7C9',
     'game/gui/multiplayer_lobby.gui': '55704CF6AEC8DEAF01A0077AA19731FF7F1047F9491AA524B978DED7FC3F156F',
     'game/gui/multiplayer_types.gui': '93912D008D2362955470E7F42029280C41E3E316E28D8D1055EE09DFBE8BC3A3',
     BOOKMARKS: BOOKMARKS_HASH,
@@ -393,7 +395,12 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['semantic_controls'].update(geography_contracts)
     if details:
         manifest['character_details'] = dict(enabled=True, shortcut='Alt+V', provider='BookmarkCharacter',
-                                            selected_only=True, starts_campaign=False, protocol='AAC5')
+                                            selected_only=True, selects_focused_before_reading=True,
+                                            tooltip_shortcut='Shift+V',
+                                            starts_campaign=False, protocol='AAC5')
+        manifest['lobby_character_details'] = dict(enabled=True, shortcut='Alt+V', tooltip_shortcut='Shift+V',
+            provider='LobbyView.GetSelectedPlayable.GetCharacter', focused_holder='Title.GetHolder',
+            selected_only=True, selects_focused_before_reading=True, starts_campaign=False, protocol='AAC5')
         manifest['geography'] = dict(enabled=True, regions=len(geography.regions), menus=len(geography.menus),
             visible_regions=len(geography.regions) - len(geography.excluded_regions),
             root_regions=len(geography.menus['root'].entries),
@@ -401,8 +408,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
             excluded_regions=geography.excluded_regions,
             entries=sum(len(menu.entries) for menu in geography.menus.values()),
             hierarchy='original-de-jure-geographical-membership', names='live-game-data',
-            shortcuts={'open': 'G', 'enter': 'Intro', 'back': 'Retroceso'},
-            starts_campaign=False, selects_character=False,
+            shortcuts={'open': 'G', 'enter': 'Intro', 'back': 'Retroceso', 'character': 'Alt+V', 'tooltip': 'Shift+V'},
+            starts_campaign=False, selects_character=True, vacant_duchies='counties-at-end',
             non_county_provinces=list(geography.non_county_provinces))
     manifest['identity_families'] = {f.name: f.contract() for f in families} if collection_reading else {}
     if character_probe:

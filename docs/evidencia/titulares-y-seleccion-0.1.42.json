@@ -1,0 +1,187 @@
+{
+  "date": "2026-10-05",
+  "version": "0.1.42-experimental",
+  "game_version": "1.20.0.3",
+  "installed_session": "76619e8d-df73-4681-8bc1-17ba34b835a2",
+  "installed_path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "installed_files_verified": 19,
+  "game_launched": false,
+  "human_reader_validation": "pending",
+  "python_suite": {
+    "passed": 222,
+    "command": "python -B -m unittest discover -s tests -q"
+  },
+  "installer_suite": {
+    "passed": 25,
+    "directory": "runtime/dev-install-tests/97735378-5991-411d-ae32-23bd0d05fb79"
+  },
+  "final_focused_checks": {
+    "lobby_character": 5,
+    "character_details": 16,
+    "focused_character_selection": 3
+  },
+  "england": {
+    "vacant_duchies": [
+      "d_cornwall",
+      "d_gloucester",
+      "d_somerset"
+    ],
+    "source": "Relaciones originales de landed_titles y titulares de ducados observados; los propietarios de condados se consultan en el motor.",
+    "visible_entries": 17,
+    "observed_session": "0cbb6ad9-8305-46c3-b2c6-14d8ef2ac8bf",
+    "held_duchies": 7,
+    "direct_counties": 10,
+    "reachable_counties": 40
+  },
+  "selection": {
+    "starts_campaign": false,
+    "lobby": "DefaultOnCharacterClick y verificación del ID de LobbyView.GetSelectedPlayable.GetCharacter",
+    "uses_lobby_control": false,
+    "bookmarks": "GameSetup.SetSelectedCharacter y callbacks originales; reescaneo e IsCharacterSelected"
+  },
+  "known_limits": [
+    "Sin validación viva de motor, teclado físico ni lector para 0.1.42.",
+    "El texto del cooltip Character se compone de campos nativos; no es BookmarkCharacter.GetTooltip.",
+    "Rasgos, habilidades y familia ampliada quedan fuera de esta ficha."
+  ],
+  "installed_hashes": [
+    {
+      "file": "gui/frontend_main.gui",
+      "sha256": "6C594D004092B09686324245C6FFD5292A4814BAC131BC79054FA9FF58424AD0"
+    },
+    {
+      "file": "gui/frontend_bookmarks.gui",
+      "sha256": "BB957AD7472FE4E4CAE2B17C61DB2FA9BE5D8ECE64226EFA77B622D43C5DCE66"
+    },
+    {
+      "file": "descriptor.mod",
+      "sha256": "27FB60FC95D641AADD2A4805DC2F4F4F6382CCE96CAD0A78D633315D5798DFBC"
+    },
+    {
+      "file": "aac-manifest.json",
+      "sha256": "3F34D365D837AA0B770D3BF537CF0645D5EFCAC58930BBBA3F608185C7E93D5F"
+    },
+    {
+      "file": "aac-runtime/companion/main.py",
+      "sha256": "CC5A390A60FDEFB08CF4713F3C337DB616FEABE9554F6E977AF706F6A9C68152"
+    },
+    {
+      "file": "aac-runtime/companion/protocol.py",
+      "sha256": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F"
+    },
+    {
+      "file": "aac-runtime/companion/speech.py",
+      "sha256": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3"
+    },
+    {
+      "file": "aac-runtime/companion/keyboard_trace.py",
+      "sha256": "8BB23E7D3F8F4602ED14C80F34F9168434634D1DDB5369C78AAD7DDA03E0D307"
+    },
+    {
+      "file": "aac-runtime/companion/gui_diagnostics.py",
+      "sha256": "67720585B7D163777AFAA80877B21A260526902FF6B3E510B6985874CCE56219"
+    },
+    {
+      "file": "aac-runtime/companion/collection_model.py",
+      "sha256": "2938DCB010BF40DD65DCD1CD27E9BE2767A61FCF88E1C7A85D1DE4FBCA24C5CC"
+    },
+    {
+      "file": "aac-runtime/mod/Tolk.dll",
+      "sha256": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4"
+    },
+    {
+      "file": "aac-runtime/mod/nvdaControllerClient64.dll",
+      "sha256": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09"
+    },
+    {
+      "file": "gui/game_rules.gui",
+      "sha256": "39748C639BE00C602D90A2ADF7A8940E00A82D6E6E309979FB441EEB56A19FD9"
+    },
+    {
+      "file": "gui/window_dlc_info.gui",
+      "sha256": "DB79BA7DECF6B876C17720BFEB222270FCF844967D6D571889BC4265AFAF31A4"
+    },
+    {
+      "file": "aac-runtime/companion/control_model.py",
+      "sha256": "83F3206F666F07E7CDFB34D2FDD941EC8A5CE5E7F2B51521EFF1CA15E3B29975"
+    },
+    {
+      "file": "aac-runtime/companion/window_state.py",
+      "sha256": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70"
+    },
+    {
+      "file": "aac-runtime/companion/identity_model.py",
+      "sha256": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+    },
+    {
+      "file": "gui/multiplayer_lobby.gui",
+      "sha256": "5FA584D38CBC556C7FB98D911E49EE17A95ADCF90B424351006D764DB8717A3B"
+    },
+    {
+      "file": "gui/multiplayer_types.gui",
+      "sha256": "D92E7ED3985BE7D7D9732254010CA1174FEA17118C7969B8E2B7330BC9EA3769"
+    }
+  ],
+  "source_hashes": [
+    {
+      "file": "tools/geography_projection.py",
+      "sha256": "3C7F8DE00902C486A690654B2974F74CE55DF85C35FCADF02151BED03A6821CC"
+    },
+    {
+      "file": "tools/geography_gui.py",
+      "sha256": "A265DD29702C4B08CDA3591176B69F3F169BAFFEA45B82D404B8929386287B9C"
+    },
+    {
+      "file": "tools/bookmark_tooltip.py",
+      "sha256": "0D102EEA921B8DE0B46D3F9AC2DAC9D0FB9674C92D1235BCE01BC60DA533219E"
+    },
+    {
+      "file": "tools/lobby_character.py",
+      "sha256": "B0F9347925021EB23519A76C36E0C57C344F4B515A70331580EB884BA9636C8D"
+    },
+    {
+      "file": "tools/lobby_character_fields.py",
+      "sha256": "8F29BB9EB79B7CC1FED492587E63A15C98A4657C5E2378B61DA7BB3663529E4D"
+    },
+    {
+      "file": "tools/character_details.py",
+      "sha256": "13468C41322AB630D329E3E69E8A27ED96E283A15D49AF5AB17C312954A3B6B1"
+    },
+    {
+      "file": "tools/bookmark_accessibility.py",
+      "sha256": "7320FBCB94BBA0AD433DD28DE1F92639ABBDCF17B7EFD2632524CAE4BE02EAB8"
+    },
+    {
+      "file": "tools/lobby_accessibility.py",
+      "sha256": "58D5A489AD4688DD6DBD1764BE41E5EDD5556484C60A70A724FC9D91EB7597A9"
+    },
+    {
+      "file": "tools/window_navigation.py",
+      "sha256": "4332B2975D33AA2104CBAD40D3744D1D5D3F474D86E4E0B4EA1018E8621CD67C"
+    },
+    {
+      "file": "tools/build_mod.py",
+      "sha256": "088EE68211D9854FACCB41430E19EBF9D39DA6FCE360E2B9BE6B1A20350482C2"
+    },
+    {
+      "file": "companion/control_model.py",
+      "sha256": "83F3206F666F07E7CDFB34D2FDD941EC8A5CE5E7F2B51521EFF1CA15E3B29975"
+    },
+    {
+      "file": "companion/gui_diagnostics.py",
+      "sha256": "67720585B7D163777AFAA80877B21A260526902FF6B3E510B6985874CCE56219"
+    },
+    {
+      "file": "tests/test_focused_character_selection.py",
+      "sha256": "2B590E0C3A787F44C403CC7995AE2E64C4A78521B96CF3AFE5534AD962982F6D"
+    },
+    {
+      "file": "tests/test_holder_projection.py",
+      "sha256": "EB2CC049E40A6615B870B3D8592AABFD32B2DEE9850C7B54EB98FCE398432D5A"
+    },
+    {
+      "file": "tests/test_lobby_character.py",
+      "sha256": "358129E18088F9A395B7BF25931335B6F178ADC507AD2F1BA211308EFFC2BF8E"
+    }
+  ]
+}

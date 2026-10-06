@@ -1,0 +1,290 @@
+{
+  "session": "6c1fedfd-e5b5-4892-b314-1830522c7d23",
+  "user_confirmation": "Bien. Ahora funciona.",
+  "events": {
+    "controller_loaded": 1,
+    "start": 1,
+    "gui_diagnostic_started": 1,
+    "foreground_gained": 2,
+    "reader": 1,
+    "keyboard_trace_started": 1,
+    "gui_diagnostic": 121,
+    "snapshot": 102,
+    "tolk_output": 102,
+    "key_input": 212,
+    "window_transition": 7,
+    "tolk_silence": 9,
+    "collection_message": 27,
+    "collection_view": 8,
+    "control_state": 91,
+    "foreground_lost": 2,
+    "protocol_error": 5,
+    "game_disconnected": 1,
+    "gui_diagnostic_coverage": 1,
+    "keyboard_trace_stopped": 1
+  },
+  "accepted_tolk": 102,
+  "protocol_errors": [
+    {
+      "monotonic": 80322.781,
+      "utc": "2026-10-05T10:20:31Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: stress_gain_icon."
+    },
+    {
+      "monotonic": 80326.484,
+      "utc": "2026-10-05T10:20:34Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: stress_gain_icon."
+    },
+    {
+      "monotonic": 80327.109,
+      "utc": "2026-10-05T10:20:35Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: stress_gain_icon."
+    },
+    {
+      "monotonic": 80410.234,
+      "utc": "2026-10-05T10:21:58Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: stress_loss_icon."
+    },
+    {
+      "monotonic": 80411.812,
+      "utc": "2026-10-05T10:22:00Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: stress_loss_icon."
+    }
+  ],
+  "traits": [
+    {
+      "session": "6c1fedfd-e5b5-4892-b314-1830522c7d23",
+      "window": "lobby_character",
+      "generation": 5,
+      "revision": 8,
+      "identity": "aac_lobby_character/k_scotland/traits/15162",
+      "section": "lobby_character",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Rasgos de personalidad. Rasgos",
+      "value": "Arbitrario. Revanchista. Paranoico.",
+      "description": "",
+      "actions": [],
+      "source": "game/gui/multiplayer_lobby.gui:486",
+      "rule": null
+    },
+    {
+      "session": "6c1fedfd-e5b5-4892-b314-1830522c7d23",
+      "window": "lobby_character",
+      "generation": 5,
+      "revision": 10,
+      "identity": "aac_lobby_character/k_scotland/traits/15162",
+      "section": "lobby_character",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Rasgos",
+      "value": "Arbitrario. Revanchista. Paranoico.",
+      "description": "",
+      "actions": [],
+      "source": "game/gui/multiplayer_lobby.gui:486",
+      "rule": null
+    },
+    {
+      "session": "6c1fedfd-e5b5-4892-b314-1830522c7d23",
+      "window": "lobby_character",
+      "generation": 5,
+      "revision": 13,
+      "identity": "aac_lobby_character/k_scotland/traits/15162",
+      "section": "lobby_character",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Rasgos",
+      "value": "Arbitrario. Revanchista. Paranoico.",
+      "description": "",
+      "actions": [],
+      "source": "game/gui/multiplayer_lobby.gui:486",
+      "rule": null
+    },
+    {
+      "session": "6c1fedfd-e5b5-4892-b314-1830522c7d23",
+      "window": "lobby_character",
+      "generation": 7,
+      "revision": 8,
+      "identity": "aac_lobby_character/d_gwynedd/traits/12538",
+      "section": "lobby_character",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Rasgos de personalidad. Rasgos",
+      "value": "Diligente. Ambicioso. Impaciente.",
+      "description": "",
+      "actions": [],
+      "source": "game/gui/multiplayer_lobby.gui:486",
+      "rule": null
+    }
+  ],
+  "difficulty": [
+    {
+      "session": "6c1fedfd-e5b5-4892-b314-1830522c7d23",
+      "window": "lobby_character",
+      "generation": 5,
+      "revision": 5,
+      "identity": "aac_lobby_character/k_scotland/difficulty/15162",
+      "section": "lobby_character",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Dificultad",
+      "value": "Normal",
+      "description": "",
+      "actions": [],
+      "source": "game/gui/game_rules.gui:271",
+      "rule": null
+    },
+    {
+      "session": "6c1fedfd-e5b5-4892-b314-1830522c7d23",
+      "window": "lobby_character",
+      "generation": 7,
+      "revision": 5,
+      "identity": "aac_lobby_character/d_gwynedd/difficulty/12538",
+      "section": "lobby_character",
+      "role": "text",
+      "state": {
+        "visible": true,
+        "enabled": true,
+        "checked": null,
+        "selected": null,
+        "busy": false
+      },
+      "name": "Dificultad",
+      "value": "Normal",
+      "description": "",
+      "actions": [],
+      "source": "game/gui/game_rules.gui:271",
+      "rule": null
+    }
+  ],
+  "native_errors": [
+    "[19:18:41][E][tutorialstate.h:288]: Invalid lesson key 'reactive_advice_religion', at file: tutorial.txt line: 15",
+    "[19:18:43][E][characterhistory.cpp:544]: japanese_yamato_30 is not landed and cannot be set as employer of japanese_saeki_2_9 in 867.1.1 at file: history/characters/japanese.txt line: 88387. The command won't execute.",
+    "[19:18:45][E][characterhistory.cpp:102]: han_2805 can't get council position minister_personnel in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[19:18:45][E][characterhistory.cpp:102]: han_3183 can't get council position minister_works in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[19:18:45][E][characterhistory.cpp:102]: han_90004 can't get council position minister_justice in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[19:18:45][E][characterhistory.cpp:102]: han_90009 can't get council position minister_grand_marshal in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[19:18:46][E][succession_order.cpp:798]: Failed build succession for 'Yoshifusa_2 Fujiwara of e_japan (Internal ID: 11076 - Historical ID japanese_fujiwara_530)' due to unhandled succession order [invalid].",
+    "[19:18:47][E][succession_order.cpp:798]: Failed build succession for 'Yoshifusa_2 Fujiwara of e_japan (Internal ID: 11076 - Historical ID japanese_fujiwara_530)' due to unhandled succession order [invalid].",
+    "[19:18:51][E][tutorialstate.h:288]: Invalid lesson key 'reactive_advice_religion', at file: tutorial.txt line: 15"
+  ],
+  "stderr_empty": true,
+  "log_sha256": {
+    "logs\\debug.log": "e5c44873f67f81de6a04d7f2e5b7aead915685439fcb6d548d34049293c9ec1b",
+    "logs\\error.log": "662de29c066786f70453be7eb754ef7bf506a63f7f17844ced0bcd1f68aad1d7",
+    "aac-dev-logs\\current\\reader.jsonl": "45e321837d3ef4281be0e1ab73186a3f197caca74116d902f666a97714780720"
+  },
+  "commit": "pending_because_observed_mod_errors",
+  "new_descriptions_runtime_verified": false,
+  "fixture_frames": 60,
+  "final_events": {
+    "controller_loaded": 1,
+    "start": 1,
+    "gui_diagnostic_started": 1,
+    "foreground_gained": 2,
+    "reader": 1,
+    "keyboard_trace_started": 1,
+    "gui_diagnostic": 121,
+    "snapshot": 102,
+    "tolk_output": 102,
+    "key_input": 212,
+    "window_transition": 7,
+    "tolk_silence": 9,
+    "collection_message": 27,
+    "collection_view": 8,
+    "control_state": 91,
+    "foreground_lost": 2,
+    "protocol_error": 5,
+    "game_disconnected": 1,
+    "gui_diagnostic_coverage": 1,
+    "keyboard_trace_stopped": 1
+  },
+  "final_reader_sha256": "45e321837d3ef4281be0e1ab73186a3f197caca74116d902f666a97714780720",
+  "tests": {
+    "lobby_final": {
+      "run": 21,
+      "passed": 21,
+      "seconds": 0.285
+    },
+    "description_icons_final": {
+      "run": 4,
+      "passed": 4,
+      "seconds": 3.709
+    },
+    "real_frames_replayed": 60,
+    "real_frames_errors": 0,
+    "git_diff_check": "passed",
+    "general_started_before_decoder_correction": {
+      "run": 241,
+      "passed": 241,
+      "seconds": 314.061,
+      "includes_new_fixture": false
+    }
+  },
+  "installation": {
+    "session": "ae503599-e604-4cd7-b5f4-326db9044773",
+    "files_verified": {
+      "gui/frontend_main.gui": true,
+      "gui/frontend_bookmarks.gui": true,
+      "descriptor.mod": true,
+      "aac-manifest.json": true,
+      "aac-runtime/companion/main.py": true,
+      "aac-runtime/companion/protocol.py": true,
+      "aac-runtime/companion/speech.py": true,
+      "aac-runtime/companion/keyboard_trace.py": true,
+      "aac-runtime/companion/gui_diagnostics.py": true,
+      "aac-runtime/companion/collection_model.py": true,
+      "aac-runtime/mod/Tolk.dll": true,
+      "aac-runtime/mod/nvdaControllerClient64.dll": true,
+      "gui/game_rules.gui": true,
+      "gui/window_dlc_info.gui": true,
+      "aac-runtime/companion/control_model.py": true,
+      "aac-runtime/companion/window_state.py": true,
+      "aac-runtime/companion/identity_model.py": true,
+      "gui/multiplayer_lobby.gui": true,
+      "gui/multiplayer_types.gui": true
+    },
+    "logs_match_initial_review": {
+      "logs\\debug.log": true,
+      "logs\\error.log": true,
+      "aac-dev-logs\\current\\reader.jsonl": true
+    },
+    "version": "0.1.46-experimental",
+    "game_started": false
+  }
+}

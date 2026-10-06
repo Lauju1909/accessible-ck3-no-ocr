@@ -1,0 +1,217 @@
+{
+  "session": "53594273-1ae0-4b93-b661-10d3b812ebd3",
+  "events": {
+    "controller_loaded": 1,
+    "start": 1,
+    "gui_diagnostic_started": 1,
+    "reader": 1,
+    "keyboard_trace_started": 1,
+    "foreground_gained": 6,
+    "foreground_lost": 6,
+    "tolk_silence": 18,
+    "gui_diagnostic": 187,
+    "snapshot": 182,
+    "key_input": 406,
+    "tolk_output": 181,
+    "window_transition": 12,
+    "collection_message": 29,
+    "collection_view": 11,
+    "control_state": 168,
+    "protocol_error": 20
+  },
+  "protocol_errors": [
+    {
+      "monotonic": 93925.484,
+      "utc": "2026-10-05T14:07:11Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 93941.109,
+      "utc": "2026-10-05T14:07:27Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94008.671,
+      "utc": "2026-10-05T14:08:34Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94011.218,
+      "utc": "2026-10-05T14:08:37Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94012.515,
+      "utc": "2026-10-05T14:08:38Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: gold_icon."
+    },
+    {
+      "monotonic": 94014.562,
+      "utc": "2026-10-05T14:08:40Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    },
+    {
+      "monotonic": 94016.406,
+      "utc": "2026-10-05T14:08:42Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    },
+    {
+      "monotonic": 94180.812,
+      "utc": "2026-10-05T14:11:26Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94193.546,
+      "utc": "2026-10-05T14:11:39Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94196.265,
+      "utc": "2026-10-05T14:11:42Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94199.765,
+      "utc": "2026-10-05T14:11:45Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94204.015,
+      "utc": "2026-10-05T14:11:50Z",
+      "event": "protocol_error",
+      "error": "Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 94269.531,
+      "utc": "2026-10-05T14:12:55Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: gold_icon."
+    },
+    {
+      "monotonic": 94272.0,
+      "utc": "2026-10-05T14:12:58Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: gold_icon."
+    },
+    {
+      "monotonic": 94325.296,
+      "utc": "2026-10-05T14:13:51Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    },
+    {
+      "monotonic": 94357.156,
+      "utc": "2026-10-05T14:14:23Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    },
+    {
+      "monotonic": 94370.062,
+      "utc": "2026-10-05T14:14:36Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    },
+    {
+      "monotonic": 94382.906,
+      "utc": "2026-10-05T14:14:48Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    },
+    {
+      "monotonic": 94438.421,
+      "utc": "2026-10-05T14:15:44Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    },
+    {
+      "monotonic": 94447.281,
+      "utc": "2026-10-05T14:15:53Z",
+      "event": "protocol_error",
+      "error": "Icono de descripción no reconocido: virtue_icon."
+    }
+  ],
+  "accepted_tolk": 181,
+  "stderr_empty": true,
+  "native_errors": [
+    "[23:05:32][E][tutorialstate.h:288]: Invalid lesson key 'reactive_advice_religion', at file: tutorial.txt line: 15",
+    "[23:05:34][E][characterhistory.cpp:544]: japanese_yamato_30 is not landed and cannot be set as employer of japanese_saeki_2_9 in 867.1.1 at file: history/characters/japanese.txt line: 88387. The command won't execute.",
+    "[23:05:36][E][characterhistory.cpp:102]: han_2805 can't get council position minister_personnel in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[23:05:36][E][characterhistory.cpp:102]: han_3183 can't get council position minister_works in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[23:05:36][E][characterhistory.cpp:102]: han_90004 can't get council position minister_justice in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[23:05:36][E][characterhistory.cpp:102]: han_90009 can't get council position minister_grand_marshal in 867.1.1 because the employer doesn't has more free spots for that position. The command won't execute.",
+    "[23:05:36][E][succession_order.cpp:798]: Failed build succession for 'Yoshifusa_2 Fujiwara of e_japan (Internal ID: 11076 - Historical ID japanese_fujiwara_530)' due to unhandled succession order [invalid].",
+    "[23:05:37][E][succession_order.cpp:798]: Failed build succession for 'Yoshifusa_2 Fujiwara of e_japan (Internal ID: 11076 - Historical ID japanese_fujiwara_530)' due to unhandled succession order [invalid].",
+    "[23:05:41][E][jomini_script_system.cpp:304]: Script system error!",
+    "  Error: change_tenet_popularity effect [ Tenet 'tenet_acts_of_apostles' is dlc-locked ]",
+    "  Script location: file: common/scripted_effects/pam_effects.txt line: 8185 (pam_tenet_popularity_on_personal_tenet_gain_effect)",
+    "    file: common/on_action/religion_on_actions.txt line: 1801 (on_personal_tenet_gain)",
+    "",
+    "[23:05:41][E][tutorialstate.h:288]: Invalid lesson key 'reactive_advice_religion', at file: tutorial.txt line: 15"
+  ],
+  "log_sha256": {
+    "logs\\debug.log": "612b330d4cdcbced8d3d95ac95d6b7030bfe47218999edb2c5cacffdfcae08a4",
+    "logs\\error.log": "9c51b0b3fa2cbbce804d116a8f146dc58a2a6fb9e0a5904dad467394cef451df",
+    "aac-dev-logs\\current\\reader.jsonl": "615161b373d4320a2ccde294b798cd92a5863509e345587e55bfbe5b4ab174d3"
+  },
+  "replay": {
+    "frames": 129,
+    "errors": 0
+  },
+  "related_person_cards_implemented": false,
+  "new_reading_runtime_verified": false,
+  "tests": {
+    "lobby": {
+      "run": 22,
+      "passed": 22,
+      "seconds": 0.485
+    },
+    "description_icons": {
+      "run": 4,
+      "passed": 4,
+      "seconds": 2.97
+    }
+  },
+  "installation": {
+    "session": "bc6af657-bc08-43f0-8ea8-d8f0dfceb2cf",
+    "version": "0.1.47-experimental",
+    "files_verified": {
+      "gui/frontend_main.gui": true,
+      "gui/frontend_bookmarks.gui": true,
+      "descriptor.mod": true,
+      "aac-manifest.json": true,
+      "aac-runtime/companion/main.py": true,
+      "aac-runtime/companion/protocol.py": true,
+      "aac-runtime/companion/speech.py": true,
+      "aac-runtime/companion/keyboard_trace.py": true,
+      "aac-runtime/companion/gui_diagnostics.py": true,
+      "aac-runtime/companion/collection_model.py": true,
+      "aac-runtime/mod/Tolk.dll": true,
+      "aac-runtime/mod/nvdaControllerClient64.dll": true,
+      "gui/game_rules.gui": true,
+      "gui/window_dlc_info.gui": true,
+      "aac-runtime/companion/control_model.py": true,
+      "aac-runtime/companion/window_state.py": true,
+      "aac-runtime/companion/identity_model.py": true,
+      "gui/multiplayer_lobby.gui": true,
+      "gui/multiplayer_types.gui": true
+    },
+    "logs_match_review": {
+      "logs\\debug.log": true,
+      "logs\\error.log": true,
+      "aac-dev-logs\\current\\reader.jsonl": false
+    },
+    "reviewed_session_preserved": true,
+    "game_started": false
+  }
+}

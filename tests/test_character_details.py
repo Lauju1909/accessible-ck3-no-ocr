@@ -222,11 +222,16 @@ class CharacterDetailsTests(unittest.TestCase):
         self.engine.values.update(aac_window='bookmarks', aac_character_open='')
         self.engine.environment['IsAltDown'] = True
         self.engine.environment.pop('BookmarkCharacter')
-        self.engine.run(self.block('aac_character_open_key'), 'onclick')
+        # El diagnóstico se emite antes de evaluar los getters del receptor.
+        # La apertura nueva sí exige conocer y seleccionar la fila enfocada.
+        button = self.block('aac_character_open_key')
+        for prop in button.properties:
+            if prop.key == 'onclick' and "GetVariableSystem.Set('aac_diag_" in prop.value:
+                eval(prop.value[1:-1], {'__builtins__': {}}, self.engine.environment)
         wire = self.engine.values['aac_diag_out_character_open']
         records = DiagnosticDecoder(SESSION, ['character_open']).feed(('Running console command: ' + wire).encode())
         self.assertEqual(records[0]['callback_count'], 1)
-        self.assertEqual(self.engine.values['aac_character_open'], 'yes')
+        self.assertEqual(self.engine.values['aac_character_open'], '')
         keys = KeyEdges(character_details=True)
         self.assertIsNone(keys.observe(0x56, 0x100, True))
         self.assertEqual(keys.observe(0x56, 0x104, True, alt=True)['key'], 'alt_v')
@@ -316,7 +321,7 @@ class CharacterDetailsTests(unittest.TestCase):
         self.assertEqual(self.block('aac_character_repeat_key').get('shortcut'), '_alt_v')
         self.assertEqual(self.block('aac_character_tooltip_key').get('shortcut'), '_shift_v')
         self.engine.environment['IsShiftDown'] = True
-        self.assertFalse(self.enabled('aac_character_tooltip_key'))
+        self.assertTrue(self.enabled('aac_character_tooltip_key'))
         self.engine.values['aac_character_focus'] = 'related'
         self.assertTrue(self.enabled('aac_character_tooltip_key'))
         for modifier in ('IsCtrlDown', 'IsAltDown'):
@@ -331,6 +336,28 @@ class CharacterDetailsTests(unittest.TestCase):
         self.assertEqual(edges.observe(0x56, 0x101, True)['key'], 'shift_v')
         self.assertIsNone(edges.observe(0x56, 0x100, True))
 
+    def test_shift_v_in_open_featured_card_reads_its_tooltip_and_resumes_fields(self) -> None:
+        self.character.GetTooltip = 'Información nativa de Harald, destacado'
+        self.engine.environment['IsShiftDown'] = True
+        self.engine.run(self.block('aac_character_tooltip_key'), 'onclick')
+        items = self.publish('tooltip')
+        self.assertEqual(items[0].value, self.character.GetTooltip)
+        self.assertEqual(items[0].identity, 'aac_character/bm_1066_hastings:k_norway/tooltip')
+        self.assertEqual(self.publish('name'), [])  # No interrumpe el tooltip.
+        self.engine.environment['IsShiftDown'] = False
+        self.engine.run(self.block('aac_character_down_key'), 'onclick')
+        self.assertEqual(self.publish('age')[0].value, '51 años')
+
+    def test_lobby_suppresses_featured_card_keys_and_publications(self) -> None:
+        self.engine.values['aac_lobby_active'] = 'yes'
+        for modifier, key in (('IsAltDown', 'repeat'), ('IsShiftDown', 'tooltip')):
+            self.engine.environment[modifier] = True
+            self.assertFalse(self.enabled('aac_character_' + key + '_key'))
+            self.engine.run(self.block('aac_character_' + key + '_key'), 'onclick')
+            self.engine.environment[modifier] = False
+        self.assertEqual(self.publish('name'), [])
+        self.assertNotEqual(self.engine.values.get('aac_character_tooltip'), 'yes')
+
     def test_related_getters_and_portrait_read_only_match_installed_gui(self) -> None:
         original = (GAME / 'game/gui/frontend_bookmarks.gui').read_text(encoding='utf-8-sig')
         localization = (GAME / 'game/localization/spanish/bookmark/bookmark_l_spanish.yml').read_text(encoding='utf-8-sig')
@@ -339,13 +366,22 @@ class CharacterDetailsTests(unittest.TestCase):
         self.assertIn('[BookmarkCharacter.GetRelation]', localization)
         self.assertIn('blockoverride "portrait_button_template_onclick" {}', original)
 
-    def test_featured_tooltip_uses_focused_row_without_selecting(self) -> None:
+    def test_featured_tooltip_selects_focused_row_before_publishing(self) -> None:
         game = self.engine.environment['GameSetup']
         game.HasSelectedCharacter = False
         game.GetSelectedCharacter = None
         game.GetSelectedBookmarkCharacters = [self.character]
         game.IsBookmarkSelected = lambda key: key == 'bm_1066_hastings'
         self.character.GetTooltip = '\x15T; Harald\x15!\nAños: 51'
+        self.character.Self = 'harald'
+        game.IsCharacterSelected = lambda person: game.GetSelectedCharacter is self.character
+        def select(person):
+            self.assertEqual(person, 'harald')
+            game.GetSelectedCharacter = self.character
+            game.HasSelectedCharacter = True
+        game.SetSelectedCharacter = select
+        self.engine.environment['PdxGuiTriggerAllAnimations'] = lambda name: None
+        self.engine.environment['PdxGuiWidget'].AccessParent.TriggerAnimation = lambda name: self.engine.run(self.block(name), 'on_start')
         self.engine.environment['IsShiftDown'] = True
         self.engine.values.update(aac_window='bookmarks', aac_character_open='',
             aac_col_section='characters', aac_col_generation='ggg', aac_col_context='bm_1066_hastings',
@@ -355,11 +391,15 @@ class CharacterDetailsTests(unittest.TestCase):
         self.assertTrue(self.enabled('aac_bookmark_tooltip_key'))
         for _ in range(2):
             self.engine.run(button, 'onclick')
+            self.assertIs(game.GetSelectedCharacter, self.character)
+            # El reescaneo completo se prueba en test_focused_character_selection.
+            self.engine.values.update(aac_col_generation='ggg', aac_col_activation_ready='yes')
+            self.engine.run(self.block('aac_inspect_complete'))
             items = self.decoder.feed(('Running console command: ' + self.engine.values['aac_bm_pending']).encode())
             self.assertFalse(self.decoder.errors)
             self.assertEqual(items[0].value, 'Harald\nAños: 51')
             self.assertEqual(items[0].identity, 'aac_character_tooltip/bm_1066_hastings:k_norway')
-            self.assertIsNone(game.GetSelectedCharacter)
+            self.assertIs(game.GetSelectedCharacter, self.character)
         for variable, value in (('aac_col_focus_identity', 'bm_1066_hastings:k_denmark'),
                                 ('aac_col_activation_ready', ''), ('aac_visible_rules', 'yes'),
                                 ('aac_character_session', 'old'), ('aac_col_generation', 'old')):

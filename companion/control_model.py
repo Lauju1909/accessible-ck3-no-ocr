@@ -86,6 +86,14 @@ def parse_control(payload: bytes, session: str, contracts: dict[str, dict]) -> C
     if sid != session:
         return None
     spec = contracts.get(identity)
+    if spec is not None and spec.get('dynamic_character_id') is True:
+        raise ValueError('Falta la identidad del personaje en el control AAC5.')
+    if spec is None:
+        base, _, person = identity.rpartition('/')
+        candidate = contracts.get(base)
+        if (candidate and candidate.get('dynamic_character_id') is True
+                and re.fullmatch(r'[1-9][0-9]{0,9}', person) and int(person) <= 4294967295):
+            spec = candidate
     if spec is None or (window, section, role) != (spec['window'], spec['section'], spec['role']):
         raise ValueError('Control AAC5 ajeno al contrato.')
     if role not in ROLES or not re.fullmatch('g{1,256}', gen) or not re.fullmatch('r{1,4096}', rev):

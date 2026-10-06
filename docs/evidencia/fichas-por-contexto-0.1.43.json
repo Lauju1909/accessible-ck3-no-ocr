@@ -1,0 +1,202 @@
+{
+  "date": "2026-10-05",
+  "version": "0.1.43-experimental",
+  "game_version": "1.20.0.3",
+  "previous_session": {
+    "session": "58c8d863-b5f6-489c-9e19-98eb4d4343ee",
+    "reader_sha256": "639f75e6fde1fb3a4db35c0cd82b7f7566f2ea497ea37db3831dc1d65fdff9a3",
+    "events": {
+      "controller_loaded": 1,
+      "start": 1,
+      "gui_diagnostic_started": 1,
+      "foreground_gained": 4,
+      "reader": 1,
+      "keyboard_trace_started": 1,
+      "foreground_lost": 4,
+      "tolk_silence": 5,
+      "key_input": 130,
+      "gui_diagnostic": 280,
+      "snapshot": 51,
+      "tolk_output": 51,
+      "window_transition": 1,
+      "collection_message": 113,
+      "collection_view": 43,
+      "control_state": 5,
+      "background_snapshot_rejected": 23,
+      "game_disconnected": 1,
+      "gui_diagnostic_coverage": 1,
+      "keyboard_trace_stopped": 1
+    },
+    "shortcut_presses": {
+      "alt_v": 5,
+      "shift_v": 3
+    },
+    "failures": [
+      {
+        "utc": "2026-10-05T09:14:44Z",
+        "value": "No se ha confirmado la selección del personaje enfocado. Vuelve a pulsar Alt+V o Shift+V."
+      },
+      {
+        "utc": "2026-10-05T09:14:47Z",
+        "value": "No se ha confirmado la selección del personaje enfocado. Vuelve a pulsar Alt+V o Shift+V."
+      },
+      {
+        "utc": "2026-10-05T09:15:44Z",
+        "value": "No se ha confirmado la selección del personaje enfocado. Vuelve a pulsar Alt+V o Shift+V."
+      },
+      {
+        "utc": "2026-10-05T09:15:47Z",
+        "value": "No se ha confirmado la selección del personaje enfocado. Vuelve a pulsar Alt+V o Shift+V."
+      },
+      {
+        "utc": "2026-10-05T09:15:48Z",
+        "value": "No se ha confirmado la selección del personaje enfocado. Vuelve a pulsar Alt+V o Shift+V."
+      }
+    ],
+    "observed_selections": [
+      {
+        "utc": "2026-10-05T09:14:34Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:14:38Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:14:40Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:15:31Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:15:36Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:15:38Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:15:41Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:15:43Z",
+        "text": "Harald Hardrada. 3 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      },
+      {
+        "utc": "2026-10-05T09:15:53Z",
+        "text": "Rey Svend de Dinamarca. 4 de 5. Seleccionado. Disponible. Pulsa Intro para seleccionar."
+      }
+    ],
+    "stderr_bytes": 0,
+    "engine_error_log_bytes": 0,
+    "scope": "Destacados. No contiene un recorrido del lobby."
+  },
+  "regression": {
+    "before_fix": "Ambos casos (Alt+V y Shift+V) fallan cuando el emisor ha conservado un anuncio en aac_bm_dispatch.",
+    "cause": "La condición confundía la memoria de deduplicación con un buzón pendiente.",
+    "after_fix": "5 pruebas de selección enfocada aprobadas; 7 de ficha lobby y 18 de ficha de destacados."
+  },
+  "providers": {
+    "bookmarks": "BookmarkCharacter",
+    "lobby": "LobbyView.GetSelectedPlayable.GetCharacter"
+  },
+  "physical_reader_validation": "pending",
+  "starts_campaign": false,
+  "installation": "installed",
+  "installed_session": "a238d5fb-ac52-4256-b60e-ee859e31a39b",
+  "installed_path": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "installed_files_verified": 19,
+  "installed_hashes": [
+    {
+      "file": "gui/frontend_main.gui",
+      "sha256": "EEDC403A4B823354890E785DBF52A80BE62F6C5E1ECB0B03D519B9FE4F2EA19D"
+    },
+    {
+      "file": "gui/frontend_bookmarks.gui",
+      "sha256": "444473F435D070B363EC95675C6059757A61C049B0E17552D1F240FD4B57EF3C"
+    },
+    {
+      "file": "descriptor.mod",
+      "sha256": "05D7C7311B9E89106E3C669D5FD436246043A97BCB55629123E34447DD529EB5"
+    },
+    {
+      "file": "aac-manifest.json",
+      "sha256": "1AF11BD223B20665050CEF3E4F4DC0CD060D950DA847BCA61418201C0FC1B4BE"
+    },
+    {
+      "file": "aac-runtime/companion/main.py",
+      "sha256": "CC5A390A60FDEFB08CF4713F3C337DB616FEABE9554F6E977AF706F6A9C68152"
+    },
+    {
+      "file": "aac-runtime/companion/protocol.py",
+      "sha256": "5B4D4697685C9DE91ED1BE84402329DB00C27CE285BCACCBF9CD6ED55FBFF05F"
+    },
+    {
+      "file": "aac-runtime/companion/speech.py",
+      "sha256": "F3F2E6D2458E83B05D3E8654175551C9A817461C1BCCAA2C298373F1E7FA32B3"
+    },
+    {
+      "file": "aac-runtime/companion/keyboard_trace.py",
+      "sha256": "8BB23E7D3F8F4602ED14C80F34F9168434634D1DDB5369C78AAD7DDA03E0D307"
+    },
+    {
+      "file": "aac-runtime/companion/gui_diagnostics.py",
+      "sha256": "67720585B7D163777AFAA80877B21A260526902FF6B3E510B6985874CCE56219"
+    },
+    {
+      "file": "aac-runtime/companion/collection_model.py",
+      "sha256": "2938DCB010BF40DD65DCD1CD27E9BE2767A61FCF88E1C7A85D1DE4FBCA24C5CC"
+    },
+    {
+      "file": "aac-runtime/mod/Tolk.dll",
+      "sha256": "E09C215AC957B7693D6A57508A4BD5A701F12DF6E846674774C87D672F04FFF4"
+    },
+    {
+      "file": "aac-runtime/mod/nvdaControllerClient64.dll",
+      "sha256": "41C1F5DF5997E798FCFBF7C8F2589DE811E768B069A60710600CF57CB23A0B09"
+    },
+    {
+      "file": "gui/game_rules.gui",
+      "sha256": "EE58E098F04E02316E4F76AD375CAC50039DC28C3525CD8463808860ACD4D8C3"
+    },
+    {
+      "file": "gui/window_dlc_info.gui",
+      "sha256": "81C9762D262EAED15CA3FB62E1DA6F4B5835ACAC42C8743FDA76123C80E449A5"
+    },
+    {
+      "file": "aac-runtime/companion/control_model.py",
+      "sha256": "83F3206F666F07E7CDFB34D2FDD941EC8A5CE5E7F2B51521EFF1CA15E3B29975"
+    },
+    {
+      "file": "aac-runtime/companion/window_state.py",
+      "sha256": "877E5DEFFF635C7BA471FCE02EB082EF07835C1AFFD4E464C6B2395E7CC2CA70"
+    },
+    {
+      "file": "aac-runtime/companion/identity_model.py",
+      "sha256": "A4039480F670864F3B71B69BE48562436AE233DDCDB234D1F63EF1A937C41745"
+    },
+    {
+      "file": "gui/multiplayer_lobby.gui",
+      "sha256": "5F10570CF825D07208817F7113E8DFD3B37C79567E1D978306DAE4207B5E9030"
+    },
+    {
+      "file": "gui/multiplayer_types.gui",
+      "sha256": "D92E7ED3985BE7D7D9732254010CA1174FEA17118C7969B8E2B7330BC9EA3769"
+    }
+  ],
+  "game_launched": false,
+  "python_suite": {
+    "passed": 228,
+    "command": "python -B -m unittest discover -s tests -q",
+    "seconds": 230.62
+  },
+  "installer_suite": {
+    "passed": 25,
+    "directory": "runtime/dev-install-tests/3de35a1e-2e87-4332-a329-d26965726837"
+  },
+  "previous_log_preserved": true
+}

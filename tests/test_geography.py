@@ -220,6 +220,7 @@ class GeographyGuiTests(unittest.TestCase):
         self.e = GuiEvaluator()
         self.animations = []
         self.e.environment.update(GameIsMultiplayer=False, IsAltDown=False, IsCtrlDown=False, IsShiftDown=False,
+            GetTitleByKey=lambda key: SimpleNamespace(IsValid=True, HasHolder=True, GetNameNoTooltip=key),
             GetAllGeographicalRegions=list(self.geo.regions), GetDataModelSize=len,
             EqualTo_int32=lambda a, b: a == int(b.removeprefix('(int32)')),
             PdxGuiWidget=SimpleNamespace(AccessParent=SimpleNamespace(TriggerAnimation=self.animations.append)), NOP=None)

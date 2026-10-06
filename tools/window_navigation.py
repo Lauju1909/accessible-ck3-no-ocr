@@ -7,7 +7,7 @@ from gui_source import apply_edits, parse
 PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
            'rules': ['bookmarks'], 'rules_preset': ['rules'],
            'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc'],
-           'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby']}
+           'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby'], 'lobby_character': ['geography']}
 MODALS = ('rules', 'rules_preset', 'dlc_info')
 
 
@@ -44,7 +44,7 @@ def active(window: str) -> str:
             condition = f"And({exists('aac_visible_rules')}, {condition})"
         modal = f"Select_CString({condition}, '{name}', {modal})"
     condition = observed(window) if window in ('bookmarks', 'tutorial', 'character') else f"EqualTo_string({modal}, '{window}')"
-    return (f"And(GetVariableSystem.Exists('aac_bookmarks_active'), And({condition}, "
+    return (f"And(And(GetVariableSystem.Exists('aac_bookmarks_active'), Not(GetVariableSystem.HasValue('aac_lobby_active', 'yes'))), And({condition}, "
             f"And(GetVariableSystem.HasValue('aac_window', '{window}'), "
             f"EqualTo_string({get('aac_window_pending')}, ''))))")
 
@@ -62,13 +62,14 @@ def path(window: str) -> str:
 def controller(session: str) -> str:
     result = ''
     for window in PARENTS:
-        if window in ('main', 'lobby', 'geography'):
+        if window in ('main', 'lobby', 'geography', 'lobby_character'):
             continue
         gate = f"And(GetVariableSystem.Exists('aac_bookmarks_active'), {observed(window)})"
         allowed = f'aac_transition_allowed_{window}'
         initialize = f"And({gate}, Not(GetVariableSystem.HasValue('aac_window', '{window}')))"
         apply_gate = f"And({gate}, {exists(allowed)})"
         changes = (
+            ('aac_inspect_mode', "''"), ('aac_inspect_status', "''"),
             ('aac_bm_pending', "''"), ('aac_bm_dispatch', "''"),
             ('aac_collection_pending', "''"), ('aac_col_generation', "''"),
             ('aac_identity_pending', "''"), ('aac_identity_generation', "''"),

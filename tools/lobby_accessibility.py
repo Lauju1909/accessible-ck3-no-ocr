@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from geography_inventory import Geography
 from geography_gui import TARGETS as GEO_TARGETS, build, equals, lobby_active
+from lobby_character import TARGETS as CHARACTER_TARGETS
 from gui_source import apply_edits, parse
 from semantic_gui import SemanticControl, publisher
 from shortcut_diagnostics import Target, callbacks, get, join, set_value, transport
@@ -12,7 +13,7 @@ from window_navigation import active
 SOURCE = 'game/gui/multiplayer_lobby.gui'
 TYPES = 'game/gui/multiplayer_types.gui'
 CHOOSE = Target('choose_other', 'bookmarks', 'aac_choose_other_enter')
-TARGETS = (CHOOSE, *GEO_TARGETS)
+TARGETS = (CHOOSE, *GEO_TARGETS, *CHARACTER_TARGETS)
 
 
 def adapt_bookmarks(source: str, session: str) -> tuple[str, dict[str, dict[str, object]]]:
@@ -69,12 +70,18 @@ def adapt_bookmarks(source: str, session: str) -> tuple[str, dict[str, dict[str,
 
 def observers(session: str) -> str:
     result = []
-    for window in ('lobby', 'geography'):
+    for window in ('lobby', 'geography', 'lobby_character'):
         condition = equals('aac_geo_open', 'yes')
         if window == 'lobby':
             condition = f'Not({condition})'
+        elif window == 'geography':
+            condition = f"And({condition}, Not({equals('aac_lc_open', 'yes')}))"
+        else:
+            condition = f"And({condition}, {equals('aac_lc_open', 'yes')})"
         gate = f'And({lobby_active(session)}, {condition})'
         path = 'lobby>geography' if window == 'geography' else 'lobby'
+        if window == 'lobby_character':
+            path = 'lobby>geography>lobby_character'
         allowed = equals('aac_lobby_observer_allowed', 'yes')
         statements = set_value('aac_lobby_observer_allowed', f"Select_CString({gate}, 'yes', '')")
         statements += '\n' + '\n'.join(set_value(name, f"Select_CString({allowed}, {value}, {get(name)})") for name, value in (
@@ -107,7 +114,8 @@ def adapt_lobby(source: str, geography: Geography, session: str) -> tuple[str, d
                       ('aac_lobby_active', "Select_CString(Not(GameIsMultiplayer), 'yes', '')")]
     initialization += [(name, "''") for name in ('aac_geo_open', 'aac_geo_action', 'aac_geo_menu', 'aac_geo_cursor',
         'aac_geo_loaded', 'aac_geo_loading', 'aac_bm_pending', 'aac_bm_dispatch',
-        'aac_collection_pending', 'aac_identity_pending', 'aac_window_pending', 'aac_geo_leaf')]
+        'aac_collection_pending', 'aac_identity_pending', 'aac_window_pending', 'aac_geo_leaf',
+        'aac_lc_open', 'aac_lc_request', 'aac_lc_title', 'aac_lc_person', 'aac_lc_status', 'aac_lc_described')]
     # En a6ceeec0 oncreate ocurrió, pero _show no se ejecutó al nacer
     # el widget visible. Preparar después de construir sus hijos, mediante
     # un estado automático explícito. El retraso deja a los observadores
@@ -120,7 +128,7 @@ def adapt_lobby(source: str, geography: Geography, session: str) -> tuple[str, d
     for name in ('aac_bookmarks_active', 'aac_active'):
         initialize += f'\non_finish = "[GetVariableSystem.Clear(Select_CString({allowed}, \'{name}\', \'aac_lobby_unused\'))]"'
     cleanup = '\n'.join(set_value(k, "''", 'on_start') for k in
-        ('aac_lobby_live', 'aac_lobby_active', 'aac_lobby_requested', 'aac_geo_open', 'aac_geo_action', 'aac_bm_pending', 'aac_window_pending'))
+        ('aac_lobby_live', 'aac_lobby_active', 'aac_lobby_requested', 'aac_geo_open', 'aac_geo_action', 'aac_bm_pending', 'aac_window_pending', 'aac_lc_open', 'aac_lc_request'))
     # El override original vuelve al menú principal; no sustituirlo por GoBack.
     back = next(b for b in root.children if b.kind == '"lobby_view_back_onclick"')
     if back.get('onclick') != '[ReturnToMenu]':

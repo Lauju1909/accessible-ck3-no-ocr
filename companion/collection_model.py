@@ -10,6 +10,34 @@ LABELS = {'groups': 'Grupos de fechas', 'scenarios': 'Escenarios', 'characters':
 
 # Iconos presentes directa o indirectamente en las descripciones de 867/1066/1178.
 DESCRIPTION_ICONS = {
+    # game_concept_*_i, localización original de habilidades.
+    'skill_diplomacy_icon': 'Diplomacia',
+    'skill_martial_icon': 'Marcial',
+    'skill_stewardship_icon': 'Administración',
+    'skill_intrigue_icon': 'Intriga',
+    'skill_learning_icon': 'Aprendizaje',
+    'skill_prowess_icon': 'Destreza',
+    # Efectos y posturas presentes en GetFullDescription de rasgos.
+    'stress_gain_icon': 'Ganancia de estrés',
+    'stress_loss_icon': 'Pérdida de estrés',
+    'dread_icon': 'Temor',
+    'command_modifier_icon': 'Modificador de mando',
+    'sin_icon': 'Pecaminoso',
+    'virtue_icon': 'Virtuoso',
+    'gold_icon': 'Oro',
+    'spiritual_fulfillment_icon': 'Realización espiritual',
+    'influence_icon': 'Influencia',
+    'time_icon': 'Tiempo',
+    'piety_icon': 'Piedad',
+    'prestige_icon': 'Prestigio',
+    'scheme_success_icon': 'Probabilidad de éxito',
+    'scheme_secrecy_icon': 'Secretismo',
+    'scheme_phase_duration_icon': 'Duración de la fase de la conjura',
+    'travel_speed_icon': 'Velocidad de viaje',
+    'travel_safety_icon': 'Seguridad de viaje',
+    'parochial_icon': 'Provinciano',
+    'glory_hound_icon': 'Cazador de gloria',
+    'courtly_icon': 'Refinado',
     'story_content_icon': 'Contenido especial de historia',
     'legends_of_ck_icon': 'Leyendas de Crusader Kings III',
     'diplomacy_lifestyle_icon': 'Estilo de vida: diplomacia',
@@ -46,7 +74,16 @@ def _describe_icon(match: re.Match[str]) -> str:
     icon = match.group(1)
     if icon not in DESCRIPTION_ICONS:
         raise ValueError(f'Icono de descripción no reconocido: {icon}.')
-    return DESCRIPTION_ICONS[icon] + '. '
+    meaning = DESCRIPTION_ICONS[icon]
+    label = re.escape(meaning)
+    before, after = match.string[:match.start()], match.string[match.end():]
+    # Comparar solo etiquetas completas contiguas, sin cruzar líneas ni
+    # quitar repeticiones que pertenezcan al texto original del juego.
+    if (re.search(r'(?<!\w)' + label + r'[ \t\xa0]*:?[ \t\xa0]*\Z', before, re.IGNORECASE)
+            or re.match(r'[ \t\xa0]*' + label + r'(?!\w)', after, re.IGNORECASE)):
+        return ' '
+    ending = ' ' if after.lstrip(' \t\xa0').startswith((':', ',', ';', '.', '!', '?')) else '. '
+    return ' ' + meaning + ending
 
 
 @dataclass(frozen=True)
@@ -83,12 +120,19 @@ def _clean_description(value: str) -> str:
     # GetUINameNoTooltip conserva el enlace del apodo: clave y personaje
     # son metadatos; el texto localizado aparece después y debe leerse.
     value = re.sub(r'\x15TOOLTIP:NICKNAME,[A-Za-z0-9_]+,[0-9]+[ \t]+', '', value)
-    value = re.sub(r'\x15(?:E;|L;|T;|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
-    value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', _describe_icon, value)
+    value = re.sub(r'\x15(?:ONCLICK:(?:CHARACTER|CULTURE|TITLE|PROVINCE|RITE)|TOOLTIP:(?:CHARACTER|CULTURE|LANDED_TITLE|PROVINCE|RITE)),[1-9][0-9]*[ \t]+', '', value)
+    # GAME_TRAIT sin propietario usa el centinela uint32 observado del motor.
+    value = re.sub(r'\x15TOOLTIP:GAME_TRAIT,[A-Za-z0-9_]+,4294967295[ \t]+', '', value)
+    value = re.sub(r'\x15(?:ONCLICK|TOOLTIP):TENET,[A-Za-z0-9_]+[ \t]+', '', value)
+    value = re.sub(r'\x15(?:E;|L;|T;|F;|V;|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE|SCHEME_TYPE|RELIGION|VASSAL_STANCE),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
     # CK3 serializa las marcas tipográficas con U+0015 en el log vivo.
     # Quitar solo formatos conocidos, sin consumir los saltos de párrafo.
-    value = re.sub(r'(?:#|\x15)(?:!|(?:difficulty_(?:easy|medium|hard)|bold|italic|weak|P|N|V|EMP|low|high|T|F)(?=[ \t\r\n]|$)[ \t]*)',
+    value = re.sub(r'(?:#|\x15)(?:!|(?:difficulty_(?:easy|medium|hard)|indent_newline:[0-9]+|alert_trial|positive_value|negative_value|bold|italic|weak|P|N|V|EMP|low|high|T|F|L|E|X)(?=[ \t\r\n]|$)[ \t]*)',
                    '', value, flags=re.IGNORECASE)
+    # Las etiquetas pueden estar dentro de enlaces y estilos: expandir los
+    # iconos después de retirar esos metadatos permite detectar duplicados.
+    value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', _describe_icon, value)
+    value = re.sub(r'[ \t\xa0]+([:;,])', r'\1', value)
     if any(ord(c) < 32 and c not in '\r\n\t' for c in value):
         raise ValueError('Descripción de colección con caracteres de control.')
     paragraphs = [re.sub(r'[ \t]+', ' ', paragraph).strip()
