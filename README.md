@@ -1,4 +1,18 @@
-# Alfred's Accessible CK3 — 0.1.53 experimental
+# Alfred's Accessible CK3 — 0.2 experimental
+
+**0.2: reloj y anuncios dentro de la partida.** Confirmados con lector:
+Shift+Z consulta fecha, velocidad y pausa; Espacio anuncia el resultado de pausa;
+Z/X anuncian la velocidad resultante. Los registros de 0.1.55 confirman cinco
+anuncios de velocidad y pausa efectiva por evento, sin errores funcionales del mod.
+0.2 corrige además el punto duplicado tras la fecha localizada.
+[Validación y alcance](docs/validacion-velocidad-0.1.55.md).
+
+**0.1.54: reloj de campaña.** Shift+Z lee fecha, velocidad y pausa efectiva;
+Espacio anuncia el resultado de la acción nativa de pausa. Solo un jugador.
+Confirmado por el jugador: cuatro consultas y dos cambios de pausa; seis
+anuncios del reloj aceptados y cero errores funcionales observados. Velocidades
+3 y 5 comprobadas; otras velocidades y pausas por eventos siguen pendientes.
+[Validación](docs/validacion-reloj-0.1.54.md).
 
 **0.1.53 probada: Ctrl+Intro inicia la campaña desde la ficha geográfica.**
 El jugador confirma el inicio; el log registra una activación aceptada,

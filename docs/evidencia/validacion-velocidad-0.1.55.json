@@ -1,0 +1,199 @@
+{
+  "tested_version": "0.1.55-experimental",
+  "release_version": "0.2-experimental",
+  "reviewed_until_utc": "2026-10-06T04:48:57.991643+00:00",
+  "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+  "run_id": "fbfa6cfd-9693-4a66-9a6a-0802337c6e31",
+  "player_confirmed": true,
+  "clock_messages": [
+    {
+      "monotonic": 146603.921,
+      "utc": "2026-10-06T04:45:09Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 1,
+        "kind": "query",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 3,
+        "manual": true,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 146611.187,
+      "utc": "2026-10-06T04:45:17Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 2,
+        "kind": "speed_up",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 4,
+        "manual": true,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 146612.25,
+      "utc": "2026-10-06T04:45:18Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 3,
+        "kind": "speed_down",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 3,
+        "manual": true,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 146614.062,
+      "utc": "2026-10-06T04:45:20Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 4,
+        "kind": "pause",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 3,
+        "manual": false,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 146621.093,
+      "utc": "2026-10-06T04:45:27Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 5,
+        "kind": "speed_down",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 2,
+        "manual": false,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 146621.812,
+      "utc": "2026-10-06T04:45:27Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 6,
+        "kind": "speed_down",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 1,
+        "manual": false,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 146622.578,
+      "utc": "2026-10-06T04:45:28Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 7,
+        "kind": "speed_up",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 2,
+        "manual": false,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 146623.765,
+      "utc": "2026-10-06T04:45:29Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+        "generation": 1,
+        "revision": 8,
+        "kind": "query",
+        "date": "15º de septiembre de 1066  d. C.",
+        "speed": 2,
+        "manual": false,
+        "event": true,
+        "succession": false,
+        "reason": "Pausado por evento: La Contienda ibérica"
+      },
+      "foreground": true
+    }
+  ],
+  "speed_announcements": [
+    4,
+    3,
+    2,
+    1,
+    2
+  ],
+  "tolk_outputs": 46,
+  "tolk_all_accepted": true,
+  "protocol_errors": 0,
+  "speech_errors": 0,
+  "reader_stderr_bytes": 0,
+  "gui_warnings_bytes": 0,
+  "native_error_counts": {
+    "pdx_data_localize.cpp:161": 17,
+    "tutorialstate.h:288": 2,
+    "characterhistory.cpp:544": 4,
+    "characterhistory.cpp:102": 4,
+    "succession_order.cpp:798": 2,
+    "jomini_script_system.cpp:304": 1
+  },
+  "native_error_headers": 30,
+  "native_error_last_jst": "13:44:09",
+  "campaign_start_jst": "13:44:52",
+  "game_exit_utc": "2026-10-06T04:46:12Z",
+  "functional_mod_errors": [],
+  "minor_issue": "Punto duplicado tras d. C.",
+  "minor_issue_fixed_in": "0.2",
+  "release_clock_tests_passed": 8,
+  "confirmed_scope": [
+    "Z/X anuncian 4,3,2,1,2",
+    "Shift+Z conserva consulta",
+    "Espacio mantiene anuncio de pausa cuando un evento la exige"
+  ],
+  "not_observed": [
+    "Anuncios X/Z en velocidad 5 y limites sin cambio",
+    "Tecla mantenida",
+    "Pausa por sucesion"
+  ],
+  "logs_reset": false,
+  "game_started_by_agent": false,
+  "release_installed_session": "29f01c87-852b-4066-867f-916780ffb523",
+  "release_payload": "out/release-0.2",
+  "release_installed_files_verified": 20,
+  "release_launch_contract_verified": true
+}

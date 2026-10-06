@@ -16,7 +16,8 @@ PREFIX5 = b'Running console command: help help AAC5|'
 PREFIX6 = b'Running console command: help help AAC6|'
 PREFIX_WINDOW = b'Running console command: help help AACW1|'
 PREFIX_IDENTITY = b'Running console command: help help AACI1|'
-PREFIXES = (PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
+PREFIX_CLOCK = b'Running console command: help help AACT1|'
+PREFIXES = (PREFIX_CLOCK, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 
@@ -61,13 +62,71 @@ class Item:
             return f'{self.name}. {self.description}'.strip() if self.window != 'main' and self.description else self.name
         return f'{self.name}. No disponible. {self.description}'.strip()
 
+@dataclass(frozen=True)
+class ClockState:
+    session: str
+    generation: int
+    revision: int
+    kind: str
+    date: str
+    speed: int
+    manual: bool
+    event: bool
+    succession: bool
+    reason: str
+
+    @property
+    def paused(self) -> bool:
+        return self.manual or self.event or self.succession
+
+    @property
+    def speech(self) -> str:
+        if self.kind in ('speed_down', 'speed_up'):
+            return f'Velocidad {self.speed}.'
+        state = 'En pausa' if self.paused else 'Corriendo'
+        if self.succession:
+            state += ' por la sucesi\u00f3n'
+        elif self.event:
+            state += ' por evento'
+        if self.paused and self.reason:
+            state += '. ' + self.reason
+        separator = ' ' if self.date.endswith(('.', '!', '?')) else '. '
+        return f'{self.date}{separator}Velocidad {self.speed}. {state}.' if self.kind == 'query' else state + '.'
+
+
+def parse_clock(payload: bytes, session: str) -> ClockState | None:
+    from collection_model import _clean_description
+    fields = payload.decode('utf-8', errors='strict').split('|AAC_REASON|')
+    if len(fields) != 2:
+        raise ValueError('Encuadre AACT1 invalido.')
+    values = fields[0].split('|')
+    if len(values) != 9:
+        raise ValueError('Campos AACT1 invalidos.')
+    sid, gen, rev, kind, date, speed, manual, event, succession = values
+    if sid != session:
+        return None
+    if not re.fullmatch('g{1,256}', gen) or not re.fullmatch('r{1,1024}', rev):
+        raise ValueError('Secuencia AACT1 invalida.')
+    if kind not in ('query', 'pause', 'speed_down', 'speed_up') or speed not in ('1', '2', '3', '4', '5'):
+        raise ValueError('Consulta o velocidad AACT1 invalida.')
+    if any(value not in ('0', '1') for value in (manual, event, succession)):
+        raise ValueError('Estado de pausa AACT1 invalido.')
+    date = _clean_description(date)
+    reason = _clean_description(fields[1])
+    if not date.strip() or len(date) > 256 or len(reason) > 4096 or '|' in reason:
+        raise ValueError('Texto AACT1 invalido.')
+    return ClockState(sid, len(gen), len(rev), kind, date, int(speed),
+                      manual == '1', event == '1', succession == '1', reason)
+
+
 class Decoder:
     def __init__(self, session: str, identities: dict[str, tuple[str, str]],
                  readings: dict[str, tuple[str, str, str, str]] | None = None, *,
                  controls: dict[str, dict] | None = None,
                  windows: dict[str, list[str]] | None = None,
                  collections: dict[str, dict] | None = None,
-                 identity_families: dict[str, dict] | None = None) -> None:
+                 identity_families: dict[str, dict] | None = None,
+                 campaign_clock: bool = False) -> None:
         self.session = session
         self.identities = identities
         self.readings = readings or {}
@@ -75,12 +134,13 @@ class Decoder:
         self.windows = windows or {}
         self.collections = collections or {}
         self.identity_families = identity_families or {}
+        self.clock_enabled = campaign_clock
         self.pending = b''
         self.errors: list[str] = []
 
-    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation]:
+    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState]:
         self.pending += chunk
-        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation] = []
+        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState] = []
         while True:
             candidates = [(self.pending.find(p), p) for p in PREFIXES if p in self.pending]
             if not candidates:
@@ -105,7 +165,11 @@ class Decoder:
             try:
                 if len(payload) > MAX_MESSAGE:
                     raise ValueError('Mensaje demasiado largo.')
-                if prefix == PREFIX_IDENTITY:
+                if prefix == PREFIX_CLOCK:
+                    if not self.clock_enabled:
+                        raise ValueError('AACT1 fuera del contrato instalado.')
+                    item = parse_clock(payload, self.session)
+                elif prefix == PREFIX_IDENTITY:
                     item = parse_identity(payload, self.session, self.identity_families)
                 elif prefix == PREFIX_WINDOW:
                     item = parse_transition(payload, self.session, self.windows)
@@ -121,7 +185,7 @@ class Decoder:
                 if item is not None:
                     result.append(item)
             except (ValueError, UnicodeDecodeError) as error:
-                self.errors.append(str(error))
+                self.errors.append(f'AACT1: {error}' if prefix == PREFIX_CLOCK else str(error))
 
     def parse(self, payload: bytes, version: int = 1) -> Item | None:
         if len(payload) > MAX_MESSAGE:

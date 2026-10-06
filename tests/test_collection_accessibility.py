@@ -297,7 +297,17 @@ class CollectionGuiTests(unittest.TestCase):
             tree = parse(source)
             original = parse((GAME / 'game/gui/frontend_bookmarks.gui').read_text(encoding='utf-8-sig'))
             self.assertEqual(set(manifest['collections']), {'groups', 'scenarios', 'characters'})
-            self.assertEqual(source.count('ExecuteConsoleCommand('), 1)
+            writers = [(block.get('name'), prop.value) for block in tree.descendants()
+                       for prop in block.properties if 'ExecuteConsoleCommand(' in prop.value]
+            start_writers = [(name,value) for name,value in writers if 'help help AAC_START1|' in value]
+            self.assertEqual({name for name,_ in start_writers},
+                {f'aac_start_{window}_{kind}' for window in ('bookmarks','character')
+                 for kind in ('missing','blocked','activate')})
+            self.assertEqual(len(start_writers),6)
+            voice = [value for _,value in writers if 'help help AAC_START1|' not in value]
+            self.assertEqual(len(voice),1)
+            self.assertIn('aac_bm_transport_wire',voice[0])
+            self.assertNotIn('AACT1|',source)
             self.assertIn("Localize('bm_867_northmen_desc')", source)
             self.assertIn('BookmarkCharacter.GetDescription', source)
             self.assertIn('help help AAC4|', source)

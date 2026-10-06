@@ -1,0 +1,167 @@
+{
+  "version": "0.1.54-experimental",
+  "session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+  "run_id": "cd6e13b1-e21d-4317-a071-511c2eb342e9",
+  "reviewed_until_utc": "2026-10-06T04:35:21.329640+00:00",
+  "user_confirmed_test_success": true,
+  "clock_queries": 4,
+  "pause_results": 2,
+  "clock_messages": [
+    {
+      "monotonic": 145864.875,
+      "utc": "2026-10-06T04:32:50Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+        "generation": 1,
+        "revision": 1,
+        "kind": "query",
+        "date": "1º de enero de 867  d. C.",
+        "speed": 3,
+        "manual": true,
+        "event": false,
+        "succession": false,
+        "reason": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 145868.203,
+      "utc": "2026-10-06T04:32:54Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+        "generation": 1,
+        "revision": 2,
+        "kind": "query",
+        "date": "1º de enero de 867  d. C.",
+        "speed": 3,
+        "manual": true,
+        "event": false,
+        "succession": false,
+        "reason": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 145872.828,
+      "utc": "2026-10-06T04:32:58Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+        "generation": 1,
+        "revision": 3,
+        "kind": "pause",
+        "date": "1º de enero de 867  d. C.",
+        "speed": 3,
+        "manual": false,
+        "event": false,
+        "succession": false,
+        "reason": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 145874.031,
+      "utc": "2026-10-06T04:33:00Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+        "generation": 1,
+        "revision": 4,
+        "kind": "pause",
+        "date": "2º de enero de 867  d. C.",
+        "speed": 3,
+        "manual": true,
+        "event": false,
+        "succession": false,
+        "reason": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 145875.265,
+      "utc": "2026-10-06T04:33:01Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+        "generation": 1,
+        "revision": 5,
+        "kind": "query",
+        "date": "2º de enero de 867  d. C.",
+        "speed": 3,
+        "manual": true,
+        "event": false,
+        "succession": false,
+        "reason": ""
+      },
+      "foreground": true
+    },
+    {
+      "monotonic": 145883.093,
+      "utc": "2026-10-06T04:33:09Z",
+      "event": "campaign_clock",
+      "state": {
+        "session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+        "generation": 1,
+        "revision": 6,
+        "kind": "query",
+        "date": "2º de enero de 867  d. C.",
+        "speed": 5,
+        "manual": true,
+        "event": false,
+        "succession": false,
+        "reason": ""
+      },
+      "foreground": true
+    }
+  ],
+  "tolk_outputs": 40,
+  "tolk_all_accepted": true,
+  "protocol_errors": 0,
+  "speech_errors": 0,
+  "reader_stderr_bytes": 0,
+  "gui_warnings_bytes": 0,
+  "native_error_headers": 766,
+  "native_error_counts": {
+    "pdx_data_localize.cpp:161": 754,
+    "tutorialstate.h:288": 2,
+    "characterhistory.cpp:544": 1,
+    "characterhistory.cpp:102": 4,
+    "succession_order.cpp:798": 2,
+    "jomini_script_system.cpp:304": 3
+  },
+  "native_error_last_time_jst": "13:31:56",
+  "first_clock_query_jst": "13:32:50",
+  "shift_z_callbacks": 4,
+  "space_callbacks": 2,
+  "native_z_callbacks": 0,
+  "observed_speeds": [
+    3,
+    5
+  ],
+  "observed_dates": [
+    "867-01-01",
+    "867-01-02"
+  ],
+  "confirmed_scope": [
+    "Consulta repetida de fecha, velocidad y pausa con Shift+Z",
+    "Espacio reanuda y pausa con anuncio del resultado",
+    "Shift+Z conserva la velocidad en el recorrido observado"
+  ],
+  "not_observed": [
+    "Velocidades 1, 2 y 4",
+    "Z sola",
+    "Pausa por evento o sucesion",
+    "Tecla mantenida",
+    "Consulta desde otros modales"
+  ],
+  "functional_mod_errors_observed": [],
+  "minor_findings": [
+    "Punto duplicado tras d. C. en la frase enviada a Tolk"
+  ],
+  "game_pid": 12596,
+  "game_responding_at_review": true,
+  "game_closed": false,
+  "logs_reset": false
+}

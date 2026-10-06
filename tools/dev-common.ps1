@@ -7,6 +7,8 @@ $script:WindowFiles = @('gui/game_rules.gui','gui/window_dlc_info.gui','aac-runt
 $script:ManagedFiles += $script:WindowFiles
 $script:BeforeGeographyFiles = @($script:ManagedFiles)
 $script:ManagedFiles += @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui')
+$script:BeforeClockFiles = @($script:ManagedFiles)
+$script:ManagedFiles += @('gui/hud.gui')
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -57,6 +59,7 @@ function Read-DevReceipt($Paths) {
     $keyboardFiles = @($script:BeforeGeographyFiles | Where-Object { $_ -ne 'aac-runtime/companion/gui_diagnostics.py' })
     $previousFiles = @($keyboardFiles | Where-Object { $_ -ne 'aac-runtime/companion/keyboard_trace.py' })
     $legacyFiles = @($previousFiles | Where-Object { $_ -ne 'gui/frontend_bookmarks.gui' })
+    $beforeClockInventory = -not @(Compare-Object ($script:BeforeClockFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -72,7 +75,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

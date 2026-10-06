@@ -1,3 +1,58 @@
+**0.2: Z/X confirmados en 621d0533; commit autorizado por el jugador.**
+La prueba 0.1.55 registra cinco anuncios de velocidad 4/3/2/1/2, dos Shift+Z
+y un Espacio, todos con pulsaciones físicas sin repetición. La pausa por
+La Contienda ibérica sigue tras retirar pausa manual y se anuncia como tal.
+46 anuncios Tolk aceptados; protocolo/voz sin errores, stderr y gui_warnings
+vacíos. Treinta errores nativos anteriores a campaña, sin errores funcionales
+del mod. El punto duplicado tras d. C. se corrige para 0.2; ocho pruebas del
+reloj pasan, incluida regresión con fecha real. Se conserva 0.1.55 en la
+identidad de la prueba y 0.2 en la entrega. No extender confirmación a límites
+sin cambio, velocidad 5, tecla mantenida, sucesión ni puntuación corregida.
+0.2 instalada y verificada: 20 archivos, sesión 29f01c87; juego cerrado,
+sin arrancarlo ni reiniciar registros.
+Véase docs/validacion-velocidad-0.1.55.md y JSON. No reiniciar logs de esta prueba.
+
+**Numeración acordada con el jugador el 6 de octubre de 2026:** la siguiente
+entrega comienza la serie **0.2**, porque el desarrollo ya está dentro de la
+partida. La prueba en curso corresponde a 0.1.55; conservar esa identidad en
+su revisión y evidencia. Aplicar 0.2 a la próxima entrega de implementación.
+
+**0.1.55 instalada: anuncios Z/X.** OnDecreaseGameSpeed/OnIncreaseGameSpeed
+siguen siendo las acciones; el publicador del reloj lee GetCurrentGameSpeed
+tras el callback y AACT1 speed_down/speed_up anuncia solo Velocidad N.
+Cada solicitud incrementa revisión, incluidos los extremos sin cambio.
+Receptores Z/X separados de otros atajos, con sonidos y tipo nativos;
+Shift+Z conserva su cesión mediante enabled. Siete pruebas del reloj y 21
+regresiones pertinentes pasan. Verificados 20 archivos instalados y contrato
+de arranque, sesión 621d0533. CK3 cerrado al instalar; no se arrancó ni se
+reiniciaron registros. Pendiente de prueba física; no extender la confirmación
+de 0.1.54. Véase docs/velocidad-0.1.55.md y su evidencia JSON.
+
+**0.1.54 probada: reloj confirmado en 594508aa.** El jugador confirma la
+prueba. Cuatro Shift+Z físicos publican fecha, velocidad y pausa; dos Espacios
+anuncian Corriendo y En pausa. Fecha avanza de 1 a 2 de enero de 867; velocidades
+3 y 5 observadas, ningún callback decrease_z por Shift+Z. Cuarenta anuncios Tolk
+aceptados, seis del reloj; protocolo/voz sin errores, stderr y gui_warnings vacíos.
+766 cabeceras de errores nativos anteriores a campaña, principalmente
+FRONTEND_CONTINUE_TT. Sin errores funcionales del mod. Detalle menor registrado:
+punto duplicado tras d. C.; no se modifica código en la revisión. CK3 sigue
+abierto y respondiendo. No extender a velocidades 1/2/4, Z sola, evento/sucesión,
+tecla mantenida u otros modales. Véase docs/validacion-reloj-0.1.54.md y JSON.
+
+**0.1.54 instalada: reloj de campaña.** Shift+Z consulta fecha, velocidad
+1-5 y pausa efectiva. La GUI original no tiene receptor _shift_z; el generador
+repite esta comprobación. Espacio conserva OnPause y solicita leer el resultado
+tras el callback nativo, respetando pausa por evento y sucesión. El adaptador
+vive dentro de timeline_widget, solo con partida iniciada de un jugador;
+ningún getter de campaña se introduce en el frontend. AACT1 llega a Tolk sin
+modificar Focus ni WindowStack. Z conserva OnDecreaseGameSpeed en receptores
+separados, que ceden Shift+Z mediante enabled. AAC_CLOCK_INPUT1 registra los
+callbacks de consulta, pausa y Z. Verificados los 20 archivos instalados y
+el contrato de CK3; seis pruebas específicas y 25 de instalación aprobadas.
+No se arrancó CK3 ni se reiniciaron registros. Pendiente de prueba física;
+no dar por confirmado el despacho de Shift+Z ni los anuncios en campaña.
+Véase docs/reloj-campana-0.1.54.md y su evidencia estructurada.
+
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
 **0.1.53 probada; inicio de campaña confirmado en 32322ea6.**

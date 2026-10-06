@@ -1,0 +1,30 @@
+{
+  "version": "0.1.55-experimental",
+  "game_version": "1.20.0.3",
+  "recorded_utc": "2026-10-06T04:41:41.766780+00:00",
+  "installed_session": "621d0533-d87c-4a3c-808c-b1f372b458ed",
+  "payload": "out/speed-0.1.55",
+  "keys": {
+    "Z": "OnDecreaseGameSpeed",
+    "X": "OnIncreaseGameSpeed"
+  },
+  "speed_source": "GetCurrentGameSpeed",
+  "unchanged_limits_announced": true,
+  "shift_z_protection_preserved": true,
+  "clock_tests_passed": 7,
+  "regression_tests_passed": 21,
+  "regression_modules": [
+    "test_core",
+    "test_keyboard_trace",
+    "test_speech",
+    "test_game_contract"
+  ],
+  "managed_files": 20,
+  "receipt_hashes_verified": true,
+  "launch_contract_verified": true,
+  "installed_hud_sha256": "2818FEAC0C66CCEFC3092D6BADD860D5BC8F96EC71AC8804C8A1DBC9C148B8A3",
+  "game_started": false,
+  "game_open_at_install": false,
+  "logs_reset": false,
+  "player_confirmation": false
+}

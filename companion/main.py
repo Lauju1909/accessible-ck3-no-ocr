@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import threading
 import time
-from protocol import Decoder, Focus, Item
+from protocol import Decoder, Focus, Item, ClockState
 from speech import Speech
 from keyboard_trace import KeyboardTrace
 from gui_diagnostics import DiagnosticDecoder, CharacterProbeFeedback
@@ -80,7 +80,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     decoder = Decoder(manifest['session'], identities, readings,
                       controls=manifest.get('semantic_controls', {}), windows=window_contract,
                       collections=manifest.get('collections', {}),
-                      identity_families=manifest.get('identity_families', {}))
+                      identity_families=manifest.get('identity_families', {}),
+                      campaign_clock=manifest.get('campaign_clock', {}).get('enabled', False))
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
@@ -103,6 +104,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                              geography=manifest.get('geography', {}).get('enabled', False))
     active = False
     last_item: Item | None = None
+    clock_stamp = (0, 0)
     last_spoken: tuple[object, ...] | None = None
     recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
     if gui_config:
@@ -128,6 +130,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     decoder.pending = b''
                     gui_decoder.reset()
                     focus = Focus()
+                    clock_stamp = (0, 0)
                     stack = WindowStack(manifest['session'], window_contract)
                     identities_observed.reset()
                     collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
@@ -148,6 +151,16 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     recorder.write({'event': 'gui_diagnostic_error', 'error': error})
                 gui_decoder.errors.clear()
                 for item in decoder.feed(chunk):
+                    if isinstance(item, ClockState):
+                        stamp = (item.generation, item.revision)
+                        if stamp <= clock_stamp:
+                            recorder.write({'event': 'clock_stale_rejected', 'state': asdict(item)})
+                            continue
+                        clock_stamp = stamp
+                        recorder.write({'event': 'campaign_clock', 'state': asdict(item), 'foreground': active})
+                        if active and speech:
+                            speech.say(item.speech)
+                        continue
                     if isinstance(item, WindowTransition):
                         if stack.apply(item):
                             if item.path[-1] != 'bookmarks':
@@ -203,6 +216,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     recorder.write({'event': 'character_field_error', 'text': notice})
                     if speech and active:
                         speech.say(notice)
+                if active and speech and any(error.startswith('AACT1:') for error in decoder.errors):
+                    speech.say('No se pudo leer la fecha y el estado del juego. El error qued\u00f3 registrado.')
                 decoder.errors.clear()
                 for error in collections.errors:
                     recorder.write({'event': 'collection_error', 'error': error})

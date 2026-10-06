@@ -1,0 +1,39 @@
+{
+  "version": "0.1.54-experimental",
+  "game_version": "1.20.0.3",
+  "recorded_utc": "2026-10-06T04:29:02.273294+00:00",
+  "installed_session": "594508aa-82ec-4248-a0b7-48c372195d1e",
+  "payload": "out/dev-builds/5f2892be-25f6-4ff6-b5d4-75f200a32687",
+  "installed_target": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3",
+  "managed_files": 20,
+  "installed_receipt_hashes_verified": true,
+  "launch_manifest_contract_verified": true,
+  "native_hud_sha256": "77D0BEEDEFE23EEE22B24C1C0B160AE5EE8EC938868D3F4B7AE76296347A6AC6",
+  "installed_hud_sha256": "CE4AAD262E0D22DB3BDF16E6FE358387B4B1E5CB8A9C9574A6E408D08F5686AD",
+  "original_gui_shift_z_receivers": 0,
+  "general_tests": {
+    "total": 276,
+    "passed_initially": 274,
+    "initial_failures": 2,
+    "failed_tests": [
+      "test_probe_is_isolated_and_only_switches_one_safe_scenario",
+      "test_real_contract_single_emitter_and_native_selection_actions"
+    ],
+    "cause": "Comprobaciones antiguas contaban seis marcas AAC_START1 existentes como emisores de lectura.",
+    "updated_tests_passed_on_rerun": 2
+  },
+  "clock_tests_passed": 6,
+  "installer_tests_passed": 25,
+  "installer_test_profile": "runtime/dev-install-tests/1c8f5cfa-1c36-48f8-a906-8083f08cff61",
+  "game_started_by_agent": false,
+  "game_closed_by_agent": false,
+  "logs_reset": false,
+  "physical_keyboard_screen_reader_confirmation": false,
+  "pending": [
+    "Shift+Z fisico sin cambio de velocidad",
+    "Voz de fecha y velocidad",
+    "Pausa/reanudacion por Espacio",
+    "Pausa por evento o sucesion",
+    "Modales y repeticion de teclas"
+  ]
+}

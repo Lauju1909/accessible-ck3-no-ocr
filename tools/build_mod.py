@@ -11,13 +11,14 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.53-experimental'
+VERSION = '0.2-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
 HASHES = {
+    'game/gui/hud.gui': '77D0BEEDEFE23EEE22B24C1C0B160AE5EE8EC938868D3F4B7AE76296347A6AC6',
     'game/gui/shared/portraits.gui': '100C69221B42E0953261BD43B88613FA08BCB7F04D1BBEF18BA3C7AECDAB9FD1',
     'game/gui/shared/cooltip.gui': '6D698DC58C09386016042680DD171956AC8DA5DDD108E3D94A55C6B9EA22F7C9',
     'game/gui/multiplayer_lobby.gui': '55704CF6AEC8DEAF01A0077AA19731FF7F1047F9491AA524B978DED7FC3F156F',
@@ -252,7 +253,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     extra_targets = (*detail_targets, *lobby_targets) if details else probe_targets
     allowed = {'gui/frontend_bookmarks.gui', 'gui/frontend_main.gui', 'gui/game_rules.gui',
                'gui/window_dlc_info.gui', 'gui/multiplayer_lobby.gui', 'gui/multiplayer_types.gui',
-               'descriptor.mod', 'aac-manifest.json'}
+               'gui/hud.gui', 'descriptor.mod', 'aac-manifest.json'}
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
         raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
@@ -376,6 +377,15 @@ def generate(game: Path, output: Path, session: str, test: bool,
                 lobby_source, _ = start_types(lobby_source, session)
             lobby_source = finish_surface(lobby_source)
         (output / 'gui' / filename).write_text(lobby_source, encoding='utf-8-sig')
+    from campaign_clock import adapt as adapt_clock, contract as clock_contract
+    hud = (game/'game/gui/hud.gui').read_text(encoding='utf-8-sig')
+    if details:
+        import re
+        for gui in (game/'game/gui').rglob('*.gui'):
+            if re.search(r'(?:shortcut\s*=\s*"?_shift_z\b|shift\+z)', gui.read_text(encoding='utf-8-sig'), re.IGNORECASE):
+                raise ValueError(f'Shift+Z tiene otro receptor: {gui}')
+        hud = adapt_clock(hud, (game/'game/gui/shortcuts.shortcuts').read_text(encoding='utf-8-sig'), session)
+    (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
     collection_contract: dict[str, object] = {'enabled': False}
@@ -395,6 +405,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest: dict[str, object] = {'session': session, 'version': version, 'test_navigation': test, 'hashes': HASHES, 'reading_controls': contracts(), 'gui_diagnostics': diagnostics, 'collection_probe': collection_contract, 'collections': collections,
         'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
     manifest['windows'] = PARENTS if collection_reading else {}
+    manifest['campaign_clock'] = clock_contract() if details else {'enabled': False}
     manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
     manifest['semantic_controls'].update(rule_contracts)

@@ -124,6 +124,17 @@ class BookmarkCollectionsProbeTests(unittest.TestCase):
                 if prop.key in ("on_start", "on_finish", "onclick")
                 and "ExecuteConsoleCommand(" in prop.value
             ]
+            # Empezar publica seis marcas de diagnostico desde 0.1.52;
+            # no son emisores de lectura ni pertenecen a esta sonda.
+            start_writers = [(block, value) for block, value in console_writers
+                             if 'help help AAC_START1|' in value]
+            self.assertEqual({block.get('name') for block, _ in start_writers},
+                {f'aac_start_{window}_{kind}' for window in ('bookmarks', 'character')
+                 for kind in ('missing', 'blocked', 'activate')})
+            self.assertEqual(len(start_writers), 6)
+            console_writers = [(block, value) for block, value in console_writers
+                               if 'help help AAC_START1|' not in value]
+            self.assertNotIn('AACT1|', produced_text)
             self.assertEqual(len(console_writers), 1,
                              "La sonda debe compartir el único emisor del lector.")
             self.assertIn("aac_bm_transport_wire", console_writers[0][1])
