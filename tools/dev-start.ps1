@@ -8,28 +8,33 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-common.ps1"
 . "$PSScriptRoot/dev-logs.ps1"
 try {
-    # Mismo perfil habitual que el lanzador de ficha ya confirmado.
-    if (-not $UserDir) {
-        $documentsProfile = Resolve-DevUserDir ''
-        $knownProfile = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'OneDrive/Documentos/Paradox Interactive/Crusader Kings III'
-        $knownReceipt = Join-Path $knownProfile 'mod/alfreds-accessible-ck3/.aac-dev-install.json'
-        $UserDir = if (Test-Path -LiteralPath $knownReceipt -PathType Leaf) { $knownProfile } else { $documentsProfile }
-    }
-    # Una generación nueva por proceso impide reutilizar mensajes de sesiones anteriores.
-    & "$PSScriptRoot/dev-install.ps1" -GameRoot $GameRoot -UserDir $UserDir -CollectionProbe:$CollectionProbe -CharacterProbe:$CharacterProbe
+    if (Get-Process ck3 -ErrorAction SilentlyContinue) { throw 'Cierra CK3 antes de arrancar. No se cerrará automáticamente.' }
+    if ($CollectionProbe -and $CharacterProbe) { throw 'Selecciona una sola sonda.' }
+    $UserDir = Resolve-DevPreferredUserDir $UserDir
     $paths = Get-DevPaths $UserDir
     $receipt = Read-DevReceipt $paths
-    if (-not $receipt) { throw 'Falta el manifiesto de instalación.' }
-    $manifestPath = Join-Path $paths.Target 'aac-manifest.json'
-    $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($CharacterProbe) {
-        foreach ($file in $receipt.files.PSObject.Properties) {
-            if ((Get-HashOrNull (Join-Path $paths.Target $file.Name)) -ne $file.Value) {
-                throw "No coincide el archivo instalado de la sonda: $($file.Name)"
-            }
+    if (-not $receipt) { throw 'No hay un mod instalado. Ejecuta primero dev_install.bat.' }
+    if (-not [string]::Equals($receipt.game_root, [IO.Path]::GetFullPath($GameRoot).TrimEnd('\','/'), [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'La instalación corresponde a otra carpeta de CK3. Ejecuta dev_install.bat con -GameRoot y -UserDir.'
+    }
+    foreach ($relative in $receipt.files.PSObject.Properties.Name) {
+        if (-not (Test-Path -LiteralPath (Join-Path $paths.Target $relative) -PathType Leaf)) {
+            throw "Falta un archivo instalado: $relative. Ejecuta dev_install.bat."
         }
     }
+    if (-not (Test-Path -LiteralPath $paths.Descriptor -PathType Leaf)) { throw 'Falta el descriptor. Ejecuta dev_install.bat.' }
+    $config = Read-DevConfig $paths.Config
+    if (@($config.enabled_mods) -notcontains "mod/$script:DevId.mod") { throw 'El mod no está activado. Ejecuta dev_install.bat.' }
     $python = (Get-Command python -ErrorAction Stop).Source
+    $manifestPath = Join-Path $paths.Target 'aac-manifest.json'
+    $mode = if ($CharacterProbe) { 'character' } elseif ($CollectionProbe) { 'collection' } else { 'normal' }
+    # Leer solo el resumen en PowerShell; el manifiesto completo puede ocupar decenas de MB.
+    $summary = & $python -B "$PSScriptRoot/launch_manifest.py" --manifest $manifestPath --game $GameRoot --mode $mode
+    if ($LASTEXITCODE -ne 0) { throw 'No se puede arrancar con esta instalación. Revisa el diagnóstico anterior.' }
+    $manifest = $summary | ConvertFrom-Json
+    # La identidad del payload se conserva. Los logs se vacían con CK3 cerrado;
+    # run_id distingue cada ejecución sin reescribir el mod instalado.
+    $runId = [Guid]::NewGuid().ToString()
     $pythonw = Join-Path (Split-Path $python -Parent) 'pythonw.exe'
     if (-not (Test-Path -LiteralPath $pythonw)) { $pythonw = $python }
     $logs = Reset-DevLogs $paths.Root
@@ -50,6 +55,6 @@ try {
     $arguments = @('-B', (Join-Path $paths.Target 'aac-runtime/companion/main.py'), '--log', $logs.DebugLog, '--manifest', (Join-Path $paths.Target 'aac-manifest.json'), '--pid', [string]$game.Id, '--audit', (Join-Path $auditDir 'reader.jsonl'))
     $quoted = ($arguments | ForEach-Object { '"'+$_+'"' }) -join ' '
     $reader = Start-Process -FilePath $pythonw -ArgumentList $quoted -WindowStyle Hidden -RedirectStandardError (Join-Path $auditDir 'reader.stderr.txt') -PassThru
-    [IO.File]::WriteAllText((Join-Path $auditDir 'session.json'), (@{game_pid=$game.Id; reader_pid=$reader.Id; user_dir=$paths.Root; session=$manifest.session; character_probe=[bool]$CharacterProbe} | ConvertTo-Json))
+    [IO.File]::WriteAllText((Join-Path $auditDir 'session.json'), (@{game_pid=$game.Id; reader_pid=$reader.Id; user_dir=$paths.Root; session=$manifest.session; run_id=$runId; character_probe=[bool]$CharacterProbe} | ConvertTo-Json))
     Write-Output "Diagnóstico: $auditDir"
 } catch { Write-Error $_; exit 1 }

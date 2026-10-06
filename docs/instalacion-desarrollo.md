@@ -6,6 +6,12 @@ Los puntos de entrada son `dev_install.bat`, `dev_uninstall.bat` y `dev_start.ba
 
 **Estado al 2026-09-29:** instalada **0.1.6 experimental** en el perfil habitual. El jugador confirmó con lector el cierre por Intro, resumen y retorno; Escape no fue probado en esa sesión. Los once archivos gestionados coinciden con el recibo. Véanse [entrega 0.1.6](cesion-atajos-0.1.6.md), [estado actual](estado-y-herramientas-2026-09-29.md) y [tutorial](tutorial-bienvenida.md). Los resultados anteriores se conservan como historial.
 
+**Arranque separado de la instalación (2026-10-06).** `dev_start.bat` no genera, copia ni instala el mod. Ejecutar `dev_install.bat` una vez y después de actualizar el código. Para Alt+D, instalar con `dev_install.bat -CharacterProbe` antes de usar su iniciador. El arranque rechaza una variante distinta, archivos ausentes/modificados, cambios del contrato del juego o un mod desactivado, antes de reiniciar registros.
+
+La identidad `session` del payload permanece estable entre arranques; `run_id` en `session.json` identifica cada ejecución. Los registros se vacían con CK3 cerrado y acceso exclusivo antes de lanzar procesos nuevos. No se regeneran GUI para cambiar la identidad. El resumen del manifiesto se lee con Python para evitar convertir sus 46,5 MB completos a objetos PowerShell.
+
+Verificación: `powershell -NoProfile -File tests/test-dev-start.ps1` cubre 11 casos con procesos simulados y archivos reales aislados, incluidos dos arranques, conservación del payload y rechazos sin truncar logs. No equivale a una prueba física con NVDA. La comprobación de manifiesto y hashes del juego instalado tardó 0,85 s; no es el tiempo total del iniciador.
+**Arranque real revisado el 2026-10-06.** A las 11:24 JST, `run_id` `06fd519f-e2ad-470e-aee2-61a97d1a7e37` abrió CK3 (PID 8944) y la compañera (PID 2712), conservando el payload `11bb04ed` de 0.1.51. La compañera empezó con offset cero, detectó NVDA y recibió el control Continuar del menú. `reader.stderr.txt` y `gui_warnings.log` están vacíos; no hay errores de protocolo/lector registrados. El juego perdió primer plano antes de publicar Continuar: este tramo no acredita un anuncio hablado ni navegación física. `error.log` repite el error de localización nativo `FRONTEND_CONTINUE_TT`, ya documentado en la revisión anterior de 0.1.51; no es un fallo nuevo del iniciador. Las 11 pruebas de arranque, 6 de registros y 25 de instalación pasan.
 ## Uso
 
 Con CK3 cerrado:
@@ -19,6 +25,7 @@ Con CK3 cerrado:
 Para ejecutar la sonda instalable de identidades y colecciones, con CK3 cerrado:
 
 ```powershell
+.\dev_install.bat -CollectionProbe
 .\dev_start_collection_probe.bat
 ```
 
@@ -28,14 +35,14 @@ Entrar en Nueva partida con el teclado y cerrar la bienvenida si aparece. La son
 .\check_collection_probe.bat
 ```
 
-El comprobador exige identidades visibles inequívocas, una única selección por generación, cambio real de escenario y ausencia de identidades de personaje arrastradas. El lanzador específico equivale a `dev_start.bat -CollectionProbe`. Ejecutar después `dev_start.bat` sin el modificador reinstala la variante normal.
+El comprobador exige identidades visibles inequívocas, una única selección por generación, cambio real de escenario y ausencia de identidades de personaje arrastradas. El lanzador específico equivale a `dev_start.bat -CollectionProbe`. Para volver a la variante normal, ejecutar `dev_install.bat` y después `dev_start.bat`.
 
-Si el comprobador indica que el mod instalado no contiene la sonda, se ha instalado la variante normal. Ejecutar `dev_start_collection_probe.bat` con CK3 cerrado instala la sonda y arranca el juego con el lector. El instalador de la sonda muestra ahora este mismo lanzador; antes recomendaba incorrectamente el arranque normal, que sustituía la sonda.
+Si el comprobador indica que el mod instalado no contiene la sonda, se ha instalado la variante normal. Ejecutar `dev_install.bat -CollectionProbe` con CK3 cerrado instala la sonda; después `dev_start_collection_probe.bat` arranca el juego con el lector. El instalador de la sonda muestra ahora este mismo lanzador; antes recomendaba incorrectamente el arranque normal, que sustituía la sonda.
 
 Son acciones alternativas según lo que necesites, no una secuencia para ejecutar seguida:
 
 - `dev_install.bat`: verifica los hashes de la versión del juego, genera el mod desde la GUI local, copia la compañera y las dos DLL existentes y registra el descriptor en `dlc_load.json`. Repetirlo actualiza la instalación sin duplicar la entrada.
-- `dev_start.bat`: actualiza la instalación para obtener una nueva identidad de sesión y arranca CK3 directamente con `-debug_mode` y la compañera del lector. Usa el perfil habitual y sus partidas. NVDA debe estar abierto. No requiere pasar por el launcher.
+- `dev_start.bat`: verifica la instalación existente y arranca CK3 directamente con `-debug_mode` y la compañera del lector. Usa el perfil habitual y sus partidas. NVDA debe estar abierto. No requiere pasar por el launcher.
 - `dev_uninstall.bat`: retira los archivos que instaló y revierte su cambio de activación. Repetirlo cuando no existe una instalación gestionada no modifica nada.
 
 Los tres rechazan la operación mientras hay un proceso CK3 abierto; no lo cierran. No necesitan elevación administrativa para una carpeta Documentos accesible al usuario. Los BAT propagan argumentos y códigos de salida; ante error mantienen la ventana abierta. `ExecutionPolicy Bypass` se aplica solamente al proceso PowerShell del BAT, sin cambiar la política guardada del sistema.
@@ -48,7 +55,7 @@ Rutas alternativas, por ejemplo para un perfil de desarrollo separado:
 .\dev_uninstall.bat -UserDir "D:\pruebas\ck3"
 ```
 
-Usa el mismo `UserDir` para las tres acciones. La ausencia de `UserDir` hace que Windows resuelva Documentos mediante su API. En este equipo devuelve `C:\Users\alfre\OneDrive\Documentos`. Las primeras pruebas solo comprobaron esa ruta en lectura; posteriormente se instaló allí el mod en el perfil habitual, verificado de nuevo el 2026-09-29.
+Usa el mismo `UserDir` para las tres acciones. Sin `UserDir`, instalación y arranque priorizan el perfil habitual de OneDrive si contiene un recibo gestionado; en otro caso Windows resuelve Documentos mediante su API. La desinstalación conserva su resolución por Documentos: indicar `UserDir` si corresponde al perfil alternativo. Las primeras pruebas solo comprobaron esa ruta en lectura; posteriormente se instaló allí el mod en el perfil habitual, verificado de nuevo el 2026-09-29.
 
 ## Archivos gestionados
 
@@ -59,7 +66,7 @@ Dentro de `Documentos\Paradox Interactive\Crusader Kings III`:
 - `mod/alfreds-accessible-ck3/.aac-dev-install.json`: propietario, inventario SHA-256, ruta del perfil y datos necesarios para restaurar la configuración.
 - `dlc_load.json`: se añade exclusivamente `mod/alfreds-accessible-ck3.mod` a `enabled_mods`, preservando los demás mods, DLC deshabilitados y campos adicionales.
 
-El juego base queda en solo lectura. No se copian las DLL a sus binarios, no se modifica Steam ni la base de datos del launcher y no se editan partidas o preferencias. El launcher puede regenerar `dlc_load.json` al arrancar desde Steam: `dev_start.bat` vuelve a registrar el mod y arranca directamente con los argumentos y la compañera necesarios. Una instalación copiada no implica que arrancar por Steam vaya a iniciar esa compañera.
+El juego base queda en solo lectura. No se copian las DLL a sus binarios, no se modifica Steam ni la base de datos del launcher y no se editan partidas o preferencias. El launcher puede regenerar `dlc_load.json` al arrancar desde Steam: `dev_start.bat` comprueba que el mod siga activado y arranca directamente con los argumentos y la compañera necesarios. Si está desactivado, pide ejecutar `dev_install.bat`. Una instalación copiada no implica que arrancar por Steam vaya a iniciar esa compañera.
 
 La desinstalación restaura exactamente los bytes previos de `dlc_load.json` si no hubo cambios ajenos. Si el jugador modificó después la lista, retira solo la entrada propia que añadió, conservando esos cambios, incluso después de reinstalar. Si el archivo no existía, lo retira cuando sigue siendo exclusivamente el creado por el instalador.
 

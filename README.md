@@ -383,8 +383,8 @@ Para continuar, usar el [diseño de DLC e Ironman](docs/nueva-partida.md#continu
 Con CK3 cerrado y NVDA abierto:
 
 - `dev_install.bat` instala o actualiza el mod.
-- `dev_start.bat` actualiza y arranca CK3 con la compañera del lector, usando el perfil habitual.
-- `dev_start_collection_probe.bat` instala y arranca la sonda de identidades en el perfil habitual, sin tener que escribir argumentos. Equivale a `dev_start.bat -CollectionProbe`. Al entrar en Nueva partida publica grupos, escenarios y personajes, cambia una vez de escenario y no inicia campaña.
+- `dev_start.bat` verifica el mod ya instalado y arranca CK3 con la compañera del lector, usando el perfil habitual.
+- `dev_start_collection_probe.bat` arranca la sonda de identidades previamente instalada con `dev_install.bat -CollectionProbe`. Equivale a `dev_start.bat -CollectionProbe`. Al entrar en Nueva partida publica grupos, escenarios y personajes, cambia una vez de escenario y no inicia campaña.
 - `check_collection_probe.bat` valida después las dos generaciones publicadas y rechaza identidades desconocidas, ambiguas o arrastradas.
 - `dev_uninstall.bat` retira los archivos gestionados y revierte su cambio de activación, conservando partidas y otros mods.
 

@@ -16,6 +16,13 @@ function Resolve-DevUserDir([string]$UserDir) {
     }
     return [IO.Path]::GetFullPath($UserDir).TrimEnd('\','/')
 }
+function Resolve-DevPreferredUserDir([string]$UserDir) {
+    if ($UserDir) { return Resolve-DevUserDir $UserDir }
+    $knownProfile = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'OneDrive/Documentos/Paradox Interactive/Crusader Kings III'
+    $knownReceipt = Join-Path $knownProfile "mod/$script:DevId/.aac-dev-install.json"
+    if (Test-Path -LiteralPath $knownReceipt -PathType Leaf) { return Resolve-DevUserDir $knownProfile }
+    return Resolve-DevUserDir ''
+}
 function Assert-NoLinks([string]$Path) {
     $cursor = [IO.Path]::GetFullPath($Path)
     while ($cursor) {

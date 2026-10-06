@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-common.ps1"
 try {
     if (Get-Process ck3 -ErrorAction SilentlyContinue) { throw 'Cierra CK3 antes de instalar o actualizar. No se cerrará automáticamente.' }
+    $UserDir = Resolve-DevPreferredUserDir $UserDir
     $repo = Split-Path $PSScriptRoot -Parent
     $payload = Join-Path $repo ('out/dev-builds/' + [Guid]::NewGuid().ToString())
     $python = (Get-Command python -ErrorAction Stop).Source
