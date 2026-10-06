@@ -69,7 +69,7 @@ class Recorder:
         self.file.close()
 
 
-from event_model import EventMessage, EventReader
+from event_model import EventActivationWatch, EventMessage, EventReader
 
 
 def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path) -> None:
@@ -92,13 +92,20 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     probe_notice: str | None = None
     focus = Focus()
     events = EventReader()
+    activation = EventActivationWatch()
     event_read_error = False
     collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
     recorder = Recorder(audit)
     process = GameProcess(pid)
     speech = None if diagnostic else Speech(Path(__file__).resolve().parents[1]/'mod', recorder.write)
     offset = log.stat().st_size if log.exists() else 0
+    def event_stamp() -> tuple[int, int]:
+        latest = events.latest
+        return max(stack.stamp, (latest.generation, latest.revision) if latest else (0, 0))
+
     def keyboard_context() -> dict[str, object] | None:
+        if activation.released:
+            return None
         item = focus.latest
         if item is None:
             if stack.path == ('campaign', 'event'):
@@ -127,6 +134,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
         while process.alive():
             for event in keyboard.drain():
                 recorder.write(event)
+                snapshot = event.get('last_snapshot') or {}
+                if (event.get('event') == 'key_input' and event.get('key') == 'enter' and event.get('phase') == 'down'
+                        and not event.get('repeat') and not any((event.get('modifiers') or {}).values())
+                        and snapshot.get('window') == 'event' and snapshot.get('can_activate')):
+                    activation.activate(event_stamp(), time.monotonic())
                 if event.get('event') == 'keyboard_trace_error' and keyboard.event_navigation and not keyboard_error_reported:
                     keyboard_error_reported = True
                     if speech and process.foreground():
@@ -149,6 +161,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     gui_decoder.reset()
                     focus = Focus()
                     events = EventReader()
+                    activation = EventActivationWatch()
                     event_read_error = False
                     clock_stamp = (0, 0)
                     stack = WindowStack(manifest['session'], window_contract)
@@ -287,6 +300,13 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             recorder.write({'event': 'character_probe_observed', 'session': manifest['session'],
                                             'marker': probe_feedback.marker, 'count': record['callback_count'], 'text': notice})
                             probe_notice = notice
+            # Tras Intro en una opción debe llegar otro evento o «Campaña».
+            activation.observe(event_stamp())
+            if activation.expire(time.monotonic()):
+                notice = 'No se confirmó el regreso a la campaña. El teclado queda libre.'
+                recorder.write({'event': 'event_activation_unconfirmed', 'stamp': list(activation.stamp), 'text': notice})
+                if speech and active:
+                    speech.say(notice)
             expired = collections.expire()
             identity_expired = identities_observed.expire()
             if identity_expired is not None:

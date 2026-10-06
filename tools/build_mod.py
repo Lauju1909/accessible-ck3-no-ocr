@@ -1,4 +1,4 @@
-"""Genera un experimento local de navegaciÃ³n; no distribuye archivos de CK3."""
+"""Genera un experimento local de navegación; no distribuye archivos de CK3."""
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.2.3-experimental'
+VERSION = '0.2.5-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -59,7 +59,7 @@ def expression(value: str, *, localized: bool = False) -> str:
         return f"Localize('{value}')"
     if value in ('yes', 'no'):
         return f"'(bool){value}'"
-    raise ValueError(f'ExpresiÃ³n no admitida: {value}')
+    raise ValueError(f'Expresión no admitida: {value}')
 
 
 def concatenate(parts: list[str]) -> str:
@@ -83,7 +83,7 @@ def controls(source: str, document: Block) -> list[Control]:
         if label is None:
             labels = [n.get('text') for n in block.descendants() if n.kind == 'text_single' and n.get('text')]
             if len(labels) != 1:
-                raise ValueError(f'Etiqueta no Ãºnica: {logical}')
+                raise ValueError(f'Etiqueta no única: {logical}')
             label = labels[0]
         assert label is not None
         enabled: list[str] = []
@@ -121,7 +121,7 @@ def focus_expression(direction: int) -> str:
 
 def annotation(control: Control, session: str) -> str:
     # Emite desde un hijo del control original: conserva su contexto y visibilidad heredada.
-    # La etiqueta y habilitaciÃ³n proceden de las propiedades originales verificadas.
+    # La etiqueta y habilitación proceden de las propiedades originales verificadas.
     message = concatenate([
         f"'help help AAC1|{session}|main|'", "GetVariableSystem.Get('aac_generation')", "'|'",
         "GetVariableSystem.Get('aac_revision')", f"'|{control.logical_id}|{control.identity}|{control.section}|'",
@@ -154,8 +154,8 @@ def annotation(control: Control, session: str) -> str:
 TRANSPORT = transport()
 
 def navigation(test: bool) -> str:
-    # En la versiÃ³n verificada, las mutaciones en on_start avanzaban dos veces.
-    # on_finish con duraciÃ³n explÃ­cita se verifica mediante el recorrido vivo.
+    # En la versión verificada, las mutaciones en on_start avanzaban dos veces.
+    # on_finish con duración explícita se verifica mediante el recorrido vivo.
     content = '''
     state = {
         name = aac_initialize
@@ -229,10 +229,10 @@ def navigation(test: bool) -> str:
 def verify_game_contract(game: Path) -> None:
     metadata = json.loads((game/'launcher/launcher-settings.json').read_text(encoding='utf-8-sig'))
     if metadata.get('rawVersion') != GAME_VERSION:
-        raise ValueError(f'VersiÃ³n de CK3 no admitida: {metadata.get("rawVersion")}; se requiere {GAME_VERSION}.')
+        raise ValueError(f'Versión de CK3 no admitida: {metadata.get("rawVersion")}; se requiere {GAME_VERSION}.')
     for relative, expected in HASHES.items():
         if not (game/relative).is_file() or hashlib.sha256((game/relative).read_bytes()).hexdigest().upper() != expected:
-            raise ValueError(f'Contrato de versiÃ³n no reconocido: {relative}')
+            raise ValueError(f'Contrato de versión no reconocido: {relative}')
 
 
 def generate(game: Path, output: Path, session: str, test: bool,
@@ -240,11 +240,11 @@ def generate(game: Path, output: Path, session: str, test: bool,
              collection_probe: bool = False, character_probe: bool = False) -> dict[str, object]:
     uuid.UUID(session)
     if experiment not in EXPERIMENTS or (test and experiment != 'baseline'):
-        raise ValueError('Variante de teclado incompatible con navegaciÃ³n automÃ¡tica.')
+        raise ValueError('Variante de teclado incompatible con navegación automática.')
     if collection_probe and (test or experiment != 'baseline'):
-        raise ValueError('La sonda de colecciones requiere la variante baseline sin navegaciÃ³n automÃ¡tica.')
+        raise ValueError('La sonda de colecciones requiere la variante baseline sin navegación automática.')
     if character_probe and (collection_probe or test or experiment != 'baseline'):
-        raise ValueError('La sonda Alt+D requiere baseline sin otras sondas ni navegaciÃ³n automÃ¡tica.')
+        raise ValueError('La sonda Alt+D requiere baseline sin otras sondas ni navegación automática.')
     from character_callback_probe import TARGET as probe_target, VERSION as probe_version
     from character_details import TARGETS as detail_targets
     from lobby_accessibility import TARGETS as lobby_targets
@@ -265,7 +265,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     tree = parse(source)
     roots = [b for b in tree.children if b.get('name') == 'mainmenu_panel_bottom']
     if len(roots) != 1:
-        raise ValueError('RaÃ­z de menÃº no Ãºnica')
+        raise ValueError('Raíz de menú no única')
     root = roots[0]
     inventory = controls(source, tree)
     edits: list[tuple[int, int, str]] = [(root.closing, root.closing, navigation(test) + TRANSPORT)]
@@ -274,7 +274,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     new_button = next(c for c in inventory if c.logical_id == 'new')
     native_actions = [p.value for p in new_button.block.properties if p.key == 'onclick']
     if native_actions != ['[FrontEndMainView.OnNewGame]']:
-        raise ValueError('La acciÃ³n original de Nueva partida ha cambiado.')
+        raise ValueError('La acción original de Nueva partida ha cambiado.')
     edits.append((new_button.block.closing, new_button.block.closing,
                   f'\nshortcut = "{NEW_GAME_SHORTCUT}"\n'))
     # Todas las acciones originales suspenden el cursor antes de abrir otra superficie.
@@ -285,7 +285,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
                           'onclick = "[GetVariableSystem.Clear(\'aac_active\')]"\n'))
         for prop in block.properties:
             if prop.key == 'shortcut' and prop.value in ('confirm', 'confirm_2'):
-                edits.append((prop.start, prop.end, '# ConfirmaciÃ³n desactivada en el prototipo de lectura.'))
+                edits.append((prop.start, prop.end, '# Confirmación desactivada en el prototipo de lectura.'))
     for state in root.children:
         if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
             action = "GetVariableSystem.Set('aac_active', 'yes')" if state.get('name') == '_show' else "GetVariableSystem.Clear('aac_active')"
@@ -306,7 +306,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     for control in inventory:
         for prop in control.block.properties:
             if prop.key == 'onclick' and prop.value not in result:
-                raise ValueError('Se perdiÃ³ un callback nativo')
+                raise ValueError('Se perdió un callback nativo')
     (output/'gui').mkdir(parents=True, exist_ok=True)
     (output/'gui/frontend_main.gui').write_text(instrument(result, 'main', session, extra_targets=extra_targets), encoding='utf-8-sig')
     bookmarks = (game/BOOKMARKS).read_text(encoding='utf-8-sig')

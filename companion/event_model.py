@@ -121,6 +121,33 @@ class EventReader:
         return '. '.join(parts)
 
 
+class EventActivationWatch:
+    """Libera el teclado si tras activar una opción no llega ningún mensaje nuevo.
+
+    En 0.2.4 el evento se cerró, pero «Campaña» nunca llegó y la compañera siguió
+    absorbiendo Shift+Z y Espacio indefinidamente. El bloqueo del fondo en la GUI
+    sigue gobernado por aac_campaign_focus; esta es solo la protección adicional.
+    """
+    def __init__(self, timeout: float = 3.0) -> None:
+        self.timeout = timeout
+        self.started: float | None = None
+        self.stamp: tuple[int, int] = (0, 0)
+        self.released = False
+
+    def activate(self, stamp: tuple[int, int], now: float) -> None:
+        self.started, self.stamp = now, stamp
+
+    def observe(self, stamp: tuple[int, int]) -> None:
+        if stamp > self.stamp:
+            self.started, self.stamp, self.released = None, stamp, False
+
+    def expire(self, now: float) -> bool:
+        if self.started is None or now - self.started < self.timeout:
+            return False
+        self.started, self.released = None, True
+        return True
+
+
 class EventEnterGuard:
     """Una pulsación sostenida no puede elegir en dos eventos consecutivos."""
     def __init__(self) -> None:

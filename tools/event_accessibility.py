@@ -9,6 +9,7 @@ from pathlib import Path
 
 from gui_source import Block, apply_edits, parse
 from shortcut_diagnostics import boolean, get, join, set_value
+from campaign_clock import TIMELINE
 
 CONTRACT = Path(__file__).with_name('event_contract.json')
 EVENT_FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'event')"
@@ -314,7 +315,11 @@ def campaign(source: str, session: str) -> str:
     root = next(b for b in tree.children if b.get('name') == 'meta_info')
     alive = "GetVariableSystem.HasValue('aac_event_alive', 'yes')"
     missing = "GetVariableSystem.HasValue('aac_event_missing', 'yes')"
-    observed = 'And(HasGameStartedForTheFirstTime, And(Not(GameHasMultiplePlayers), TimelineWidget.ShouldBeVisible))'
+    # TimelineWidget solo existe en el contexto de timeline_widget (data_types lo
+    # registra como tipo, no como función global). En meta_info no se resolvía y
+    # «Campaña» nunca se publicó en 0.2.1–0.2.4. El reloj publica un latido desde
+    # ese contexto; el ciclo de foco lo convierte en aac_campaign_owner y lo consume.
+    observed = "And(HasGameStartedForTheFirstTime, And(Not(GameHasMultiplePlayers), GetVariableSystem.HasValue('aac_campaign_owner', 'yes')))"
     owner = observed
     seen = [f"GetVariableSystem.HasValue('aac_event_seen_{level}', 'yes')" for level in (1, 2, 3)]
     any_seen = f'Or({seen[0]}, Or({seen[1]}, {seen[2]}))'
@@ -339,26 +344,68 @@ def campaign(source: str, session: str) -> str:
     changes += '\n' + guarded_set('aac_event_alive', "''", f'And({owner}, Not(IsPauseMenuShown))')
     changes += '\n' + '\n'.join(guarded_set(f'aac_event_seen_{level}', "''",
         f'And({owner}, Not(IsPauseMenuShown))') for level in (1, 2, 3))
+    changes = set_value('aac_campaign_owner', f"Select_CString(GetVariableSystem.HasValue('{TIMELINE}', 'yes'), 'yes', '')") + '\n' + changes
+    changes += '\n' + f'on_finish = "[GetVariableSystem.Clear(\'{TIMELINE}\')]"'
     # Hijo de una raíz nativa: CK3 instancia meta_info, no raíces nuevas por nombre.
     # Sigue independiente del panel del reloj, que los eventos pueden ocultar.
-    # El regreso a campaña aún exige el estado real TimelineWidget.ShouldBeVisible.
-    transport = "Or(Not(EqualTo_string(GetVariableSystem.Get('aac_event_pending_transition'), '')), Not(EqualTo_string(GetVariableSystem.Get('aac_event_pending'), '')))"
-    transition_pending = "Not(EqualTo_string(GetVariableSystem.Get('aac_event_pending_transition'), ''))"
-    emit = '\n'.join((
-        set_value('aac_event_sending_transition', f"Select_CString({transition_pending}, 'yes', '')", 'on_start'),
-        set_value('aac_event_sending', f"Select_CString({transition_pending}, {get('aac_event_pending_transition')}, {get('aac_event_pending')})", 'on_start'),
-        guarded_set('aac_event_pending_transition', "''", "GetVariableSystem.HasValue('aac_event_sending_transition', 'yes')", 'on_start'),
-        guarded_set('aac_event_pending', "''", "Not(GetVariableSystem.HasValue('aac_event_sending_transition', 'yes'))", 'on_start'),
-        'on_start = "[ExecuteConsoleCommand(GetVariableSystem.Get(\'aac_event_sending\'))]"'))
-    dispatch = f"on_finish = \"[PdxGuiWidget.TriggerAnimation(Select_CString({transport}, 'aac_event_send', 'aac_event_send_noop'))]\""
+    # El regreso a campaña aún exige el estado real TimelineWidget.ShouldBeVisible,
+    # observado mediante el latido. El foco y el emisor viven en widgets separados.
     widget = f'''widget = {{ name = aac_campaign_focus_state size = {{ 1 1 }} alwaystransparent = yes
         visible = "[And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))]"
         {tick('aac_campaign_focus', changes, duration='0.15')} {publication}
-        {tick('aac_event_transport', dispatch, duration='0.05')}
-        state = {{ name = aac_event_send duration = 0.001 {emit} }}
-        state = {{ name = aac_event_send_noop duration = 0.001 on_start = "[NOP]" }}
-    }}'''
+    }}
+    {campaign_emitter()}'''
     return apply_edits(source, [(root.closing, root.closing, '\n' + widget)])
+
+
+# Buzones de la partida en orden de prioridad. Solo campaign_emitter llama a consola.
+OUTBOXES = (('transition', 'aac_event_pending_transition'), ('clock', 'aac_clock_outbox'),
+            ('event', 'aac_event_pending'))
+
+
+def campaign_emitter() -> str:
+    """Emisor único de la partida: un comando por pulso, en on_finish y con un reenvío.
+
+    El juego no informa del rechazo de un comando de consola; el último mensaje se
+    reenvía una vez cuando no hay otro pendiente. La compañera descarta duplicados
+    por generación y revisión.
+    """
+    kind = "'retry'"
+    for name, box in reversed(OUTBOXES):
+        kind = f"Select_CString(Not(EqualTo_string({get(box)}, '')), '{name}', {kind})"
+    wire = get('aac_console_last')
+    for name, box in reversed(OUTBOXES):
+        wire = f"Select_CString(GetVariableSystem.HasValue('aac_console_kind', '{name}'), {get(box)}, {wire})"
+    retry = "GetVariableSystem.HasValue('aac_console_retry', 'yes')"
+    dirty = retry
+    for _, box in reversed(OUTBOXES):
+        dirty = f"Or(Not(EqualTo_string({get(box)}, '')), {dirty})"
+    statements = '\n'.join((
+        'on_finish = "[GetVariableSystem.Set(\'aac_console_emitting\', \'yes\')]"',
+        set_value('aac_console_kind', kind), set_value('aac_console_wire', wire),
+        *(set_value(box, f"Select_CString(GetVariableSystem.HasValue('aac_console_kind', '{name}'), '', {get(box)})")
+          for name, box in OUTBOXES),
+        set_value('aac_console_retry', "Select_CString(GetVariableSystem.HasValue('aac_console_kind', 'retry'), '', 'yes')"),
+        set_value('aac_console_last', get('aac_console_wire')),
+        'on_finish = "[ExecuteConsoleCommand(GetVariableSystem.Get(\'aac_console_wire\'))]"'))
+    # Mismo patrón que el emisor validado del menú: pulso alterno y un hijo cuyo
+    # _show emite una sola vez; al menos 0,2 s entre dos comandos.
+    return f'''widget = {{ name = aac_campaign_transport size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))]"
+        state = {{ name = aac_campaign_transport_off trigger_on_create = yes duration = 0.1 next = aac_campaign_transport_on
+            on_finish = "[GetVariableSystem.Clear('aac_console_pulse')]"
+            on_finish = "[GetVariableSystem.Clear('aac_console_emitting')]"
+        }}
+        state = {{ name = aac_campaign_transport_on duration = 0.1 next = aac_campaign_transport_off
+            on_finish = "[GetVariableSystem.Set('aac_console_pulse', 'yes')]"
+        }}
+        widget = {{ name = aac_campaign_emitter size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[And(Not(GetVariableSystem.Exists('aac_console_emitting')), And(GetVariableSystem.Exists('aac_console_pulse'), {dirty}))]"
+            state = {{ name = _show duration = 0.01
+                {statements}
+            }}
+        }}
+    }}'''
 
 
 
@@ -375,7 +422,9 @@ def frontend(source: str) -> str:
                      'aac_event_alive', 'aac_event_surface', 'aac_event_busy',
                      'aac_activity_window_active', 'aac_locale_window_active', 'aac_court_window_active',
                      'aac_event_seen_1', 'aac_event_seen_2', 'aac_event_seen_3',
-                     'aac_event_pending', 'aac_event_pending_transition'))))
+                     'aac_event_pending', 'aac_event_pending_transition',
+                     'aac_clock_pending', 'aac_clock_outbox', 'aac_console_last', 'aac_console_retry',
+                     'aac_campaign_owner', 'aac_timeline_alive'))))
     return apply_edits(source, edits)
 
 

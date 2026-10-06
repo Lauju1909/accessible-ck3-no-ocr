@@ -1,3 +1,29 @@
+## Estado: 0.2.5 experimental, foco de campaña y reloj sincronizado
+
+Prueba 0.2.4 (run 021e45a9): transporte sin errores console.cpp:1245 y teclas
+del reloj anunciadas, pero con un paso de retraso. «Campaña» no se publicó.
+Tras Intro en la Contienda ibérica no llegó ningún mensaje y la compañera
+siguió absorbiendo teclas. Causa del foco: TimelineWidget es un tipo, no global
+(data_types); solo existe en timeline_widget, nunca en meta_info. 0.2.5 usa un
+latido del reloj, publica el reloj al observar el cambio (o ~1 s) y libera el
+teclado si en 3 s no llega mensaje tras Intro.
+Confirmada por el jugador en 976f5313: «Campaña», reloj y regreso tras evento.
+En observación: un Espacio rápido sin anuncio y otro 7 s tarde (posible retraso
+de CK3). Ver docs/correccion-campana-0.2.5.md.
+
+## Estado: 0.2.4 experimental, emisor único de consola en campaña
+
+La sesión 4d71a575 (0.2.3, partida de 1066 sin evento) muestra 17 pulsaciones
+de Espacio/Z/X/Shift+Z con callback nativo, pero 16 errores console.cpp:1245
+y un solo AACT1: los marcadores AAC_CLOCK_INPUT1 y AACT1 colisionaban. Nunca
+se ha publicado el foco «Campaña». 0.2.4 retira toda llamada a consola del
+reloj, usa un único emisor en meta_info (widget propio, separado del ciclo de
+foco, pulso de 0,1 s, on_finish, prioridad transición > reloj > evento) y
+reenvía una vez el último mensaje; la compañera descarta los duplicados.
+Se corrigen acentos dañados en build_mod.py. Probada en 021e45a9: cero errores
+de consola. La hipótesis del widget compartido no explicaba el foco (ver 0.2.5).
+Ver docs/correccion-transporte-0.2.4.md.
+
 ## Estado de eventos: 0.2.3 experimental
 
 El emisor persistente debe ser hijo de la raíz nativa meta_info. La raíz nueva

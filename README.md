@@ -1,4 +1,17 @@
-# Alfred's Accessible CK3 — 0.2.3 experimental
+# Alfred's Accessible CK3 — 0.2.5 experimental
+
+**0.2.5: foco de campaña, reloj sincronizado y liberación del teclado
+(confirmada por el jugador).** «Campaña» nunca se publicaba porque
+`TimelineWidget` no existe fuera de la línea de tiempo; ahora se observa con un
+latido del reloj. Los anuncios de velocidad y pausa esperan el cambio real. Si
+tras elegir una opción no llega confirmación, la compañera libera el teclado.
+[Diagnóstico y cambios](docs/correccion-campana-0.2.5.md).
+
+**0.2.4: emisor único de consola en campaña (probado: sin errores de consola).**
+En 0.2.3 Espacio, Z, X y Shift+Z llegaban al juego, pero la consola rechazaba
+sus anuncios por colisión de comandos, y el foco «Campaña» nunca se publicaba.
+El reloj y los eventos pasan por un solo emisor con prioridades y un reenvío.
+[Diagnóstico y cambios](docs/correccion-transporte-0.2.4.md).
 
 **0.2.3: lectura de eventos recuperada en la prueba del jugador.** El emisor
 persistente vive dentro de la raíz nativa `meta_info`, conservando las raíces

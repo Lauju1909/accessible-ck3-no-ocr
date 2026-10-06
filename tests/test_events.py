@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
 
-from event_model import EventEnterGuard, EventKeyGuard, EventReader, parse_event
+from event_model import EventActivationWatch, EventEnterGuard, EventKeyGuard, EventReader, parse_event
 from event_accessibility import PROVIDERS, adapt, block_background, contract, read_contract, observe_expansion, frontend, campaign, generate_localization, struggle
 from gui_source import parse
 from protocol import Decoder, PREFIX_EVENT, PREFIX, END
@@ -210,19 +210,70 @@ class EventKeyboardTests(unittest.TestCase):
         self.assertFalse(keys.observe(13, True, False, foreground=True, event_focus=True, can_activate=True))
 
 
+class EventActivationWatchTests(unittest.TestCase):
+    def test_releases_keyboard_only_without_new_message(self) -> None:
+        watch = EventActivationWatch(timeout=3.0)
+        watch.activate((13, 6), 10.0)
+        watch.observe((13, 6))
+        self.assertFalse(watch.expire(12.9))
+        self.assertTrue(watch.expire(13.0))
+        self.assertTrue(watch.released)
+        self.assertFalse(watch.expire(20.0))
+        # Un mensaje nuevo (otro evento o «Campaña») restablece la protección.
+        watch.observe((14, 1))
+        self.assertFalse(watch.released)
+        watch.activate((14, 1), 30.0)
+        watch.observe((15, 1))
+        self.assertFalse(watch.expire(40.0))
+
+    def test_companion_announces_and_logs_release(self) -> None:
+        import json
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import main
+        enter = {'event': 'key_input', 'key': 'enter', 'phase': 'down', 'repeat': False,
+                 'modifiers': {'shift': False, 'ctrl': False, 'alt': False},
+                 'last_snapshot': {'window': 'event', 'can_activate': True}}
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            log = directory/'debug.log'
+            log.write_bytes(b'')
+            manifest = directory/'manifest.json'
+            manifest.write_text(json.dumps(dict(session=SESSION, controls=[],
+                event_accessibility={'enabled': True})), encoding='utf-8')
+            turns = iter((True,) * 4)
+            drains = iter(([enter],))
+            clock = iter(range(0, 1000, 2))
+            spoken = []
+            process = SimpleNamespace(alive=lambda: next(turns, False), foreground=lambda: True, close=lambda: None)
+            speech = SimpleNamespace(say=spoken.append, silence=lambda: None, close=lambda text: None)
+            keyboard = SimpleNamespace(drain=lambda: next(drains, []), close=lambda: None, event_navigation=True)
+            with patch.object(main, 'GameProcess', return_value=process), patch.object(main, 'Speech', return_value=speech),                  patch.object(main, 'KeyboardTrace', return_value=keyboard), patch.object(main.time, 'sleep'),                  patch.object(main.time, 'monotonic', side_effect=lambda: float(next(clock))):
+                main.run(log, manifest, 1, False, directory/'reader.jsonl')
+            rows = [json.loads(line) for line in (directory/'reader.jsonl').read_text(encoding='utf-8').splitlines()]
+            self.assertEqual(sum(row['event'] == 'event_activation_unconfirmed' for row in rows), 1)
+            self.assertIn('No se confirmó el regreso a la campaña. El teclado queda libre.', spoken)
+
+
 class EventGuiTests(unittest.TestCase):
     def test_event_transport_survives_hidden_timeline_and_serializes_messages(self) -> None:
         source = (GAME/'game/gui/hud.gui').read_text(encoding='utf-8-sig')
         tree = parse(campaign(source, SESSION))
         # Una raíz nueva declarada en hud.gui no se instancia automáticamente.
         native_root = next(b for b in tree.children if b.get('name') == 'meta_info')
-        transport = next(b for b in native_root.children if b.get('name') == 'aac_campaign_focus_state')
+        focus = next(b for b in native_root.children if b.get('name') == 'aac_campaign_focus_state')
+        transport = next(b for b in native_root.children if b.get('name') == 'aac_campaign_transport')
         self.assertEqual([b.get('name') for b in tree.children],
                          [b.get('name') for b in parse(source).children])
-        self.assertNotIn('TimelineWidget', transport.get('visible'))
-        self.assertNotIn('aac_campaign_active', str(transport.properties))
-        receivers = [p.value for b in transport.descendants() for p in b.properties if 'ExecuteConsoleCommand' in p.value]
-        self.assertEqual(len(receivers), 1)
+        for widget in (focus, transport):
+            self.assertNotIn('TimelineWidget', widget.get('visible'))
+            self.assertNotIn('aac_campaign_active', str(widget.properties))
+        # El ciclo de foco no comparte widget con el emisor ni dispara animaciones.
+        focus_text = str([p.value for b in focus.descendants() for p in b.properties])
+        self.assertNotIn('ExecuteConsoleCommand', focus_text)
+        self.assertNotIn('TriggerAnimation', focus_text)
+        receivers = [p for b in transport.descendants() for p in b.properties if 'ExecuteConsoleCommand' in p.value]
+        self.assertEqual([p.key for p in receivers], ['on_finish'])
         native = (GAME/'game'/PROVIDERS[6].path).read_text(encoding='utf-8-sig')
         adapted = adapt(native, PROVIDERS[6], SESSION)
         self.assertNotIn('ExecuteConsoleCommand', adapted)
@@ -312,6 +363,142 @@ class EventGuiTests(unittest.TestCase):
         self.assertIn("GetVariableSystem.Clear('aac_campaign_focus')", adapted)
         self.assertNotIn('IsGameViewOpen', adapted)
         parse(adapted)
+
+
+class CampaignTransportTests(unittest.TestCase):
+    """0.2.4: emisor único de partida, prioridades, reenvío y primer foco «Campaña»."""
+    def setUp(self) -> None:
+        from types import SimpleNamespace
+        sys.path.insert(0, str(ROOT/'tests'))
+        from test_gui_diagnostics import GuiEvaluator
+        from campaign_clock import adapt as adapt_clock
+        source = (GAME/'game/gui/hud.gui').read_text(encoding='utf-8-sig')
+        shortcuts = (GAME/'game/gui/shortcuts.shortcuts').read_text(encoding='utf-8-sig')
+        self.native = source
+        self.clock_hud = adapt_clock(source, shortcuts, SESSION)
+        self.hud = campaign(self.clock_hud, SESSION)
+        self.blocks = {b.get('name'): b for b in parse(self.hud).descendants() if b.get('name')}
+        self.e = GuiEvaluator()
+        self.e.environment.update(HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False,
+            IsPauseMenuShown=False, TimelineWidget=SimpleNamespace(ShouldBeVisible=True),
+            IntToString=lambda value: str(int(str(value).removeprefix('(int32)'))))
+
+    def evaluate(self, expression: str):
+        # Los literales tipados de CK3 no son booleanos de Python.
+        expression = expression.replace("'(bool)yes'", 'True').replace("'(bool)no'", 'False')
+        return eval(expression, {'__builtins__': {}}, self.e.environment)
+
+    def run_block(self, block, event: str = 'on_finish') -> None:
+        for prop in block.properties:
+            if prop.key == event:
+                self.evaluate(prop.value[1:-1])
+
+    def step(self, parent: str, state: str) -> None:
+        self.run_block(next(b for b in self.blocks[parent].children if b.get('name') == state))
+
+    def emit(self) -> str | None:
+        """Un pulso completo: emisor visible solo si hay trabajo; luego se rearma."""
+        emitter = self.blocks['aac_campaign_emitter']
+        self.e.values['aac_console_pulse'] = 'yes'
+        if not self.evaluate(emitter.get('visible')[1:-1]):
+            return None
+        before = len(self.e.commands)
+        self.run_block(next(b for b in emitter.children if b.get('name') == '_show'))
+        self.assertEqual(len(self.e.commands), before + 1)
+        self.assertFalse(self.evaluate(emitter.get('visible')[1:-1]))
+        self.e.values.pop('aac_console_emitting')
+        return self.e.commands[-1]
+
+    def test_fresh_campaign_publishes_campaign_focus_through_single_emitter(self) -> None:
+        self.e.values.update(aac_generation='ggggg', aac_revision='rr')
+        # TimelineWidget no existe en meta_info: sin latido del reloj no hay dueño.
+        native_root = next(b for b in parse(self.hud).children if b.get('name') == 'meta_info')
+        self.assertNotIn('TimelineWidget', str([p.value for b in native_root.descendants() for p in b.properties]))
+        self.step('aac_campaign_focus_state', 'aac_campaign_focus_step')
+        self.assertEqual(self.e.values.get('aac_campaign_focus', ''), '')
+        self.step('aac_campaign_clock', 'aac_timeline_step')
+        self.step('aac_campaign_focus_state', 'aac_campaign_focus_step')
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+        self.assertNotIn('aac_timeline_alive', self.e.values)
+        self.step('aac_event_publish_campaign_campaign', 'aac_event_sample_step')
+        self.assertEqual(self.e.commands, [])
+        command = self.emit()
+        decoder = Decoder(SESSION, {}, event_surfaces=contract()['surfaces'])
+        message = decoder.feed(b'Running console command: ' + command.encode())[0]
+        self.assertEqual(decoder.errors, [])
+        self.assertEqual(message.kind, 'campaign')
+        reader = EventReader()
+        self.assertEqual(reader.accept(message), 'Campaña.')
+        # El reenvío idéntico se descarta en la compañera.
+        self.assertEqual(self.emit(), command)
+        self.assertIsNone(reader.accept(decoder.feed(b'Running console command: ' + command.encode())[0]))
+        self.assertIsNone(self.emit())
+
+    def test_closed_event_returns_to_campaign_when_timeline_is_back(self) -> None:
+        # 021e45a9: tras Intro en «¡Asumir el destino!» nunca llegó «Campaña».
+        self.e.values.update(aac_generation='gg', aac_revision='rrrrrr', aac_campaign_focus='event',
+                             aac_event_priority='3', aac_event_alive='')
+        for _ in range(2):
+            self.step('aac_campaign_clock', 'aac_timeline_step')
+            self.step('aac_campaign_focus_state', 'aac_campaign_focus_step')
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+        self.assertEqual(self.e.values['aac_generation'], 'ggg')
+        self.step('aac_event_publish_campaign_campaign', 'aac_event_sample_step')
+        message = Decoder(SESSION, {}, event_surfaces=contract()['surfaces']).feed(
+            b'Running console command: ' + self.emit().encode())[0]
+        self.assertEqual((message.kind, message.generation), ('campaign', 3))
+
+    def test_open_event_keeps_focus_while_alive(self) -> None:
+        self.e.values.update(aac_campaign_focus='event', aac_event_priority='3')
+        for _ in range(3):
+            self.e.values['aac_event_alive'] = 'yes'
+            self.step('aac_campaign_clock', 'aac_timeline_step')
+            self.step('aac_campaign_focus_state', 'aac_campaign_focus_step')
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'event')
+
+    def test_priority_one_command_per_pulse_and_single_retry(self) -> None:
+        self.e.values.update(aac_event_pending='E', aac_clock_outbox='C', aac_event_pending_transition='T')
+        self.assertEqual([self.emit() for _ in range(5)], ['T', 'C', 'E', 'E', None])
+        for name in ('aac_event_pending', 'aac_clock_outbox', 'aac_event_pending_transition'):
+            self.assertEqual(self.e.values[name], '')
+        # Un mensaje nuevo durante el reenvío tiene prioridad y renueva el reenvío.
+        self.e.values['aac_clock_outbox'] = 'C2'
+        self.assertEqual(self.emit(), 'C2')
+        self.e.values['aac_event_pending'] = 'E2'
+        self.assertEqual([self.emit() for _ in range(3)], ['E2', 'E2', None])
+
+    def test_clock_reaches_console_only_through_emitter(self) -> None:
+        clock = self.blocks['aac_clock_query']
+        self.e.environment.update(IsShiftDown=True, IsAltDown=False, IsCtrlDown=False,
+            GetCurrentGameSpeed=3, EqualTo_int32=lambda a, b: a == int(b.removeprefix('(int32)')),
+            IsManuallyPaused=True, IsPausedByEvent=False, IsPausedBySuccession=False, GetPausedByEventReason='')
+        from types import SimpleNamespace
+        self.e.environment['GetCurrentDate'] = SimpleNamespace(GetStringLong='16º de septiembre de 1066  d. C.')
+        self.run_block(clock, 'onclick')
+        self.run_block(next(b for b in self.blocks['aac_clock_publish'].children if b.get('name') == 'aac_clock_check'))
+        self.assertEqual(self.e.commands, [])
+        command = self.emit()
+        item = Decoder(SESSION, {}, campaign_clock=True).feed(b'Running console command: ' + command.encode())[0]
+        self.assertEqual(item.speech, '16º de septiembre de 1066 d. C. Velocidad 3. En pausa.')
+
+    def test_campaign_files_have_no_console_caller_besides_emitter(self) -> None:
+        from event_accessibility import generate
+        self.assertEqual(self.hud.count('ExecuteConsoleCommand'), self.native.count('ExecuteConsoleCommand') + 1)
+        overlays = ('gui/frontend_main.gui', 'gui/frontend_bookmarks.gui', 'gui/game_rules.gui',
+                    'gui/window_dlc_info.gui', 'gui/multiplayer_lobby.gui', 'gui/multiplayer_types.gui')
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            for relative in overlays:
+                (output/relative).parent.mkdir(parents=True, exist_ok=True)
+                (output/relative).write_text((GAME/'game'/relative).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
+            (output/'gui/hud.gui').write_text(self.clock_hud, encoding='utf-8-sig')
+            generate(GAME, output, SESSION, True)
+            for relative in read_contract()['outputs']:
+                generated = (output/relative).read_text(encoding='utf-8-sig')
+                native = (GAME/'game'/relative).read_text(encoding='utf-8-sig')
+                extra = 1 if relative == 'gui/hud.gui' else 0
+                self.assertEqual(generated.count('ExecuteConsoleCommand'),
+                                 native.count('ExecuteConsoleCommand') + extra, relative)
 
 
 if __name__ == '__main__':
