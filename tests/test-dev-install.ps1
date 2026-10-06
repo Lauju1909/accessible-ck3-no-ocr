@@ -134,7 +134,7 @@ Test-Case 'rechaza junctions sin tocar su destino' {
     Assert-True (-not @(Get-ChildItem -LiteralPath $outside -Force).Count) 'Escribió a través de un enlace.'
 }
 function Remove-TestGeography($Paths, $Receipt) {
-    foreach ($relative in @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui','gui/hud.gui')) {
+    foreach ($relative in @($script:EventFiles) + @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui','gui/hud.gui')) {
         $Receipt.files.PSObject.Properties.Remove($relative)
         Remove-Item -LiteralPath (Join-Path $Paths.Target $relative)
     }
@@ -312,7 +312,7 @@ Test-Case 'migrar desde 0.1.13 incorpora ventanas y contratos sin modificar conf
     $paths = Get-DevPaths $dir
     $before = [IO.File]::ReadAllText($paths.Config)
     $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($relative in ($script:WindowFiles + @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui','gui/hud.gui'))) {
+    foreach ($relative in ($script:WindowFiles + $script:EventFiles + @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui','gui/hud.gui'))) {
         $receipt.files.PSObject.Properties.Remove($relative)
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
     }
@@ -329,7 +329,7 @@ Test-Case 'una GUI de reglas ajena bloquea la migración y no se elimina' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Get-Content -LiteralPath $paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($relative in ($script:WindowFiles + @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui','gui/hud.gui'))) {
+    foreach ($relative in ($script:WindowFiles + $script:EventFiles + @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui','gui/hud.gui'))) {
         $receipt.files.PSObject.Properties.Remove($relative)
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
     }
@@ -381,7 +381,7 @@ Test-Case 'migrar 0.1.31 incorpora geografía y conserva configuración' {
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     Install-Test $dir
     $receipt = Read-DevReceipt $paths
-    Assert-True (@($receipt.files.PSObject.Properties).Count -eq 20) 'No incorporó las dos GUI del lobby.'
+    Assert-True (@($receipt.files.PSObject.Properties).Count -eq $script:ManagedFiles.Count) 'No incorporó las dos GUI del lobby.'
     Assert-True ((Get-HashOrNull $paths.Config) -eq $configBefore) 'Modificó la configuración al migrar.'
     Uninstall-DevPayload $dir | Out-Null
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $paths.Target 'gui/multiplayer_lobby.gui'))) 'No retiró el lobby.'

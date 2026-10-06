@@ -7,6 +7,7 @@ from collection_model import CollectionMessage, parse_collection
 from control_model import ControlSnapshot, parse_control, parse_rule_control
 from window_state import WindowTransition, parse_transition
 from identity_model import IdentityObservation, parse_identity
+from event_model import EventMessage, parse_event
 
 PREFIX = b'Running console command: help help AAC1|'
 PREFIX2 = b'Running console command: help help AAC2|'
@@ -17,7 +18,8 @@ PREFIX6 = b'Running console command: help help AAC6|'
 PREFIX_WINDOW = b'Running console command: help help AACW1|'
 PREFIX_IDENTITY = b'Running console command: help help AACI1|'
 PREFIX_CLOCK = b'Running console command: help help AACT1|'
-PREFIXES = (PREFIX_CLOCK, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
+PREFIX_EVENT = b'Running console command: help help AACE1|'
+PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 
@@ -40,9 +42,12 @@ class Item:
     busy: bool = False
     actions: tuple[str, ...] = ()
     source: str = ''
+    speech_override: str = ''
 
     @property
     def speech(self) -> str:
+        if self.speech_override:
+            return self.speech_override
         if self.role in ('checkbox', 'adjustable', 'choice', 'edit') or self.value:
             details = [self.name]
             if self.checked is not None:
@@ -126,7 +131,8 @@ class Decoder:
                  windows: dict[str, list[str]] | None = None,
                  collections: dict[str, dict] | None = None,
                  identity_families: dict[str, dict] | None = None,
-                 campaign_clock: bool = False) -> None:
+                 campaign_clock: bool = False,
+                 event_surfaces: list[str] | None = None) -> None:
         self.session = session
         self.identities = identities
         self.readings = readings or {}
@@ -135,12 +141,13 @@ class Decoder:
         self.collections = collections or {}
         self.identity_families = identity_families or {}
         self.clock_enabled = campaign_clock
+        self.event_surfaces = event_surfaces or []
         self.pending = b''
         self.errors: list[str] = []
 
-    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState]:
+    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage]:
         self.pending += chunk
-        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState] = []
+        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage] = []
         while True:
             candidates = [(self.pending.find(p), p) for p in PREFIXES if p in self.pending]
             if not candidates:
@@ -148,6 +155,7 @@ class Decoder:
                 return result
             start, prefix = min(candidates)
             self.pending = self.pending[start:]
+            limit = 131072 if prefix == PREFIX_EVENT else MAX_MESSAGE
             end = self.pending.find(END, len(prefix))
             nested_positions = [self.pending.find(p, len(prefix)) for p in PREFIXES]
             nested = min((n for n in nested_positions if n >= 0), default=-1)
@@ -156,16 +164,20 @@ class Decoder:
                 self.pending = self.pending[nested:]
                 continue
             if end < 0:
-                if len(self.pending) > MAX_MESSAGE:
-                    self.errors.append('Mensaje demasiado largo.')
+                if len(self.pending) > limit:
+                    self.errors.append('AACE1: Mensaje demasiado largo.' if prefix == PREFIX_EVENT else 'Mensaje demasiado largo.')
                     self.pending = self.pending[-max(map(len, PREFIXES)):]
                 return result
             payload = self.pending[len(prefix):end]
             self.pending = self.pending[end+len(END):]
             try:
-                if len(payload) > MAX_MESSAGE:
+                if len(payload) > limit:
                     raise ValueError('Mensaje demasiado largo.')
-                if prefix == PREFIX_CLOCK:
+                if prefix == PREFIX_EVENT:
+                    if not self.event_surfaces:
+                        raise ValueError('Eventos fuera del contrato instalado.')
+                    item = parse_event(payload, self.session, self.event_surfaces)
+                elif prefix == PREFIX_CLOCK:
                     if not self.clock_enabled:
                         raise ValueError('AACT1 fuera del contrato instalado.')
                     item = parse_clock(payload, self.session)
@@ -185,7 +197,7 @@ class Decoder:
                 if item is not None:
                     result.append(item)
             except (ValueError, UnicodeDecodeError) as error:
-                self.errors.append(f'AACT1: {error}' if prefix == PREFIX_CLOCK else str(error))
+                self.errors.append(f'AACE1: {error}' if prefix == PREFIX_EVENT else f'AACT1: {error}' if prefix == PREFIX_CLOCK else str(error))
 
     def parse(self, payload: bytes, version: int = 1) -> Item | None:
         if len(payload) > MAX_MESSAGE:
@@ -198,7 +210,7 @@ class Decoder:
         session, window, generation, revision, logical, identity, section, state, name, description = fields
         if session != self.session:
             return None
-        if window != 'main' or not re.fullmatch('g{1,256}', generation) or not re.fullmatch('r{1,4096}', revision):
+        if window != 'main' or not re.fullmatch('g{1,4096}', generation) or not re.fullmatch('r{1,4096}', revision):
             raise ValueError('Ventana, generación o revisión inválida.')
         if self.identities.get(identity) != (logical, section):
             raise ValueError('Identidad ajena al contrato verificado.')
@@ -223,7 +235,7 @@ class Decoder:
             return None
         if self.readings.get(identity) != (window, logical, section, role):
             raise ValueError('Identidad, ventana o rol AAC2 ajenos al contrato.')
-        if not re.fullmatch('g{1,256}', generation) or not re.fullmatch('r{1,4096}', revision):
+        if not re.fullmatch('g{1,4096}', generation) or not re.fullmatch('r{1,4096}', revision):
             raise ValueError('Generación o revisión AAC2 inválida.')
         if role not in ('text', 'button') or state not in ('enabled', 'disabled'):
             raise ValueError('Rol o estado AAC2 inválido.')

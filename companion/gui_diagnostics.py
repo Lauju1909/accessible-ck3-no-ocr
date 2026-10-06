@@ -27,7 +27,7 @@ def parse_context(fields: list[str]) -> EngineContext:
     if len(fields) != 9:
         raise ValueError('Contexto AACD1 incompleto.')
     generation, revision, window, main, tutorial, bookmarks, main_active, bm_active, modal = fields
-    if not re.fullmatch('g{0,256}', generation) or not re.fullmatch('r{0,4096}', revision):
+    if not re.fullmatch('g{0,4096}', generation) or not re.fullmatch('r{0,4096}', revision):
         raise ValueError('Generación o revisión AACD1 inválida.')
     if window not in WINDOW_IDS:
         raise ValueError('Ventana AACD1 inválida.')

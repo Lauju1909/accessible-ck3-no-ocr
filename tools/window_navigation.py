@@ -7,7 +7,7 @@ from gui_source import apply_edits, parse
 PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
            'rules': ['bookmarks', 'lobby', 'geography', 'lobby_character'], 'rules_preset': ['rules'],
            'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc'],
-           'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby'], 'lobby_character': ['geography']}
+           'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby'], 'lobby_character': ['geography'], 'campaign': [''], 'event': ['campaign']}
 MODALS = ('rules', 'rules_preset', 'dlc_info')
 
 
@@ -65,7 +65,7 @@ def path(window: str) -> str:
 def controller(session: str) -> str:
     result = ''
     for window in PARENTS:
-        if window in ('main', 'lobby', 'geography', 'lobby_character'):
+        if window in ('main', 'lobby', 'geography', 'lobby_character', 'campaign', 'event'):
             continue
         gate = f"And(GetVariableSystem.Exists('aac_bookmarks_active'), {observed(window)})"
         allowed = f'aac_transition_allowed_{window}'

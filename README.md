@@ -1,4 +1,24 @@
-# Alfred's Accessible CK3 — 0.2 experimental
+# Alfred's Accessible CK3 — 0.2.3 experimental
+
+**0.2.3: lectura de eventos recuperada en la prueba del jugador.** El emisor
+persistente vive dentro de la raíz nativa `meta_info`, conservando las raíces
+del HUD. El registro confirma descripción completa, título, opción y tooltip
+expandido, sin errores del decodificador. Quedan pendientes el título como
+primera lectura y el retorno a campaña tras Intro; aparecen 20 errores de
+reentrada de la consola. [Diagnóstico y validación](docs/correccion-eventos-0.2.3.md).
+**0.2.2: correcciones tras la prueba de eventos.** Se reconoce el formato de
+los encabezados de efectos, se conserva el contexto al localizar la contienda
+y se separa el envío de mensajes del ciclo de visibilidad del evento y del reloj.
+La reproducción del registro ya lee las dos descripciones antes rechazadas.
+Título inicial, texto completo y regreso a campaña pendientes de nueva prueba
+con NVDA. [Diagnóstico y comprobaciones](docs/correccion-eventos-0.2.2.md).
+
+**0.2.1: lista accesible de eventos implementada; pendiente de prueba viva.**
+Flechas recorren título, descripción, opciones y consecuencias expandidas;
+Inicio/Fin saltan a los extremos; Alt+E conserva la expansión nativa; Intro
+activa la opción enfocada; Alt+V repite. Hay focos de campaña y evento,
+bloqueo de las teclas del fondo y protección contra Intro sostenido.
+[Funcionamiento, cobertura y validación](docs/eventos-0.2.1.md).
 
 **0.2: reloj y anuncios dentro de la partida.** Confirmados con lector:
 Shift+Z consulta fecha, velocidad y pausa; Espacio anuncia el resultado de pausa;

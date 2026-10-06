@@ -1,0 +1,534 @@
+"""Adaptador de eventos de CK3 1.20.0.3: foco lógico, texto y acciones nativas."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from gui_source import Block, apply_edits, parse
+from shortcut_diagnostics import boolean, get, join, set_value
+
+CONTRACT = Path(__file__).with_name('event_contract.json')
+EVENT_FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'event')"
+BACKGROUND = f'Not({EVENT_FOCUS})'
+PLAIN = 'Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))'
+COUNT = 'GetDataModelSize(EventWindowData.GetOptions)'
+INDEX = 'PdxGuiWidget.GetIndexInDataModel'
+EXPANDED = 'PdxGuiFoldOut.IsUnfolded'
+PREVIEW = "And(PdxGuiFoldOut.IsUnfolded, GetVariableSystem.Exists('event_tooltip'))"
+TIP_VISIBLE = "And(PdxGuiFoldOut.IsUnfolded, Or(Not(GetVariableSystem.Exists('event_tooltip')), GetVariableSystem.HasValue('event_tooltip', EventOption.GetText)))"
+FINGERPRINT = join(['EventWindowData.GetTitle', "Localize('double_line_break')", 'EventWindowData.GetDescription', "Localize('double_line_break')", f'IntToString({COUNT})'])
+
+
+@dataclass(frozen=True)
+class Provider:
+    path: str
+    kind: str
+    name: str
+    surface: str
+    visible: str
+    letter: bool = False
+    foldout: bool = False
+
+
+PROVIDERS = (
+    *(Provider(f'gui/event_windows/{name}.gui', 'window', name, name, 'EventWindow.IsOnTop', name.endswith('letter_event'))
+      for name in ('character_event', 'duel_event', 'letter_event', 'anonymous_letter_event', 'scheme_preparations_event')),
+    Provider('gui/event_windows/big_event_window.gui', 'type big_event_window', '', 'big_event_window', 'EventWindow.IsOnTop'),
+    Provider('gui/event_windows/fullscreen_event.gui', 'window', 'fullscreen_event', 'fullscreen_event',
+             'And(SplashItem.IsSelected, Not(SplashItem.IsResolved))'),
+    Provider('gui/window_activity.gui', 'type activity_event_widget', '', 'activity_event',
+             "And(EventWindowViewInsert.HasOpenEvent, GetVariableSystem.HasValue('aac_activity_window_active', 'yes'))"),
+    Provider('gui/window_activity.gui', 'type activity_event_widget_base', '', 'activity_locale_event',
+             "And(EventWindowViewInsert.HasOpenEvent, GetVariableSystem.HasValue('aac_locale_window_active', 'yes'))"),
+    Provider('gui/window_activity_locale.gui', 'type widget_activity_locale_fullscreen_event', '', 'activity_locale_fullscreen',
+             "And(EventWindowViewInsert.HasOpenEvent, GetVariableSystem.HasValue('aac_locale_window_active', 'yes'))"),
+    Provider('gui/window_court_events.gui', 'type widget_court_event', '', 'court_event',
+             "And(EventWindowViewInsert.HasOpenEvent, And(CourtEventWindow.IsVisible, GetVariableSystem.HasValue('aac_court_window_active', 'yes')))", foldout=True),
+)
+
+
+def read_contract() -> dict:
+    return json.loads(CONTRACT.read_text(encoding='utf-8'))
+
+
+def verify(game: Path) -> dict[str, str]:
+    frozen = read_contract()
+    hashes = {**frozen['hashes'], **frozen['localization_hashes']}
+    for relative, expected in hashes.items():
+        if hashlib.sha256((game / relative).read_bytes()).hexdigest().upper() != expected:
+            raise ValueError(f'Contrato de eventos modificado: {relative}')
+    return hashes
+
+
+def contract() -> dict[str, object]:
+    return dict(enabled=True, protocol='AACE1', surfaces=[p.surface for p in PROVIDERS],
+                focus_states=['campaign', 'event'], native_options=True, native_expansion=True,
+                repeat_enter_guard=True, background_shortcuts='live-enabled',
+                single_player_only=True,
+                shortcuts={'previous': 'Arriba', 'next': 'Abajo', 'first': 'Inicio',
+                           'last': 'Fin', 'activate': 'Intro', 'expand': 'Alt+E', 'repeat': 'Alt+V'},
+                identity='native-widget-lifecycle-generation-and-scoped-row',
+                human_validation=False)
+
+
+def presence(provider: Provider) -> str:
+    level = priority(provider)
+    higher = f"Or(GetVariableSystem.HasValue('aac_event_priority', '3'), GetVariableSystem.HasValue('aac_event_priority', '2'))" if level == 1 else "GetVariableSystem.HasValue('aac_event_priority', '3')" if level == 2 else "'(bool)no'"
+    ownership = f'Or(Not({EVENT_FOCUS}), Not({higher}))'
+    return f'And(Not(GameHasMultiplePlayers), And({provider.visible}, And({ownership}, Not(IsPauseMenuShown))))'
+
+
+def gate(provider: Provider) -> str:
+    return f'And({presence(provider)}, Not(EventWindowData.IsShowingTransition))'
+
+
+def priority(provider: Provider) -> int:
+    return 3 if provider.surface == 'fullscreen_event' else 1 if provider.surface.startswith(('activity', 'court')) else 2
+
+
+def active(provider: Provider) -> str:
+    return f"And({gate(provider)}, And({EVENT_FOCUS}, And(GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}'), EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT}))))"
+
+
+def focus(value: str) -> str:
+    return f'EqualTo_string({get("aac_event_cursor")}, {value})'
+
+
+def state_signature(name: str, description: str, enabled: str,
+                    expanded: str = EXPANDED, preview: str = PREVIEW) -> str:
+    return join([get('aac_generation'), "'/'", get('aac_event_cursor'), "'/'",
+                 name, "'/'", description, "'/'", boolean(enabled),
+                 boolean(expanded), boolean(preview)])
+
+
+def option(index: str = INDEX) -> str:
+    return f"Concatenate('option/', IntToString({index}))"
+
+
+def tooltip(index: str = INDEX) -> str:
+    return f"Concatenate('tooltip/', IntToString({index}))"
+
+
+def tail(index: str = INDEX) -> str:
+    return join(["'aac_event_tail/'", f'IntToString({index})'])
+
+
+def tail_generation(index: str = INDEX) -> str:
+    return join(["'aac_event_tail_generation/'", f'IntToString({index})'])
+
+
+def tick(name: str, statements: str, *, duration: str = '0.05') -> str:
+    # El ciclo existe en el motor, incluso pausado; no usa efectos de script.
+    return f'''state = {{ name = {name}_wait trigger_on_create = yes duration = {duration} next = {name}_step on_finish = "[NOP]" }}
+        state = {{ name = {name}_step duration = 0.01 next = {name}_wait {statements} }}'''
+
+
+def guarded_set(name: str, value: str, condition: str, event: str = 'on_finish') -> str:
+    return set_value(name, f'Select_CString({condition}, {value}, {get(name)})', event)
+
+
+def navigate(name: str, shortcut: str, enabled: str, target: str) -> str:
+    condition = f'And({enabled}, {PLAIN})'
+    return f'''button = {{ name = aac_event_{name} size = {{ 1 1 }} alpha = 0
+        shortcut = {shortcut} enabled = "[{condition}]"
+        {guarded_set('aac_event_cursor', target, condition, 'onclick')}
+        {guarded_set('aac_event_sig', "''", condition, 'onclick')}
+    }}'''
+
+
+def publish(session: str, surface: str, kind: str, name: str, description: str,
+            enabled: str, condition: str, index: str = "'(int32)-1'",
+            count: str = COUNT, expanded: str = EXPANDED, preview: str = PREVIEW) -> str:
+    signature = state_signature(name, description, enabled, expanded, preview)
+    dirty = f"And({condition}, Not(EqualTo_string({get('aac_event_sig')}, {signature})))"
+    wire = join([f"'help help AACE1|{session}|'", get('aac_generation'), "'|'", get('aac_revision'),
+        f"'|{surface}|{kind}|'", f'IntToString({index})', "'|'", f'IntToString({count})',
+        "'|'", boolean(expanded), "'|'", boolean(preview), "'|'", boolean(enabled),
+        "'|AAC_TEXT|'", name, "'|AAC_DESCRIPTION|'", description, "'|AAC_END| " + 'x'*8192 + "'"])
+    statements = '\n'.join((
+        set_value('aac_event_publish', f"Select_CString({dirty}, 'yes', '')"),
+        guarded_set('aac_generation', f"Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*4095}'), Concatenate({get('aac_generation')}, 'g'), {get('aac_generation')})",
+                    "GetVariableSystem.HasValue('aac_event_publish', 'yes')"),
+        guarded_set('aac_revision', f"Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*4095}'), 'r', Concatenate({get('aac_revision')}, 'r'))",
+                    "GetVariableSystem.HasValue('aac_event_publish', 'yes')"),
+        guarded_set('aac_event_sig', signature, "GetVariableSystem.HasValue('aac_event_publish', 'yes')"),
+        guarded_set('aac_event_wire', wire, "GetVariableSystem.HasValue('aac_event_publish', 'yes')"),
+        guarded_set('aac_event_pending', get('aac_event_wire'),
+                    "GetVariableSystem.HasValue('aac_event_publish', 'yes')")))
+    # Publicar en una cola; solo el emisor persistente del HUD llama a consola.
+    # Un temporizador estable evita perder _show si dirty cambia al tomar la muestra.
+    return f'''widget = {{ name = aac_event_publish_{surface}_{kind} size = {{ 1 1 }} alwaystransparent = yes
+        {tick('aac_event_sample', statements)}
+    }}'''
+
+
+
+def narrative(provider: Provider) -> str:
+    description = 'EventWindowData.GetDescription'
+    if provider.letter:
+        description = join(["Select_CString(EventWindowData.HasOpening, EventWindowData.GetOpening, '')",
+                            "Localize('double_line_break')", description])
+        if provider.surface == 'letter_event':
+            description = join([description, "Localize('double_line_break')", 'EventWindowData.GetSigned',
+                                "' '", 'EventWindowData.GetSignature'])
+    if provider.surface == 'court_event':
+        description = join([description, "Localize('double_line_break')",
+            "Select_CString(EventWindowData.ShouldShowTimeoutInfo, Localize('COURT_EVENT_TIME_WARNING'), '')"])
+    return join([description, "Localize('double_line_break')", get('aac_event_extra')])
+
+
+def widgets(provider: Provider, session: str) -> str:
+    live = active(provider)
+    claim = set_value('aac_event_claim_allowed', f"Select_CString({presence(provider)}, 'yes', '')") + '\n'
+    claim += '\n'.join(guarded_set(k, v, "GetVariableSystem.HasValue('aac_event_claim_allowed', 'yes')") for k, v in (
+        ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"),
+        ('aac_revision', "'r'"), ('aac_campaign_focus', "'event'"),
+        ('aac_window', "'event'"), ('aac_stack', "'campaign>event'"),
+        ('aac_event_surface', f"'{provider.surface}'"),
+        ('aac_event_priority', f"'{priority(provider)}'"),
+        ('aac_event_fingerprint', FINGERPRINT), ('aac_event_cursor', "'title'"),
+        ('aac_event_sig', "''"), ('aac_event_busy', "''"), ('aac_event_extra', "''"),
+        ('aac_event_pending', "''"), ('aac_event_last', "'description'"), ('aac_event_alive', "'yes'")))
+    transition = join([f"'help help AACW1|{session}|'", get('aac_generation'), "'|'",
+                       get('aac_revision'), "'|campaign>event|AAC_END| " + 'x'*8192 + "'"])
+    claim += '\n' + guarded_set('aac_event_pending_transition', transition,
+                                 "GetVariableSystem.HasValue('aac_event_claim_allowed', 'yes')")
+    transition_states = ''
+    needs_claim = f"And({presence(provider)}, Not(And({EVENT_FOCUS}, And(GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}'), EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT})))))"
+    # La primera creación, la reaparición y los cambios de contenido invalidan filas.
+    claim_widget = f'''widget = {{ name = aac_event_claim size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{needs_claim}]"
+        state = {{ name = _show duration = 0.03 {claim.replace(presence(provider), needs_claim)} }}
+        state = {{ name = aac_claim_initial trigger_on_create = yes duration = 0.03 {claim.replace(presence(provider), needs_claim)} }}
+        {transition_states}
+    }}'''
+    first = navigate('first', '_home', live, "'title'")
+    last = navigate('last', '_end', live, get('aac_event_last'))
+    repeat_gate = f'And({live}, And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown))))'
+    repeat = f'''button = {{ name = aac_event_repeat size = {{ 1 1 }} alpha = 0
+        shortcut = _alt_v enabled = "[{repeat_gate}]"
+        {guarded_set('aac_event_sig', "''", repeat_gate, 'onclick')} }}'''
+    title_gate = f'And({live}, {focus("'title'")})'
+    desc_gate = f'And({live}, {focus("'description'")})'
+    text_rows = (navigate('title_down', '_down', title_gate, "'description'") +
+                 navigate('title_up', '_up', title_gate, "'title'") +
+                 navigate('description_up', '_up', desc_gate, "'title'") +
+                 navigate('description_down', '_down', desc_gate,
+                          f"Select_CString(GreaterThan_int32({COUNT}, '(int32)0'), 'option/0', 'description')"))
+    owned = f"And({presence(provider)}, And({EVENT_FOCUS}, GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}')))"
+    root_tick = guarded_set('aac_event_alive', "'yes'", owned)
+    publications = publish(session, provider.surface, 'title', 'EventWindowData.GetTitle', "''",
+                                 "'(bool)yes'", title_gate)
+    publications += '\n' + publish(session, provider.surface, 'description',
+        f"Select_CString(EqualTo_string({narrative(provider)}, ''), 'Sin descripción.', {narrative(provider)})",
+        "''", "'(bool)yes'", desc_gate)
+    # EventOption no existe en el contexto raíz.
+    passive = f'''button = {{ name = aac_event_passive_enter size = {{ 1 1 }} alpha = 0
+        shortcut = confirm shortcut = confirm_2 enabled = "[And({live}, Or({focus("'title'")}, {focus("'description'")}))]"
+        onclick = "[NOP]" }}'''
+    row_gate = f'And({live}, Not(GetVariableSystem.HasValue(\'aac_event_busy\', \'yes\')))'
+    option_gate = f'And({row_gate}, {focus(option())})'
+    tip_gate = f'And({row_gate}, And({TIP_VISIBLE}, {focus(tooltip())}))'
+    prev_index = f"Subtract_int32({INDEX}, '(int32)1')"
+    next_index = f"Add_int32({INDEX}, '(int32)1')"
+    last_row = f"EqualTo_int32({next_index}, {COUNT})"
+    previous_tail = f"Select_CString(EqualTo_string(GetVariableSystem.Get({tail_generation(prev_index)}), {get('aac_generation')}), GetVariableSystem.Get({tail(prev_index)}), {option(prev_index)})"
+    previous = f"Select_CString(EqualTo_int32({INDEX}, '(int32)0'), 'description', {previous_tail})"
+    following = f'Select_CString({last_row}, {option()}, {option(next_index)})'
+    row_nav = (navigate('option_up', '_up', option_gate, previous) +
+               navigate('option_down', '_down', option_gate, f'Select_CString({TIP_VISIBLE}, {tooltip()}, {following})') +
+               navigate('tooltip_up', '_up', tip_gate, option()) +
+               navigate('tooltip_down', '_down', tip_gate, following))
+    row_tick = '\n'.join((
+        f'on_finish = "[GetVariableSystem.Set({tail()}, Select_CString({live}, Select_CString({TIP_VISIBLE}, {tooltip()}, {option()}), GetVariableSystem.Get({tail()})))]"',
+        f'on_finish = "[GetVariableSystem.Set({tail_generation()}, Select_CString({live}, {get("aac_generation")}, GetVariableSystem.Get({tail_generation()})))]"',
+        guarded_set('aac_event_last', f'Select_CString({TIP_VISIBLE}, {tooltip()}, {option()})', f'And({live}, {last_row})'),
+        guarded_set('aac_event_cursor', option(), f'And({live}, And({focus(tooltip())}, Not({TIP_VISIBLE})))'),
+        ))
+    row_publications = publish(session, provider.surface, 'option', 'EventOption.GetText', 'EventOption.GetTooltip',
+                'EventOption.IsValid', option_gate, INDEX)
+    row_publications += publish(session, provider.surface, 'tooltip',
+                "Select_CString(EqualTo_string(EventOption.GetTooltip, ''), 'Sin información adicional.', EventOption.GetTooltip)",
+                "''", "'(bool)yes'", tip_gate, INDEX)
+    # Comparar datos publicados de la fila y de su instancia, además de IsValid.
+    remembered = guarded_set('aac_event_option_text', 'EventOption.GetText', option_gate)
+    remembered += '\n' + guarded_set('aac_event_option_tooltip', 'EventOption.GetTooltip', option_gate)
+    remembered += '\n' + guarded_set('aac_event_option_generation', get('aac_generation'), option_gate)
+    action_gate = f"And({option_gate}, And({PLAIN}, And(EventOption.IsValid, And(EqualTo_string({get('aac_event_option_generation')}, {get('aac_generation')}), And(EqualTo_string({get('aac_event_option_text')}, EventOption.GetText), EqualTo_string({get('aac_event_option_tooltip')}, EventOption.GetTooltip))))))"
+    action_gate = f"And({action_gate}, EqualTo_string({get('aac_event_sig')}, {state_signature('EventOption.GetText', 'EventOption.GetTooltip', 'EventOption.IsValid')}))"
+    activate = f'''button = {{ name = aac_event_activate size = {{ 1 1 }} alpha = 0
+        shortcut = confirm shortcut = confirm_2 enabled = "[{action_gate}]"
+        {set_value('aac_event_busy', "'yes'", 'onclick')}
+        onclick = "[EventOption.Select]" clicksound = "[EventOption.GetClickSound]" }}
+        button = {{ name = aac_event_invalid_enter size = {{ 1 1 }} alpha = 0
+            shortcut = confirm shortcut = confirm_2 enabled = "[And({option_gate}, Not({action_gate}))]" onclick = "[NOP]" }}'''
+    rows = f'''widget = {{ name = aac_event_option_rows size = {{ 1 1 }} alwaystransparent = yes
+        datamodel = "[EventWindowData.GetOptions]"
+        item = {{ widget = {{ size = {{ 1 1 }} alwaystransparent = yes
+            {row_nav} {activate} {row_publications}
+            button = {{ name = aac_event_tooltip_enter size = {{ 1 1 }} alpha = 0
+                shortcut = confirm shortcut = confirm_2 enabled = "[{tip_gate}]" onclick = "[NOP]" }}
+            {tick('aac_event_row', row_tick + chr(10) + remembered)}
+        }} }} }}'''
+    actual_presence = f'And(Not(GameHasMultiplePlayers), And({provider.visible}, Not(IsPauseMenuShown)))'
+    observer = f'''widget = {{ name = aac_event_presence_{provider.surface} size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{actual_presence}]"
+        {tick('aac_event_presence', guarded_set(f'aac_event_seen_{priority(provider)}', "'yes'", actual_presence))}
+    }}'''
+    transitioning = f'And({presence(provider)}, EventWindowData.IsShowingTransition)'
+    lifecycle = f'''widget = {{ name = aac_event_transition_generation size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{transitioning}]"
+        state = {{ name = _show duration = 0.01 {claim.replace(presence(provider), transitioning)} }}
+        {transition_states}
+    }}'''
+    return observer + f'''widget = {{ name = aac_event_reader_{provider.surface} size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{presence(provider)}]"
+        state = {{ name = _show duration = 0.01 {claim} }}
+        state = {{ name = aac_event_initial trigger_on_create = yes duration = 0.02 {claim.replace(presence(provider), needs_claim)} }}
+        {transition_states}
+        {claim_widget} {lifecycle} {first} {last} {repeat} {text_rows} {passive} {rows} {publications}
+        {tick('aac_event_root', root_tick)}
+    }}'''
+
+
+def provider_blocks(tree: Block, provider: Provider, source: str) -> list[Block]:
+    if provider.kind.startswith('type '):
+        header = re.compile(r'\b' + re.escape(provider.kind) + r'\s*=\s*\w+\s*$')
+        return [b for b in tree.descendants() if header.search(source[max(0, b.opening-150):b.opening])]
+    return [b for b in tree.descendants() if b.kind == provider.kind and b.get('name') == provider.name]
+
+
+def adapt(source: str, provider: Provider, session: str) -> str:
+    blocks = provider_blocks(parse(source), provider, source)
+    if len(blocks) != 1:
+        raise ValueError(f'Proveedor de evento no único: {provider.surface}: {len(blocks)}')
+    extra = '\nusing = Event_Window_Debug_EventTools\n' if provider.foldout else ''
+    return apply_edits(source, [(blocks[0].closing, blocks[0].closing, '\n' + extra + widgets(provider, session))])
+
+
+def campaign(source: str, session: str) -> str:
+    tree = parse(source)
+    root = next(b for b in tree.children if b.get('name') == 'meta_info')
+    alive = "GetVariableSystem.HasValue('aac_event_alive', 'yes')"
+    missing = "GetVariableSystem.HasValue('aac_event_missing', 'yes')"
+    observed = 'And(HasGameStartedForTheFirstTime, And(Not(GameHasMultiplePlayers), TimelineWidget.ShouldBeVisible))'
+    owner = observed
+    seen = [f"GetVariableSystem.HasValue('aac_event_seen_{level}', 'yes')" for level in (1, 2, 3)]
+    any_seen = f'Or({seen[0]}, Or({seen[1]}, {seen[2]}))'
+    initialize = f"And({owner}, And(Not(IsPauseMenuShown), And(Not({any_seen}), Or(EqualTo_string({get('aac_campaign_focus')}, ''), And({EVENT_FOCUS}, And(Not({alive}), {missing}))))))"
+    handoff = f'And({owner}, And(Not(IsPauseMenuShown), And({EVENT_FOCUS}, And(Not({alive}), And({missing}, {any_seen})))))'
+    next_priority = f"Select_CString({seen[2]}, '3', Select_CString({seen[1]}, '2', '1'))"
+    changes = '\n'.join(guarded_set(k, v, initialize) for k, v in (
+        ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
+        ('aac_campaign_focus', "'campaign'"), ('aac_window', "'campaign'"),
+        ('aac_stack', "'campaign'"), ('aac_event_priority', "'0'"),
+        ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''")))
+    # La bandera de transición se captura antes de mutar el foco.
+    changes = set_value('aac_event_return', f"Select_CString({initialize}, 'yes', '')") + '\n' + changes.replace(initialize, "GetVariableSystem.HasValue('aac_event_return', 'yes')")
+    publication = publish(session, 'campaign', 'campaign', "'Campaña'", "''", "'(bool)yes'",
+        f"And({owner}, GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'))", count="'(int32)0'",
+        expanded="'(bool)no'", preview="'(bool)no'")
+    changes += '\n' + guarded_set('aac_event_missing', f"Select_CString({alive}, '', 'yes')", f'And({owner}, Not(IsPauseMenuShown))')
+    # Cambiar de proveedor conserva el modo evento mientras existe otra ventana.
+    # Capturar el traspaso antes de actualizar el contador de ausencias.
+    changes = set_value('aac_event_handoff', f"Select_CString({handoff}, 'yes', '')") + '\n' + changes
+    changes += '\n' + guarded_set('aac_event_priority', next_priority, "GetVariableSystem.HasValue('aac_event_handoff', 'yes')")
+    changes += '\n' + guarded_set('aac_event_alive', "''", f'And({owner}, Not(IsPauseMenuShown))')
+    changes += '\n' + '\n'.join(guarded_set(f'aac_event_seen_{level}', "''",
+        f'And({owner}, Not(IsPauseMenuShown))') for level in (1, 2, 3))
+    # Hijo de una raíz nativa: CK3 instancia meta_info, no raíces nuevas por nombre.
+    # Sigue independiente del panel del reloj, que los eventos pueden ocultar.
+    # El regreso a campaña aún exige el estado real TimelineWidget.ShouldBeVisible.
+    transport = "Or(Not(EqualTo_string(GetVariableSystem.Get('aac_event_pending_transition'), '')), Not(EqualTo_string(GetVariableSystem.Get('aac_event_pending'), '')))"
+    transition_pending = "Not(EqualTo_string(GetVariableSystem.Get('aac_event_pending_transition'), ''))"
+    emit = '\n'.join((
+        set_value('aac_event_sending_transition', f"Select_CString({transition_pending}, 'yes', '')", 'on_start'),
+        set_value('aac_event_sending', f"Select_CString({transition_pending}, {get('aac_event_pending_transition')}, {get('aac_event_pending')})", 'on_start'),
+        guarded_set('aac_event_pending_transition', "''", "GetVariableSystem.HasValue('aac_event_sending_transition', 'yes')", 'on_start'),
+        guarded_set('aac_event_pending', "''", "Not(GetVariableSystem.HasValue('aac_event_sending_transition', 'yes'))", 'on_start'),
+        'on_start = "[ExecuteConsoleCommand(GetVariableSystem.Get(\'aac_event_sending\'))]"'))
+    dispatch = f"on_finish = \"[PdxGuiWidget.TriggerAnimation(Select_CString({transport}, 'aac_event_send', 'aac_event_send_noop'))]\""
+    widget = f'''widget = {{ name = aac_campaign_focus_state size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))]"
+        {tick('aac_campaign_focus', changes, duration='0.15')} {publication}
+        {tick('aac_event_transport', dispatch, duration='0.05')}
+        state = {{ name = aac_event_send duration = 0.001 {emit} }}
+        state = {{ name = aac_event_send_noop duration = 0.001 on_start = "[NOP]" }}
+    }}'''
+    return apply_edits(source, [(root.closing, root.closing, '\n' + widget)])
+
+
+
+def frontend(source: str) -> str:
+    root = next(b for b in parse(source).children if b.get('name') == 'mainmenu_panel_bottom')
+    show = next(b for b in root.children if b.get('name') == '_show')
+    returning = f"Or(GetVariableSystem.Exists('aac_return_main'), Not(EqualTo_string({get('aac_campaign_focus')}, '')))"
+    previous_condition = "GetVariableSystem.Exists('aac_return_main')"
+    edits = [(p.start, p.end, f'{p.key} = "{p.value.replace(previous_condition, returning)}"')
+             for p in show.properties if p.key == 'on_finish' and previous_condition in p.value]
+    edits.append((show.closing, show.closing, '\n' + '\n'.join(
+        f'on_finish = "[GetVariableSystem.Clear(\'{name}\')]"'
+        for name in ('aac_campaign_active', 'aac_campaign_focus', 'aac_event_priority',
+                     'aac_event_alive', 'aac_event_surface', 'aac_event_busy',
+                     'aac_activity_window_active', 'aac_locale_window_active', 'aac_court_window_active',
+                     'aac_event_seen_1', 'aac_event_seen_2', 'aac_event_seen_3',
+                     'aac_event_pending', 'aac_event_pending_transition'))))
+    return apply_edits(source, edits)
+
+
+def observe_parent(source: str, root_name: str, variable: str) -> str:
+    root = next(b for b in parse(source).children if b.get('name') == root_name)
+    edits: list[tuple[int, int, str]] = []
+    for state in root.children:
+        if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
+            value = "'yes'" if state.get('name') == '_show' else "''"
+            edits.append((state.closing, state.closing, '\n' + set_value(variable, value, 'on_start')))
+    if len(edits) != 2:
+        raise ValueError(f'Ciclo de vida de ventana no reconocido: {root_name}')
+    return apply_edits(source, edits)
+
+
+def block_background(source: str, path: str) -> str:
+    tree = parse(source)
+    providers = [p for p in PROVIDERS if p.path == path]
+    protected = {b.opening for p in providers for b in provider_blocks(tree, p, source)}
+    edits: list[tuple[int, int, str]] = []
+    for block in tree.descendants():
+        inherited = any(p.key == 'using' and p.value == 'SubTabShortcut' for p in block.properties)
+        if not inherited and not any(p.key == 'shortcut' for p in block.properties):
+            continue
+        ancestor: Block | None = block
+        native_event = path == 'gui/shared/event_windows.gui'
+        own = False
+        while ancestor is not None:
+            own |= (ancestor.get('name') or '').startswith('aac_event_')
+            native_event |= ancestor.opening in protected
+            ancestor = ancestor.parent
+        if own:
+            continue
+        # Conservar Alt+E, vistas previas y selección nativa; no Escape que elige.
+        shortcuts = [p.value for p in block.properties if p.key == 'shortcut']
+        current_event = f"Or(Not({EVENT_FOCUS}), EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT}))"
+        preserve = native_event and (path == 'gui/shared/event_windows.gui' or all(s != 'close_window' for s in shortcuts))
+        guard = current_event if preserve else BACKGROUND
+        enabled = block.get('enabled')
+        condition = guard if enabled is None else f'And({enabled[1:-1] if enabled.startswith("[") else chr(39) + "(bool)" + enabled + chr(39)}, {guard})'
+        prop = next((p for p in block.properties if p.key == 'enabled'), None)
+        if prop:
+            edits.append((prop.start, prop.end, f'enabled = "[{condition}]"'))
+        else:
+            edits.append((block.closing, block.closing, f'\nenabled = "[{condition}]"\n'))
+    return apply_edits(source, edits)
+
+
+def struggle(source: str) -> str:
+    root = parse(source).children[0]
+    effects = join(["Localize('AAC_EVENT_STRUGGLE_START_EVENT_DESC')", "Localize('double_line_break')", "Localize('STRUGGLE_START_EVENT_PHASE_TITLE')",
+                    "Localize('double_line_break')", 'Struggle.GetWarEffect(StrugglePhase.Self, Character.Self)',
+                    "Localize('double_line_break')", 'Struggle.GetCultureEffect(StrugglePhase.Self, Character.Self)',
+                    "Localize('double_line_break')", 'Struggle.GetFaithEffect(StrugglePhase.Self, Character.Self)',
+                    "Localize('double_line_break')", 'Struggle.GetOtherEffect(StrugglePhase.Self, Character.Self)'])
+    owned = f'And({EVENT_FOCUS}, EqualTo_string({get("aac_event_fingerprint")}, {FINGERPRINT}))'
+    # Select_CString no cortocircuita. Despachar estados evita evaluar efectos de
+    # una fase desde el widget de finalización, donde esa fase puede no existir.
+    dispatch = f"Select_CString({owned}, Select_CString(EventWindowCustomWidgetStruggleInfo.IsStartEvent, 'aac_event_struggle_start', 'aac_event_struggle_end'), 'aac_event_struggle_noop')"
+    context = '\n'.join(set_value(key, getter, 'on_start') for key, getter in (
+        ('aac_struggle_name', 'Struggle.GetName'),
+        ('aac_struggle_phase', 'StrugglePhase.GetName'),
+        ('aac_struggle_involvement', 'GetPlayer.GetStruggleInvolvementType(Struggle.Self)')))
+    widget = f'''widget = {{ name = aac_event_struggle_info size = {{ 1 1 }} alwaystransparent = yes
+        {tick('aac_event_struggle', f'on_finish = "[PdxGuiWidget.TriggerAnimation({dispatch})]"')}
+        state = {{ name = aac_event_struggle_start duration = 0.001
+            {context}
+            {set_value('aac_event_extra', effects, 'on_start')} }}
+        state = {{ name = aac_event_struggle_end duration = 0.001
+            {context}
+            {set_value('aac_event_extra', "Localize('AAC_EVENT_STRUGGLE_END_EVENT_DESC')", 'on_start')} }}
+        state = {{ name = aac_event_struggle_noop duration = 0.001 on_start = "[NOP]" }}
+    }}'''
+    return apply_edits(source, [(root.closing, root.closing, '\n' + widget)])
+
+
+def observe_expansion(source: str) -> str:
+    edits: list[tuple[int, int, str]] = []
+    for block in parse(source).descendants():
+        shortcuts = [p.value for p in block.properties if p.key == 'shortcut']
+        if 'event_tooltips' in shortcuts:
+            edits.append((block.closing, block.closing,
+                '\n' + guarded_set('aac_event_sig', "''", EVENT_FOCUS, 'onclick') + '\n'))
+    if len(edits) != 3:
+        raise ValueError('Los tres receptores nativos de Alt+E cambiaron.')
+    # SubTabShortcut es compartida con el HUD y cede en evento. Esta instancia
+    # nativa de vista previa sobrescribe ese enabled con su propio contexto.
+    preview = [b for b in parse(source).descendants()
+               if re.search(r'\btype button_event_preview\s*=\s*button\s*$',
+                            source[max(0, b.opening-150):b.opening])]
+    if len(preview) != 1 or preview[0].get('enabled') is not None:
+        raise ValueError('La vista previa nativa del evento cambió.')
+    edits.append((preview[0].closing, preview[0].closing,
+        f'''\nenabled = "[Or(Not({EVENT_FOCUS}), EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT}))]"\n'''))
+    return apply_edits(source, edits)
+
+
+
+def generate_localization(game: Path, output: Path) -> None:
+    """Reutiliza dos textos nativos; captura sus contextos antes de Localize."""
+    replacements = {
+        'GetPlayer.GetStruggleInvolvementType(Struggle.Self)': "GetVariableSystem.Get('aac_struggle_involvement')",
+        'Struggle.GetName': "GetVariableSystem.Get('aac_struggle_name')",
+        'StrugglePhase.GetName': "GetVariableSystem.Get('aac_struggle_phase')",
+    }
+    for relative in read_contract()['localization_outputs']:
+        language = relative.split('/')[1]
+        source = game / f'game/localization/{language}/struggles/struggles_l_{language}.yml'
+        lines = [f'l_{language}:']
+        for key in ('STRUGGLE_START_EVENT_DESC', 'STRUGGLE_END_EVENT_DESC'):
+            matches = re.findall(r'^\s*' + key + r':(?:[0-9]+)?\s*(".*")\s*$', source.read_text(encoding='utf-8-sig'), re.MULTILINE)
+            if len(matches) != 1:
+                raise ValueError(f'Localización de contienda no única: {language}/{key}')
+            value = matches[0]
+            for expression, replacement in replacements.items():
+                value = value.replace(expression, replacement)
+            if 'Struggle.' in value or 'StrugglePhase.' in value:
+                raise ValueError(f'Contexto de contienda no adaptado: {language}/{key}')
+            lines.append(f' AAC_EVENT_{key}:0 {value}')
+        target = output / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text('\n'.join(lines) + '\n', encoding='utf-8-sig')
+
+
+def generate(game: Path, output: Path, session: str, enabled: bool) -> None:
+    verify(game)
+    generate_localization(game, output)
+    # Solo estas GUI se acaban de generar en esta invocación de build_mod.
+    overlays = {'gui/frontend_main.gui', 'gui/frontend_bookmarks.gui', 'gui/game_rules.gui',
+                'gui/window_dlc_info.gui', 'gui/multiplayer_lobby.gui',
+                'gui/multiplayer_types.gui', 'gui/hud.gui'}
+    for relative in read_contract()['outputs']:
+        target = output / relative
+        source = target.read_text(encoding='utf-8-sig') if relative in overlays else (game/'game'/relative).read_text(encoding='utf-8-sig')
+        if enabled:
+            parent = {
+                'gui/window_activity.gui': ('activity_window', 'aac_activity_window_active'),
+                'gui/window_activity_locale.gui': ('activity_locale_window', 'aac_locale_window_active'),
+                'gui/window_royal_court.gui': ('royal_court_window', 'aac_court_window_active'),
+            }.get(relative)
+            if parent:
+                source = observe_parent(source, *parent)
+            for provider in PROVIDERS:
+                if provider.path == relative:
+                    source = adapt(source, provider, session)
+            if relative == 'gui/hud.gui':
+                source = campaign(source, session)
+            if relative == 'gui/frontend_main.gui':
+                source = frontend(source)
+            if relative == 'gui/event_window_widgets/event_window_widget_struggle_info.gui':
+                source = struggle(source)
+            if relative == 'gui/shared/event_windows.gui':
+                source = observe_expansion(source)
+            source = block_background(source, relative)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(source, encoding='utf-8-sig')

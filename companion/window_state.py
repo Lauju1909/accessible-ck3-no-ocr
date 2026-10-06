@@ -63,7 +63,8 @@ def parse_transition(payload: bytes, session: str, parents: dict[str, list[str]]
     sid, generation, revision, path = fields
     if sid != session:
         return None
-    if not re.fullmatch('g{1,256}', generation) or not re.fullmatch('r{1,4096}', revision):
+    generation_pattern = 'g{1,4096}'
+    if not re.fullmatch(generation_pattern, generation) or not re.fullmatch('r{1,4096}', revision):
         raise ValueError('Secuencia AACW1 inválida.')
     result = WindowTransition(sid, len(generation), len(revision), tuple(path.split('>')))
     WindowStack(session, parents).validate(result.path)

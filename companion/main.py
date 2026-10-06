@@ -69,6 +69,9 @@ class Recorder:
         self.file.close()
 
 
+from event_model import EventMessage, EventReader
+
+
 def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path) -> None:
     manifest = json.loads(manifest_file.read_text(encoding='utf-8-sig'))
     identities = {c['identity']: (c['logical_id'], c['section']) for c in manifest['controls']}
@@ -81,12 +84,15 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       controls=manifest.get('semantic_controls', {}), windows=window_contract,
                       collections=manifest.get('collections', {}),
                       identity_families=manifest.get('identity_families', {}),
-                      campaign_clock=manifest.get('campaign_clock', {}).get('enabled', False))
+                      campaign_clock=manifest.get('campaign_clock', {}).get('enabled', False),
+                      event_surfaces=manifest.get('event_accessibility', {}).get('surfaces', []))
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
     probe_notice: str | None = None
     focus = Focus()
+    events = EventReader()
+    event_read_error = False
     collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
     recorder = Recorder(audit)
     process = GameProcess(pid)
@@ -95,17 +101,25 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     def keyboard_context() -> dict[str, object] | None:
         item = focus.latest
         if item is None:
+            if stack.path == ('campaign', 'event'):
+                return {'session': manifest['session'], 'window': 'event', 'focus': '',
+                        'generation': stack.stamp[0], 'revision': stack.stamp[1],
+                        'expanded': False, 'can_activate': False}
             return None
         return {'session': item.session, 'window': item.window, 'focus': item.logical_id,
-                'generation': item.generation, 'revision': item.revision}
+                'generation': item.generation, 'revision': item.revision,
+                'expanded': bool(events.latest and events.latest.expanded),
+                'can_activate': not event_read_error and 'activate' in item.actions}
 
     keyboard = KeyboardTrace(pid, keyboard_context, character_probe=probe_feedback.enabled,
                              character_details=manifest.get('character_details', {}).get('enabled', False),
-                             geography=manifest.get('geography', {}).get('enabled', False))
+                             geography=manifest.get('geography', {}).get('enabled', False),
+                             event_navigation=manifest.get('event_accessibility', {}).get('enabled', False))
     active = False
     last_item: Item | None = None
     clock_stamp = (0, 0)
     last_spoken: tuple[object, ...] | None = None
+    keyboard_error_reported = False
     recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
     if gui_config:
         recorder.write({'event': 'gui_diagnostic_started', **gui_config})
@@ -113,6 +127,10 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
         while process.alive():
             for event in keyboard.drain():
                 recorder.write(event)
+                if event.get('event') == 'keyboard_trace_error' and keyboard.event_navigation and not keyboard_error_reported:
+                    keyboard_error_reported = True
+                    if speech and process.foreground():
+                        speech.say('La protección del teclado de eventos no está disponible. El error quedó registrado.')
             current_active = process.foreground()
             if active and not current_active:
                 if speech:
@@ -130,6 +148,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     decoder.pending = b''
                     gui_decoder.reset()
                     focus = Focus()
+                    events = EventReader()
+                    event_read_error = False
                     clock_stamp = (0, 0)
                     stack = WindowStack(manifest['session'], window_contract)
                     identities_observed.reset()
@@ -151,6 +171,35 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     recorder.write({'event': 'gui_diagnostic_error', 'error': error})
                 gui_decoder.errors.clear()
                 for item in decoder.feed(chunk):
+                    if isinstance(item, EventMessage):
+                        if (item.generation, item.revision) < stack.stamp:
+                            recorder.write({'event': 'event_background_rejected', 'message': asdict(item)})
+                            continue
+                        text = events.accept(item)
+                        if text is None:
+                            recorder.write({'event': 'event_stale_rejected', 'message': asdict(item)})
+                            continue
+                        event_read_error = False
+                        transition = WindowTransition(item.session, item.generation, item.revision, item.path)
+                        changed_instance = focus.latest is None or focus.latest.generation != item.generation
+                        if stack.apply(transition):
+                            probe_notice = None
+                            cancelled = identities_observed.cancel('Inventario interrumpido por un evento.')
+                            if cancelled is not None:
+                                recorder.write(cancelled)
+                            collections.observe(item.session, item.path[-1], item.generation, item.revision)
+                        if changed_instance:
+                            focus.latest = None
+                        recorder.write({'event': 'event_focus', 'message': asdict(item), 'foreground': active})
+                        item = Item(item.session, item.path[-1], item.generation, item.revision,
+                            item.kind, item.identity, 'event', item.enabled, item.name, item.description,
+                            role='button' if item.kind == 'option' else 'text',
+                            actions=('activate',) if item.kind == 'option' and item.enabled else (),
+                            source='native-event-window/' + item.surface, speech_override=text)
+                        if focus.accept(item):
+                            stack.remember(item.identity, item.generation, item.revision)
+                            last_item = item
+                        continue
                     if isinstance(item, ClockState):
                         stamp = (item.generation, item.revision)
                         if stamp <= clock_stamp:
@@ -163,6 +212,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         continue
                     if isinstance(item, WindowTransition):
                         if stack.apply(item):
+                            if item.path[-1] in ('campaign', 'event'):
+                                focus.latest = None
                             if item.path[-1] != 'bookmarks':
                                 probe_notice = None
                             last_item = None
@@ -218,6 +269,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         speech.say(notice)
                 if active and speech and any(error.startswith('AACT1:') for error in decoder.errors):
                     speech.say('No se pudo leer la fecha y el estado del juego. El error qued\u00f3 registrado.')
+                if any(error.startswith('AACE1:') for error in decoder.errors):
+                    event_read_error = True
+                    last_item = None
+                    if active and speech:
+                        speech.say('No se pudo leer este elemento del evento. El error quedó registrado. Puedes seguir con las flechas.')
                 decoder.errors.clear()
                 for error in collections.errors:
                     recorder.write({'event': 'collection_error', 'error': error})

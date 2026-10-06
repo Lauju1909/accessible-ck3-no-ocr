@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections.abc import Mapping
 import re
 import time
 
@@ -71,11 +72,12 @@ DESCRIPTION_ICONS = {
 }
 
 
-def _describe_icon(match: re.Match[str]) -> str:
+def _describe_icon(match: re.Match[str], icons: Mapping[str, str] | None = None) -> str:
+    meanings = DESCRIPTION_ICONS if icons is None else icons
     icon = match.group(1)
-    if icon not in DESCRIPTION_ICONS:
+    if icon not in meanings:
         raise ValueError(f'Icono de descripción no reconocido: {icon}.')
-    meaning = DESCRIPTION_ICONS[icon]
+    meaning = meanings[icon]
     label = re.escape(meaning)
     before, after = match.string[:match.start()], match.string[match.end():]
     # El efecto nativo inserta el terreno entre «Ventaja» y su valor.
@@ -118,7 +120,7 @@ class CollectionMessage:
     focus_identity: str = ''
 
 
-def _clean_description(value: str) -> str:
+def _clean_description(value: str, icons: Mapping[str, str] | None = None) -> str:
     if any(c in value for c in '[]$'):
         raise ValueError('Descripción de colección sin resolver.')
     # Enlaces ya evaluados: conservar la etiqueta, retirar solo metadatos.
@@ -136,7 +138,7 @@ def _clean_description(value: str) -> str:
                    '', value, flags=re.IGNORECASE)
     # Las etiquetas pueden estar dentro de enlaces y estilos: expandir los
     # iconos después de retirar esos metadatos permite detectar duplicados.
-    value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', _describe_icon, value)
+    value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', lambda match: _describe_icon(match, icons), value)
     value = re.sub(r'[ \t\xa0]+([:;,])', r'\1', value)
     if any(ord(c) < 32 and c not in '\r\n\t' for c in value):
         raise ValueError('Descripción de colección con caracteres de control.')
@@ -166,7 +168,7 @@ def parse_collection(payload: bytes, session: str, *, version: int = 3,
     if not ((window == 'bookmarks' and collection in LABELS) or
             (version == 4 and contract is not None and window == contract.get('window'))):
         raise ValueError('Ventana o colección AAC3 inválida.')
-    if not re.fullmatch('g{1,256}', gen) or not re.fullmatch('r{1,4096}', rev):
+    if not re.fullmatch('g{1,4096}', gen) or not re.fullmatch('r{1,4096}', rev):
         raise ValueError('Secuencia AAC3 inválida.')
     if kind not in ('begin', 'row', 'end', 'error', 'navigate') or not (
         bool(re.fullmatch('[UD]{1,4096}', intent)) if kind == 'navigate' else intent in ('stay', 'up', 'down')

@@ -96,7 +96,7 @@ def parse_control(payload: bytes, session: str, contracts: dict[str, dict]) -> C
             spec = candidate
     if spec is None or (window, section, role) != (spec['window'], spec['section'], spec['role']):
         raise ValueError('Control AAC5 ajeno al contrato.')
-    if role not in ROLES or not re.fullmatch('g{1,256}', gen) or not re.fullmatch('r{1,4096}', rev):
+    if role not in ROLES or not re.fullmatch('g{1,4096}', gen) or not re.fullmatch('r{1,4096}', rev):
         raise ValueError('Rol o secuencia AAC5 inválida.')
     if any(s not in ('yes', 'no') for s in (visible, enabled, busy)) or any(s not in ('yes', 'no', 'na') for s in (checked, selected)):
         raise ValueError('Estados AAC5 inválidos.')

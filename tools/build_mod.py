@@ -1,4 +1,4 @@
-"""Genera un experimento local de navegación; no distribuye archivos de CK3."""
+"""Genera un experimento local de navegaciÃ³n; no distribuye archivos de CK3."""
 from __future__ import annotations
 import argparse
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.2-experimental'
+VERSION = '0.2.3-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -59,7 +59,7 @@ def expression(value: str, *, localized: bool = False) -> str:
         return f"Localize('{value}')"
     if value in ('yes', 'no'):
         return f"'(bool){value}'"
-    raise ValueError(f'Expresión no admitida: {value}')
+    raise ValueError(f'ExpresiÃ³n no admitida: {value}')
 
 
 def concatenate(parts: list[str]) -> str:
@@ -83,7 +83,7 @@ def controls(source: str, document: Block) -> list[Control]:
         if label is None:
             labels = [n.get('text') for n in block.descendants() if n.kind == 'text_single' and n.get('text')]
             if len(labels) != 1:
-                raise ValueError(f'Etiqueta no única: {logical}')
+                raise ValueError(f'Etiqueta no Ãºnica: {logical}')
             label = labels[0]
         assert label is not None
         enabled: list[str] = []
@@ -121,7 +121,7 @@ def focus_expression(direction: int) -> str:
 
 def annotation(control: Control, session: str) -> str:
     # Emite desde un hijo del control original: conserva su contexto y visibilidad heredada.
-    # La etiqueta y habilitación proceden de las propiedades originales verificadas.
+    # La etiqueta y habilitaciÃ³n proceden de las propiedades originales verificadas.
     message = concatenate([
         f"'help help AAC1|{session}|main|'", "GetVariableSystem.Get('aac_generation')", "'|'",
         "GetVariableSystem.Get('aac_revision')", f"'|{control.logical_id}|{control.identity}|{control.section}|'",
@@ -154,8 +154,8 @@ def annotation(control: Control, session: str) -> str:
 TRANSPORT = transport()
 
 def navigation(test: bool) -> str:
-    # En la versión verificada, las mutaciones en on_start avanzaban dos veces.
-    # on_finish con duración explícita se verifica mediante el recorrido vivo.
+    # En la versiÃ³n verificada, las mutaciones en on_start avanzaban dos veces.
+    # on_finish con duraciÃ³n explÃ­cita se verifica mediante el recorrido vivo.
     content = '''
     state = {
         name = aac_initialize
@@ -229,10 +229,10 @@ def navigation(test: bool) -> str:
 def verify_game_contract(game: Path) -> None:
     metadata = json.loads((game/'launcher/launcher-settings.json').read_text(encoding='utf-8-sig'))
     if metadata.get('rawVersion') != GAME_VERSION:
-        raise ValueError(f'Versión de CK3 no admitida: {metadata.get("rawVersion")}; se requiere {GAME_VERSION}.')
+        raise ValueError(f'VersiÃ³n de CK3 no admitida: {metadata.get("rawVersion")}; se requiere {GAME_VERSION}.')
     for relative, expected in HASHES.items():
         if not (game/relative).is_file() or hashlib.sha256((game/relative).read_bytes()).hexdigest().upper() != expected:
-            raise ValueError(f'Contrato de versión no reconocido: {relative}')
+            raise ValueError(f'Contrato de versiÃ³n no reconocido: {relative}')
 
 
 def generate(game: Path, output: Path, session: str, test: bool,
@@ -240,11 +240,11 @@ def generate(game: Path, output: Path, session: str, test: bool,
              collection_probe: bool = False, character_probe: bool = False) -> dict[str, object]:
     uuid.UUID(session)
     if experiment not in EXPERIMENTS or (test and experiment != 'baseline'):
-        raise ValueError('Variante de teclado incompatible con navegación automática.')
+        raise ValueError('Variante de teclado incompatible con navegaciÃ³n automÃ¡tica.')
     if collection_probe and (test or experiment != 'baseline'):
-        raise ValueError('La sonda de colecciones requiere la variante baseline sin navegación automática.')
+        raise ValueError('La sonda de colecciones requiere la variante baseline sin navegaciÃ³n automÃ¡tica.')
     if character_probe and (collection_probe or test or experiment != 'baseline'):
-        raise ValueError('La sonda Alt+D requiere baseline sin otras sondas ni navegación automática.')
+        raise ValueError('La sonda Alt+D requiere baseline sin otras sondas ni navegaciÃ³n automÃ¡tica.')
     from character_callback_probe import TARGET as probe_target, VERSION as probe_version
     from character_details import TARGETS as detail_targets
     from lobby_accessibility import TARGETS as lobby_targets
@@ -254,6 +254,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
     allowed = {'gui/frontend_bookmarks.gui', 'gui/frontend_main.gui', 'gui/game_rules.gui',
                'gui/window_dlc_info.gui', 'gui/multiplayer_lobby.gui', 'gui/multiplayer_types.gui',
                'gui/hud.gui', 'descriptor.mod', 'aac-manifest.json'}
+    from event_accessibility import read_contract as event_files, generate as generate_events, contract as event_contract, verify as verify_events
+    allowed.update(event_files()['outputs'])
+    allowed.update(event_files()['localization_outputs'])
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
         raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
@@ -262,7 +265,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     tree = parse(source)
     roots = [b for b in tree.children if b.get('name') == 'mainmenu_panel_bottom']
     if len(roots) != 1:
-        raise ValueError('Raíz de menú no única')
+        raise ValueError('RaÃ­z de menÃº no Ãºnica')
     root = roots[0]
     inventory = controls(source, tree)
     edits: list[tuple[int, int, str]] = [(root.closing, root.closing, navigation(test) + TRANSPORT)]
@@ -271,7 +274,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     new_button = next(c for c in inventory if c.logical_id == 'new')
     native_actions = [p.value for p in new_button.block.properties if p.key == 'onclick']
     if native_actions != ['[FrontEndMainView.OnNewGame]']:
-        raise ValueError('La acción original de Nueva partida ha cambiado.')
+        raise ValueError('La acciÃ³n original de Nueva partida ha cambiado.')
     edits.append((new_button.block.closing, new_button.block.closing,
                   f'\nshortcut = "{NEW_GAME_SHORTCUT}"\n'))
     # Todas las acciones originales suspenden el cursor antes de abrir otra superficie.
@@ -282,7 +285,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
                           'onclick = "[GetVariableSystem.Clear(\'aac_active\')]"\n'))
         for prop in block.properties:
             if prop.key == 'shortcut' and prop.value in ('confirm', 'confirm_2'):
-                edits.append((prop.start, prop.end, '# Confirmación desactivada en el prototipo de lectura.'))
+                edits.append((prop.start, prop.end, '# ConfirmaciÃ³n desactivada en el prototipo de lectura.'))
     for state in root.children:
         if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
             action = "GetVariableSystem.Set('aac_active', 'yes')" if state.get('name') == '_show' else "GetVariableSystem.Clear('aac_active')"
@@ -303,7 +306,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     for control in inventory:
         for prop in control.block.properties:
             if prop.key == 'onclick' and prop.value not in result:
-                raise ValueError('Se perdió un callback nativo')
+                raise ValueError('Se perdiÃ³ un callback nativo')
     (output/'gui').mkdir(parents=True, exist_ok=True)
     (output/'gui/frontend_main.gui').write_text(instrument(result, 'main', session, extra_targets=extra_targets), encoding='utf-8-sig')
     bookmarks = (game/BOOKMARKS).read_text(encoding='utf-8-sig')
@@ -393,6 +396,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
         from probe_bookmark_collections import instrument_payload
 
         collection_contract = instrument_payload(game, output, session, auto_open=False)
+    generate_events(game, output, session, details)
     version = probe_version if character_probe else COLLECTION_PROBE_VERSION if collection_probe else VERSION
     display_name = "Alfred's Accessible CK3 - sonda de colecciones" if collection_probe else "Alfred's Accessible CK3"
     if character_probe:
@@ -406,6 +410,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
         'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
     manifest['windows'] = PARENTS if collection_reading else {}
     manifest['campaign_clock'] = clock_contract() if details else {'enabled': False}
+    manifest['event_accessibility'] = event_contract() if details else {'enabled': False}
+    manifest['hashes'] = {**HASHES, **verify_events(game)}
     manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
     manifest['semantic_controls'].update(rule_contracts)
@@ -413,7 +419,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['semantic_controls'].update(character_contracts)
     manifest['semantic_controls'].update(geography_contracts)
     if details:
-        manifest['campaign_start'] = dict(enabled=True, shortcut='Ctrl+Intro', windows=['bookmarks', 'character', 'lobby', 'geography', 'lobby_character'], initial_single_player_only=True, native_requirements=True, no_selection_announcement=True, campaign_accessibility=False)
+        manifest['campaign_start'] = dict(enabled=True, shortcut='Ctrl+Intro', windows=['bookmarks', 'character', 'lobby', 'geography', 'lobby_character'], initial_single_player_only=True, native_requirements=True, no_selection_announcement=True, campaign_accessibility=True)
         manifest['character_details'] = dict(enabled=True, shortcut='Alt+V', provider='BookmarkCharacter',
                                             selected_only=True, selects_focused_before_reading=True,
                                             tooltip_shortcut='Shift+V',

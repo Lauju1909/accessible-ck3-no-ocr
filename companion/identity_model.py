@@ -105,7 +105,7 @@ def parse_identity(payload: bytes, session: str, contracts: dict[str, dict]) -> 
     if sid != session:
         return None
     spec = contracts.get(family)
-    if spec is None or window != spec['window'] or not re.fullmatch('g{1,256}', generation):
+    if spec is None or window != spec['window'] or not re.fullmatch('g{1,4096}', generation):
         raise ValueError('Contexto AACI1 ajeno al contrato.')
     if kind not in ('begin', 'row', 'end', 'error') or not count.isdecimal() or not 0 <= int(count) <= 4096:
         raise ValueError('Operación AACI1 inválida.')

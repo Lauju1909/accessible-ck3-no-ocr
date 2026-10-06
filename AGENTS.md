@@ -1,3 +1,34 @@
+## Estado de eventos: 0.2.3 experimental
+
+El emisor persistente debe ser hijo de la raíz nativa meta_info. La raíz nueva
+introducida en 0.2.2 impedía los mensajes de campaña/evento; 0.2.3 conserva el
+conjunto de raíces del HUD y recupera su envío. La sesión 80a21200, run_id
+e21a0b10-86b7-4166-a727-5e28761cd3ed, confirma lectura de descripción completa,
+título, opción y consecuencias expandidas, sin errores de decodificación.
+La primera lectura sigue siendo la descripción. Tras Intro no se observa
+regreso a campaña y Shift+Z sigue bloqueado por el foco de evento. Hay 20
+errores de reentrada de consola. No dar por validado el cierre/activación ni
+el título inicial. Ver docs/correccion-eventos-0.2.3.md; conservar sus registros.
+
+## Antecedentes: 0.2.2 experimental
+
+La sesión del jugador 7a115947 detectó dos rechazos del texto de la Contienda
+ibérica (formato U+0015 S), localización sin contexto y falta de título/regreso
+a campaña. 0.2.2 corrige el formato y los escapes GUI, captura los valores de
+contienda antes de Localize y serializa mensajes mediante un emisor persistente
+independiente del reloj. El replay de los 15 mensajes reales ya no da errores.
+Ver docs/correccion-eventos-0.2.2.md. La prueba física nueva sigue pendiente;
+no dar por validado el título ni el cierre a partir del replay.
+
+La nueva lista de eventos, los focos campaña/evento y el bloqueo de teclas
+están implementados; no dar por confirmada su navegación física con NVDA.
+Consultar docs/eventos-0.2.1.md y tests/test_events.py antes de modificarla.
+La expansión se observa con PdxGuiFoldOut y event_tooltip; las consecuencias
+son filas independientes. Intro usa EventOption.Select y valida el foco y
+los datos vivos. La protección de repetición mantiene el bloqueo hasta soltar
+Intro, incluso entre dos eventos. Conservar la cesión de atajos mediante
+ enabled, los contratos congelados y la migración del inventario anterior.
+
 **0.2: Z/X confirmados en 621d0533; commit autorizado por el jugador.**
 La prueba 0.1.55 registra cinco anuncios de velocidad 4/3/2/1/2, dos Shift+Z
 y un Espacio, todos con pulsaciones físicas sin repetición. La pausa por

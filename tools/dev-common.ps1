@@ -9,6 +9,13 @@ $script:BeforeGeographyFiles = @($script:ManagedFiles)
 $script:ManagedFiles += @('gui/multiplayer_lobby.gui','gui/multiplayer_types.gui')
 $script:BeforeClockFiles = @($script:ManagedFiles)
 $script:ManagedFiles += @('gui/hud.gui')
+$script:BeforeEventFiles = @($script:ManagedFiles)
+$eventContract = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'event_contract.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$script:EventFiles = @($eventContract.outputs | Where-Object { $_ -notin $script:ManagedFiles })
+$script:EventFiles += 'aac-runtime/companion/event_model.py'
+$script:BeforeEventLocalizationFiles = @($script:ManagedFiles + $script:EventFiles)
+$script:EventFiles += @($eventContract.localization_outputs)
+$script:ManagedFiles += $script:EventFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -60,6 +67,8 @@ function Read-DevReceipt($Paths) {
     $previousFiles = @($keyboardFiles | Where-Object { $_ -ne 'aac-runtime/companion/keyboard_trace.py' })
     $legacyFiles = @($previousFiles | Where-Object { $_ -ne 'gui/frontend_bookmarks.gui' })
     $beforeClockInventory = -not @(Compare-Object ($script:BeforeClockFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeEventInventory = -not @(Compare-Object ($script:BeforeEventFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeEventLocalizationInventory = -not @(Compare-Object ($script:BeforeEventLocalizationFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -75,7 +84,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path
@@ -236,7 +245,8 @@ function Uninstall-DevPayload([string]$UserDir) {
     $changes[$paths.Receipt] = $null
     Invoke-DevTransaction $changes
     # Solo directorios conocidos vacíos; nunca un borrado recursivo del destino.
-    foreach ($relative in @('aac-runtime/companion/__pycache__','aac-runtime/companion','aac-runtime/mod','aac-runtime','gui','')) {
+    $eventDirs = @($script:EventFiles | Where-Object { ($_.StartsWith('gui/') -or $_.StartsWith('localization/')) } | ForEach-Object { Split-Path $_ -Parent } | Sort-Object -Unique | Sort-Object Length -Descending)
+    foreach ($relative in @($eventDirs) + @('aac-runtime/companion/__pycache__','aac-runtime/companion','aac-runtime/mod','aac-runtime','gui','localization','')) {
         $dir = if ($relative) { Join-Path $paths.Target $relative } else { $paths.Target }
         Assert-NoLinks $dir
         if ((Test-Path -LiteralPath $dir) -and -not @(Get-ChildItem -LiteralPath $dir -Force).Count) { [IO.Directory]::Delete($dir) }

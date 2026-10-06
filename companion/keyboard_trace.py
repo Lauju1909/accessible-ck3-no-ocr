@@ -1,9 +1,10 @@
-"""Diagnóstico de navegación; observa Windows sin consumir ni enviar entrada."""
+"""Diagnóstico de teclado y protección opcional contra Intro sostenido en eventos."""
 from __future__ import annotations
 from collections.abc import Callable
 import ctypes
 from ctypes import wintypes
 from queue import Empty, Full, Queue
+from event_model import EventEnterGuard, EventKeyGuard
 import threading
 import time
 
@@ -54,9 +55,11 @@ class KeyEdges:
 class KeyboardTrace:
     """Hook de diagnóstico con cola; nunca escribe archivos desde el callback."""
     def __init__(self, pid: int, context: Callable[[], dict[str, object] | None], *,
-                 character_probe: bool = False, character_details: bool = False, geography: bool = False) -> None:
+                 character_probe: bool = False, character_details: bool = False, geography: bool = False,
+                 event_navigation: bool = False) -> None:
         self.pid = pid
         self.context = context
+        self.event_navigation = event_navigation
         self.character_probe = character_probe
         self.character_details = character_details
         self.geography = geography
@@ -135,6 +138,9 @@ class KeyboardTrace:
             kernel.GetModuleHandleW.restype = wintypes.HMODULE
             edges = KeyEdges(character_probe=self.character_probe, character_details=self.character_details, geography=self.geography)
 
+            enter_guard = EventEnterGuard()
+            event_keys = EventKeyGuard()
+
             @callback_type
             def callback(code: int, message: int, address: int) -> int:
                 try:
@@ -142,6 +148,20 @@ class KeyboardTrace:
                         pid = wintypes.DWORD()
                         user.GetWindowThreadProcessId(user.GetForegroundWindow(), ctypes.byref(pid))
                         data = ctypes.cast(address, ctypes.POINTER(KeyboardData)).contents
+                        context = self.context()
+                        modified = any(user.GetAsyncKeyState(key) & 0x8000 for key in (0x10, 0x11, 0x12, 0x5B, 0x5C, 0x2D, 0x14))
+                        event_focus = context is not None and context.get('window') == 'event'
+                        reader_chord = any(user.GetAsyncKeyState(key) & 0x8000 for key in (0x11, 0x5B, 0x5C, 0x2D, 0x14))
+                        blocked = self.event_navigation and enter_guard.observe(data.vkCode,
+                            message in DOWN, message in UP, foreground=pid.value == self.pid,
+                            event_focus=event_focus,
+                            modified=modified)
+                        blocked_background = self.event_navigation and event_keys.observe(data.vkCode,
+                            message in DOWN, message in UP, foreground=pid.value == self.pid,
+                            event_focus=event_focus, reader_chord=reader_chord,
+                            can_activate=bool(context and context.get('can_activate')),
+                            expanded=bool(context and context.get('expanded')), alt=bool(user.GetAsyncKeyState(0x12) & 0x8000),
+                            shift=bool(user.GetAsyncKeyState(0x10) & 0x8000))
                         event = edges.observe(data.vkCode, message, pid.value == self.pid,
                                               alt=bool(user.GetAsyncKeyState(0x12) & 0x8000),
                                               shift=bool(user.GetAsyncKeyState(0x10) & 0x8000))
@@ -150,11 +170,17 @@ class KeyboardTrace:
                                           'windows_time_ms': data.time, 'injected': bool(data.flags & 0x10),
                                           'modifiers': {name: bool(user.GetAsyncKeyState(key) & 0x8000)
                                                         for name, key in (('shift', 0x10), ('ctrl', 0x11), ('alt', 0x12))},
-                                          'last_snapshot': self.context()})
+                                          'last_snapshot': context, 'blocked_event_repeat': blocked,
+                                          'blocked_event_background': blocked_background})
                             self.enqueue(event)
+                        if blocked_background and event is None:
+                            self.enqueue({'event': 'event_key_blocked', 'vk': data.vkCode,
+                                          'phase': 'down' if message in DOWN else 'up', 'last_snapshot': context})
+                        if blocked or blocked_background:
+                            return 1
                 except Exception as error:
                     self.enqueue({'event': 'keyboard_trace_error', 'error': str(error)})
-                # Incluso ante errores, la entrada continúa al juego y al lector.
+                # Salvo la repetición de Intro ya iniciada en evento, ceder entrada.
                 return user.CallNextHookEx(None, code, message, address)
 
             msg = wintypes.MSG()
