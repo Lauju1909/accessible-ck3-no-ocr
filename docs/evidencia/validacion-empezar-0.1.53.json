@@ -1,0 +1,49 @@
+{
+  "version": "0.1.53-experimental",
+  "reviewed_until_utc": "2026-10-06T03:47:30Z",
+  "session": "32322ea6-8169-4579-aaf9-f6359cc221fc",
+  "run_id": "38208f7f-4359-41b3-9c9e-b18fb8d77e43",
+  "user_confirmed_campaign_start": true,
+  "screenshot_campaign_date": "867-01-01",
+  "game_pid": 25980,
+  "game_responding": true,
+  "physical_key": {
+    "utc": "2026-10-06T03:40:07Z",
+    "key": "Enter",
+    "ctrl": true,
+    "alt": false,
+    "shift": false,
+    "window": "lobby_character",
+    "focus": "aac_lobby_character/c_oriel/obscured/14060"
+  },
+  "activation_count": 1,
+  "activation_result": "accepted",
+  "tolk_output_count": 68,
+  "tolk_accepted_count": 68,
+  "snapshot_count": 69,
+  "window_transition_count": 6,
+  "protocol_errors": 0,
+  "reader_stderr_bytes": 0,
+  "gui_warnings_bytes": 0,
+  "reader_last_event_utc": "2026-10-06T03:40:25Z",
+  "native_error_lines": 27,
+  "native_error_counts": {
+    "frontend_continue_loc": 17,
+    "tutorial": 2,
+    "japanese_employer": 1,
+    "chinese_council": 5,
+    "japanese_succession": 2
+  },
+  "native_error_last_time_jst": "12:37:50",
+  "native_debug_warning": "river_node sound alias missing",
+  "mod_bugs_observed": [],
+  "confirmed_scope": "Ctrl+Intro desde ficha geográfica entra en campaña",
+  "not_confirmed": [
+    "Aviso sin selección físico",
+    "Inicio bloqueado físico",
+    "Inicio desde destacados físico",
+    "Accesibilidad de campaña"
+  ],
+  "logs_reset": false,
+  "game_closed": false
+}

@@ -132,7 +132,8 @@ def adapt_lobby(source: str, geography: Geography, session: str) -> tuple[str, d
         'aac_geo_loaded', 'aac_geo_loading', 'aac_bm_pending', 'aac_bm_dispatch',
         'aac_collection_pending', 'aac_identity_pending', 'aac_window_pending', 'aac_geo_leaf',
         'aac_lc_open', 'aac_lc_request', 'aac_lc_title', 'aac_lc_person', 'aac_lc_status', 'aac_lc_described',
-        'aac_difficulty_busy', 'aac_difficulty_notice', 'aac_difficulty_phase')]
+        'aac_difficulty_busy', 'aac_difficulty_notice', 'aac_difficulty_phase',
+        'aac_start_busy', 'aac_start_held', 'aac_start_notice', 'aac_start_message')]
     # En a6ceeec0 oncreate ocurrió, pero _show no se ejecutó al nacer
     # el widget visible. Preparar después de construir sus hijos, mediante
     # un estado automático explícito. El retraso deja a los observadores
@@ -163,7 +164,7 @@ def adapt_lobby(source: str, geography: Geography, session: str) -> tuple[str, d
     controller = next(b for b in parse(panel).descendants() if b.get('name') == 'aac_geography_controller')
     panel = apply_edits(panel, [(controller.closing, controller.closing, map_options)])
     summary = SemanticControl('lobby', 'summary', 'text', "'Elegir otro personaje'", SOURCE,
-        value="'G abre todas las regiones. Usa Arriba y Abajo para recorrer, Intro para entrar y Retroceso para volver. X aumenta la dificultad y Z la reduce. Alt+R abre Reglas. Escape sale al menú principal.'")
+        value="'G abre todas las regiones. Usa Arriba y Abajo para recorrer, Intro para entrar y Retroceso para volver. X aumenta la dificultad y Z la reduce. Alt+R abre Reglas. Ctrl+Intro empieza con el personaje seleccionado. Escape sale al menú principal.'")
     contracts[summary.identity] = summary.contract()
     base_gate = f"And({lobby_active(session)}, And({equals('aac_window', 'lobby')}, And(Not({equals('aac_geo_open', 'yes')}), EqualTo_string({get('aac_window_pending')}, ''))))"
     open_gate = f'And({MODIFIERS}, {base_gate})'

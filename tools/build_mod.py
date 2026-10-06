@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.1.51-experimental'
+VERSION = '0.1.53-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -359,14 +359,22 @@ def generate(game: Path, output: Path, session: str, test: bool,
         adapted, geography_contracts = adapt_other(adapted, session)
         from character_details import adapt as adapt_character_details
         adapted, character_contracts = adapt_character_details(adapted, game, session)
+        from campaign_start import adapt_bookmarks as start_bookmarks, adapt_lobby as start_lobby, adapt_types as start_types, finish_surface
+        adapted, start_contracts = start_bookmarks(adapted, session)
+        character_contracts.update(start_contracts)
+        adapted = finish_surface(adapted)
     for filename in ('multiplayer_lobby.gui', 'multiplayer_types.gui'):
         lobby_source = (game / 'game/gui' / filename).read_text(encoding='utf-8-sig')
         if details:
             if filename == 'multiplayer_lobby.gui':
                 lobby_source, new_contracts = adapt_lobby(lobby_source, geography, session)
                 geography_contracts.update(new_contracts)
+                lobby_source, start_contracts = start_lobby(lobby_source, session)
+                geography_contracts.update(start_contracts)
             else:
                 lobby_source = adapt_types(lobby_source)
+                lobby_source, _ = start_types(lobby_source, session)
+            lobby_source = finish_surface(lobby_source)
         (output / 'gui' / filename).write_text(lobby_source, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
@@ -394,6 +402,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['semantic_controls'].update(character_contracts)
     manifest['semantic_controls'].update(geography_contracts)
     if details:
+        manifest['campaign_start'] = dict(enabled=True, shortcut='Ctrl+Intro', windows=['bookmarks', 'character', 'lobby', 'geography', 'lobby_character'], initial_single_player_only=True, native_requirements=True, no_selection_announcement=True, campaign_accessibility=False)
         manifest['character_details'] = dict(enabled=True, shortcut='Alt+V', provider='BookmarkCharacter',
                                             selected_only=True, selects_focused_before_reading=True,
                                             tooltip_shortcut='Shift+V',

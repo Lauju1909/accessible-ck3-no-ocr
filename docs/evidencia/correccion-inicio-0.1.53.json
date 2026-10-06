@@ -1,0 +1,35 @@
+{
+  "version": "0.1.53-experimental",
+  "fault_session": "47b16475-e444-4e08-8dd2-2ab9cda1c278",
+  "crash_directory": "ck3_20261006_122455",
+  "exception_code": "0xc0000005",
+  "read_address": "0x368",
+  "instruction_rva": "0xaf2d66",
+  "getter": "IsGameViewOpen",
+  "registers": {
+    "rdi": "0",
+    "rbx": "0x5a"
+  },
+  "regression_failed_before": [
+    "bookmarks",
+    "character"
+  ],
+  "focused_tests_passed_after": 13,
+  "probe_session": "16f777a8-c538-4bfa-8d25-29fa00458ff2",
+  "probe_result": {
+    "error_log_bytes": 0,
+    "crashes": 0,
+    "observed_at": "2026-10-06T12:35:12.8568202+09:00",
+    "pid": 29616,
+    "markers": [
+      "[12:33:01][D][console.cpp:1164]: Running console command: help help AAC_CRASH_PROBE|opening|AAC_END|",
+      "[12:33:01][D][console.cpp:1164]: Running console command: help help AAC_CRASH_PROBE|created|Del arroyo al trono|AAC_END|"
+    ],
+    "responding": true
+  },
+  "stable_animation_observed": false,
+  "installed_session": "32322ea6-8169-4579-aaf9-f6359cc221fc",
+  "installed_files_verified": 19,
+  "unsafe_frontend_getters": 0,
+  "physical_validation": "pending"
+}

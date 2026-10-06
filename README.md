@@ -1,4 +1,24 @@
-# Alfred's Accessible CK3 — 0.1.51 experimental
+# Alfred's Accessible CK3 — 0.1.53 experimental
+
+**0.1.53 probada: Ctrl+Intro inicia la campaña desde la ficha geográfica.**
+El jugador confirma el inicio; el log registra una activación aceptada,
+68 anuncios Tolk aceptados y cero errores de protocolo/GUI del mod.
+Los errores nativos se detallan en la
+[validación física](docs/validacion-empezar-0.1.53.md).
+La interfaz de campaña sigue pendiente de adaptación.
+
+**0.1.53 instalada: corrección del cierre al abrir Nueva partida.** La versión 0.1.52
+consultaba `IsGameViewOpen` desde el frontend antes de existir el contexto
+de partida. El volcado registra un acceso nulo por esa ruta. Se separan los
+requisitos del frontend y del mapa; Ctrl+Intro y sus avisos se conservan.
+La regresión falla antes y pasa después. [Diagnóstico y validación](docs/correccion-inicio-0.1.53.md).
+
+**0.1.52 anterior, con fallo al abrir Nueva partida: Ctrl+Intro activa Empezar con el personaje seleccionado.** Disponible
+en destacados, su ficha, el mapa, la navegación geográfica y la ficha del
+gobernante. Sin selección anuncia «No hay ningún personaje seleccionado»;
+si el juego no permite empezar, lee el motivo del botón original. Conserva
+los requisitos y la secuencia nativa; Intro solo sigue navegando. La entrada desde la ficha geográfica fue confirmada con 0.1.53; los otros
+recorridos y la interfaz de partida siguen pendientes de validación/adaptación. [Detalles y validación](docs/empezar-0.1.52.md).
 
 **0.1.51 instalada: descripción de rasgos corregida.** Se admite `advantage_icon`,
 conservando los efectos de ventaja sin repetir etiquetas. Los 77 mensajes

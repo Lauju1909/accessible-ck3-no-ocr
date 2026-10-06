@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$GameRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
     [string]$UserDir,
     [switch]$CollectionProbe,
@@ -26,6 +26,6 @@ try {
     } else {
         $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw | ConvertFrom-Json
         Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output "$($manifest.version), CK3 $($manifest.game_version): G abre regiones; Intro entra y Retroceso vuelve. Alt+V abre la ficha y Shift+V lee la información. En Elegir otro personaje, Alt+R abre Reglas, X aumenta la dificultad y Z la reduce. Pendiente de prueba con teclado y lector."
+        Write-Output "$($manifest.version), CK3 $($manifest.game_version): G abre regiones; Intro entra y Retroceso vuelve. Alt+V abre la ficha y Shift+V lee la información. En Elegir otro personaje, Alt+R abre Reglas, X aumenta la dificultad y Z la reduce. Ctrl+Intro empieza con el personaje seleccionado; sin selección lo anuncia. Pendiente de prueba con teclado y lector."
     }
 } catch { Write-Error $_; exit 1 }

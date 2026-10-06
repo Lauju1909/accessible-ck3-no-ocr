@@ -1,0 +1,16 @@
+{
+  "version": "0.1.52-experimental",
+  "date": "2026-10-06",
+  "session": "47b16475-e444-4e08-8dd2-2ab9cda1c278",
+  "general_tests": 272,
+  "final_focused_tests": 12,
+  "installation_tests": 25,
+  "verified_installed_files": 19,
+  "prior_logs_and_mod_configuration_unchanged": true,
+  "game_started": false,
+  "physical_keyboard_and_screen_reader_validation": "pending",
+  "user_profile": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+  "build": "D:\\repos\\ck3\\out\\dev-builds\\ff45d54c-eb46-440f-b430-6a2e545a04f9",
+  "shortcut": "Ctrl+Intro",
+  "campaign_accessibility": false
+}

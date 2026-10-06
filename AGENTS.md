@@ -1,5 +1,16 @@
 > **Recordatorio prioritario:** para liberar un atajo entre controles de CK3, deshabilitar el receptor competidor con `enabled`; cambiar dinámicamente su `shortcut` a `tab_14` falló y seguía capturando la tecla.
 
+**0.1.53 probada; inicio de campaña confirmado en 32322ea6.**
+El jugador confirma inicio exitoso y aporta captura de campaña pausada.
+Ctrl+Intro físico a las 03:40:07 UTC desde lobby_character, c_oriel/14060;
+una marca AAC_START1 aceptada. 68 anuncios Tolk aceptados, cero errores de
+protocolo, stderr y gui_warnings vacíos; CK3 abierto y respondiendo.
+Revisión hasta 03:47:30 UTC. 27 errores nativos anteriores al inicio y
+avisos river_node, sin errores observados del mod. Commit autorizado por
+la condición del jugador. No extender a aviso sin selección, inicio desde
+destacados, bloqueo nativo ni accesibilidad de campaña.
+Véase docs/validacion-empezar-0.1.53.md y evidencia JSON.
+
 **0.1.51 probada; revisión sin bugs del mod en `11bb04ed`.**
 El jugador indica «Listo»; 54 anuncios Tolk aceptados, cero errores de
 protocolo y stderr vacío. Dos descripciones de Hasan 13641 conservan

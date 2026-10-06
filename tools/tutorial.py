@@ -78,7 +78,7 @@ def publisher(reading: Reading, session: str, *, collections: bool = False) -> s
         f"'|{r.logical_id}|aac_{r.window}_{r.logical_id}|{r.window}|{r.role}|enabled|'",
         r.name, "'|AAC_DESCRIPTION|'", description, "'|AAC_END|'", "' " + 'x'*8192 + "'",
     ])
-    condition = focused(r.window, r.logical_id)
+    condition = f"And({focused(r.window, r.logical_id)}, Not(GetVariableSystem.HasValue('aac_start_notice', 'yes')))"
     return f'''widget = {{
         name = aac_read_{r.window}_{r.logical_id}
         size = {{ 1 1 }}

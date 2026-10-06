@@ -224,7 +224,7 @@ def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, 
         position = {{ 0 80 }} layer = windows_layer modal = yes modality = all
         visible = "[And({equals('aac_geo_open', 'yes')}, Not(Or({equals('aac_visible_rules', 'yes')}, {equals('aac_visible_rules_preset', 'yes')})))]" using = Window_Background
         text_multi = {{ position = {{ 20 20 }} size = {{ 580 120 }}
-            raw_text = "[Select_CString({equals('aac_lc_open', 'yes')}, 'Ficha del gobernante. Arriba y Abajo recorren campos; Re Pág y Av Pág cambian de categoría. Alt+V repite; Shift+V lee su información. Escape vuelve al territorio.', 'Exploración geográfica. Arriba y Abajo recorren. Intro entra. Retroceso vuelve. Alt+V selecciona al titular y abre su ficha; Shift+V selecciona y lee su información. Escape vuelve.')]" }}
+            raw_text = "[Select_CString({equals('aac_lc_open', 'yes')}, 'Ficha del gobernante. Arriba y Abajo recorren campos; Re Pág y Av Pág cambian de categoría. Alt+V repite; Shift+V lee su información. Ctrl+Intro empieza con el personaje seleccionado. Escape vuelve al territorio.', 'Exploración geográfica. Arriba y Abajo recorren. Intro entra. Retroceso vuelve. Alt+V selecciona al titular y abre su ficha; Shift+V selecciona y lee su información. Ctrl+Intro empieza con el personaje seleccionado. Escape vuelve.')]" }}
         widget = {{ name = aac_geography_controller size = {{ 1 1 }} alwaystransparent = yes
             state = {{ name = aac_geo_noop duration = 0.01 }}
             {keyboard(session, len(geography.regions))} {actions(session)} {widgets} {requester} {loaders(geography, session)} {character_widgets}
