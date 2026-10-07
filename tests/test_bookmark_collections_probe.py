@@ -14,7 +14,8 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from bookmark_inventory import character_identity, load_inventory, resolve_identity
-from build_mod import GAME, GAME_VERSION, generate
+from build_mod import GAME, GAME_VERSION
+from generation_cache import generate
 from check_bookmark_collections_probe import check, check_installed, parse_messages
 from gui_source import parse
 from probe_bookmark_collections import (

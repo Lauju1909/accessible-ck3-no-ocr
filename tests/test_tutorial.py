@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
-from build_mod import GAME, generate
+from build_mod import GAME
+from generation_cache import generate
 from gui_source import parse
 from new_game import BOOKMARKS
 from protocol import Decoder, Focus, PREFIX, PREFIX2, END

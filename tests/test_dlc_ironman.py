@@ -7,7 +7,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
-from build_mod import GAME, generate
+from build_mod import GAME
+from generation_cache import generate
 from dlc_accessibility import initialize
 from gui_source import parse
 from protocol import Decoder

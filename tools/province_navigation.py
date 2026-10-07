@@ -27,6 +27,7 @@ from dataclasses import dataclass
 import hashlib
 import math
 from pathlib import Path
+import pickle
 import re
 
 from gui_source import apply_edits, parse
@@ -134,7 +135,36 @@ def _sea_keys(game: Path) -> dict[int, str]:
     return keys
 
 
+CACHE = Path(__file__).resolve().parents[1] / 'out/cache'
+# Cambiar al modificar el cálculo de vecinas o de hashes: invalida la caché en disco.
+CACHE_VERSION = 'province-map-1'
+
+
+def _cached(name: str, fingerprint: str, compute):
+    """Caché en disco por huella de entradas; un archivo dañado se recalcula."""
+    digest = hashlib.sha256(f'{CACHE_VERSION}|{fingerprint}'.encode()).hexdigest()[:16]
+    path = CACHE / f'{name}-{digest}.pickle'
+    try:
+        return pickle.loads(path.read_bytes())
+    except (OSError, pickle.PickleError, EOFError, AttributeError):
+        pass
+    value = compute()
+    try:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix('.tmp')
+        temporary.write_bytes(pickle.dumps(value))
+        temporary.replace(path)
+    except OSError:
+        pass
+    return value
+
+
 def load_map(game: Path) -> ProvinceMap:
+    verify(game)
+    return _cached('map', str(Path(game).resolve()) + '|' + '|'.join(MAP_HASHES.values()), lambda: _compute_map(game))
+
+
+def _compute_map(game: Path) -> ProvinceMap:
     import numpy as np
     from PIL import Image
 
@@ -254,6 +284,12 @@ def murmur3(key: str, seed: int = 0) -> int:
 
 
 def game_localization_hashes(game: Path) -> set[int]:
+    files = sorted((game / 'game/localization').rglob('*.yml'))
+    fingerprint = '|'.join(f'{f.relative_to(game).as_posix()}:{f.stat().st_size}:{f.stat().st_mtime_ns}' for f in files)
+    return _cached('lochash', fingerprint, lambda: _compute_localization_hashes(game))
+
+
+def _compute_localization_hashes(game: Path) -> set[int]:
     keys: set[str] = set()
     pattern = re.compile(r'^[ \t]*([^\s:#"]+):\d*[ \t]*"', re.MULTILINE)
     for path in (game / 'game/localization').rglob('*.yml'):

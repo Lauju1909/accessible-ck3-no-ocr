@@ -11,13 +11,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Comandos
 
 ```powershell
-python -m unittest discover -s tests -p "test_*.py"     # suite completa (~12 min; usa los archivos reales de CK3)
+python -m unittest discover -s tests -p "test_*.py"     # suite completa (~4-5 min; usa los archivos reales de CK3)
+cd tests; python -m unittest test_province_navigation test_events   # solo los módulos afectados por el cambio
 cd tests; python -m unittest test_events.CampaignTransportTests.test_priority_one_command_per_pulse_and_single_retry   # una prueba
 powershell -NoProfile -File tests/test-dev-install.ps1  # instalación/reversión en perfiles desechables
 python -B tools/build_mod.py --game "C:/Program Files (x86)/Steam/steamapps/common/Crusader Kings III" --output out/dev-builds/<nombre>   # solo generar
 ```
 
-No hay pytest. Las pruebas importan módulos de `tools/` y `companion/` directamente; muchas leen la instalación de CK3 (ruta `GAME` en `tools/build_mod.py`) y fallan si cambia su versión. El generador verifica la versión `1.20.0.3` y hashes exactos de los archivos de juego que adapta.
+No hay pytest. Flujo recomendado: durante el desarrollo, ejecutar solo los módulos de prueba afectados; antes de entregar, la suite completa y `tests/test-dev-install.ps1`, en segundo plano. Una generación completa cuesta ~50 s: las pruebas la reutilizan con `tests/generation_cache.py` (una por combinación de opciones y proceso, sustituyendo el UUID de sesión); las pruebas nuevas deben importar `generate` desde ahí, no desde `build_mod`. El mapa y los hashes de localización se guardan en `out/cache/` por huella de los archivos del juego; subir `CACHE_VERSION` en `tools/province_navigation.py` al cambiar su cálculo. Las pruebas importan módulos de `tools/` y `companion/` directamente; muchas leen la instalación de CK3 (ruta `GAME` en `tools/build_mod.py`) y fallan si cambia su versión. El generador verifica la versión `1.20.0.3` y hashes exactos de los archivos de juego que adapta.
 
 El jugador usa los `.bat` de la raíz: `dev_install.bat` (genera e instala; se niega si CK3 está abierto), `dev_start.bat` (reinicia registros, arranca CK3 en `-debug_mode` y la compañera) y `dev_uninstall.bat`. **No cerrar CK3, instalar ni reiniciar registros sin que lo pida el jugador.** El perfil real está en Documentos redirigido a OneDrive (`C:\Users\alfre\OneDrive\Documentos\Paradox Interactive\Crusader Kings III`); resolverlo con las API de Windows (`tools/dev-common.ps1`), no suponerlo.
 

@@ -13,7 +13,8 @@ sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from collection_model import CollectionMessage, CollectionRow, CollectionStore
 from protocol import Decoder, PREFIX3, PREFIX4, END
 from gui_source import parse
-from build_mod import GAME, generate
+from build_mod import GAME
+from generation_cache import generate
 
 SESSION = 'collections-test'
 CONTRACT = {'groups': {'identities': ['group_a', 'group_b'], 'contexts': ['groups'],

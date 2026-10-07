@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
 from gui_diagnostics import DiagnosticDecoder, PREFIX, END, parse_context
 from protocol import Decoder
-from build_mod import GAME, generate, TRANSPORT
+from build_mod import GAME, TRANSPORT
+from generation_cache import generate
 from gui_source import Block, parse
 from shortcut_diagnostics import LIMIT, callbacks, Target, instrument, initialization
 from tutorial import adapt_tutorial

@@ -9,7 +9,8 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
-from build_mod import GAME, generate
+from build_mod import GAME
+from generation_cache import generate
 from collection_model import CollectionMessage, CollectionRow, CollectionStore
 from control_model import ControlSnapshot
 from identity_gui import MAX_MATCHES_PER_EXPRESSION, observer

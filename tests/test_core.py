@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
 from gui_source import parse, apply_edits
 from protocol import Decoder, Focus, PREFIX, END
-from build_mod import GAME, controls, ORDER, generate
+from build_mod import GAME, controls, ORDER
+from generation_cache import generate
 
 SESSION = 'test-session'
 IDENTITIES = {'load_game_button_disabled': ('load', 'single')}

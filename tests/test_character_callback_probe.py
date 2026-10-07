@@ -12,7 +12,8 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
-from build_mod import GAME, generate
+from build_mod import GAME
+from generation_cache import generate
 from character_callback_probe import TARGET, additions, adapt, contract
 from check_character_probe import analyze, check
 from gui_diagnostics import CharacterProbeFeedback, DiagnosticDecoder

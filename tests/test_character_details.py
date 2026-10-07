@@ -10,7 +10,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
-from build_mod import GAME, generate
+from build_mod import GAME
+from generation_cache import generate
 from character_details import CATEGORIES, FIELDS, destination
 from collection_model import DESCRIPTION_ICONS
 from gui_diagnostics import DiagnosticDecoder

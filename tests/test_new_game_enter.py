@@ -6,7 +6,8 @@ import unittest
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from build_mod import GAME, generate
+from build_mod import GAME
+from generation_cache import generate
 from gui_source import parse
 from new_game import BOOKMARKS, NEW_GAME_SHORTCUT, protect_bookmarks
 
