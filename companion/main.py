@@ -10,6 +10,8 @@ import threading
 import time
 from protocol import Decoder, Focus, Item, ClockState
 from province_model import ProvinceMessage
+from character_sheet_model import CharacterSheetMessage, SheetOpenWatch
+import character_sheet_model as sheet_icons
 from speech import Speech
 from keyboard_trace import KeyboardTrace
 from gui_diagnostics import DiagnosticDecoder, CharacterProbeFeedback, LoadWatch
@@ -79,6 +81,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     readings = {c['identity']: (c['window'], c['logical_id'], c['section'], c['role'])
                 for c in manifest.get('reading_controls', [])}
     window_contract = manifest.get('windows', {})
+    sheet_contract = manifest.get('character_sheet', {})
+    sheet_categories = sheet_contract.get('categories', {}) if sheet_contract.get('enabled') else {}
     stack = WindowStack(manifest['session'], window_contract)
     identities_observed = IdentityStore(manifest['session'], manifest.get('identity_families', {}))
     decoder = Decoder(manifest['session'], identities, readings,
@@ -87,7 +91,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       identity_families=manifest.get('identity_families', {}),
                       campaign_clock=manifest.get('campaign_clock', {}).get('enabled', False),
                       event_surfaces=manifest.get('event_accessibility', {}).get('surfaces', []),
-                      province=manifest.get('province_navigation', {}).get('enabled', False))
+                      province=manifest.get('province_navigation', {}).get('enabled', False),
+                      character_sheet=sheet_categories)
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
@@ -130,6 +135,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     last_item: Item | None = None
     clock_stamp = (0, 0)
     province_stamp = (0, 0)
+    sheet_stamp = (0, 0)
+    sheet_watch = SheetOpenWatch()
+    reported_icons: set[str] = set()
     last_spoken: tuple[object, ...] | None = None
     keyboard_error_reported = False
     recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
@@ -178,6 +186,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     event_read_error = False
                     clock_stamp = (0, 0)
                     province_stamp = (0, 0)
+                    sheet_stamp = (0, 0)
+                    sheet_watch = SheetOpenWatch()
                     stack = WindowStack(manifest['session'], window_contract)
                     identities_observed.reset()
                     collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
@@ -195,6 +205,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 for record in gui_records:
                     recorder.write(record)
                 loading, load_confirmed = loads.feed(chunk, time.monotonic())
+                if sheet_categories and sheet_watch.feed(chunk, time.monotonic()):
+                    recorder.write({'event': 'character_window_opened', 'marker': 'character_window.cpp:1040'})
                 if load_confirmed:
                     recorder.write({'event': 'game_load_confirmed', 'marker': "Setting idler 'Load Save'"})
                 if loading is not None:
@@ -256,6 +268,31 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         if active and speech:
                             speech.say(item.speech)
                         continue
+                    if isinstance(item, CharacterSheetMessage):
+                        stamp = (item.generation, item.revision)
+                        if stamp < stack.stamp:
+                            recorder.write({'event': 'character_sheet_background_rejected', 'message': asdict(item)})
+                            continue
+                        if stamp <= sheet_stamp:
+                            recorder.write({'event': 'character_sheet_stale_rejected', 'message': asdict(item)})
+                            continue
+                        sheet_stamp = stamp
+                        sheet_watch.confirm()
+                        transition = WindowTransition(item.session, item.generation, item.revision, item.path)
+                        if stack.apply(transition):
+                            cancelled = identities_observed.cancel('Inventario interrumpido por la ficha de personaje.')
+                            if cancelled is not None:
+                                recorder.write(cancelled)
+                            collections.observe(item.session, item.path[-1], item.generation, item.revision)
+                        recorder.write({'event': 'character_sheet', 'message': asdict(item), 'text': item.speech,
+                                        'foreground': active})
+                        item = Item(item.session, 'character_sheet', item.generation, item.revision,
+                            item.identity, item.identity, item.category, True, item.text, '', role='text',
+                            source='native-character-window/' + item.category, speech_override=item.speech)
+                        if focus.accept(item):
+                            stack.remember(item.identity, item.generation, item.revision)
+                            last_item = item
+                        continue
                     if isinstance(item, WindowTransition):
                         if stack.apply(item):
                             if item.path[-1] in ('campaign', 'event'):
@@ -308,6 +345,10 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         recorder.write({'event': 'snapshot', 'item': asdict(item), 'foreground': active})
                 for error in decoder.errors:
                     recorder.write({'event': 'protocol_error', 'error': error})
+                if sheet_icons.unknown_icons - reported_icons:
+                    recorder.write({'event': 'character_sheet_unknown_icons',
+                                    'icons': sorted(sheet_icons.unknown_icons - reported_icons)})
+                    reported_icons |= sheet_icons.unknown_icons
                 if decoder.errors and stack.path == ('bookmarks', 'character') and last_item is None:
                     notice = 'No se pudo leer este campo de la ficha. Puedes pasar al siguiente o volver con Escape. El error quedó registrado.'
                     recorder.write({'event': 'character_field_error', 'text': notice})
@@ -315,6 +356,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         speech.say(notice)
                 if active and speech and any(error.startswith('AACT1:') for error in decoder.errors):
                     speech.say('No se pudo leer la fecha y el estado del juego. El error qued\u00f3 registrado.')
+                if active and speech and any(error.startswith('AACF1:') for error in decoder.errors):
+                    speech.say('No se pudo leer este dato de la ficha. El error quedó registrado. Puedes seguir con las flechas.')
                 if active and speech and any(error.startswith('AACP1:') for error in decoder.errors):
                     speech.say('No se pudo leer la provincia. El error quedó registrado.')
                 if any(error.startswith('AACE1:') for error in decoder.errors):
@@ -337,6 +380,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             probe_notice = notice
             # Tras Intro en una opción debe llegar otro evento o «Campaña».
             activation.observe(event_stamp())
+            if sheet_watch.expire(time.monotonic()):
+                notice = 'La ficha de personaje no respondió. El error quedó registrado.'
+                recorder.write({'event': 'character_sheet_unconfirmed', 'text': notice})
+                if speech and active:
+                    speech.say(notice)
             if activation.expire(time.monotonic()):
                 notice = 'No se confirmó el regreso a la campaña. El teclado queda libre.'
                 recorder.write({'event': 'event_activation_unconfirmed', 'stamp': list(activation.stamp), 'text': notice})

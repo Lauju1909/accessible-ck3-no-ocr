@@ -1,3 +1,38 @@
+## Estado: 0.2.9 experimental, ficha de personaje (F1) navegable
+
+Decisiones del jugador: Arriba/Abajo elementos, Re/Av Pág categorías, foco
+propio que quita el de Campaña, Intro sobre retratos abre su ficha y Retroceso
+vuelve. Como las pestañas conservan la parte superior, hay zona fija (Identidad,
+Rasgos, Habilidades/fe/cultura, Personas clave, Señorío y recursos, Títulos,
+Derechos, Diplomacia) y zona de la pestaña activa (subgrupos nativos con sus
+condiciones). Ctrl+1…4 y Retroceso son atajos nativos (`tab_N`, `go_back_2`
+de `button_back`); el mod solo anuncia. Foco `character`, protocolo AACF1,
+buzón `aac_character_outbox` en el emisor único; el HUD devuelve el foco al
+cerrar (`_hide` o dos latidos perdidos). «1/5» es la legitimidad. Implementado
+y comprobado técnicamente; **pendiente de instalar y de prueba física**.
+Run 57452cd1: la compañera no arrancó (faltaba `character_sheet_model.py` en
+el inventario de `tools/dev-common.ps1`); corregido y cubierto por prueba. Todo
+módulo nuevo de la compañera debe añadirse a ese inventario.
+Run 0e2b8be8: F1 abrió la ficha (marca `character_window.cpp:1040`) sin AACF1:
+un widget hijo ya visible con la ventana cerrada no dispara `_show` al abrirla.
+La toma de foco pasa al HUD con la marca `aac_cs_open` del `_show` nativo.
+Run 7ee7ae27: **confirmada por el jugador** la lectura y navegación de F1 y las
+pestañas; corregidos los códigos de formato no catalogados (salud, diplomacia),
+las cuentas «Hijos ()» y el nombre de Cortesanos. Faltan Intro, Retroceso,
+Mayús+V y Alt+V.
+Run d3e9cc6f: **confirmados Intro, Retroceso y Mayús+V**. Iconos con variantes
+por fe/nivel resueltos en la compañera; al abrir se lee «Nombre. N años» con
+«(muerto)»; detalle de relación en personas. Retraso de 15 s del juego en una
+apertura y dos Retroceso sin efecto, pendientes.
+Run 8ab339ae: sin errores AACF1. «Destreza» en lugar de «Proeza», relación
+detallada con comas y observador aligerado (pulso de 3,3 KB; trabajo en
+`aac_cs_work`) tras retrasos de 1–2 s. Retroceso con historial aún sin explicar.
+Run ca4deb83: **regresión**, F1 calló: el `_show` de un hijo de character_window
+no se dispara. Nada de la ficha puede depender de él; el trabajo pesado va en un
+ciclo de 0,2 s visible con el foco.
+Run 2c4f7103: **confirmada la corrección**; navegación sin retrasos.
+Ver docs/ficha-campana-0.2.9.md.
+
 ## Estado: 0.2.8 experimental, Intro sobre Continuar
 
 **Run f52579ef: la primera versión falló** (Intro con foco en Continuar inició Nueva

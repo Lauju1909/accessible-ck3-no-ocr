@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.2.8-experimental'
+VERSION = '0.2.9-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -404,6 +404,11 @@ def generate(game: Path, output: Path, session: str, test: bool,
         county_view = (game/'game/gui/window_county_view.gui').read_text(encoding='utf-8-sig')
         (output/'gui/window_county_view.gui').write_text(province_view(county_view, session), encoding='utf-8-sig')
         province_overlays = ('gui/window_county_view.gui',)
+        from character_sheet import adapt_hud as sheet_hud, adapt_window as sheet_window
+        hud = sheet_hud(hud)
+        character_window = (game/'game/gui/window_character.gui').read_text(encoding='utf-8-sig')
+        (output/'gui/window_character.gui').write_text(sheet_window(character_window, session), encoding='utf-8-sig')
+        province_overlays += ('gui/window_character.gui',)
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
@@ -429,6 +434,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['event_accessibility'] = event_contract() if details else {'enabled': False}
     from province_navigation import contract as province_contract, verify as verify_province
     manifest['province_navigation'] = province_contract(province_map) if details else {'enabled': False}
+    from character_sheet import contract as sheet_contract
+    manifest['character_sheet'] = sheet_contract() if details else {'enabled': False}
     manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}
     manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}

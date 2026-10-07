@@ -1,4 +1,13 @@
-# Alfred's Accessible CK3 — 0.2.8 experimental
+# Alfred's Accessible CK3 — 0.2.9 experimental
+
+**0.2.9: ficha de personaje (F1) navegable; pendiente de prueba con lector.**
+Con la ficha abierta, Arriba/Abajo recorren los datos y Re Pág/Av Pág las
+categorías: primero las fijas (Identidad, Rasgos, Habilidades, fe y cultura,
+Personas clave, Señorío y recursos, Títulos, Derechos, Diplomacia) y después
+los grupos de la pestaña activa. Ctrl+1…4 cambian de pestaña (nativo) y se
+anuncian; Intro sobre una persona abre su ficha; Retroceso vuelve a la anterior;
+Alt+V repite y Mayús+V lee el detalle. Escape cierra y vuelve a Campaña.
+[Diseño](docs/ficha-campana-0.2.9.md).
 
 **0.2.8: Intro sobre «Continuar» carga la última partida; pendiente de prueba con lector.**
 La primera prueba falló (Intro iniciaba Nueva partida) y se rediseñó con receptores fijos. Con el foco en Continuar, Intro activa el botón nativo (respeta partidas con DLC

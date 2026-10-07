@@ -1,0 +1,167 @@
+"""Ficha de personaje AACF1 (F1): elemento enfocado y avisos de categoría o pestaña."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+
+from collection_model import _clean_description
+from event_model import EVENT_ICONS
+
+NOTICES = ('', 'open', 'category', 'tab', 'nohistory')
+KINDS = ('scalar', 'row', 'empty')
+PERSON_CATEGORIES = ('persons', 'court', 'subjects', 'subordinates')
+SECTIONS = ('AAC_CATEGORY', 'AAC_TAB', 'AAC_TEXT')
+# Enlaces evaluados de cualquier tipo: se conserva la etiqueta y se retiran sus metadatos.
+LINK = re.compile(r'\x15(?:ONCLICK|TOOLTIP):[A-Z_]+,[^\s\x15]*[ \t]+')
+
+
+# Run 7ee7ae27: salud y diplomacia traen códigos de formato no catalogados
+# (\x15Z, \x15I, \x15attacker_color, \x15zero_value, \x15indent_newline:6…).
+# En la ficha se retira cualquier código de formato; el texto se conserva.
+FORMAT = re.compile(r'\x15(?!!)[A-Za-z_][A-Za-z0-9_]*(?::[0-9]+)?;?[ \t]?')
+
+
+# Run d3e9cc6f: los tooltips de rasgos, recursos y derechos usan iconos con
+# variantes por fe y nivel. Nombres de los conceptos nativos en español.
+SHEET_ICONS = {**EVENT_ICONS, 'control_icon': 'Control', 'supply_icon': 'Suministro',
+               'soldier_icon': 'Levas', 'knight_icon': 'Caballeros',
+               'pressed_claim': 'Derecho reivindicado', 'unpressed_claim': 'Derecho no reivindicado'}
+ICON_PATTERNS = ((re.compile(r'piety_level_\d+_icon\w*'), 'Nivel de devoción'),
+                 (re.compile(r'prestige_level_\d+_icon\w*'), 'Nivel de fama'),
+                 (re.compile(r'piety_icon\w*'), 'Piedad'), (re.compile(r'prestige_icon\w*'), 'Prestigio'))
+ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)!')
+# Iconos sin significado conocido; se omiten (suelen acompañar a su etiqueta) y se registran.
+unknown_icons: set[str] = set()
+
+
+def icon_meaning(icon: str) -> str | None:
+    if icon in SHEET_ICONS:
+        return SHEET_ICONS[icon]
+    return next((meaning for pattern, meaning in ICON_PATTERNS if pattern.fullmatch(icon)), None)
+
+
+def clean_sheet_text(value: str) -> str:
+    value = FORMAT.sub('', LINK.sub('', value))
+    icons: dict[str, str] = {}
+    for icon in set(ICON.findall(value)):
+        meaning = icon_meaning(icon)
+        if meaning is None:
+            unknown_icons.add(icon)
+        else:
+            icons[icon] = meaning
+    value = ICON.sub(lambda match: match.group(0) if match.group(1) in icons else ' ', value)
+    return _clean_description(value, {**SHEET_ICONS, **icons})
+
+
+def capitalized(label: str) -> str:
+    return label[:1].upper() + label[1:]
+
+
+@dataclass(frozen=True)
+class CharacterSheetMessage:
+    session: str
+    generation: int
+    revision: int
+    notice: str
+    detail: bool
+    category: str
+    kind: str
+    index: int
+    count: int
+    category_label: str
+    tab_label: str
+    text: str
+
+    @property
+    def path(self) -> tuple[str, ...]:
+        return ('campaign', 'character_sheet')
+
+    @property
+    def identity(self) -> str:
+        return f'{self.session}/character_sheet/{self.generation}/{self.category}/{self.kind}/{self.index}'
+
+    @property
+    def speech(self) -> str:
+        if self.notice == 'nohistory':
+            return 'No hay ninguna ficha anterior.'
+        if self.detail:
+            if self.category in PERSON_CATEGORIES or self.category.startswith(('fam_', 'rel_')):
+                # La relación detallada llega una por línea: «heredero jugable, hijo, Administrador, Caballero».
+                return ', '.join(line.strip() for line in self.text.splitlines() if line.strip()) + '.'
+            return self.text
+        parts: list[str] = []
+        # Al abrir basta el nombre con la edad; «Ficha de personaje. Identidad» sobraba (run d3e9cc6f).
+        if self.notice == 'tab' and self.tab_label:
+            parts.append(f'Pestaña {capitalized(self.tab_label)}')
+        if self.notice in ('category', 'tab') and self.category_label:
+            parts.append(capitalized(self.category_label))
+        parts.append(self.text)
+        if self.kind == 'row' and self.notice in ('open', 'category', 'tab'):
+            parts.append(f'{self.index + 1} de {self.count}')
+        return '. '.join(part.rstrip('.') for part in parts if part) + '.'
+
+
+def parse_sheet(payload: bytes, session: str, categories: dict[str, str]) -> CharacterSheetMessage | None:
+    text = payload.decode('utf-8', errors='strict')
+    pattern = r'\|'.join(['(.*?)'] + [f'{s}\\|(.*?)' for s in SECTIONS])
+    match = re.fullmatch(pattern, text, re.DOTALL)
+    if match is None:
+        raise ValueError('Encuadre AACF1 inválido.')
+    header, category_label, tab_label, body = match.groups()
+    values = header.split('|')
+    if len(values) != 9:
+        raise ValueError('Campos AACF1 inválidos.')
+    sid, gen, rev, notice, detail, category, kind, index, count = values
+    if sid != session:
+        return None
+    if not re.fullmatch('g{1,4096}', gen) or not re.fullmatch('r{1,4096}', rev):
+        raise ValueError('Secuencia AACF1 inválida.')
+    if notice not in NOTICES or detail not in ('0', '1') or kind not in KINDS:
+        raise ValueError('Aviso, detalle o tipo AACF1 inválido.')
+    if category not in categories:
+        raise ValueError('Categoría AACF1 ajena al contrato.')
+    if not re.fullmatch(r'-1|0|[1-9][0-9]{0,4}', index) or not re.fullmatch(r'0|[1-9][0-9]{0,4}', count):
+        raise ValueError('Ordinal o tamaño AACF1 inválido.')
+    ordinal, size = int(index), int(count)
+    if kind == 'row' and not 0 <= ordinal < size:
+        raise ValueError('Fila AACF1 fuera del modelo.')
+    if kind != 'row' and (ordinal, size) != (-1, 0):
+        raise ValueError('Dato AACF1 con ordinal de fila.')
+    category_label, tab_label, body = (clean_sheet_text(v) for v in (category_label, tab_label, body))
+    if not body.strip():
+        body = 'Sin texto.'
+    if any('|' in v for v in (category_label, tab_label)) or len(body) > 65536:
+        raise ValueError('Texto AACF1 inválido.')
+    return CharacterSheetMessage(sid, len(gen), len(rev), notice, detail == '1', category, kind, ordinal, size,
+                                 category_label, tab_label, body)
+
+
+class SheetOpenWatch:
+    """Avisa si el motor abre la ficha (debug.log) y no llega ningún AACF1.
+
+    Run 0e2b8be8: F1 abrió la ficha dos veces sin foco ni mensajes y el jugador
+    no oyó nada. La marca nativa es solo diagnóstico; nunca abre ni lee la ficha.
+    """
+    MARKER = b"character_window.cpp:1040]: Open character"
+
+    def __init__(self, timeout: float = 3.0) -> None:
+        self.timeout = timeout
+        self.started: float | None = None
+        self.tail = b''
+
+    def feed(self, chunk: bytes, now: float) -> bool:
+        data = self.tail + chunk
+        self.tail = data[-(len(self.MARKER) - 1):]
+        if self.MARKER in data:
+            self.started = now
+            return True
+        return False
+
+    def confirm(self) -> None:
+        self.started = None
+
+    def expire(self, now: float) -> bool:
+        if self.started is None or now - self.started < self.timeout:
+            return False
+        self.started = None
+        return True

@@ -1,0 +1,596 @@
+"""Ficha de personaje F1 (0.2.9): foco, categorías, filas, pestañas nativas y AACF1."""
+from pathlib import Path
+import re
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
+from build_mod import GAME
+import character_sheet as cs
+from character_sheet_model import CharacterSheetMessage, SheetOpenWatch, parse_sheet
+import character_sheet_model as csm
+from event_accessibility import OUTBOXES, campaign_emitter, frontend
+from gui_source import parse
+from protocol import Decoder
+from test_gui_diagnostics import GuiEvaluator
+
+SESSION = 'sheet-test'
+CATEGORIES = cs.contract()['categories']
+ROW_SEGMENTS = {s.key for c in cs.CATEGORIES for s in c.segments if isinstance(s, cs.Rows)}
+
+
+def number(value):
+    if isinstance(value, str):
+        match = re.fullmatch(r'\((?:int32|CFixedPoint)\)(-?\d+)', value)
+        return int(match.group(1)) if match else value
+    return value
+
+
+class Obj:
+    """Objeto del motor con atributos explícitos; un nombre ausente es un error de la prueba."""
+    def __init__(self, **values):
+        self.__dict__.update(values)
+        self.__dict__.setdefault('Self', self)
+
+    def __getattr__(self, name):
+        raise AttributeError(f'Atributo no simulado: {name}')
+
+
+def character(identifier, name, age, **extra):
+    values = dict(GetID=identifier, GetUINameNoTooltip=name, GetUINameNotMeNoTooltip=name, GetAge=age,
+                  IsValid=True, IsAlive=True, IsFemale=False, IsLocalPlayer=False, IsPlayer=False, IsHostage=False,
+                  GetOpinionOf=lambda other: extra.get('opinion', 0),
+                  GetCulture=Obj(GetNameNoTooltip='noruega'), GetRite=Obj(GetAdjectiveNoTooltip='cristiana romana'),
+                  GetRelationToString=lambda other: extra.get('relation', ''),
+                  GetRelationToStringExtended=lambda other: 'relación extendida',
+                  IsPowerfulVassal=False, RealmSize=0, GetPrimaryTitle=Obj(GetTierFrame=3),
+                  GetLiege=Obj(IsLocalPlayer=False, IsValid=False), GetSuzerain=Obj(IsLocalPlayer=False, IsValid=False))
+    values.update({k: v for k, v in extra.items() if k not in ('opinion', 'relation')})
+    return Obj(**values)
+
+
+INVALID = Obj(IsValid=False, IsAlive=False, IsLocalPlayer=False, GetUINameNoTooltip='', GetAge=0, GetID=0,
+              GetOpinionOf=lambda other: 0)
+
+
+class SheetTests(unittest.TestCase):
+    def setUp(self):
+        self.e = GuiEvaluator()
+        self.opened = []
+        self.tab = ''
+        self.player = character(7, 'tú', 51, IsLocalPlayer=True)
+        self.children = [character(10 + i, f'Hijo {i}', 20 + i, opinion=100 - i) for i in range(3)]
+        self.lists = {'CharacterWindow.GetChildren': self.children, 'CharacterWindow.GetParents': [],
+                      'CharacterWindow.GetTraitArrays.GetPersonalityTraits': ['Valiente', 'Codicioso'],
+                      'CharacterWindow.GetTraitArrays.GetTraits': ['Estratega'],
+                      'CharacterWindow.GetTitles': [], 'CharacterWindow.GetClaims': ['c_x'],
+                      'CharacterWindow.GetDiplomacyItems': []}
+        self.window_character = self.make_character(1066, 'Rey Haraldr IV «Hardrada» de Noruega')
+        self.e.environment.update(
+            HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False, IsPauseMenuShown=False,
+            IsAltDown=False, IsCtrlDown=False, IsShiftDown=False, HasViewHistory=False,
+            IntToString=lambda v: str(number(v)), UIntToString=str, FixedPointToInt=lambda v: int(v),
+            GreaterThan_int32=lambda a, b: number(a) > number(b), GreaterThanOrEqualTo_int32=lambda a, b: number(a) >= number(b),
+            EqualTo_int32=lambda a, b: number(a) == number(b), NotEqualTo_int32=lambda a, b: number(a) != number(b),
+            Add_int32=lambda a, b: number(a) + number(b), Subtract_int32=lambda a, b: number(a) - number(b),
+            GreaterThan_CFixedPoint=lambda a, b: number(a) > number(b),
+            GetDataModelSize=len, Localize=lambda key: {'CV_DIPLOMACY': 'Diplomacia', 'CV_TAB_FAMILY': 'Familia',
+                                                       'CV_CHILDREN_HEADING': 'Hijos (3)', 'PARENTS': 'Progenitores'}.get(key, key),
+            ObjectsEqual=lambda a, b: a is b, GetRelation=lambda key: key, IsNomad=lambda c: False,
+            GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0))),
+            DefaultOnCharacterClick=self.opened.append,
+            CharacterWindow=self.make_window())
+
+    def make_character(self, identifier, name):
+        return character(identifier, name, 51, IsLocalPlayer=True, IsPlayer=True, IsDeadAndValid=False,
+            GetDeathOrBirthDateInfo='Nació en 1015', GetHealthInfo='Salud: buena', GetHumanName='Alfred',
+            GetAIPersonalityNoTooltip='', GetSexuality='heterosexual', HasDynasty=True,
+            GetHouse=Obj(GetBaseNameNoTooltip='Yngling'), IsHouseHead=True, IsImprisoned=False,
+            GetImprisonedBy=INVALID, GetCurrentLocation=Obj(GetName='Niðaróss'), GetProwess=23,
+            GetProwessBreakdown='desglose', GetDread=0, HasLandedTitles=True, GetDreadBreakdown='temor',
+            GetPlayerHeir=character(30, 'Magnús', 18, opinion=100),
+            GetPrimaryTitle=Obj(GetHeir=INVALID, GetNameNoTooltip='Reino de Noruega', HasFaction=False, GetTierFrame=4),
+            GetLiegeEvenWhenDead=INVALID, GetSuzerain=INVALID, HasSuzerain=False, GetReligiousSuperior=INVALID,
+            IsRuler=True, GetHomeCourt=INVALID, Custom=lambda key: {'GetCourtierPlural': 'cortesanos'}.get(key, 'Señorío feudal'), GetLocationDesc='',
+            GetGovernment=Obj(GetName='Feudal', HasGovernmentFlag=lambda flag: False), GetGold=505,
+            GetGoldTooltipWithBalance='oro', HasTreasury=False, GetTreasury=0, GetTreasuryTooltipWithBalance='',
+            GetPrestige=1200, GetPrestigeTooltipWithBalance='', GetPiety=1400, GetPietyTooltipWithBalance='',
+            GetDomicile=Obj(GetHerd=0, GetHerdBreakdown=''), GetInfluence=0, GetInfluenceTooltipWithBalance='',
+            GetLegitimacyLevel=Obj(GetIndex=3), GetLegitimacyType=Obj(GetLevels=[0] * 6), ShouldShowLegitimacy=True,
+            HasBarterGoods=False, GetCurrency=lambda key: 0, GetBarterGoodsTooltipWithBalance='',
+            GetDomainSize=5, GetDomainLimit=6, GetDomainLimitTooltip='', GetMaxSpouses=1, GetMaxConsorts=0,
+            CalcUnusedSecondarySpouseSlots=0, IsAdult=True, GetLiege=INVALID)
+
+    def make_window(self):
+        sheet = self
+        return Obj(GetCharacter=sheet.window_character, IsTabShown=lambda tab: tab == sheet.tab,
+                   GetTabItemsCount=lambda tab: 10, GetSecondaryCharater=character(20, 'Ellisif', 40, opinion=-4),
+                   GetSecondaryText='Cónyuge', HasLiegeEvenWhenDead=False, GetCourtOwner=INVALID,
+                   GetCachedMilitaryStrengthText='4728', GetMilitaryStrengthTooltip='',
+                   GetTraitArrays=Obj(GetPersonalityTraits=sheet.lists['CharacterWindow.GetTraitArrays.GetPersonalityTraits'],
+                                      GetTraits=sheet.lists['CharacterWindow.GetTraitArrays.GetTraits']),
+                   GetSkills=[Obj(GetName='Diplomacia', GetValue=8, GetSkillBreakdownTooltip='base 8')],
+                   GetTitles=sheet.lists['CharacterWindow.GetTitles'], GetClaims=sheet.lists['CharacterWindow.GetClaims'],
+                   GetDiplomacyItems=sheet.lists['CharacterWindow.GetDiplomacyItems'],
+                   GetParents=sheet.lists['CharacterWindow.GetParents'], GetGrandparents=[],
+                   GetSecondarySpouses=[], GetConcubines=[], GetChildren=sheet.children, GetSiblings=[],
+                   GetRelationsOfType=lambda relation: [], CalcUnusedRelationSlots=lambda relation, n: 2,
+                   GetCourt=Obj(GetList=[]), GetVassals=Obj(GetList=[]), GetReligiousSubordinates=Obj(GetList=[]))
+
+    # --- utilidades del simulador ---
+    def blocks(self, source):
+        return {b.get('name'): b for b in parse(source).descendants() if b.get('name')}
+
+    def evaluate(self, expression, **context):
+        environment = {**self.e.environment, **context}
+        return eval(expression[1:-1] if expression.startswith('[') else expression, {'__builtins__': {}}, environment)
+
+    def execute(self, block, event='on_finish', **context):
+        saved = dict(self.e.environment)
+        self.e.environment.update(context)
+        try:
+            self.e.run(block, event)
+        finally:
+            self.e.environment.clear()
+            self.e.environment.update(saved)
+
+    def state(self, blocks, name):
+        return blocks[name]
+
+    def claim(self):
+        self.e.values['aac_campaign_focus'] = 'campaign'
+        self.window = self.blocks(cs.window_widgets(SESSION))
+        self.hud = self.blocks(cs.hud_widgets())
+        # El _show nativo de character_window marca la apertura; el HUD toma el foco.
+        self.e.values['aac_cs_open'] = 'yes'
+        self.execute(self.hud['aac_cs_release_step'])
+        self.assertTrue(self.evaluate(self.window['aac_character_sheet'].get('visible')))
+        self.observe()
+
+    def observe(self):
+        """Un pulso del observador y uno del ciclo de categorías (ambos visibles con el foco)."""
+        self.execute(self.window['aac_cs_observe_step'])
+        self.assertTrue(self.evaluate(self.window['aac_cs_work'].get('visible')))
+        self.execute(self.window['aac_cs_work_step'])
+
+    def press(self, name, **modifiers):
+        button = self.window[name]
+        context = {'IsAltDown': False, 'IsCtrlDown': False, 'IsShiftDown': False, **modifiers}
+        self.assertTrue(self.evaluate(button.get('enabled'), **context), name)
+        self.execute(button, 'onclick', **context)
+
+    def rows(self, segment):
+        widget = self.window[f'aac_cs_{segment}']
+        model = self.lists.get(widget.get('datamodel')[1:-1], None)
+        if model is None:
+            model = self.evaluate(widget.get('datamodel'))
+        return widget, model
+
+    def row_context(self, segment, index):
+        _, model = self.rows(segment)
+        item = model[index]
+        context = {'PdxGuiWidget': Obj(GetIndexInDataModel=index)}
+        if segment.startswith('traits'):
+            context.update(Trait=Obj(GetNameNoTooltipWithDefault=lambda c, name=item: name,
+                                     GetFullDescription=lambda c, r, name=item: f'Descripción de {name}'),
+                           Character=self.window_character)
+        elif segment == 'skills_rows':
+            context.update(SkillItem=item)
+        elif segment == 'claims_rows':
+            context.update(Claim=Obj(GetTitle=Obj(GetNameNoTooltip='Condado de X', GetHolder=INVALID), GetTooltip='derecho'))
+        else:
+            context.update(Character=item)
+        return context
+
+    def press_row(self, segment, index, direction, **modifiers):
+        context = {**self.row_context(segment, index), 'IsAltDown': False, 'IsCtrlDown': False, 'IsShiftDown': False, **modifiers}
+        button = self.window[f'aac_cs_{segment}_{direction}']
+        self.assertTrue(self.evaluate(button.get('enabled'), **context))
+        self.execute(button, 'onclick', **context)
+
+    def publish(self):
+        """Ejecuta el único productor visible y decodifica su mensaje."""
+        live = []
+        for name, block in self.window.items():
+            if not (name.endswith('_publish') or name.startswith('aac_cs_empty_')) or block.kind != 'widget':
+                continue
+            segment = name[len('aac_cs_'):-len('_publish')]
+            if segment in ROW_SEGMENTS:
+                _, model = self.rows(segment)
+                for index in range(len(model)):
+                    context = self.row_context(segment, index)
+                    if self.evaluate(block.get('visible'), **context):
+                        live.append((block, context))
+            elif self.evaluate(block.get('visible')):
+                live.append((block, {}))
+        self.assertLessEqual(len(live), 1, [b.get('name') for b, _ in live])
+        if not live:
+            return None
+        block, context = live[0]
+        step = next(b for b in block.children if (b.get('name') or '').endswith('_step'))
+        before = self.e.values.get(cs.OUTBOX)
+        self.execute(step, **context)
+        wire = self.e.values.get(cs.OUTBOX)
+        if wire == before:
+            return None
+        decoder = Decoder(SESSION, {}, character_sheet=CATEGORIES)
+        items = decoder.feed(('Running console command: ' + wire).encode())
+        self.assertEqual(decoder.errors, [])
+        return items[0]
+
+    # --- pruebas ---
+    def test_claim_takes_focus_and_announces_sheet(self):
+        self.claim()
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
+        self.assertEqual(self.e.values['aac_stack'], 'campaign>character_sheet')
+        item = self.publish()
+        self.assertIsInstance(item, CharacterSheetMessage)
+        self.assertEqual(item.speech, 'Rey Haraldr IV «Hardrada» de Noruega. 51 años.')
+        # Sin cambios no se repite.
+        self.assertIsNone(self.publish())
+
+    def test_down_skips_unavailable_and_alt_v_repeats(self):
+        self.claim()
+        self.publish()
+        self.press('aac_cs_down')
+        self.assertEqual(self.publish().text, 'Salud: buena')
+        self.press('aac_cs_down')  # «death» no está disponible
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'relation')
+        self.publish()
+        self.assertIsNone(self.publish())
+        self.press('aac_cs_repeat', IsAltDown=True)
+        self.assertEqual(self.publish().speech, 'Sin relación contigo.')
+
+    def test_shift_v_reads_detail(self):
+        self.claim()
+        self.publish()
+        self.press('aac_cs_detail', IsShiftDown=True)
+        item = self.publish()
+        self.assertTrue(item.detail)
+        self.assertEqual(item.speech, 'Nació en 1015')
+
+    def test_page_down_enters_rows_and_rows_cross_segments(self):
+        self.claim()
+        self.publish()
+        self.press('aac_cs_next')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'traits_personality/0')
+        self.assertEqual(self.publish().speech, 'Rasgos. Valiente. 1 de 2.')
+        self.press_row('traits_personality', 0, 'down')
+        self.assertEqual(self.publish().speech, 'Codicioso.')
+        self.press_row('traits_personality', 1, 'down')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'traits_other/0')
+        self.press_row('traits_other', 0, 'down')  # última fila: se queda
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'traits_other/0')
+        self.press_row('traits_other', 0, 'up')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'traits_personality/1')
+        self.press_row('traits_personality', 1, 'up')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'traits_personality/0')
+
+    def test_page_skips_empty_categories_and_stops_at_edges(self):
+        self.claim()
+        self.press('aac_cs_previous')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'name')
+        self.assertEqual(self.publish().speech, 'Identidad. Rey Haraldr IV «Hardrada» de Noruega. 51 años.')
+        for expected in ('traits', 'skills', 'persons', 'realm', 'claims'):
+            self.press('aac_cs_next')
+            self.observe()
+            self.assertEqual(self.e.values['aac_cs_cat'], expected)
+        # Títulos y Diplomacia están vacíos; sin pestaña no hay más categorías.
+        self.press('aac_cs_next')
+        self.assertEqual(self.e.values['aac_cs_cat'], 'claims')
+        self.assertEqual(self.publish().speech, 'Derechos. Condado de X. Título aún no creado. 1 de 1.')
+
+    def test_persons_open_native_sheet_with_enter(self):
+        self.claim()
+        for _ in range(3):
+            self.press('aac_cs_next')
+            self.observe()
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'spouse')
+        self.assertEqual(self.publish().speech, 'Personas clave. Cónyuge: Ellisif, 40 años. Opinión hacia ti: -4.')
+        self.press('aac_cs_down')
+        self.assertEqual(self.publish().text, 'Heredero jugable: Magnús, 18 años. Opinión hacia ti: +100')
+        self.press('aac_cs_player_heir_open')
+        self.assertEqual(self.opened, [30])
+
+    def test_native_tab_change_moves_cursor_to_tab_and_rows_open(self):
+        self.claim()
+        self.publish()
+        self.tab = 'family'
+        self.observe()
+        # Progenitores se muestra aunque esté vacío, como en el original.
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'empty:fam_parents')
+        self.assertEqual(self.publish().speech, 'Pestaña Familia 10. Progenitores. Ninguno.')
+        self.press('aac_cs_next')
+        self.observe()
+        self.assertEqual(self.e.values['aac_cs_cat'], 'fam_grandparents')
+        # Cónyuges secundarios y Concubinato no se muestran con un solo cónyuge permitido.
+        self.press('aac_cs_next')
+        self.observe()
+        self.assertEqual(self.e.values['aac_cs_cat'], 'fam_children')
+        item = self.publish()
+        self.assertEqual(item.speech, 'Hijos (3). Hijo 0, 20 años. Opinión hacia ti: +100. 1 de 3.')
+        self.press_row('fam_children_rows', 0, 'down')
+        self.assertEqual(self.publish().speech, 'Hijo 1, 21 años. Opinión hacia ti: +99.')
+        self.press_row('fam_children_rows', 1, 'open')
+        self.assertEqual(self.opened, [11])
+        # Re Pág vuelve a la zona fija.
+        for _ in range(3):
+            self.press('aac_cs_previous')
+            self.observe()
+        self.assertEqual(self.e.values['aac_cs_cat'], 'claims')
+
+    def test_new_character_resets_and_backspace_without_history(self):
+        self.claim()
+        self.publish()
+        generation = self.e.values['aac_generation']
+        self.window_character = self.make_character(99, 'Magnús')
+        self.e.environment['CharacterWindow'] = self.make_window()
+        self.observe()
+        self.assertEqual(self.e.values['aac_generation'], generation + 'g')
+        self.assertEqual(self.publish().speech, 'Magnús. 51 años.')
+        self.press('aac_cs_no_history')
+        self.assertEqual(self.publish().speech, 'No hay ninguna ficha anterior.')
+        self.e.environment['HasViewHistory'] = True
+        self.assertFalse(self.evaluate(self.window['aac_cs_no_history'].get('enabled')))
+
+    def test_empty_category_heals_when_list_arrives(self):
+        self.claim()
+        self.tab = 'court'
+        self.observe()
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'empty:court')
+        self.assertEqual(self.publish().speech, 'Pestaña Cortesanos 10. Cortesanos. Ninguno.')
+        court = [character(50, 'Dub-Lemna', 30, relation='Tu invitada')]
+        self.lists['CharacterWindow.GetCourt.GetList'] = court
+        self.e.environment['CharacterWindow'].GetCourt = Obj(GetList=court)
+        self.observe()
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'court_rows/0')
+        self.assertEqual(self.publish().text,
+                         'Dub-Lemna, 30 años. Tu invitada. noruega, cristiana romana. Opinión hacia ti: 0')
+
+    def test_dead_characters_are_marked_in_name_and_rows(self):
+        self.window_character = self.make_character(5, 'Halfdan Sigurdrsson Yngling')
+        self.window_character.IsAlive = False
+        self.e.environment['CharacterWindow'] = self.make_window()
+        self.claim()
+        self.assertEqual(self.publish().speech, 'Halfdan Sigurdrsson Yngling. 51 años (muerto).')
+        self.children[0].IsAlive = False
+        self.children[0].IsFemale = True
+        self.tab = 'family'
+        self.observe()
+        for _ in range(2):
+            self.press('aac_cs_next')
+            self.observe()
+        self.assertEqual(self.publish().speech, 'Hijos (3). Hijo 0, 20 años (muerta). 1 de 3.')
+
+    def test_hud_releases_focus_when_window_closes(self):
+        self.claim()
+        hud = self.blocks(cs.hud_widgets())
+        step = hud['aac_cs_release_step']
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
+        self.e.values['aac_cs_open'] = ''
+        generation = self.e.values['aac_generation']
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+        self.assertEqual(self.e.values['aac_event_sig'], '')
+        self.assertEqual(self.e.values['aac_generation'], generation + 'g')
+
+    def test_hud_releases_after_two_missing_heartbeats(self):
+        self.claim()
+        step = self.blocks(cs.hud_widgets())['aac_cs_release_step']
+        self.execute(step)
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+
+    def test_stalled_sheet_is_not_reclaimed_until_reopened(self):
+        self.claim()
+        step = self.hud['aac_cs_release_step']
+        for _ in range(3):
+            self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+        self.e.values['aac_cs_open'] = ''
+        self.execute(step)
+        self.e.values['aac_cs_open'] = 'yes'
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
+
+    def test_pause_menu_does_not_release_and_event_focus_is_reclaimed(self):
+        self.claim()
+        step = self.hud['aac_cs_release_step']
+        self.e.environment['IsPauseMenuShown'] = True
+        for _ in range(4):
+            self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
+        self.e.environment['IsPauseMenuShown'] = False
+        self.e.values['aac_campaign_focus'] = 'event'
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'event')
+        self.e.values['aac_campaign_focus'] = 'campaign'
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
+        self.observe()
+        self.assertEqual(self.publish().speech, 'Rey Haraldr IV «Hardrada» de Noruega. 51 años.')
+
+    def test_keys_only_in_character_focus(self):
+        self.claim()
+        for focus in ('campaign', 'event'):
+            self.e.values['aac_campaign_focus'] = focus
+            self.assertFalse(self.evaluate(self.window['aac_cs_next'].get('enabled'), IsAltDown=False))
+        self.e.values['aac_campaign_focus'] = 'character'
+        self.assertFalse(self.evaluate(self.window['aac_cs_down'].get('enabled'), IsCtrlDown=True))
+
+
+class SheetProtocolTests(unittest.TestCase):
+    def test_rejects_unknown_category_and_rows_outside_model(self):
+        base = f'{SESSION}|g|r||0|identity|scalar|-1|0|AAC_CATEGORY|Identidad|AAC_TAB||AAC_TEXT|Nombre'
+        self.assertEqual(parse_sheet(base.encode(), SESSION, CATEGORIES).text, 'Nombre')
+        with self.assertRaises(ValueError):
+            parse_sheet(base.replace('identity', 'otra', 1).encode(), SESSION, CATEGORIES)
+        with self.assertRaises(ValueError):
+            parse_sheet(base.replace('scalar|-1|0', 'row|3|3').encode(), SESSION, CATEGORIES)
+        decoder = Decoder(SESSION, {})
+        decoder.feed(f'Running console command: help help AACF1|{base}|AAC_END| x'.encode())
+        self.assertTrue(decoder.errors[0].startswith('AACF1:'))
+
+    def test_real_payloads_with_uncatalogued_format_codes(self):
+        """Run 7ee7ae27: salud y diplomacia fallaban por códigos de formato no catalogados."""
+        head = f'{SESSION}|g|r||0|'
+        health = (head + 'identity|scalar|-1|0|AAC_CATEGORY|Identidad|AAC_TAB|Familia 10|AAC_TEXT|'
+                  '\x15E; \x15TOOLTIP:GAME_CONCEPT,health Salud\x15!\x15!: \x15Z Normal\x15!\nTe encuentras bien\nFuentes:\n'
+                  '\x15P +\x15TOOLTIP:GAME_TRAIT,lifestyle_traveler,31280 \x15L; Viajero experimentado\x15!\x15!\x15!')
+        self.assertEqual(parse_sheet(health.encode(), SESSION, CATEGORIES).text,
+                         'Salud: Normal\nTe encuentras bien\nFuentes:\n+Viajero experimentado')
+        war = (head + 'diplomacy|row|0|2|AAC_CATEGORY|Diplomacia|AAC_TAB|Familia 10|AAC_TEXT|'
+               '\x15tooltip_subheading \x15attacker_color Atacando\x15! a \x15ONCLICK:CHARACTER,32399 \x15TOOLTIP:CHARACTER,32399 '
+               '\x15L \x15high Rey\x15! \x15high Harold II\x15!\x15!\x15! en la \x15V; Invasión noruega de Inglaterra\x15!\x15!\n'
+               '\x15E; \x15TOOLTIP:GAME_CONCEPT,war_score Puntuación bélica\x15!\x15!: \x15zero_value 0.0%\x15!\x15indent_newline:3 \n'
+               '\x15indent_newline:6 \xa0\xa0•\xa0\x15V Tú\x15!\x15!\n\x15I Clic para ver\x15!')
+        text = parse_sheet(war.encode(), SESSION, CATEGORIES).text
+        self.assertTrue(text.startswith('Atacando a Rey Harold II en la Invasión noruega de Inglaterra'), text)
+        self.assertIn('Puntuación bélica: 0.0%', text)
+        self.assertNotIn('\x15', text)
+        court = (f'{SESSION}|g|r|tab|0|court|row|0|17|AAC_CATEGORY|cortesanos|AAC_TAB|cortesanos 17|AAC_TEXT|'
+                 '\x15high Alfríðr\x15!, 25 años')
+        self.assertEqual(parse_sheet(court.encode(), SESSION, CATEGORIES).speech,
+                         'Pestaña Cortesanos 17. Cortesanos. Alfríðr, 25 años. 1 de 17.')
+
+    def test_real_tooltips_with_faith_and_level_icons(self):
+        """Run d3e9cc6f: Mayús+V en Ferviente, Prestigio o un derecho rechazaba el texto por sus iconos."""
+        head = f'{SESSION}|g|r||1|'
+        piety = (head + 'realm|scalar|-1|0|AAC_CATEGORY|Señorío y recursos|AAC_TAB|Familia 10|AAC_TEXT|'
+                 'Piedad: 1400\n+3.5/mes\n\x15E; \x15TOOLTIP:GAME_CONCEPT,piety_level Nivel de devoción\x15!\x15!: '
+                 '\x15!\x16piety_level_1_icon_christian! \x15L; Obediente\x15!')
+        self.assertEqual(parse_sheet(piety.encode(), SESSION, CATEGORIES).text,
+                         'Piedad: 1400\n+3.5/mes\nNivel de devoción: Obediente')
+        trait = (head + 'traits|row|0|3|AAC_CATEGORY|Rasgos|AAC_TAB|Familia 10|AAC_TEXT|Ferviente. '
+                 '\x15E; \x15TOOLTIP:GAME_CONCEPT,piety Piedad\x15!\x15! mensual: \x15TOOLTIP:GAME_CONCEPT,piety_i '
+                 '\x16piety_icon_christian!\x15!\x15P +20%\x15!')
+        self.assertEqual(parse_sheet(trait.encode(), SESSION, CATEGORIES).text, 'Ferviente. Piedad mensual: Piedad. +20%')
+        army = (head + 'realm|scalar|-1|0|AAC_CATEGORY|Señorío y recursos|AAC_TAB|Familia 10|AAC_TEXT|'
+                '\x16danish_huskarls_icon!\x15TOOLTIP:MEN_AT_ARMS_TYPE,huscarl \x15L; Huscarles\x15!\x15!: \x15V; 300\x15!')
+        self.assertEqual(parse_sheet(army.encode(), SESSION, CATEGORIES).text, 'Huscarles: 300')
+        self.assertIn('danish_huskarls_icon', csm.unknown_icons)
+
+    def test_person_relation_detail_is_read_with_commas(self):
+        """Run 8ab339ae: «heredero jugable / hijo / Administrador / Caballero» sin pausas claras."""
+        head = f'{SESSION}|g|r||1|'
+        heir = head + 'persons|scalar|-1|0|AAC_CATEGORY|Personas clave|AAC_TAB||AAC_TEXT|heredero jugable\nhijo\nAdministrador\nCaballero'
+        self.assertEqual(parse_sheet(heir.encode(), SESSION, CATEGORIES).speech,
+                         'heredero jugable, hijo, Administrador, Caballero.')
+        sibling = head + 'fam_siblings|row|0|1|AAC_CATEGORY|Hermanos (1)|AAC_TAB||AAC_TEXT|hermano\nMariscal de Earl Diarmait'
+        self.assertEqual(parse_sheet(sibling.encode(), SESSION, CATEGORIES).speech, 'hermano, Mariscal de Earl Diarmait.')
+        skill = head + 'skills|row|0|5|AAC_CATEGORY|Habilidades|AAC_TAB||AAC_TEXT|Diplomacia: 4 (Horrible)\nBase: 3'
+        self.assertEqual(parse_sheet(skill.encode(), SESSION, CATEGORIES).speech, 'Diplomacia: 4 (Horrible)\nBase: 3')
+
+    def test_link_metadata_is_removed_but_label_kept(self):
+        text = f'{SESSION}|g|r||0|identity|scalar|-1|0|AAC_CATEGORY|Identidad|AAC_TAB||AAC_TEXT|Rey \x15TOOLTIP:NICKNAME,nick_hardrada,1066 Hardrada'
+        self.assertEqual(parse_sheet(text.encode(), SESSION, CATEGORIES).text, 'Rey Hardrada')
+
+
+class SheetOpenWatchTests(unittest.TestCase):
+    def test_marker_split_across_chunks_expires_once_and_aacf1_confirms(self):
+        watch = SheetOpenWatch()
+        line = b"[18:02:59][I][character_window.cpp:1040]: Open character 'Haraldr'\n"
+        self.assertFalse(watch.feed(line[:30], 0.0))
+        self.assertTrue(watch.feed(line[30:], 0.1))
+        self.assertFalse(watch.feed(b'otra linea\n', 0.2))
+        self.assertFalse(watch.expire(2.0))
+        self.assertTrue(watch.expire(3.2))
+        self.assertFalse(watch.expire(9.0))
+        watch.feed(line, 10.0)
+        watch.confirm()
+        self.assertFalse(watch.expire(20.0))
+
+
+class SheetGenerationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.native = (GAME / cs.SOURCE).read_text(encoding='utf-8-sig')
+        cls.adapted = cs.adapt_window(cls.native, SESSION)
+
+    def test_native_window_keeps_callbacks_and_records_open_state(self):
+        before = parse(self.native)
+        after = parse(self.adapted)
+        relevant = {'onclick', 'shortcut', 'enabled'}
+        native = [(p.key, p.value) for b in before.descendants() for p in b.properties if p.key in relevant]
+        own = [(p.key, p.value) for b in after.descendants()
+               if not any((a.get('name') or '').startswith('aac_c') for a in self._ancestors(b))
+               for p in b.properties if p.key in relevant]
+        self.assertEqual(own, native)
+        root = next(b for b in after.children if b.get('name') == 'character_window')
+        states = {s.get('name'): s for s in root.children if s.kind == 'state'}
+        self.assertIn("GetVariableSystem.Set('aac_cs_open', 'yes')", self.adapted[states['_show'].opening:states['_show'].closing])
+        self.assertIn("GetVariableSystem.Set('aac_cs_open', '')", self.adapted[states['_hide'].opening:states['_hide'].closing])
+
+    @staticmethod
+    def _ancestors(block):
+        while block is not None:
+            yield block
+            block = block.parent
+
+    def test_only_campaign_emitter_calls_console_and_outbox_is_registered(self):
+        self.assertNotIn('ExecuteConsoleCommand', self.adapted[len(self.native) - 10:])
+        self.assertIn(('character', cs.OUTBOX), OUTBOXES)
+        self.assertIn(cs.OUTBOX, campaign_emitter())
+
+    def test_returning_to_menu_clears_sheet_state(self):
+        source = (GAME / 'game/gui/frontend_main.gui').read_text(encoding='utf-8-sig')
+        cleared = frontend(source)
+        for name in ('aac_cs_cursor', 'aac_cs_open', cs.OUTBOX):
+            self.assertIn(f"GetVariableSystem.Clear('{name}')", cleared)
+
+    def test_installer_ships_every_companion_module(self):
+        """La compañera instalada no arranca si falta un módulo importado (run 57452cd1)."""
+        companion = ROOT / 'companion'
+        local = {p.stem for p in companion.glob('*.py')}
+        pending, needed = ['main'], set()
+        while pending:
+            module = pending.pop()
+            if module in needed:
+                continue
+            needed.add(module)
+            source = (companion / f'{module}.py').read_text(encoding='utf-8')
+            imported = re.findall(r'^\s*(?:from|import)\s+(\w+)', source, re.MULTILINE)
+            pending.extend(name for name in imported if name in local)
+        inventory = (ROOT / 'tools/dev-common.ps1').read_text(encoding='utf-8-sig')
+        shipped = set(re.findall(r'aac-runtime/companion/(\w+)\.py', inventory))
+        self.assertEqual(sorted(needed - shipped), [])
+
+    def test_no_work_depends_on_a_child_show(self):
+        """Run ca4deb83: el _show de un hijo de character_window no se disparó y la ficha calló."""
+        tree = parse(cs.window_widgets(SESSION))
+        for block in tree.descendants():
+            if block.kind == 'state' and block.get('name') == '_show':
+                text = cs.window_widgets(SESSION)[block.opening:block.closing]
+                self.assertNotIn('aac_cs_cursor', text.split('next =')[0] if 'next =' in text else text)
+
+    def test_prowess_uses_the_native_term_and_pulse_stays_light(self):
+        """Destreza es el término del desglose nativo; el pulso no repite el cálculo completo (run 8ab339ae)."""
+        prowess = next(s for c in cs.CATEGORIES for s in c.segments if s.key == 'prowess')
+        self.assertIn("'Destreza: '", prowess.text)
+        self.assertNotIn('Proeza', cs.window_widgets(SESSION))
+        step = next(b for b in parse(cs.window_widgets(SESSION)).descendants() if b.get('name') == 'aac_cs_observe_step')
+        self.assertLess(step.closing - step.opening, 8192)
+
+    def test_member_names_exist_in_engine_or_native_gui(self):
+        """Cada función usada existe en data_types o en las GUI/localización nativas."""
+        sheet = cs.window_widgets(SESSION) + cs.hud_widgets()
+        names = set(re.findall(r'\.(Get\w+|Is\w+|Has\w+|Calc\w+|Should\w+|Custom|RealmSize|Self)\b', sheet))
+        dumps = ROOT / 'runtime/probe/logs/data_types'
+        known = ''
+        if dumps.exists():
+            known += ''.join(p.read_text(encoding='utf-8', errors='replace') for p in dumps.glob('*.txt'))
+        for relative in ('game/gui/window_character.gui', 'game/gui/shared/lists.gui', 'game/gui/shared/portraits.gui'):
+            known += (GAME / relative).read_text(encoding='utf-8-sig')
+        known += ''.join(p.read_text(encoding='utf-8-sig') for p in (GAME / 'game/localization/spanish').rglob('character*_l_spanish.yml'))
+        missing = sorted(n for n in names if not re.search(r'\b' + n + r'\b', known))
+        self.assertEqual(missing, [])
+
+
+if __name__ == '__main__':
+    unittest.main()
