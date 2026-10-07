@@ -8,10 +8,10 @@ from pathlib import Path
 import uuid
 from gui_source import Block, apply_edits, parse
 from tutorial import adapt_tutorial, contracts
-from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
+from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.2.7-experimental'
+VERSION = '0.2.8-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -195,7 +195,7 @@ def navigation(test: bool) -> str:
         name = aac_block_confirm
         size = { 1 1 }
         alpha = 0
-        enabled = "[And(GetVariableSystem.Exists('aac_active'), Not(GetVariableSystem.HasValue('aac_focus', 'new')))]"
+        enabled = "[And(GetVariableSystem.Exists('aac_active'), And(Not(GetVariableSystem.HasValue('aac_focus', 'new')), Not(GetVariableSystem.HasValue('aac_focus', 'continue'))))]"
         shortcut = confirm
         onclick = "[NOP]"
     }
@@ -278,7 +278,12 @@ def generate(game: Path, output: Path, session: str, test: bool,
     if native_actions != ['[FrontEndMainView.OnNewGame]']:
         raise ValueError('La acción original de Nueva partida ha cambiado.')
     edits.append((new_button.block.closing, new_button.block.closing,
-                  f'\nshortcut = "{NEW_GAME_SHORTCUT}"\n'))
+                  confirm_receiver('new')))
+    continue_button = next(c for c in inventory if c.identity == 'continue_button')
+    if [p.value for p in continue_button.block.properties if p.key == 'onclick'] != ['[FrontEndLoadView.OnContinue]']:
+        raise ValueError('La acción original de Continuar ha cambiado.')
+    edits.append((continue_button.block.closing, continue_button.block.closing,
+                  confirm_receiver('continue')))
     # Todas las acciones originales suspenden el cursor antes de abrir otra superficie.
     for block in tree.descendants():
         callbacks = [p for p in block.properties if p.key == 'onclick']

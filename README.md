@@ -1,4 +1,9 @@
-# Alfred's Accessible CK3 — 0.2.7 experimental
+# Alfred's Accessible CK3 — 0.2.8 experimental
+
+**0.2.8: Intro sobre «Continuar» carga la última partida; pendiente de prueba con lector.**
+La primera prueba falló (Intro iniciaba Nueva partida) y se rediseñó con receptores fijos. Con el foco en Continuar, Intro activa el botón nativo (respeta partidas con DLC
+ausente) y la compañera anuncia «Continuando partida» al ver la marca de carga del motor en `debug.log` (~1 s tras Intro).
+Evita crear una partida nueva en cada prueba. [Diseño](docs/continuar-0.2.8.md).
 
 **0.2.7: diez vecinas con Ctrl+Mayús+1…0; pendiente de prueba con lector.**
 Solo en Campaña. Cada cifra anuncia una vecina del condado enfocado, en sentido

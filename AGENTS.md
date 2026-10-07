@@ -1,3 +1,19 @@
+## Estado: 0.2.8 experimental, Intro sobre Continuar
+
+**Run f52579ef: la primera versión falló** (Intro con foco en Continuar inició Nueva
+partida: el `shortcut` dinámico no se reevalúa; no usarlo para Intro). Ahora Intro
+usa receptores fijos `aac_confirm_continue`/`aac_confirm_new` (hijos del botón
+original, `shortcut = confirm`, `enabled` por foco, `new_game.confirm_receiver`);
+`aac_block_confirm` cede con `enabled` y Alt+C sigue bloqueado. **Run e38eea26: Intro
+funciona.** El aviso no puede salir de un callback de la GUI (el menú se destruye al
+cargar y el mensaje llega al volver); la compañera lo emite con la marca nativa
+`Setting idler 'Load Save'` de debug.log (`LoadWatch`; run 061f3ec8: debug.log se vuelca con retraso, así que el aviso se da al pulsar
+Intro con Continuar habilitado y la marca solo confirma). Se admiten `campaign`/`event`
+como ventana AACD1 (16 errores en el menú). Se conservan OnContinue y la condición de DLC ausente. La compañera
+anuncia «Continuando partida» solo con el callback AACD1 `main_continue`. Comprobado
+técnicamente; pendiente de prueba física: carga, «Campaña» y reloj tras cargar, y si
+el atajo dispara `_mouse_release`/PreContinueSaveCheck. Ver docs/continuar-0.2.8.md.
+
 ## Estado: 0.2.7 experimental, diez vecinas con Ctrl+Mayús+1…0
 
 Run 0eaa2311 confirmó con lector Ctrl+Mayús+1 desde la capital y dentro de la

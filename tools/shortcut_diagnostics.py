@@ -15,6 +15,9 @@ class Target:
 
 TARGETS = (
     Target('main_new', 'main', 'new_game_button'),
+    Target('main_continue', 'main', 'continue_button'),
+    Target('main_continue_enter', 'main', 'aac_confirm_continue'),
+    Target('main_new_enter', 'main', 'aac_confirm_new'),
     Target('main_confirm_guard', 'main', 'aac_block_confirm'),
     Target('main_alt_guard', 'main', 'aac_block_alt_confirm'),
     Target('main_down', 'main', 'aac_key_down'),

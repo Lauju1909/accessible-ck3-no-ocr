@@ -12,7 +12,7 @@ from protocol import Decoder, Focus, Item, ClockState
 from province_model import ProvinceMessage
 from speech import Speech
 from keyboard_trace import KeyboardTrace
-from gui_diagnostics import DiagnosticDecoder, CharacterProbeFeedback
+from gui_diagnostics import DiagnosticDecoder, CharacterProbeFeedback, LoadWatch
 from collection_model import CollectionMessage, CollectionStore, CollectionView
 from control_model import ControlSnapshot
 from window_state import WindowStack, WindowTransition
@@ -92,6 +92,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
     probe_notice: str | None = None
+    loads = LoadWatch()
     focus = Focus()
     events = EventReader()
     activation = EventActivationWatch()
@@ -138,6 +139,13 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
         while process.alive():
             for event in keyboard.drain():
                 recorder.write(event)
+                latest = focus.latest
+                announced = loads.key(event, time.monotonic(), latest is None or latest.enabled)
+                if announced is not None:
+                    recorder.write({'event': 'game_loading', 'text': announced, 'source': 'enter', 'foreground': process.foreground()})
+                    if speech and process.foreground():
+                        speech.say(announced)
+                    last_item = None
                 snapshot = event.get('last_snapshot') or {}
                 if (event.get('event') == 'key_input' and event.get('key') == 'enter' and event.get('phase') == 'down'
                         and not event.get('repeat') and not any((event.get('modifiers') or {}).values())
@@ -163,6 +171,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     offset = 0
                     decoder.pending = b''
                     gui_decoder.reset()
+                    loads.reset()
                     focus = Focus()
                     events = EventReader()
                     activation = EventActivationWatch()
@@ -185,6 +194,14 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 gui_records = gui_decoder.feed(chunk)
                 for record in gui_records:
                     recorder.write(record)
+                loading, load_confirmed = loads.feed(chunk, time.monotonic())
+                if load_confirmed:
+                    recorder.write({'event': 'game_load_confirmed', 'marker': "Setting idler 'Load Save'"})
+                if loading is not None:
+                    recorder.write({'event': 'game_loading', 'text': loading, 'source': 'engine', 'foreground': active})
+                    if speech and active:
+                        speech.say(loading)
+                    last_item = None
                 for error in gui_decoder.errors:
                     recorder.write({'event': 'gui_diagnostic_error', 'error': error})
                 gui_decoder.errors.clear()

@@ -85,7 +85,10 @@ class GuiTests(unittest.TestCase):
             for action in original_actions:
                 self.assertIn(action, actions)
             bound = [b for b in result.descendants() if any(p.key == 'shortcut' and p.value in ('confirm', 'confirm_2') for p in b.properties)]
-            self.assertEqual(len(bound), 2)
+            # Intro solo lo reciben los receptores fijos de Continuar/Nueva partida, cada uno por foco.
+            self.assertEqual([b.get('name') for b in bound],
+                             ['aac_confirm_continue', 'aac_confirm_new', 'aac_block_confirm', 'aac_block_alt_confirm'])
+            bound = bound[2:]
             self.assertEqual(bound[0].get('name'), 'aac_block_confirm')
             actions = [p.value for p in bound[0].properties if p.key == 'onclick']
             self.assertEqual(actions[-1], '[NOP]')

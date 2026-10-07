@@ -206,5 +206,52 @@ class DiagnosticGuiTests(unittest.TestCase):
                     self.assertEqual([p.value for p in guard.properties if p.key == 'onclick'][-1], '[NOP]')
 
 
+
+class LoadWatchTests(unittest.TestCase):
+    """Runs e38eea26/061f3ec8: aviso al pulsar Intro; la marca del motor solo lo confirma."""
+    LINE = b"[15:34:13][D][gameapplication.cpp:583]: Setting idler 'Load Save' with init options\n"
+
+    def enter(self, **changes):
+        base = {'event': 'key_input', 'key': 'enter', 'phase': 'down', 'repeat': False,
+                'modifiers': {'shift': False, 'ctrl': False, 'alt': False},
+                'last_snapshot': {'window': 'main', 'focus': 'continue'}}
+        return {**base, **changes}
+
+    def test_enter_on_enabled_continue_announces_at_once_and_marker_confirms(self) -> None:
+        from gui_diagnostics import LoadWatch
+        watch = LoadWatch()
+        self.assertEqual(watch.key(self.enter(), 100.0), 'Continuando partida')
+        self.assertEqual(watch.feed(b'otra linea\n' + self.LINE, 109.0), (None, True))
+        self.assertEqual(watch.feed(b'nada\n', 110.0), (None, False))
+        self.assertEqual(watch.feed(self.LINE, 120.0), ('Cargando partida', False))
+
+    def test_marker_split_between_reads_is_found_once(self) -> None:
+        from gui_diagnostics import LoadWatch
+        watch = LoadWatch()
+        watch.key(self.enter(), 5.0)
+        half = len(self.LINE) // 2
+        self.assertEqual(watch.feed(self.LINE[:half], 6.0), (None, False))
+        self.assertEqual(watch.feed(self.LINE[half:], 6.1), (None, True))
+        self.assertEqual(watch.feed(b'siguiente\n', 6.2), (None, False))
+
+    def test_enter_never_announces_when_disabled_or_not_on_continue(self) -> None:
+        from gui_diagnostics import LoadWatch
+        for event, enabled in ((self.enter(), False),
+                               (self.enter(last_snapshot={'window': 'main', 'focus': 'new'}), True),
+                               (self.enter(last_snapshot={'window': 'campaign', 'focus': 'continue'}), True),
+                               (self.enter(repeat=True), True),
+                               (self.enter(modifiers={'shift': False, 'ctrl': True, 'alt': False}), True),
+                               (self.enter(phase='up'), True)):
+            watch = LoadWatch()
+            self.assertIsNone(watch.key(event, 0.0, enabled))
+            self.assertEqual(watch.feed(self.LINE, 1.0), ('Cargando partida', False))
+
+    def test_campaign_windows_are_valid_diagnostic_contexts(self) -> None:
+        from gui_diagnostics import parse_context
+        for window in ('campaign', 'event'):
+            context = parse_context(['g', 'rr', window, 'continue', '', '', '1', '0', 'unknown'])
+            self.assertEqual(context.window, window)
+
+
 if __name__ == '__main__':
     unittest.main()

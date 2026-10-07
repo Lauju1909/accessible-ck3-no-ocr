@@ -7,7 +7,7 @@ import re
 PREFIX = b'Running console command: help help AACD1|'
 END = b'|AAC_DEND|'
 MAX_MESSAGE = 32768
-WINDOW_IDS = frozenset(('', 'main', 'tutorial', 'bookmarks', 'rules', 'rules_preset', 'dlc', 'dlc_info', 'character', 'lobby', 'geography', 'lobby_character'))
+WINDOW_IDS = frozenset(('', 'main', 'tutorial', 'bookmarks', 'rules', 'rules_preset', 'dlc', 'dlc_info', 'character', 'lobby', 'geography', 'lobby_character', 'campaign', 'event'))
 
 
 @dataclass(frozen=True)
@@ -60,6 +60,50 @@ class GuiDiagnostic:
                 'shortcut_query_status': 'unvalidated' if self.shortcut_context else 'not_observed',
                 'shortcut_contains_expression': any(c in self.raw_shortcut + self.shortcut for c in '[]$'),
                 'timing': 'received; context sampled in engine; callback context captured before action'}
+
+
+CONTINUE_NOTICE = 'Continuando partida'
+LOADING_NOTICE = 'Cargando partida'
+LOAD_MARKER = b"Setting idler 'Load Save'"
+ENTER_WINDOW = 60.0
+
+
+class LoadWatch:
+    """Aviso de carga: al pulsar Intro sobre Continuar habilitado y confirmación del motor.
+
+    Run 061f3ec8: la marca «Setting idler 'Load Save'» la escribe el motor ~3 s tras Intro,
+    pero debug.log no se vuelca hasta que llegan más mensajes: el aviso salía 7-9 s tarde.
+    Por eso se anuncia al pulsar Intro (solo con Continuar habilitado, el foco que el
+    jugador oyó) y la marca solo lo confirma. Sin Intro reciente, la marca anuncia
+    «Cargando partida» (carga desde Cargar).
+    """
+    def __init__(self) -> None:
+        self.tail = b''
+        self.enter: float | None = None
+
+    def reset(self) -> None:
+        self.tail = b''
+
+    def key(self, event: dict[str, object], now: float, enabled: bool = True) -> str | None:
+        snapshot = event.get('last_snapshot') or {}
+        if (enabled and event.get('event') == 'key_input' and event.get('key') == 'enter'
+                and event.get('phase') == 'down' and not event.get('repeat')
+                and not any((event.get('modifiers') or {}).values())
+                and isinstance(snapshot, dict) and snapshot.get('window') == 'main'
+                and snapshot.get('focus') == 'continue'):
+            self.enter = now
+            return CONTINUE_NOTICE
+        return None
+
+    def feed(self, chunk: bytes, now: float) -> tuple[str | None, bool]:
+        """Devuelve (aviso pendiente, marca de carga confirmada tras un Intro anunciado)."""
+        data = self.tail + chunk
+        self.tail = data[-(len(LOAD_MARKER) - 1):]
+        if LOAD_MARKER not in data:
+            return None, False
+        recent = self.enter is not None and now - self.enter <= ENTER_WINDOW
+        self.enter = None
+        return (None, True) if recent else (LOADING_NOTICE, False)
 
 
 class CharacterProbeFeedback:

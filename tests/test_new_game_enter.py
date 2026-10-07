@@ -9,25 +9,63 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from build_mod import GAME
 from generation_cache import generate
 from gui_source import parse
-from new_game import BOOKMARKS, NEW_GAME_SHORTCUT, protect_bookmarks
+from new_game import BOOKMARKS, protect_bookmarks
 
 
 class NewGameEnterTests(unittest.TestCase):
-    def test_enter_is_bound_to_original_new_game_and_not_continue(self) -> None:
+    def receivers(self, tree):
+        return {b.get('name'): b for b in tree.descendants() if b.get('name') in ('aac_confirm_new', 'aac_confirm_continue')}
+
+    def test_enter_uses_fixed_receivers_never_a_dynamic_shortcut(self) -> None:
+        # Run f52579ef: un shortcut dinámico no se reevaluó e Intro en Continuar inició Nueva partida.
         with TemporaryDirectory() as folder:
             generate(GAME, Path(folder), str(uuid.uuid4()), False)
             tree = parse((Path(folder)/'gui/frontend_main.gui').read_text(encoding='utf-8-sig'))
-            button = next(b for b in tree.descendants() if b.get('name') == 'new_game_button')
-            self.assertEqual([p.value for p in button.properties if p.key == 'onclick' and "GetVariableSystem.Set('aac_diag_" not in p.value], [
-                "[GetVariableSystem.Clear('aac_active')]", '[FrontEndMainView.OnNewGame]'])
-            self.assertEqual([p.value for p in button.properties if p.key == 'shortcut'], ['menu_1', NEW_GAME_SHORTCUT])
-            conditional = [b for b in tree.descendants() if any(p.key == 'shortcut' and "'confirm'" in p.value for p in b.properties)]
-            self.assertEqual(conditional, [button])
+            new = next(b for b in tree.descendants() if b.get('name') == 'new_game_button')
+            cont = next(b for b in tree.descendants() if b.get('name') == 'continue_button')
+            self.assertEqual([p.value for p in new.properties if p.key == 'shortcut'], ['menu_1'])
+            self.assertEqual([p.value for p in cont.properties if p.key == 'shortcut'], [])
+            for b in tree.descendants():
+                for p in b.properties:
+                    if p.key == 'shortcut':
+                        self.assertNotIn('Select_CString', p.value)
+            found = self.receivers(tree)
+            self.assertEqual(set(found), {'aac_confirm_new', 'aac_confirm_continue'})
+            for logical, action, parent in (('new', '[FrontEndMainView.OnNewGame]', new),
+                                            ('continue', '[FrontEndLoadView.OnContinue]', cont)):
+                receiver = found[f'aac_confirm_{logical}']
+                self.assertIs(receiver.parent, parent)
+                self.assertEqual([p.value for p in receiver.properties if p.key == 'shortcut'], ['confirm'])
+                self.assertEqual([p.value for p in receiver.properties if p.key == 'onclick'
+                                  and "GetVariableSystem.Set('aac_diag_" not in p.value],
+                                 ["[GetVariableSystem.Clear('aac_active')]", action])
+                self.assertIn(f"HasValue('aac_focus', '{logical}')", receiver.get('enabled'))
+            # Los botones originales conservan su acción nativa.
+            self.assertIn('[FrontEndMainView.OnNewGame]', [p.value for p in new.properties if p.key == 'onclick'])
+            self.assertIn('[FrontEndLoadView.OnContinue]', [p.value for p in cont.properties if p.key == 'onclick'])
+            self.assertIn("Not( SaveGameItem.HasMissingDLCs )", cont.get('enabled'))
             guard = next(b for b in tree.descendants() if b.get('name') == 'aac_block_confirm')
             self.assertIn("Not(GetVariableSystem.HasValue('aac_focus', 'new'))", guard.get('enabled'))
-            for b in tree.descendants():
-                if b.get('name') in ('continue_button', 'continue_button_disabled'):
-                    self.assertFalse(any(p.key == 'shortcut' and p.value in ('confirm','confirm_2') for p in b.properties))
+            self.assertIn("Not(GetVariableSystem.HasValue('aac_focus', 'continue'))", guard.get('enabled'))
+            alt = next(b for b in tree.descendants() if b.get('name') == 'aac_block_alt_confirm')
+            self.assertEqual(alt.get('shortcut'), 'confirm_2')
+            confirmers = [b.get('name') for b in tree.descendants() if any(p.key == 'shortcut' and p.value == 'confirm' for p in b.properties)]
+            self.assertEqual(sorted(confirmers), ['aac_block_confirm', 'aac_confirm_continue', 'aac_confirm_new'])
+
+    def test_receivers_are_exclusive_for_every_focus(self) -> None:
+        with TemporaryDirectory() as folder:
+            generate(GAME, Path(folder), str(uuid.uuid4()), False)
+            tree = parse((Path(folder)/'gui/frontend_main.gui').read_text(encoding='utf-8-sig'))
+            found = self.receivers(tree)
+            guard = next(b for b in tree.descendants() if b.get('name') == 'aac_block_confirm')
+            from test_gui_diagnostics import GuiEvaluator
+            for focus in ('continue', 'new', 'load', 'host', 'join', 'exit', 'settings'):
+                engine = GuiEvaluator()
+                engine.values.update(aac_active='yes', aac_focus=focus)
+                state = {}
+                for name, block in (('guard', guard), *found.items()):
+                    state[name] = bool(eval(block.get('enabled')[1:-1], {'__builtins__': {}}, engine.environment))
+                self.assertEqual(sum(state.values()), 1, (focus, state))
 
     def test_destination_keeps_native_actions_but_cannot_start_on_enter(self) -> None:
         source = (GAME/BOOKMARKS).read_text(encoding='utf-8-sig')
