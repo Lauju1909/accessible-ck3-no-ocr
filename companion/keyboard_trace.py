@@ -16,19 +16,29 @@ UP = (0x101, 0x105)
 
 class KeyEdges:
     """Estado de repetición; no conserva teclas ajenas al diagnóstico."""
-    def __init__(self, *, character_probe: bool = False, character_details: bool = False, geography: bool = False) -> None:
+    def __init__(self, *, character_probe: bool = False, character_details: bool = False, geography: bool = False,
+                 province: bool = False) -> None:
         self.held: set[int] = set()
+        self.province_held: set[int] = set()
+        self.province = province
         self.detail_labels: dict[int, str] = {}
         self.sequence = 0
         self.character_probe = character_probe
         self.character_details = character_details
         self.geography = geography
 
-    def observe(self, code: int, message: int, foreground: bool, *, alt: bool = False, shift: bool = False) -> dict[str, object] | None:
+    def observe(self, code: int, message: int, foreground: bool, *, alt: bool = False, shift: bool = False,
+                ctrl: bool = False) -> dict[str, object] | None:
         if not foreground:
             self.held.clear()
+            self.province_held.clear()
             self.detail_labels.clear()
             return None
+        # Ctrl+Mayús+1…0 y Alt+X de provincias; la suelta se reconoce sin modificadores.
+        province_key = self.province and ((0x30 <= code <= 0x39 and ((ctrl and shift and not alt) or code in self.province_held))
+                                          or (code == 0x58 and (alt or code in self.province_held)))
+        if province_key:
+            return self._province(code, message)
         probe_key = self.character_probe and code == 0x44 and (alt or code in self.held)
         detail_key = self.character_details and code == 0x56 and (alt or shift or code in self.held)
         geographic_key = self.geography and code in (0x47, 0x08)
@@ -51,18 +61,29 @@ class KeyEdges:
         return {'event': 'key_input', 'key': label, 'phase': 'down' if down else 'up',
                 'repeat': repeated, 'input_sequence': self.sequence}
 
+    def _province(self, code: int, message: int) -> dict[str, object] | None:
+        if message not in (*DOWN, *UP):
+            return None
+        down = message in DOWN
+        repeated = down and code in self.province_held
+        (self.province_held.add if down else self.province_held.discard)(code)
+        self.sequence += 1
+        return {'event': 'key_input', 'key': f'ctrl_shift_{code - 0x30}' if code != 0x58 else 'alt_x', 'phase': 'down' if down else 'up',
+                'repeat': repeated, 'input_sequence': self.sequence}
+
 
 class KeyboardTrace:
     """Hook de diagnóstico con cola; nunca escribe archivos desde el callback."""
     def __init__(self, pid: int, context: Callable[[], dict[str, object] | None], *,
                  character_probe: bool = False, character_details: bool = False, geography: bool = False,
-                 event_navigation: bool = False) -> None:
+                 event_navigation: bool = False, province: bool = False) -> None:
         self.pid = pid
         self.context = context
         self.event_navigation = event_navigation
         self.character_probe = character_probe
         self.character_details = character_details
         self.geography = geography
+        self.province = province
         self.events: Queue[dict[str, object]] = Queue(maxsize=2048)
         self.dropped = 0
         self.reported_dropped = 0
@@ -136,7 +157,8 @@ class KeyboardTrace:
             kernel.GetCurrentThreadId.restype = wintypes.DWORD
             kernel.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
             kernel.GetModuleHandleW.restype = wintypes.HMODULE
-            edges = KeyEdges(character_probe=self.character_probe, character_details=self.character_details, geography=self.geography)
+            edges = KeyEdges(character_probe=self.character_probe, character_details=self.character_details, geography=self.geography,
+                             province=self.province)
 
             enter_guard = EventEnterGuard()
             event_keys = EventKeyGuard()
@@ -164,7 +186,8 @@ class KeyboardTrace:
                             shift=bool(user.GetAsyncKeyState(0x10) & 0x8000))
                         event = edges.observe(data.vkCode, message, pid.value == self.pid,
                                               alt=bool(user.GetAsyncKeyState(0x12) & 0x8000),
-                                              shift=bool(user.GetAsyncKeyState(0x10) & 0x8000))
+                                              shift=bool(user.GetAsyncKeyState(0x10) & 0x8000),
+                                              ctrl=bool(user.GetAsyncKeyState(0x11) & 0x8000))
                         if event is not None:
                             event.update({'source': 'windows_keyboard_hook', 'input_monotonic': time.monotonic(),
                                           'windows_time_ms': data.time, 'injected': bool(data.flags & 0x10),
@@ -192,7 +215,8 @@ class KeyboardTrace:
             self.enqueue({'event': 'keyboard_trace_started', 'pid': self.pid,
                           'keys': list(KEYS.values()) + (['alt_d'] if self.character_probe else [])
                                   + (['alt_v', 'shift_v'] if self.character_details else [])
-                                  + (['g', 'backspace', 'alt_r', 'x', 'z'] if self.geography else [])})
+                                  + (['g', 'backspace', 'alt_r', 'x', 'z'] if self.geography else [])
+                                  + ([f'ctrl_shift_{n}' for n in range(10)] + ['alt_x'] if self.province else [])})
             self.ready.set()
             while not self.stopping.is_set():
                 status = user.GetMessageW(ctypes.byref(msg), None, 0, 0)

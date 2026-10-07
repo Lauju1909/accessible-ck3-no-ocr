@@ -16,6 +16,12 @@ $script:EventFiles += 'aac-runtime/companion/event_model.py'
 $script:BeforeEventLocalizationFiles = @($script:ManagedFiles + $script:EventFiles)
 $script:EventFiles += @($eventContract.localization_outputs)
 $script:ManagedFiles += $script:EventFiles
+# 0.2.6: sonda de provincias (localización personalizable generada desde el mapa).
+$script:BeforeProvinceFiles = @($script:ManagedFiles)
+$script:ProvinceFiles = @('common/customizable_localization/aac_province_probe.txt','aac-runtime/companion/province_model.py','localization/english/aac_province_l_english.yml','localization/french/aac_province_l_french.yml','localization/german/aac_province_l_german.yml','localization/japanese/aac_province_l_japanese.yml','localization/korean/aac_province_l_korean.yml','localization/polish/aac_province_l_polish.yml','localization/russian/aac_province_l_russian.yml','localization/simp_chinese/aac_province_l_simp_chinese.yml','localization/spanish/aac_province_l_spanish.yml')
+$script:ManagedFiles += $script:ProvinceFiles
+# Los inventarios anteriores a 0.2.6 se reconstruyen retirando también estos archivos.
+$script:EventFiles += $script:ProvinceFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -69,6 +75,7 @@ function Read-DevReceipt($Paths) {
     $beforeClockInventory = -not @(Compare-Object ($script:BeforeClockFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeEventInventory = -not @(Compare-Object ($script:BeforeEventFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeEventLocalizationInventory = -not @(Compare-Object ($script:BeforeEventLocalizationFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeProvinceInventory = -not @(Compare-Object ($script:BeforeProvinceFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -84,7 +91,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path
@@ -246,7 +253,7 @@ function Uninstall-DevPayload([string]$UserDir) {
     Invoke-DevTransaction $changes
     # Solo directorios conocidos vacíos; nunca un borrado recursivo del destino.
     $eventDirs = @($script:EventFiles | Where-Object { ($_.StartsWith('gui/') -or $_.StartsWith('localization/')) } | ForEach-Object { Split-Path $_ -Parent } | Sort-Object -Unique | Sort-Object Length -Descending)
-    foreach ($relative in @($eventDirs) + @('aac-runtime/companion/__pycache__','aac-runtime/companion','aac-runtime/mod','aac-runtime','gui','localization','')) {
+    foreach ($relative in @($eventDirs) + @('common/customizable_localization','common','aac-runtime/companion/__pycache__','aac-runtime/companion','aac-runtime/mod','aac-runtime','gui','localization','')) {
         $dir = if ($relative) { Join-Path $paths.Target $relative } else { $paths.Target }
         Assert-NoLinks $dir
         if ((Test-Path -LiteralPath $dir) -and -not @(Get-ChildItem -LiteralPath $dir -Force).Count) { [IO.Directory]::Delete($dir) }

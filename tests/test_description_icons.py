@@ -25,6 +25,8 @@ class DescriptionIconTests(unittest.TestCase):
             ('Refinado\n@courtly_icon! +2', 'Refinado\n Refinado. +2'),
             ('superrefinado@courtly_icon! +2', 'superrefinado Refinado. +2'),
             ('@courtly_icon! refinados', 'Refinado. refinados'),
+            # Rasgo Tímido en la sesión c0c3fed3 (0.2.5): rechazado por icono desconocido.
+            ('Resistencia a la peste: @epidemic_icon!#P +5#!', 'Resistencia a la peste: +5'),
         )
         for raw, expected in cases:
             with self.subTest(raw=raw):

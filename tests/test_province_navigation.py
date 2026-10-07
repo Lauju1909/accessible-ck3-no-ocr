@@ -1,0 +1,286 @@
+"""Provincias 0.2.7: condado enfocado, diez vecinas desde el norte y apertura nativa."""
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
+from build_mod import GAME
+from event_accessibility import OUTBOXES, campaign_emitter
+from gui_source import parse
+from keyboard_trace import KeyEdges
+from protocol import Decoder
+from province_model import ProvinceMessage
+import province_navigation as provinces
+from test_gui_diagnostics import GuiEvaluator
+
+SESSION = 'province-test'
+NAMES = {'c_mainz': 'Condado de Maguncia', 'c_frankfurt': 'Condado de Fráncfort',
+         'c_kaiserslautern': 'Condado de Kaiserslautern'}
+LOCALIZED = {'sea_dover': 'Estrecho de Dover'}
+
+
+def province(identifier, county, name, culture, faith, holder, slots=()):
+    """slots: lista de (destino, baronía, rumbo) por casilla desde la 1."""
+    title = SimpleNamespace(GetKey=county, GetNameNoTooltip=name,
+                            GetHolder=SimpleNamespace(GetUINameNoTooltip=holder))
+    custom = {}
+    for slot in provinces.SLOTS:
+        target, barony, direction = slots[slot - 1] if slot <= len(slots) else ('none', 'none', 'none')
+        custom[provinces.custom_name('target', slot)] = target
+        custom[provinces.custom_name('barony', slot)] = barony
+        custom[provinces.custom_name('direction', slot)] = direction
+    return SimpleNamespace(GetID=identifier, Custom=custom.__getitem__,
+        GetCounty=SimpleNamespace(GetTitle=title, GetCulture=SimpleNamespace(GetNameNoTooltip=culture),
+                                  GetFaith=SimpleNamespace(GetNameNoTooltip=faith)))
+
+
+class ProvinceGuiTests(unittest.TestCase):
+    def setUp(self):
+        self.e = GuiEvaluator()
+        self.opened = []
+        self.capital = province(2729, 'c_kaiserslautern', 'Condado de Kaiserslautern', 'franconia',
+            'catolicismo', 'tú', [('c_mainz', 'b_mainz', 'n'), ('sea_dover', 'none', 'ne:sea'),
+                                  ('c_frankfurt', 'b_frankfurt', 'e:mar')])
+
+        def title(key):
+            self.assertNotIn(key, ('none', 'sea_dover'), 'GetTitleByKey recibió una clave no válida.')
+            return SimpleNamespace(GetNameNoTooltip=NAMES.get(key, ''),
+                                   GetProvince=SimpleNamespace(Self=f'provincia {key}'))
+        self.e.environment.update(HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False,
+            IsPauseMenuShown=False, IsAltDown=False, IsCtrlDown=True, IsShiftDown=True,
+            GetPlayer=SimpleNamespace(GetCapitalLocation=self.capital), UIntToString=str,
+            GetTitleByKey=title, Localize=lambda key: LOCALIZED.get(key, key),
+            OpenGameViewData=lambda view, target: self.opened.append((view, target)),
+            HoldingView=SimpleNamespace(GetProvince=self.capital))
+        self.e.values['aac_campaign_focus'] = 'campaign'
+        self.hud = {b.get('name'): b for b in parse(provinces.hud_widgets(SESSION)).descendants() if b.get('name')}
+        self.view = {b.get('name'): b for b in parse(provinces.view_widgets(SESSION)).descendants() if b.get('name')}
+        self.decoder = Decoder(SESSION, {}, province=True)
+
+    def state(self, blocks, widget, name):
+        return next(b for b in blocks[widget].children if b.kind == 'state' and b.get('name') == name)
+
+    def visible(self, blocks, widget):
+        return eval(blocks[widget].get('visible')[1:-1], {'__builtins__': {}}, self.e.environment)
+
+    def enabled(self, button):
+        return eval(self.hud[button].get('enabled')[1:-1], {'__builtins__': {}}, self.e.environment)
+
+    def press(self, button):
+        query = button == 'aac_province_query'
+        saved = {k: self.e.environment[k] for k in ('IsAltDown', 'IsCtrlDown', 'IsShiftDown')}
+        if query:
+            self.e.environment.update(IsAltDown=True, IsCtrlDown=False, IsShiftDown=False)
+        self.assertTrue(self.enabled(button))
+        self.e.run(self.hud[button], 'onclick')
+        self.e.environment.update(saved)
+
+    def run_producers(self, blocks=None, prefix='aac_province_capital'):
+        """Ejecuta el único productor visible; devuelve el mensaje publicado o None."""
+        blocks = blocks or self.hud
+        live = [n for n in blocks if n.startswith(prefix) and blocks[n].kind == 'widget'
+                and n not in ('aac_province_view', 'aac_province_navigation') and self.visible(blocks, n)]
+        self.assertLessEqual(len(live), 1, live)
+        if not live:
+            return None
+        before = self.e.values.get(provinces.OUTBOX)
+        self.e.run(self.state(blocks, live[0], '_show'))
+        self.assertFalse(self.visible(blocks, live[0]))
+        self.assertEqual(self.e.commands, [])
+        wire = self.e.values.get(provinces.OUTBOX)
+        if not wire or wire == before:
+            return None
+        items = self.decoder.feed(('Running console command: ' + wire).encode())
+        self.assertEqual(self.decoder.errors, [])
+        return items[0]
+
+    def open(self):
+        if not self.visible(self.hud, 'aac_province_opener'):
+            return False
+        self.e.run(self.state(self.hud, 'aac_province_opener', '_show'))
+        return True
+
+    def test_alt_x_reads_capital_county_and_keeps_tu(self):
+        self.press('aac_province_query')
+        item = self.run_producers()
+        self.assertIsInstance(item, ProvinceMessage)
+        self.assertEqual((item.kind, item.source, item.slot, item.county_key),
+                         ('query', 'capital', '-', 'c_kaiserslautern'))
+        self.assertEqual(item.speech, 'Condado de Kaiserslautern. Cultura: franconia. Rito: catolicismo. Gobernante: tú.')
+
+    def test_ten_ctrl_shift_receivers_only_in_campaign_without_alt(self):
+        names = [f'aac_province_slot_{k}' for k in '1234567890']
+        self.assertEqual([n for n in names if n in self.hud], names)
+        self.assertEqual(self.hud['aac_province_slot_0'].get('shortcut'), '_ctrl_shift_0')
+        for focus in ('event', ''):
+            self.e.values['aac_campaign_focus'] = focus
+            self.assertFalse(self.enabled('aac_province_slot_5'))
+        self.e.values['aac_campaign_focus'] = 'campaign'
+        # Alt+1…0 pertenecen a los edificios en la vista de condado.
+        self.e.environment.update(IsAltDown=True)
+        self.assertFalse(self.enabled('aac_province_slot_1'))
+        self.e.environment.update(IsAltDown=False, IsPauseMenuShown=True)
+        self.assertFalse(self.enabled('aac_province_slot_1'))
+
+    def test_first_press_announces_name_and_direction_second_opens_native_view(self):
+        self.press('aac_province_slot_1')
+        item = self.run_producers()
+        self.assertEqual((item.kind, item.slot, item.speech), ('neighbor', '1', 'Condado de Maguncia, norte.'))
+        self.assertFalse(self.open())
+        self.press('aac_province_slot_1')
+        # La selección válida no publica: la vista nueva se anunciará sola.
+        self.assertIsNone(self.run_producers())
+        self.assertTrue(self.open())
+        self.assertEqual(self.opened, [('holding_view', 'provincia b_mainz')])
+        self.assertEqual(self.e.values['aac_province_armed'], '')
+
+    def test_strait_is_selectable_and_announced_by_sea(self):
+        self.press('aac_province_slot_3')
+        self.assertEqual(self.run_producers().speech, 'Condado de Fráncfort, este, por mar.')
+        self.press('aac_province_slot_3')
+        self.run_producers()
+        self.assertTrue(self.open())
+        self.assertEqual(self.opened, [('holding_view', 'provincia b_frankfurt')])
+
+    def test_sea_is_announced_and_never_opened(self):
+        self.press('aac_province_slot_2')
+        self.assertEqual(self.run_producers().speech, 'Estrecho de Dover, noreste.')
+        self.press('aac_province_slot_2')
+        self.assertEqual(self.run_producers().speech, 'Estrecho de Dover no se puede seleccionar.')
+        self.assertFalse(self.open())
+
+    def test_empty_slot_and_switching_slot_rearm(self):
+        self.press('aac_province_slot_0')
+        self.assertEqual(self.run_producers().speech, 'Sin vecina en esa posición.')
+        self.press('aac_province_slot_1')
+        self.assertEqual(self.run_producers().kind, 'neighbor')
+        self.assertEqual(self.e.values['aac_province_armed'], '1')
+        self.press('aac_province_slot_0')
+        self.assertEqual(self.run_producers().kind, 'neighbor')
+        self.assertFalse(self.open())
+
+    def test_releasing_modifiers_disarms(self):
+        self.press('aac_province_slot_1')
+        self.run_producers()
+        self.e.environment['IsShiftDown'] = False
+        self.e.run(self.state(self.hud, 'aac_province_navigation', 'aac_province_modifiers_step'))
+        self.e.environment['IsShiftDown'] = True
+        self.press('aac_province_slot_1')
+        self.assertEqual(self.run_producers().kind, 'neighbor')
+        self.assertFalse(self.open())
+
+    def test_quick_double_press_before_publication_still_opens(self):
+        self.press('aac_province_slot_1')
+        self.press('aac_province_slot_1')
+        self.assertIsNone(self.run_producers())
+        self.assertTrue(self.open())
+
+    def test_open_view_owns_requests_and_announces_changed_county(self):
+        self.e.values['county_view_open'] = 'true'
+        mainz = province(2084, 'c_mainz', 'Condado de Maguncia', 'franconia', 'catolicismo', 'Arzobispo',
+                         [('c_frankfurt', 'b_frankfurt', 'e')])
+        self.e.environment['HoldingView'] = SimpleNamespace(GetProvince=mainz)
+        step = self.state(self.view, 'aac_province_view', 'aac_province_view_step')
+        self.e.run(step)
+        self.assertIsNone(self.run_producers())
+        item = self.run_producers(self.view, 'aac_province_view')
+        self.assertEqual((item.kind, item.source, item.county_key), ('view', 'view', 'c_mainz'))
+        self.press('aac_province_slot_1')
+        self.assertEqual(self.run_producers(self.view, 'aac_province_view').speech, 'Condado de Fráncfort, este.')
+        self.e.run(step)
+        self.assertEqual(self.e.values['aac_province_request'], '')
+
+    def test_single_campaign_emitter_owns_province_outbox(self):
+        self.assertIn(('province', provinces.OUTBOX), OUTBOXES)
+        self.assertNotIn('ExecuteConsoleCommand', provinces.hud_widgets(SESSION) + provinces.view_widgets(SESSION))
+        self.assertIn(provinces.OUTBOX, campaign_emitter())
+
+
+class ProvinceProtocolTests(unittest.TestCase):
+    def wire(self, header, texts=('Kent', 'anglosajona', 'catolicismo', 'Conde', 'Calais')):
+        sections = ''.join(f'|{name}|{text}' for name, text in zip(
+            ('AAC_NAME', 'AAC_CULTURE', 'AAC_FAITH', 'AAC_HOLDER', 'AAC_NEIGHBOR'), texts))
+        return f'Running console command: help help AACP1|{header}{sections}|AAC_END| xxx'.encode()
+
+    def test_strait_sea_and_invalid_fields(self):
+        decoder = Decoder(SESSION, {}, province=True)
+        item = decoder.feed(self.wire(f'{SESSION}|g|r|neighbor|view|1|c_kent|4|c_calais|b_calais|se:mar'))[0]
+        self.assertEqual(item.speech, 'Calais, sureste, por mar.')
+        item = decoder.feed(self.wire(f'{SESSION}|g|rr|neighbor|view|1|c_kent|2|sea_dover|none|se:sea'))[0]
+        self.assertEqual(item.passage, 'sea')
+        decoder.feed(self.wire(f'{SESSION}|g|r|neighbor|view|1|c_kent|1|c_calais|b_calais|arriba'))
+        decoder.feed(self.wire(f'{SESSION}|g|r|query|map|1|c_kent|-|none|none|none'))
+        decoder.feed(self.wire(f'{SESSION}|g|r|query|view|1|c_kent|3|none|none|none'))
+        decoder.feed(self.wire(f'{SESSION}|g|r|neighbor|view|1|c_kent|2|sea_dover|b_dover|se:sea'))
+        self.assertEqual(len(decoder.errors), 4)
+        self.assertTrue(all(e.startswith('AACP1: ') for e in decoder.errors))
+        self.assertEqual(Decoder(SESSION, {}).feed(self.wire(f'{SESSION}|g|r|query|view|1|c_kent|-|none|none|none')), [])
+
+
+class ProvinceMapTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = provinces.load_map(GAME)
+        cls.keys = provinces.assign_keys(cls.data, provinces.game_localization_hashes(GAME))
+
+    def test_real_neighbors_are_clockwise_from_north_and_exclude_commented_counties(self):
+        kaiserslautern = self.data.neighbors['c_kaiserslautern']
+        self.assertEqual([(n.key, n.direction) for n in kaiserslautern],
+            [('c_mainz', 'n'), ('c_frankfurt', 'ne'), ('c_worms', 'e'), ('c_speyer', 'se'),
+             ('c_saarbrucken', 'so'), ('c_koblenz', 'no')])
+        self.assertNotIn('c_weissenburg', self.data.counties)
+        self.assertLessEqual(max(len(n) for n in self.data.neighbors.values()), len(provinces.SLOTS))
+
+    def test_seas_are_listed_but_not_selectable(self):
+        kent = self.data.neighbors['c_kent']
+        seas = [n for n in kent if n.kind == 'sea']
+        self.assertEqual({n.key for n in seas}, {'sea_thames_estuary', 'sea_dover'})
+        self.assertTrue(all(provinces.slot_value('c_kent', n, 'barony') == 'none' for n in seas))
+        self.assertTrue(all(provinces.slot_value('c_kent', n, 'direction').endswith(':sea') for n in seas))
+
+    def test_generated_custom_localization_per_slot_is_read_only(self):
+        custom = provinces.customizable_localization(self.data, self.keys)
+        loc = provinces.localization(self.data, 'spanish', self.keys)
+        for slot in provinces.SLOTS:
+            for field in provinces.FIELDS:
+                self.assertIn(f'{provinces.custom_name(field, slot)} = {{\n\ttype = province', custom)
+        kaiserslautern = 'trigger = { county = { this = title:c_kaiserslautern } } '
+        self.assertIn(f'{kaiserslautern}localization_key = {self.keys["c_mainz"]} }}', custom)
+        self.assertIn(f' {self.keys["c_mainz"]}:0 "c_mainz"', loc)
+        self.assertIn(f' {self.keys["n"]}:0 "n"', loc)
+        for effect in ('set_variable', 'add_to_list', 'effect ='):
+            self.assertNotIn(effect, custom)
+
+
+class LocalizationHashTests(unittest.TestCase):
+    def test_murmur3_matches_real_collisions_and_keys_avoid_game_hashes(self):
+        # pdx_localize.cpp:267 en la prueba 0.2.6 (run 6accfbbe).
+        self.assertEqual(provinces.murmur3('aac_pp_county_c_dakkar'), -1158571378)
+        self.assertEqual(provinces.murmur3('aac_pp_direction_c_mora'), -1158571378)
+        self.assertEqual(provinces.murmur3('study_faith_outcome.1500.toast'), 1149176777)
+        self.assertEqual(provinces.murmur3('aac_pp_county_c_taghaza'), 1149176777)
+        taken = provinces.game_localization_hashes(GAME)
+        self.assertIn(1149176777, taken)
+        keys = provinces.assign_keys(provinces.load_map(GAME), taken)
+        hashes = [provinces.murmur3(k) for k in keys.values()]
+        self.assertEqual(len(hashes), len(set(hashes)))
+        self.assertFalse(set(hashes) & taken)
+
+
+class ProvinceKeyboardTests(unittest.TestCase):
+    def test_ctrl_shift_digits_and_alt_x_are_traced_including_release(self):
+        edges = KeyEdges(province=True, geography=True)
+        self.assertEqual(edges.observe(0x31, 0x100, True, ctrl=True, shift=True)['key'], 'ctrl_shift_1')
+        self.assertEqual(edges.observe(0x31, 0x101, True)['phase'], 'up')
+        self.assertEqual(edges.observe(0x30, 0x100, True, ctrl=True, shift=True)['key'], 'ctrl_shift_0')
+        self.assertIsNone(edges.observe(0x32, 0x104, True, alt=True))
+        self.assertEqual(edges.observe(0x58, 0x104, True, alt=True)['key'], 'alt_x')
+        self.assertEqual(edges.observe(0x58, 0x101, True)['key'], 'alt_x')
+        self.assertEqual(edges.observe(0x58, 0x100, True)['key'], 'x')
+        self.assertIsNone(KeyEdges().observe(0x31, 0x100, True, ctrl=True, shift=True))
+
+
+if __name__ == '__main__':
+    unittest.main()

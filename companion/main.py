@@ -9,6 +9,7 @@ from pathlib import Path
 import threading
 import time
 from protocol import Decoder, Focus, Item, ClockState
+from province_model import ProvinceMessage
 from speech import Speech
 from keyboard_trace import KeyboardTrace
 from gui_diagnostics import DiagnosticDecoder, CharacterProbeFeedback
@@ -85,7 +86,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       collections=manifest.get('collections', {}),
                       identity_families=manifest.get('identity_families', {}),
                       campaign_clock=manifest.get('campaign_clock', {}).get('enabled', False),
-                      event_surfaces=manifest.get('event_accessibility', {}).get('surfaces', []))
+                      event_surfaces=manifest.get('event_accessibility', {}).get('surfaces', []),
+                      province=manifest.get('province_navigation', {}).get('enabled', False))
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
@@ -121,10 +123,12 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     keyboard = KeyboardTrace(pid, keyboard_context, character_probe=probe_feedback.enabled,
                              character_details=manifest.get('character_details', {}).get('enabled', False),
                              geography=manifest.get('geography', {}).get('enabled', False),
-                             event_navigation=manifest.get('event_accessibility', {}).get('enabled', False))
+                             event_navigation=manifest.get('event_accessibility', {}).get('enabled', False),
+                             province=manifest.get('province_navigation', {}).get('enabled', False))
     active = False
     last_item: Item | None = None
     clock_stamp = (0, 0)
+    province_stamp = (0, 0)
     last_spoken: tuple[object, ...] | None = None
     keyboard_error_reported = False
     recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
@@ -164,6 +168,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     activation = EventActivationWatch()
                     event_read_error = False
                     clock_stamp = (0, 0)
+                    province_stamp = (0, 0)
                     stack = WindowStack(manifest['session'], window_contract)
                     identities_observed.reset()
                     collections = CollectionStore(manifest['session'], manifest.get('collections', {}))
@@ -220,6 +225,17 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             continue
                         clock_stamp = stamp
                         recorder.write({'event': 'campaign_clock', 'state': asdict(item), 'foreground': active})
+                        if active and speech:
+                            speech.say(item.speech)
+                        continue
+                    if isinstance(item, ProvinceMessage):
+                        stamp = (item.generation, item.revision)
+                        if stamp <= province_stamp:
+                            recorder.write({'event': 'province_stale_rejected', 'message': asdict(item)})
+                            continue
+                        province_stamp = stamp
+                        recorder.write({'event': 'province', 'message': asdict(item), 'text': item.speech,
+                                        'foreground': active})
                         if active and speech:
                             speech.say(item.speech)
                         continue
@@ -282,6 +298,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         speech.say(notice)
                 if active and speech and any(error.startswith('AACT1:') for error in decoder.errors):
                     speech.say('No se pudo leer la fecha y el estado del juego. El error qued\u00f3 registrado.')
+                if active and speech and any(error.startswith('AACP1:') for error in decoder.errors):
+                    speech.say('No se pudo leer la provincia. El error quedó registrado.')
                 if any(error.startswith('AACE1:') for error in decoder.errors):
                     event_read_error = True
                     last_item = None

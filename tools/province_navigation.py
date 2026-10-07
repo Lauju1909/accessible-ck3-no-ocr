@@ -1,0 +1,540 @@
+"""Provincias (condados) en campaña: lectura viva, vecinas y apertura nativa.
+
+La GUI de CK3 1.20.0.3 expone la provincia abierta en la vista de condado
+(HoldingView, ventana nativa holding_view) y la capital del jugador, pero no sus
+vecinas. La vecindad se calcula aquí a partir de los archivos del mapa del juego
+(provinces.png, definition.csv, default.map, adjacencies.csv y landed_titles) y
+se entrega a la GUI como localización personalizable de solo lectura. No usa
+efectos de script ni modifica el estado de la partida.
+
+La sonda de 0.2.6 comprobó tres incógnitas antes de generar las diez casillas:
+1. Alt+X publica el condado enfocado (vista abierta o capital) con cultura,
+   rito y gobernante.
+2. Province.Custom devuelve la clave de la vecina y GetTitleByKey acepta esa
+   cadena dinámica.
+3. Ctrl+Mayús+1 dos veces, sin soltar Ctrl+Mayús, abre la vista nativa de la
+   vecina con OpenGameViewData('holding_view', …) y la vista publica el nuevo condado.
+
+Prueba 0.2.6 (run 6accfbbe): 1–3 confirmados con Alt+1 desde la capital, pero en
+la vista de condado Alt+1…0 pertenecen a las casillas de edificio (sub_tab_N) y
+ganaban al receptor del mod. El jugador eligió Ctrl+Mayús+números, sin uso en CK3.
+Run 0eaa2311: Ctrl+Mayús+1 confirmado, también dentro de la vista. 0.2.7 genera
+Ctrl+Mayús+1…9 y 0 con todas las vecinas en sentido horario desde el norte.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import math
+from pathlib import Path
+import re
+
+from gui_source import apply_edits, parse
+from shortcut_diagnostics import boolean, get, join, set_value
+
+OUTBOX = 'aac_province_outbox'
+ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
+# Alt+1…0 y Alt+X solo existen en el foco Campaña; la vista de condado no lo cambia.
+CAMPAIGN = "GetVariableSystem.HasValue('aac_campaign_focus', 'campaign')"
+ALT_ONLY = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))'
+CTRL_SHIFT = 'And(IsCtrlDown, And(IsShiftDown, Not(IsAltDown)))'
+GATE = f'And({ACTIVE}, And({CAMPAIGN}, And(Not(IsPauseMenuShown), {ALT_ONLY})))'
+SLOT_GATE = f'And({ACTIVE}, And({CAMPAIGN}, And(Not(IsPauseMenuShown), {CTRL_SHIFT})))'
+# Variable nativa de window_county_view.gui: _show la crea y _hide la borra.
+VIEW_OPEN = "GetVariableSystem.Exists('county_view_open')"
+CAPITAL = 'GetPlayer.GetCapitalLocation'
+VIEW = 'HoldingView.GetProvince'
+CUSTOM_FILE = 'common/customizable_localization/aac_province_probe.txt'
+LANGUAGES = ('english', 'french', 'german', 'japanese', 'korean', 'polish', 'russian', 'simp_chinese', 'spanish')
+DIRECTIONS = ('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')
+VARIABLES = ('aac_province_request', 'aac_province_armed', 'aac_province_slot', 'aac_province_target',
+             'aac_province_open', 'aac_province_view_id', OUTBOX)
+
+MAP_HASHES = {
+    'game/map_data/definition.csv': '28A6793B3560145770A2A93C75CEC8A7D7A82CF2BF7C9A877D076CA65FC65101',
+    'game/map_data/provinces.png': 'F67B80DBC535D80925BF4601059529E4E8E7485FDC2DB46D71928E65897DEA10',
+    'game/map_data/default.map': 'BD13123017E53EA9A1CB7E4D8FE3279DBE02B4415BA4CAFEE1730CC4D91CE2B1',
+    'game/map_data/adjacencies.csv': '4CBD78E0B518384BC7DAC55F5C6F7329D606E43D38BB5EAEFD76D4FDEB13232E',
+    'game/common/landed_titles/00_landed_titles.txt': 'FC8EA76E8BCC8C3AA8557DFB7226DC75B4AEE8830E906C434754599AB8C75F55',
+    'game/common/landed_titles/01_japan.txt': '770D6913716D44F2EF25F336A32C1616DF1EDE5F71946BD17EAE9C1CA104DB39',
+    'game/common/landed_titles/02_china.txt': '6D31002969B3D12D0FCDF09A1E7EB163CBD9E6DCD4B660ACC588698581859BA1',
+    'game/common/landed_titles/03_seasia.txt': '1715DEC12CF4835D2EFC328A7C7BA26E237DA80547EEC41CE9EDE63F0B66034C',
+    'game/common/landed_titles/05_goryeo.txt': 'C6C1D46941B22F00E0DAEE33ABACD3E3ED3C5BFA85C07D809E0CA38D2FF74F57',
+    'game/common/landed_titles/06_philippines.txt': '334AE828CCFD93F5D310F668C93995028021C5BEBD0CECD1683E8D1721E8B855',
+}
+
+
+@dataclass(frozen=True)
+class Neighbor:
+    kind: str          # 'land', 'strait' o 'sea'
+    key: str           # clave del condado o de la zona marina
+    barony: str        # baronía capital por defecto del condado; vacía en el mar
+    direction: str     # rumbo de 45° desde el centroide del condado actual
+    angle: float       # grados en sentido horario desde el norte
+
+    @property
+    def selectable(self) -> bool:
+        return self.kind != 'sea'
+
+
+@dataclass(frozen=True)
+class ProvinceMap:
+    counties: dict[str, str]                 # condado -> baronía capital por defecto
+    neighbors: dict[str, tuple[Neighbor, ...]]
+
+
+def verify(game: Path) -> dict[str, str]:
+    for relative, expected in MAP_HASHES.items():
+        if hashlib.sha256((game / relative).read_bytes()).hexdigest().upper() != expected:
+            raise ValueError(f'Contrato del mapa modificado: {relative}')
+    return dict(MAP_HASHES)
+
+
+def direction(angle: float) -> str:
+    return DIRECTIONS[int(((angle + 22.5) % 360) // 45)]
+
+
+def _titles(game: Path) -> tuple[dict[int, str], dict[str, str]]:
+    """Provincia -> condado y condado -> primera baronía, en el orden de landed_titles."""
+    province_county: dict[int, str] = {}
+    capitals: dict[str, str] = {}
+    for relative in MAP_HASHES:
+        if '/landed_titles/' not in relative:
+            continue
+        text = (game / relative).read_text(encoding='utf-8-sig')
+        text = re.sub(r'#[^\n]*', '', text)
+        county = barony = None
+        for match in re.finditer(r'\b([cb]_[\w-]+)\s*=\s*\{|\bprovince\s*=\s*(\d+)', text):
+            if match.group(1):
+                if match.group(1).startswith('c_'):
+                    county, barony = match.group(1), None
+                else:
+                    barony = match.group(1)
+            elif county and barony:
+                province_county[int(match.group(2))] = county
+                capitals.setdefault(county, barony)
+    return province_county, capitals
+
+
+def _seas(game: Path) -> set[int]:
+    seas: set[int] = set()
+    source = (game / 'game/map_data/default.map').read_text(encoding='latin-1')
+    for kind, values in re.findall(r'^\s*sea_zones\s*=\s*(RANGE|LIST)\s*\{([^}]*)\}', source, re.MULTILINE):
+        numbers = [int(v) for v in values.split()]
+        seas.update(range(numbers[0], numbers[1] + 1) if kind == 'RANGE' else numbers)
+    return seas
+
+
+def _sea_keys(game: Path) -> dict[int, str]:
+    keys: dict[int, str] = {}
+    for line in (game / 'game/map_data/definition.csv').read_text(encoding='latin-1').splitlines():
+        fields = line.split(';')
+        if len(fields) > 4 and fields[0].isdigit():
+            keys[int(fields[0])] = fields[4]
+    return keys
+
+
+def load_map(game: Path) -> ProvinceMap:
+    import numpy as np
+    from PIL import Image
+
+    verify(game)
+    Image.MAX_IMAGE_PIXELS = None
+    pixels = np.asarray(Image.open(game / 'game/map_data/provinces.png').convert('RGB')).astype(np.uint32)
+    codes = (pixels[..., 0] << 16) | (pixels[..., 1] << 8) | pixels[..., 2]
+    color_province: dict[int, int] = {}
+    for line in (game / 'game/map_data/definition.csv').read_text(encoding='latin-1').splitlines():
+        fields = line.split(';')
+        if len(fields) > 4 and fields[0].isdigit() and fields[0] != '0':
+            color_province[(int(fields[1]) << 16) | (int(fields[2]) << 8) | int(fields[3])] = int(fields[0])
+    height, width = codes.shape
+    colors, inverse = np.unique(codes.ravel(), return_inverse=True)
+    count = np.bincount(inverse)
+    rows, columns = np.divmod(np.arange(codes.size), width)
+    sum_x, sum_y = np.bincount(inverse, weights=columns), np.bincount(inverse, weights=rows)
+    centroid: dict[int, tuple[float, float, float]] = {}
+    for index, color in enumerate(colors):
+        province = color_province.get(int(color))
+        if province is not None:
+            centroid[province] = (sum_x[index], sum_y[index], float(count[index]))
+    pairs: set[tuple[int, int]] = set()
+    for a, b in ((codes[:, :-1], codes[:, 1:]), (codes[:-1, :], codes[1:, :])):
+        differ = a != b
+        left, right = a[differ], b[differ]
+        for x, y in np.unique(np.stack([np.minimum(left, right), np.maximum(left, right)], 1), axis=0):
+            p, q = color_province.get(int(x)), color_province.get(int(y))
+            if p is not None and q is not None:
+                pairs.add((p, q))
+    province_county, capitals = _titles(game)
+    seas = _seas(game)
+    sea_keys = _sea_keys(game)
+    links: dict[str, dict[str, str]] = {}
+
+    def link(county: str, key: str, kind: str) -> None:
+        # Tierra prevalece sobre estrecho si ambos existen.
+        current = links.setdefault(county, {}).get(key)
+        if current is None or (current == 'strait' and kind == 'land'):
+            links[county][key] = kind
+
+    for p, q in pairs:
+        a, b = province_county.get(p), province_county.get(q)
+        if a and b and a != b:
+            link(a, b, 'land')
+            link(b, a, 'land')
+        for land, water in ((p, q), (q, p)):
+            if water in seas and province_county.get(land):
+                link(province_county[land], f'sea:{water}', 'sea')
+    for line in (game / 'game/map_data/adjacencies.csv').read_text(encoding='latin-1').splitlines():
+        fields = line.split(';')
+        if len(fields) > 3 and fields[0].isdigit() and fields[1].isdigit():
+            a, b = province_county.get(int(fields[0])), province_county.get(int(fields[1]))
+            if a and b and a != b:
+                kind = 'strait' if fields[2] == 'sea' else 'land'
+                link(a, b, kind)
+                link(b, a, kind)
+
+    county_points: dict[str, list[tuple[float, float, float]]] = {}
+    for province, county in province_county.items():
+        if province in centroid:
+            county_points.setdefault(county, []).append(centroid[province])
+
+    def center(points: list[tuple[float, float, float]]) -> tuple[float, float]:
+        weight = sum(p[2] for p in points)
+        return sum(p[0] for p in points) / weight, sum(p[1] for p in points) / weight
+
+    centers = {county: center(points) for county, points in county_points.items()}
+    for sea in seas:
+        if sea in centroid:
+            x, y, n = centroid[sea]
+            centers[f'sea:{sea}'] = (x / n, y / n)
+    neighbors: dict[str, tuple[Neighbor, ...]] = {}
+    for county, targets in links.items():
+        if county not in centers or county not in capitals:
+            continue
+        x0, y0 = centers[county]
+        result = []
+        for key, kind in targets.items():
+            if key not in centers:
+                continue
+            x, y = centers[key]
+            # La imagen crece hacia el sur: el norte es y decreciente.
+            angle = math.degrees(math.atan2(x - x0, y0 - y)) % 360
+            name = sea_keys.get(int(key[4:]), key) if kind == 'sea' else key
+            result.append(Neighbor(kind, name, '' if kind == 'sea' else capitals.get(key, ''), direction(angle), angle))
+        neighbors[county] = tuple(sorted(result, key=lambda n: (n.angle, n.key)))
+    return ProvinceMap(dict(capitals), neighbors)
+
+
+def murmur3(key: str, seed: int = 0) -> int:
+    """MurmurHash3 x86 de 32 bits con signo: el hash de las claves de localización.
+
+    Identificado con las colisiones reales de la prueba 0.2.6 (pdx_localize.cpp:267).
+    """
+    data = key.encode('utf-8')
+    c1, c2, mask = 0xcc9e2d51, 0x1b873593, 0xffffffff
+    h = seed
+    whole = len(data) // 4 * 4
+    for i in range(0, whole, 4):
+        k = (int.from_bytes(data[i:i + 4], 'little') * c1) & mask
+        k = ((k << 15) | (k >> 17)) & mask
+        h ^= (k * c2) & mask
+        h = ((h << 13) | (h >> 19)) & mask
+        h = (h * 5 + 0xe6546b64) & mask
+    if len(data) > whole:
+        k = (int.from_bytes(data[whole:], 'little') * c1) & mask
+        k = ((k << 15) | (k >> 17)) & mask
+        h ^= (k * c2) & mask
+    h ^= len(data)
+    h ^= h >> 16
+    h = (h * 0x85ebca6b) & mask
+    h ^= h >> 13
+    h = (h * 0xc2b2ae35) & mask
+    h ^= h >> 16
+    return h - (1 << 32) if h >> 31 else h
+
+
+def game_localization_hashes(game: Path) -> set[int]:
+    keys: set[str] = set()
+    pattern = re.compile(r'^[ \t]*([^\s:#"]+):\d*[ \t]*"', re.MULTILINE)
+    for path in (game / 'game/localization').rglob('*.yml'):
+        keys.update(pattern.findall(path.read_text(encoding='utf-8-sig', errors='replace')))
+    return {murmur3(key) for key in keys}
+
+
+SLOTS = tuple(range(1, 11))   # Ctrl+Mayús+1…9 y 0 (casilla 10)
+FIELDS = ('target', 'barony', 'direction')
+
+
+def slot_key(slot: int) -> str:
+    return '0' if slot == 10 else str(slot)
+
+
+def custom_name(field: str, slot: int) -> str:
+    return f'AAC_PROVINCE_{field.upper()}_{slot}'
+
+
+def slot_value(county: str, neighbor: Neighbor, field: str) -> str:
+    """Valor técnico de una casilla. El mar no tiene baronía."""
+    if field == 'target':
+        return neighbor.key
+    if field == 'barony':
+        return neighbor.barony if neighbor.selectable and neighbor.barony else 'none'
+    suffix = {'strait': ':mar', 'sea': ':sea'}.get(neighbor.kind, '')
+    return neighbor.direction + suffix
+
+
+def slot_neighbor(data: ProvinceMap, county: str, slot: int) -> Neighbor | None:
+    neighbors = data.neighbors[county]
+    return neighbors[slot - 1] if slot <= len(neighbors) else None
+
+
+def values(data: ProvinceMap) -> set[str]:
+    result = {'none'} | {d + s for d in DIRECTIONS for s in ('', ':mar', ':sea')}
+    for county, neighbors in data.neighbors.items():
+        result.add(county)
+        for neighbor in neighbors[:len(SLOTS)]:
+            result.update(slot_value(county, neighbor, f) for f in FIELDS)
+    return result
+
+
+def assign_keys(data: ProvinceMap, taken: set[int]) -> dict[str, str]:
+    """Una clave por valor distinto, sin repetir el hash de otra del juego ni del mod."""
+    used = set(taken)
+    result: dict[str, str] = {}
+    for value in sorted(values(data)):
+        base = 'aac_pv_' + re.sub(r'[^\w]', '_', value)
+        key, salt = base, 0
+        while murmur3(key) in used:
+            salt += 1
+            key = f'{base}_{salt}'
+        used.add(murmur3(key))
+        result[value] = key
+    return result
+
+
+def customizable_localization(data: ProvinceMap, keys: dict[str, str]) -> str:
+    """Una entrada por condado con vecina en la casilla; el último texto es el respaldo.
+
+    Sin vecina en la casilla, el destino es el propio condado (clave válida para
+    GetTitleByKey, que no cortocircuita) y la baronía 'none' impide abrir.
+    """
+    sections = []
+    for slot in SLOTS:
+        for field in FIELDS:
+            entries = []
+            for county in sorted(data.neighbors):
+                neighbor = slot_neighbor(data, county, slot)
+                if neighbor is None:
+                    continue
+                entries.append(f'\ttext = {{ trigger = {{ county = {{ this = title:{county} }} }} '
+                               f'localization_key = {keys[slot_value(county, neighbor, field)]} }}')
+            entries.append(f'\ttext = {{ localization_key = {keys["none"]} }}')
+            sections.append(f'{custom_name(field, slot)} = {{\n\ttype = province\n\trandom_valid = no\n'
+                            + '\n'.join(entries) + '\n}')
+    return '\n\n'.join(sections) + '\n'
+
+
+def localization(data: ProvinceMap, language: str, keys: dict[str, str]) -> str:
+    # Valores técnicos independientes del idioma; la compañera traduce el rumbo.
+    return '\n'.join([f'l_{language}:'] + [f' {key}:0 "{value}"' for value, key in sorted(keys.items())]) + '\n'
+
+
+def localization_outputs() -> list[str]:
+    return [f'localization/{language}/aac_province_l_{language}.yml' for language in LANGUAGES]
+
+
+def write_data(game: Path, output: Path) -> ProvinceMap:
+    data = load_map(game)
+    keys = assign_keys(data, game_localization_hashes(game))
+    target = output / CUSTOM_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(customizable_localization(data, keys), encoding='utf-8-sig')
+    for relative, language in zip(localization_outputs(), LANGUAGES):
+        path = output / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(localization(data, language, keys), encoding='utf-8-sig')
+    return data
+
+
+def custom(province: str, field: str, slot: int) -> str:
+    return f"{province}.Custom('{custom_name(field, slot)}')"
+
+
+def neighbor_fields(province: str, slot: int | None) -> tuple[str, str, str, str, str]:
+    """Casilla, destino, baronía, rumbo y nombre; sin casilla, campos vacíos."""
+    if slot is None:
+        return "'-'", "'none'", "'none'", "'none'", "''"
+    target, direction = custom(province, 'target', slot), custom(province, 'direction', slot)
+    own = f'{province}.GetCounty.GetTitle.GetKey'
+    sea = _any([f"EqualTo_string({direction}, '{d}:sea')" for d in DIRECTIONS])
+    # Select_CString no cortocircuita: GetTitleByKey y Localize reciben siempre claves válidas.
+    title = f"GetTitleByKey(Select_CString({sea}, {own}, Select_CString(EqualTo_string({target}, 'none'), {own}, {target}))).GetNameNoTooltip"
+    name = f"Select_CString({sea}, Localize({target}), Select_CString(EqualTo_string({direction}, 'none'), '', {title}))"
+    return f"'{slot_key(slot)}'", target, custom(province, 'barony', slot), direction, name
+
+
+def _any(conditions: list[str]) -> str:
+    result = conditions[-1]
+    for condition in reversed(conditions[:-1]):
+        result = f'Or({condition}, {result})'
+    return result
+
+
+def wire(session: str, source: str, province: str, slot: int | None = None) -> str:
+    county = f'{province}.GetCounty'
+    slot_text, target, barony, direction, name = neighbor_fields(province, slot)
+    return join([f"'help help AACP1|{session}|'", get('aac_province_generation'), "'|'",
+        get('aac_province_revision'), "'|'", get('aac_province_request'), f"'|{source}|'",
+        f'UIntToString({province}.GetID)', "'|'", f'{county}.GetTitle.GetKey', "'|'",
+        slot_text, "'|'", target, "'|'", barony, "'|'", direction,
+        "'|AAC_NAME|'", f'{county}.GetTitle.GetNameNoTooltip',
+        "'|AAC_CULTURE|'", f'{county}.GetCulture.GetNameNoTooltip',
+        "'|AAC_FAITH|'", f'{county}.GetFaith.GetNameNoTooltip',
+        "'|AAC_HOLDER|'", f'{county}.GetTitle.GetHolder.GetUINameNoTooltip',
+        "'|AAC_NEIGHBOR|'", name,
+        "'|AAC_END| " + 'x' * 8192 + "'"])
+
+
+def _stamp() -> str:
+    gen, rev = get('aac_province_generation'), get('aac_province_revision')
+    rollover = "GetVariableSystem.HasValue('aac_province_revision', '" + 'r' * 1024 + "')"
+    return '\n'.join((
+        set_value('aac_province_generation', f"Select_CString(EqualTo_string({gen}, ''), 'g', Select_CString({rollover}, Concatenate({gen}, 'g'), {gen}))"),
+        set_value('aac_province_revision', f"Select_CString({rollover}, 'r', Concatenate({rev}, 'r'))")))
+
+
+def producer(session: str, name: str, source: str, province: str, visible: str) -> str:
+    """Condado enfocado (Alt+X o vista nueva); solo el emisor único llama a consola."""
+    request = get('aac_province_request')
+    statements = '\n'.join((_stamp(), set_value(OUTBOX, wire(session, source, province)),
+                            set_value('aac_province_request', "''")))
+    return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[And({ACTIVE}, And({visible}, Or(EqualTo_string({request}, 'query'), EqualTo_string({request}, 'view'))))]"
+            state = {{ name = _show duration = 0.01
+                {statements}
+            }}
+        }}'''
+
+
+def slot_producer(session: str, name: str, source: str, province: str, visible: str, slot: int) -> str:
+    """Primera pulsación anuncia; la segunda abre si hay baronía y, si no, lo anuncia."""
+    request = get('aac_province_request')
+    pending = f"And(GetVariableSystem.HasValue('aac_province_slot', '{slot_key(slot)}'), Or(EqualTo_string({request}, 'neighbor'), EqualTo_string({request}, 'select')))"
+    barony = custom(province, 'barony', slot)
+    selectable = f"Not(EqualTo_string({barony}, 'none'))"
+    choose = f"And(GetVariableSystem.HasValue('aac_province_request', 'select'), {selectable})"
+    publish = "GetVariableSystem.HasValue('aac_province_publish', 'yes')"
+    statements = '\n'.join((
+        set_value('aac_province_publish', f"Select_CString({choose}, '', 'yes')"),
+        set_value('aac_province_target', f'Select_CString({choose}, {barony}, {get("aac_province_target")})'),
+        set_value('aac_province_open', f"Select_CString({choose}, 'yes', {get('aac_province_open')})"),
+        set_value('aac_province_generation', f"Select_CString({publish}, {_stamp_value('generation')}, {get('aac_province_generation')})"),
+        set_value('aac_province_revision', f"Select_CString({publish}, {_stamp_value('revision')}, {get('aac_province_revision')})"),
+        set_value(OUTBOX, f'Select_CString({publish}, {wire(session, source, province, slot)}, {get(OUTBOX)})'),
+        set_value('aac_province_request', "''")))
+    return f'''widget = {{ name = {name}_{slot_key(slot)} size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[And({ACTIVE}, And({visible}, {pending}))]"
+            state = {{ name = _show duration = 0.01
+                {statements}
+            }}
+        }}'''
+
+
+def _stamp_value(field: str) -> str:
+    gen, rev = get('aac_province_generation'), get('aac_province_revision')
+    rollover = "GetVariableSystem.HasValue('aac_province_revision', '" + 'r' * 1024 + "')"
+    if field == 'generation':
+        return f"Select_CString(EqualTo_string({gen}, ''), 'g', Select_CString({rollover}, Concatenate({gen}, 'g'), {gen}))"
+    return f"Select_CString({rollover}, 'r', Concatenate({rev}, 'r'))"
+
+
+def tick(name: str, statements: str) -> str:
+    return f'''state = {{ name = {name}_wait trigger_on_create = yes duration = 0.05 next = {name}_step on_finish = "[NOP]" }}
+        state = {{ name = {name}_step duration = 0.01 next = {name}_wait {statements} }}'''
+
+
+def slot_button(slot: int) -> str:
+    key = slot_key(slot)
+    armed = f"GetVariableSystem.HasValue('aac_province_armed', '{key}')"
+    # Misma casilla armada: seleccionar. Otra casilla: anunciar y armar esa.
+    actions = '\n'.join((
+        set_value('aac_province_request', f"Select_CString({armed}, 'select', 'neighbor')", 'onclick'),
+        set_value('aac_province_slot', f"'{key}'", 'onclick'),
+        set_value('aac_province_armed', f"Select_CString({armed}, '', '{key}')", 'onclick')))
+    return f'''button = {{ name = aac_province_slot_{key} size = {{ 1 1 }} alpha = 0
+            shortcut = _ctrl_shift_{key} enabled = "[{SLOT_GATE}]" {actions}
+        }}'''
+
+
+def hud_widgets(session: str) -> str:
+    target = get('aac_province_target')
+    query = '\n'.join((
+        set_value('aac_province_request', "'query'", 'onclick'),
+        set_value('aac_province_armed', "''", 'onclick')))
+    # Soltar Ctrl o Mayús desarma la casilla; cerrar la vista permite volver a anunciarla.
+    released = '\n'.join((
+        set_value('aac_province_armed', f"Select_CString(And(IsCtrlDown, IsShiftDown), {get('aac_province_armed')}, '')"),
+        set_value('aac_province_view_id', f"Select_CString({VIEW_OPEN}, {get('aac_province_view_id')}, '')")))
+    opener = f'''widget = {{ name = aac_province_opener size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[And({ACTIVE}, And({CAMPAIGN}, And(GetVariableSystem.HasValue('aac_province_open', 'yes'), Not(EqualTo_string({target}, '')))))]"
+            state = {{ name = _show duration = 0.01
+                on_finish = "[OpenGameViewData('holding_view', GetTitleByKey({target}).GetProvince.Self)]"
+                {set_value('aac_province_open', "''")}
+                {set_value('aac_province_target', "''")}
+            }}
+        }}'''
+    capital = f'Not({VIEW_OPEN})'
+    return f'''widget = {{ name = aac_province_navigation size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{ACTIVE}]"
+        {tick('aac_province_modifiers', released)}
+        button = {{ name = aac_province_query size = {{ 1 1 }} alpha = 0
+            shortcut = _alt_x enabled = "[{GATE}]" {query}
+        }}
+        {''.join(slot_button(slot) for slot in SLOTS)}
+        {producer(session, 'aac_province_capital', 'capital', CAPITAL, capital)}
+        {''.join(slot_producer(session, 'aac_province_capital_slot', 'capital', CAPITAL, capital, slot) for slot in SLOTS)}
+        {opener}
+    }}'''
+
+
+def view_widgets(session: str) -> str:
+    current = f'UIntToString({VIEW}.GetID)'
+    changed = f"And({VIEW_OPEN}, And({CAMPAIGN}, Not(EqualTo_string({current}, {get('aac_province_view_id')}))))"
+    observe = '\n'.join((
+        set_value('aac_province_view_changed', f"Select_CString({changed}, 'yes', '')"),
+        set_value('aac_province_request', f"Select_CString(And(GetVariableSystem.HasValue('aac_province_view_changed', 'yes'), EqualTo_string({get('aac_province_request')}, '')), 'view', {get('aac_province_request')})"),
+        set_value('aac_province_view_id', f"Select_CString({VIEW_OPEN}, {current}, {get('aac_province_view_id')})")))
+    return f'''widget = {{ name = aac_province_view size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{ACTIVE}]"
+        {tick('aac_province_view', observe)}
+        {producer(session, 'aac_province_view_publish', 'view', VIEW, VIEW_OPEN)}
+        {''.join(slot_producer(session, 'aac_province_view_slot', 'view', VIEW, VIEW_OPEN, slot) for slot in SLOTS)}
+    }}'''
+
+
+def adapt_hud(source: str, session: str) -> str:
+    root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
+    return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets(session))])
+
+
+def adapt_view(source: str, session: str) -> str:
+    roots = [b for b in parse(source).children if b.kind == 'window' and b.get('name') == 'holding_view']
+    if len(roots) != 1:
+        raise ValueError('Ventana nativa holding_view no reconocida.')
+    root = roots[0]
+    show = [b for b in root.children if b.kind == 'state' and b.get('name') == '_show']
+    if len(show) != 1 or "GetVariableSystem.Set( 'county_view_open', 'true' )" not in source[show[0].opening:show[0].closing]:
+        raise ValueError('Marcador nativo county_view_open no reconocido.')
+    return apply_edits(source, [(root.closing, root.closing, '\n' + view_widgets(session))])
+
+
+def contract(data: ProvinceMap | None = None) -> dict[str, object]:
+    result: dict[str, object] = dict(enabled=True, protocol='AACP1', level='county',
+        shortcuts={'query': 'Alt+X', 'slots': 'Ctrl+Mayús+1…9 y 0; dos veces sin soltar Ctrl+Mayús selecciona'},
+        slots=len(SLOTS), focus='campaign', native_view='holding_view', fallback='GetPlayer.GetCapitalLocation',
+        neighbors='generated-from-map-files', order='clockwise-from-north', seas='listed-not-selectable',
+        script_effects=False, localization_hash='murmur3-x86-32')
+    if data is not None:
+        result.update(counties=len(data.neighbors),
+                      beyond_slots=sum(len(n) > len(SLOTS) for n in data.neighbors.values()))
+    return result

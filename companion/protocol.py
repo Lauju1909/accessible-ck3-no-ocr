@@ -8,6 +8,7 @@ from control_model import ControlSnapshot, parse_control, parse_rule_control
 from window_state import WindowTransition, parse_transition
 from identity_model import IdentityObservation, parse_identity
 from event_model import EventMessage, parse_event
+from province_model import ProvinceMessage, parse_province
 
 PREFIX = b'Running console command: help help AAC1|'
 PREFIX2 = b'Running console command: help help AAC2|'
@@ -19,7 +20,8 @@ PREFIX_WINDOW = b'Running console command: help help AACW1|'
 PREFIX_IDENTITY = b'Running console command: help help AACI1|'
 PREFIX_CLOCK = b'Running console command: help help AACT1|'
 PREFIX_EVENT = b'Running console command: help help AACE1|'
-PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
+PREFIX_PROVINCE = b'Running console command: help help AACP1|'
+PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX_PROVINCE, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 
@@ -132,7 +134,8 @@ class Decoder:
                  collections: dict[str, dict] | None = None,
                  identity_families: dict[str, dict] | None = None,
                  campaign_clock: bool = False,
-                 event_surfaces: list[str] | None = None) -> None:
+                 event_surfaces: list[str] | None = None,
+                 province: bool = False) -> None:
         self.session = session
         self.identities = identities
         self.readings = readings or {}
@@ -142,12 +145,13 @@ class Decoder:
         self.identity_families = identity_families or {}
         self.clock_enabled = campaign_clock
         self.event_surfaces = event_surfaces or []
+        self.province_enabled = province
         self.pending = b''
         self.errors: list[str] = []
 
-    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage]:
+    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage | ProvinceMessage]:
         self.pending += chunk
-        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage] = []
+        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage | ProvinceMessage] = []
         while True:
             candidates = [(self.pending.find(p), p) for p in PREFIXES if p in self.pending]
             if not candidates:
@@ -181,6 +185,10 @@ class Decoder:
                     if not self.clock_enabled:
                         raise ValueError('AACT1 fuera del contrato instalado.')
                     item = parse_clock(payload, self.session)
+                elif prefix == PREFIX_PROVINCE:
+                    if not self.province_enabled:
+                        raise ValueError('AACP1 fuera del contrato instalado.')
+                    item = parse_province(payload, self.session)
                 elif prefix == PREFIX_IDENTITY:
                     item = parse_identity(payload, self.session, self.identity_families)
                 elif prefix == PREFIX_WINDOW:
@@ -197,7 +205,8 @@ class Decoder:
                 if item is not None:
                     result.append(item)
             except (ValueError, UnicodeDecodeError) as error:
-                self.errors.append(f'AACE1: {error}' if prefix == PREFIX_EVENT else f'AACT1: {error}' if prefix == PREFIX_CLOCK else str(error))
+                label = {PREFIX_EVENT: 'AACE1: ', PREFIX_CLOCK: 'AACT1: ', PREFIX_PROVINCE: 'AACP1: '}.get(prefix, '')
+                self.errors.append(f'{label}{error}')
 
     def parse(self, payload: bytes, version: int = 1) -> Item | None:
         if len(payload) > MAX_MESSAGE:

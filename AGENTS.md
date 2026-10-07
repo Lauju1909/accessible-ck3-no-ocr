@@ -1,3 +1,32 @@
+## Estado: 0.2.7 experimental, diez vecinas con Ctrl+Mayús+1…0
+
+Run 0eaa2311 confirmó con lector Ctrl+Mayús+1 desde la capital y dentro de la
+vista de condado (navegación encadenada Itil > Uzen > Jambalar > Samar) y Alt+X.
+0.2.7 genera las diez casillas: localización personalizable por casilla
+(destino, baronía, rumbo), una clave por valor distinto con MurmurHash3 sin
+colisiones, un productor por casilla y la segunda pulsación selecciona aunque
+llegue antes de publicar la primera. Mar y casilla vacía no abren. Observado
+en 0eaa2311: pulsaciones sin respuesta ~8 s al principio de la campaña, sin
+causa demostrada. Confirmada por el jugador en 33f3da96 sin fallos.
+Ver docs/vecinas-0.2.7.md.
+
+## Estado: 0.2.6 experimental, sonda de provincias (condados)
+
+Decisiones del jugador: provincia = condado; vecinas en sentido horario desde
+el norte en Alt+1…0, anunciando solo nombre y rumbo; mares anunciados pero no
+seleccionables; sin vista abierta se parte de la capital; la vista de
+provincia es foco Campaña; Alt+números, Alt+X y Alt+V solo en Campaña;
+doble pulsación con Alt mantenido selecciona. La GUI no expone vecindad: el
+generador la calcula desde provinces.png, definition.csv, default.map,
+adjacencies.csv y landed_titles y la entrega como localización personalizable
+de solo lectura (sin efectos de script). Run 6accfbbe: Alt+X, Province.Custom,
+GetTitleByKey dinámico y OpenGameViewData confirmados; en la vista de condado
+Alt+1…0 son las casillas de edificio (sub_tab_N) y ganan al mod, así que el
+jugador eligió Ctrl+Mayús+números (pendiente de prueba). Las claves de
+localización usan MurmurHash3 x86 de 32 bits: el generador evita colisiones con
+las 332.206 claves del juego. Se conservan «tú» y «Condado de». Corrige epidemic_icon.
+Ver docs/sonda-provincias-0.2.6.md.
+
 ## Estado: 0.2.5 experimental, foco de campaña y reloj sincronizado
 
 Prueba 0.2.4 (run 021e45a9): transporte sin errores console.cpp:1245 y teclas

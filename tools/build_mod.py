@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, NEW_GAME_SHORTCUT, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.2.5-experimental'
+VERSION = '0.2.7-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -257,6 +257,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
     from event_accessibility import read_contract as event_files, generate as generate_events, contract as event_contract, verify as verify_events
     allowed.update(event_files()['outputs'])
     allowed.update(event_files()['localization_outputs'])
+    from province_navigation import CUSTOM_FILE as province_custom, localization_outputs as province_locs
+    allowed.update({province_custom, *province_locs()})
     unexpected = [str(p.relative_to(output)) for p in output.rglob('*') if p.is_file() and p.relative_to(output).as_posix() not in allowed]
     if unexpected:
         raise ValueError(f'El destino contiene archivos ajenos o de otra sonda; usa una carpeta nueva: {unexpected}')
@@ -388,6 +390,15 @@ def generate(game: Path, output: Path, session: str, test: bool,
             if re.search(r'(?:shortcut\s*=\s*"?_shift_z\b|shift\+z)', gui.read_text(encoding='utf-8-sig'), re.IGNORECASE):
                 raise ValueError(f'Shift+Z tiene otro receptor: {gui}')
         hud = adapt_clock(hud, (game/'game/gui/shortcuts.shortcuts').read_text(encoding='utf-8-sig'), session)
+    province_overlays: tuple[str, ...] = ()
+    # Los datos se escriben siempre, como la localización de eventos; la GUI solo con details.
+    from province_navigation import adapt_hud as province_hud, adapt_view as province_view, write_data as province_data
+    province_map = province_data(game, output)
+    if details:
+        hud = province_hud(hud, session)
+        county_view = (game/'game/gui/window_county_view.gui').read_text(encoding='utf-8-sig')
+        (output/'gui/window_county_view.gui').write_text(province_view(county_view, session), encoding='utf-8-sig')
+        province_overlays = ('gui/window_county_view.gui',)
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
@@ -396,7 +407,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
         from probe_bookmark_collections import instrument_payload
 
         collection_contract = instrument_payload(game, output, session, auto_open=False)
-    generate_events(game, output, session, details)
+    generate_events(game, output, session, details, province_overlays)
     version = probe_version if character_probe else COLLECTION_PROBE_VERSION if collection_probe else VERSION
     display_name = "Alfred's Accessible CK3 - sonda de colecciones" if collection_probe else "Alfred's Accessible CK3"
     if character_probe:
@@ -411,7 +422,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['windows'] = PARENTS if collection_reading else {}
     manifest['campaign_clock'] = clock_contract() if details else {'enabled': False}
     manifest['event_accessibility'] = event_contract() if details else {'enabled': False}
-    manifest['hashes'] = {**HASHES, **verify_events(game)}
+    from province_navigation import contract as province_contract, verify as verify_province
+    manifest['province_navigation'] = province_contract(province_map) if details else {'enabled': False}
+    manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}
     manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
     manifest['semantic_controls'].update(rule_contracts)

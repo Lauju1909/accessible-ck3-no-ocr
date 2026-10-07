@@ -1,4 +1,20 @@
-# Alfred's Accessible CK3 — 0.2.5 experimental
+# Alfred's Accessible CK3 — 0.2.7 experimental
+
+**0.2.7: diez vecinas con Ctrl+Mayús+1…0; pendiente de prueba con lector.**
+Solo en Campaña. Cada cifra anuncia una vecina del condado enfocado, en sentido
+horario desde el norte («Condado de Uzen, norte»); la misma cifra otra vez sin
+soltar Ctrl+Mayús abre su vista de provincia nativa, que se anuncia. Los
+estrechos se seleccionan («…, por mar»); los mares se anuncian y no se
+seleccionan; una cifra sin vecina lo dice. [Diseño y prueba](docs/vecinas-0.2.7.md).
+
+**0.2.6: sonda de provincias; pendiente de prueba con lector.** Solo en el
+foco Campaña: Alt+X lee el condado de la vista de provincia o, sin ella, el de
+la capital, con cultura, rito y gobernante. Ctrl+Mayús+1 anuncia la primera
+vecina desde el norte («Condado de Alto Aragón, este»); pulsarlo otra vez sin
+soltar Ctrl+Mayús abre su vista de provincia nativa, que se anuncia. Alt+X,
+la vecina y la apertura se confirmaron con Alt+1 en la run 6accfbbe; Alt+1…0
+se sustituyó porque en la vista de condado son atajos de edificios. Corrige la descripción de rasgos con
+resistencia a la peste. [Investigación, diseño y prueba](docs/sonda-provincias-0.2.6.md).
 
 **0.2.5: foco de campaña, reloj sincronizado y liberación del teclado
 (confirmada por el jugador).** «Campaña» nunca se publicaba porque

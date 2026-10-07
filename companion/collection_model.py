@@ -37,6 +37,7 @@ DESCRIPTION_ICONS = {
     'scheme_phase_duration_icon': 'Duración de la fase de la conjura',
     'travel_speed_icon': 'Velocidad de viaje',
     'travel_safety_icon': 'Seguridad de viaje',
+    'epidemic_icon': 'Resistencia a la peste',
     'parochial_icon': 'Provinciano',
     'glory_hound_icon': 'Cazador de gloria',
     'courtly_icon': 'Refinado',

@@ -360,7 +360,7 @@ def campaign(source: str, session: str) -> str:
 
 # Buzones de la partida en orden de prioridad. Solo campaign_emitter llama a consola.
 OUTBOXES = (('transition', 'aac_event_pending_transition'), ('clock', 'aac_clock_outbox'),
-            ('event', 'aac_event_pending'))
+            ('province', 'aac_province_outbox'), ('event', 'aac_event_pending'))
 
 
 def campaign_emitter() -> str:
@@ -424,7 +424,10 @@ def frontend(source: str) -> str:
                      'aac_event_seen_1', 'aac_event_seen_2', 'aac_event_seen_3',
                      'aac_event_pending', 'aac_event_pending_transition',
                      'aac_clock_pending', 'aac_clock_outbox', 'aac_console_last', 'aac_console_retry',
-                     'aac_campaign_owner', 'aac_timeline_alive'))))
+                     'aac_campaign_owner', 'aac_timeline_alive',
+                     'aac_province_request', 'aac_province_armed', 'aac_province_target',
+                     'aac_province_open', 'aac_province_view_id', 'aac_province_outbox',
+                     'aac_province_slot'))))
     return apply_edits(source, edits)
 
 
@@ -549,13 +552,14 @@ def generate_localization(game: Path, output: Path) -> None:
         target.write_text('\n'.join(lines) + '\n', encoding='utf-8-sig')
 
 
-def generate(game: Path, output: Path, session: str, enabled: bool) -> None:
+def generate(game: Path, output: Path, session: str, enabled: bool,
+             extra_overlays: tuple[str, ...] = ()) -> None:
     verify(game)
     generate_localization(game, output)
     # Solo estas GUI se acaban de generar en esta invocación de build_mod.
     overlays = {'gui/frontend_main.gui', 'gui/frontend_bookmarks.gui', 'gui/game_rules.gui',
                 'gui/window_dlc_info.gui', 'gui/multiplayer_lobby.gui',
-                'gui/multiplayer_types.gui', 'gui/hud.gui'}
+                'gui/multiplayer_types.gui', 'gui/hud.gui', *extra_overlays}
     for relative in read_contract()['outputs']:
         target = output / relative
         source = target.read_text(encoding='utf-8-sig') if relative in overlays else (game/'game'/relative).read_text(encoding='utf-8-sig')
