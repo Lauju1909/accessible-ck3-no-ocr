@@ -70,6 +70,7 @@ class SheetTests(unittest.TestCase):
         self.e.environment.update(
             HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False, IsPauseMenuShown=False,
             IsAltDown=False, IsCtrlDown=False, IsShiftDown=False, HasViewHistory=False,
+            IsGameViewOpen=lambda view: False,
             IntToString=lambda v: str(number(v)), UIntToString=str, FixedPointToInt=lambda v: int(v),
             GreaterThan_int32=lambda a, b: number(a) > number(b), GreaterThanOrEqualTo_int32=lambda a, b: number(a) >= number(b),
             EqualTo_int32=lambda a, b: number(a) == number(b), NotEqualTo_int32=lambda a, b: number(a) != number(b),
@@ -371,9 +372,16 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
         self.e.values['aac_cs_open'] = ''
         generation = self.e.values['aac_generation']
+        # Run 9394d473: dos pulsos sin ventana antes de soltar (margen para F2).
+        self.execute(step)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
         self.execute(step)
         self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
         self.assertEqual(self.e.values['aac_event_sig'], '')
+        self.assertEqual(self.e.values['aac_generation'], generation + 'g')
+        # Un último latido del observador ya sin foco no sube la generación
+        # (antes se anunciaba «Campaña» dos veces).
+        self.execute(self.window['aac_cs_observe_step'])
         self.assertEqual(self.e.values['aac_generation'], generation + 'g')
 
     def test_hud_releases_after_two_missing_heartbeats(self):

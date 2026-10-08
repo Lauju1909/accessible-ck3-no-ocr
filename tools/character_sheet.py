@@ -14,52 +14,22 @@ de forma explícita: dentro de las filas, «Character» es la persona de la fila
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 
 from gui_source import apply_edits, parse
-from shortcut_diagnostics import boolean, get, join, set_value
+from sheet_engine import (ACTIVE, CHARACTER_OPENED, PLAIN, REALM_OPENED, YES, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num,
+                          signed)
+from shortcut_diagnostics import get, join, set_value
 
 OUTBOX = 'aac_character_outbox'
 SOURCE = 'game/gui/window_character.gui'
 W = 'CharacterWindow.GetCharacter'
 FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'character')"
-ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
 LIVE = f'And({ACTIVE}, And({FOCUS}, Not(IsPauseMenuShown)))'
-PLAIN = 'Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))'
-ALT_ONLY = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))'
-SHIFT_ONLY = 'And(IsShiftDown, Not(Or(IsCtrlDown, IsAltDown)))'
-YES = "'(bool)yes'"
-INDEX = 'PdxGuiWidget.GetIndexInDataModel'
 CHAR_ID = f'UIntToString({W}.GetID)'
-# El relleno fuerza el volcado de debug.log; se guarda una vez y no en cada productor.
-PAD = "'" + 'x' * 8192 + "'"
-ROLLOVER = "'" + 'r' * 4095 + "'"
-# Mismo bloqueo nativo de los retratos (tutorial): alwaystransparent.
-PORTRAITS = "Not(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('disable_clicking_portraits').GetValue, '(CFixedPoint)0'))"
 TABS = (('family', 'CV_TAB_FAMILY'), ('relations', 'CV_TAB_RELATIONS'), ('court', 'CV_TAB_COURT'),
         ('subjects', 'CV_TAB_SUBJECTS'), ('subordinates', 'CV_TAB_SUBORDINATES'))
 NOTICES = ('', 'open', 'category', 'tab', 'nohistory')
-VARIABLES = ('aac_cs_open', 'aac_cs_alive', 'aac_cs_missing', 'aac_cs_cursor', 'aac_cs_cat',
-             'aac_cs_cat_label', 'aac_cs_tab', 'aac_cs_tab_label', 'aac_cs_char', 'aac_cs_notice',
-             'aac_cs_detail', 'aac_cs_sig', 'aac_cs_publish', 'aac_cs_allowed', 'aac_cs_claim',
-             'aac_cs_changed', 'aac_cs_tabbed', 'aac_cs_release', 'aac_cs_cat_next', 'aac_cs_blocked',
-             'aac_cs_need', OUTBOX)
-
-
-def num(value: str) -> str:
-    return f'IntToString({value})'
-
-
-def fixed(value: str) -> str:
-    return f'IntToString(FixedPointToInt({value}))'
-
-
-def signed(value: str) -> str:
-    return f"Select_CString(GreaterThan_int32({value}, '(int32)0'), Concatenate('+', IntToString({value})), IntToString({value}))"
-
-
-def labelled(label: str, value: str) -> str:
-    return join([f"'{label}: '", value])
 
 
 def opinion(text: str, value: str, condition: str) -> str:
@@ -88,35 +58,6 @@ def row_person(extra: list[str] | None = None) -> str:
                       'And(Character.IsAlive, Not(Character.IsLocalPlayer))')
     return join(['Character.GetUINameNoTooltip', "', '", num('Character.GetAge'), "' años'", dead('Character'),
                  *(extra or []), default])
-
-
-@dataclass(frozen=True)
-class Scalar:
-    key: str
-    text: str
-    available: str = YES
-    detail: str = "''"
-    person: str | None = None   # Character que abre Intro (DefaultOnCharacterClick)
-
-
-@dataclass(frozen=True)
-class Rows:
-    key: str
-    datamodel: str
-    text: str
-    detail: str = "''"
-    context: str | None = None  # datacontext de la fila (Character en listas de selección)
-    person: bool = False
-
-
-@dataclass(frozen=True)
-class Category:
-    key: str
-    label: str                  # expresión evaluada en la raíz
-    segments: tuple[Scalar | Rows, ...]
-    available: str = YES
-    empty: str = "'Ninguno.'"
-    tab: str | None = None
 
 
 def relation(key: str, label: str, available: str = YES, empty: str = "'Ninguno.'") -> Category:
@@ -224,7 +165,10 @@ FIXED = (
     )),
     Category('persons', "'Personas clave'", PERSONS, empty="'Sin personas clave.'"),
     Category('realm', "'Señorío y recursos'", (
-        Scalar('realm_name', join([f'{W}.GetPrimaryTitle.GetNameNoTooltip', "'. '", f"{W}.Custom('GetRealmOrDomicileTooltip')"]),
+        # Run 9394d473: Custom('GetRealmOrDomicileTooltip') acaba en GOVERNMENT_ADJECTIVE_ICON, que
+        # pierde Character: llenaba error.log en cada pulso y solo decía «Señorío». El gobierno ya
+        # tiene su propia línea.
+        Scalar('realm_name', f'{W}.GetPrimaryTitle.GetNameNoTooltip',
                f'{W}.HasLandedTitles'),
         Scalar('unlanded', join(["'Sin tierras. '", f'{W}.GetLocationDesc']), f'Not({W}.HasLandedTitles)'),
         Scalar('government', labelled('Gobierno', f'{W}.GetGovernment.GetName')),
@@ -293,389 +237,34 @@ TAB = (
 CATEGORIES = FIXED + TAB
 
 
-def _check() -> None:
-    keys = [c.key for c in CATEGORIES] + [s.key for c in CATEGORIES for s in c.segments]
-    if len(keys) != len(set(keys)) or any('/' in k or ':' in k for k in keys):
-        raise ValueError('Claves de la ficha repetidas o con separadores.')
-
-
-_check()
-
-
-def category_of(segment: str) -> Category:
-    return next(c for c in CATEGORIES if any(s.key == segment for s in c.segments))
-
-
-def size(rows: Rows) -> str:
-    return f'GetDataModelSize({rows.datamodel})'
-
-
-def present(segment: Scalar | Rows) -> str:
-    if isinstance(segment, Scalar):
-        return segment.available
-    return f"GreaterThan_int32({size(segment)}, '(int32)0')"
-
-
-def first_entry(segment: Scalar | Rows) -> str:
-    return f"'{segment.key}'" if isinstance(segment, Scalar) else f"'{segment.key}/0'"
-
-
-def last_entry(segment: Scalar | Rows) -> str:
-    if isinstance(segment, Scalar):
-        return f"'{segment.key}'"
-    return f"Concatenate('{segment.key}/', IntToString(Subtract_int32({size(segment)}, '(int32)1')))"
-
-
-def chain(options: list[tuple[str, str]], fallback: str) -> str:
-    """Primera opción cuya condición se cumple; Select_CString no cortocircuita."""
-    result = fallback
-    for condition, value in reversed(options):
-        result = f'Select_CString({condition}, {value}, {result})'
-    return result
-
-
-def after(segment: Scalar | Rows, fallback: str) -> str:
-    category = category_of(segment.key)
-    index = category.segments.index(segment)
-    return chain([(present(s), first_entry(s)) for s in category.segments[index + 1:]], fallback)
-
-
-def before(segment: Scalar | Rows, fallback: str) -> str:
-    category = category_of(segment.key)
-    index = category.segments.index(segment)
-    return chain([(present(s), last_entry(s)) for s in reversed(category.segments[:index])], fallback)
-
-
-def category_available(category: Category) -> str:
-    if category.tab is None:
-        return category.available
-    return f"And(CharacterWindow.IsTabShown('{category.tab}'), {category.available})"
-
-
-def category_first(category: Category) -> str:
-    return chain([(present(s), first_entry(s)) for s in category.segments], f"'empty:{category.key}'")
-
-
-def cursor_is(value: str) -> str:
-    return f"EqualTo_string({get('aac_cs_cursor')}, {value})"
-
-
-def cat_is(category: Category) -> str:
-    return f"GetVariableSystem.HasValue('aac_cs_cat', '{category.key}')"
-
-
-def label_value() -> str:
-    """Etiqueta de la categoría del cursor, evaluada en la raíz (CV_TAB_COURT usa Character)."""
-    return chain([(f"EqualTo_string({get('aac_cs_cat_next')}, '{c.key}')", c.label) for c in CATEGORIES], "''")
-
-
-def current_tab() -> str:
-    return chain([(f"CharacterWindow.IsTabShown('{tab}')", f"'{tab}'") for tab, _ in TABS], "''")
-
-
-def tab_label() -> str:
-    return chain([(f"CharacterWindow.IsTabShown('{tab}')",
-                   f"Concatenate({COURT_LABEL if tab == 'court' else chr(39).join(['Localize(', key, ')'])}, Concatenate(' ', IntToString(CharacterWindow.GetTabItemsCount('{tab}'))))")
-                  for tab, key in TABS], "''")
-
-
-def first_var(key: str) -> str:
-    return f'aac_cs_first_{key}'
-
-
-def available_var(key: str) -> str:
-    return f'aac_cs_av_{key}'
-
-
-def precompute(event: str = 'on_finish') -> str:
-    """Por categoría: primera entrada, disponibilidad y vecinas disponibles (lineal)."""
-    lines = []
-    for category in CATEGORIES:
-        lines.append(set_value(first_var(category.key), category_first(category), event))
-        lines.append(set_value(available_var(category.key), f"Select_CString({category_available(category)}, 'yes', '')", event))
-    keys = [c.key for c in CATEGORIES]
-    for index in range(len(keys) - 1, -1, -1):
-        following = keys[index + 1] if index + 1 < len(keys) else None
-        value = "''" if following is None else neighbour(following, 'aac_cs_after_')
-        lines.append(set_value('aac_cs_after_' + keys[index], value, event))
-    for index, key in enumerate(keys):
-        previous = keys[index - 1] if index else None
-        value = "''" if previous is None else neighbour(previous, 'aac_cs_before_')
-        lines.append(set_value('aac_cs_before_' + key, value, event))
-    return '\n'.join(lines)
-
-
-def neighbour(key: str, prefix: str) -> str:
-    """La vecina si está disponible; si no, la vecina que ella misma tiene."""
-    return f"Select_CString(GetVariableSystem.HasValue('{available_var(key)}', 'yes'), '{key}', {get(prefix + key)})"
-
-
-def dynamic(prefix: str, key: str) -> str:
-    return f"GetVariableSystem.Get(Concatenate('{prefix}', {key}))"
-
-
-def tab_category() -> str:
-    """Primera categoría disponible de la pestaña activa (precalculada en el mismo pulso)."""
-    options = []
-    for tab, _ in TABS:
-        categories = [c for c in TAB if c.tab == tab]
-        value = chain([(f"GetVariableSystem.HasValue('{available_var(c.key)}', 'yes')", f"'{c.key}'") for c in categories],
-                      f"'{categories[0].key}'")
-        options.append((f"EqualTo_string({current_tab()}, '{tab}')", value))
-    return chain(options, get('aac_cs_cat'))
-
-
-def move(category: str, target: str | None = None, *, notice: str = "''") -> list[tuple[str, str]]:
-    """Fija la categoría y, sin destino explícito, su primera entrada precalculada."""
-    same = f"EqualTo_string({get('aac_cs_cat_next')}, {get('aac_cs_cat')})"
-    first = dynamic('aac_cs_first_', get('aac_cs_cat_next'))
-    cursor = target if target is not None else f"Select_CString({same}, {get('aac_cs_cursor')}, {first})"
-    return [('aac_cs_cat_next', category), ('aac_cs_cursor', cursor), ('aac_cs_cat', get('aac_cs_cat_next')),
-            ('aac_cs_cat_label', label_value()), ('aac_cs_notice', notice), ('aac_cs_detail', "''"),
-            ('aac_cs_sig', "''")]
-
-
-def page(direction: str) -> str:
-    """Re Pág/Av Pág: categoría disponible vecina; en el borde se queda y repite."""
-    target = dynamic('aac_cs_after_' if direction == 'next' else 'aac_cs_before_', get('aac_cs_cat'))
-    return f"Select_CString(EqualTo_string({target}, ''), {get('aac_cs_cat')}, {target})"
-
-
-def guarded(changes: list[tuple[str, str]], flag: str, event: str = 'on_finish') -> str:
-    allowed = f"GetVariableSystem.HasValue('{flag}', 'yes')"
-    return '\n'.join(set_value(name, f'Select_CString({allowed}, {value}, {get(name)})', event)
-                     for name, value in changes)
-
-
-def button(name: str, shortcut: str, enabled: str, changes: list[tuple[str, str]], extra: str = '',
-           before: str = '') -> str:
-    statements = (before + '\n' if before else '') + set_value('aac_cs_allowed', f"Select_CString({enabled}, 'yes', '')", 'onclick')
-    statements += '\n' + guarded(changes, 'aac_cs_allowed', 'onclick')
-    return f'''button = {{ name = {name} size = {{ 1 1 }} alpha = 0
-        shortcut = {shortcut} enabled = "[{enabled}]"
-        {statements} {extra}
-    }}'''
-
-
-def tick(name: str, statements: str, duration: str = '0.05') -> str:
-    # Los productores se muestran y ocultan con el cursor: _show reanuda el ciclo.
-    return f'''state = {{ name = {name}_wait trigger_on_create = yes duration = {duration} next = {name}_step on_finish = "[NOP]" }}
-        state = {{ name = _show duration = 0.01 next = {name}_step on_finish = "[NOP]" }}
-        state = {{ name = {name}_step duration = 0.01 next = {name}_wait {statements} }}'''
-
-
-def scalar_cursors() -> list[str]:
-    return [s.key for c in CATEGORIES for s in c.segments if isinstance(s, Scalar)] + [f'empty:{c.key}' for c in CATEGORIES]
-
-
-def root_moves(direction: str) -> str:
-    """Arriba/Abajo con el cursor en un dato fijo o en una categoría vacía."""
-    options = []
-    for category in CATEGORIES:
-        for segment in category.segments:
-            if isinstance(segment, Scalar):
-                target = after(segment, f"'{segment.key}'") if direction == 'down' else before(segment, f"'{segment.key}'")
-                options.append((cursor_is(f"'{segment.key}'"), target))
-        options.append((cursor_is(f"'empty:{category.key}'"), category_first(category)))
-    return chain(options, get('aac_cs_cursor'))
-
-
-def wire(session: str, kind: str, index: str, count: str, text: str) -> str:
-    return join([f"'help help AACF1|{session}|'", get('aac_generation'), "'|'", get('aac_revision'), "'|'",
-                 get('aac_cs_notice'), "'|'", boolean("GetVariableSystem.HasValue('aac_cs_detail', 'yes')"), "'|'",
-                 get('aac_cs_cat'), f"'|{kind}|'", f'IntToString({index})', "'|'", f'IntToString({count})',
-                 "'|AAC_CATEGORY|'", get('aac_cs_cat_label'), "'|AAC_TAB|'", get('aac_cs_tab_label'),
-                 "'|AAC_TEXT|'", text, "'|AAC_END| '", get('aac_cs_pad')])
-
-
-def publisher(session: str, name: str, condition: str, kind: str, text: str, detail: str,
-              index: str = "'(int32)-1'", count: str = "'(int32)0'") -> str:
-    """Productor del elemento enfocado; publica al cambiar cursor, generación o detalle."""
-    signature = join([get('aac_generation'), "'/'", get('aac_cs_cursor'), "'/'", get('aac_cs_detail')])
-    value = f"Select_CString(GetVariableSystem.HasValue('aac_cs_detail', 'yes'), Select_CString(EqualTo_string({detail}, ''), 'Sin información adicional.', {detail}), {text})"
-    # Mismo límite que los eventos (r{1,4096}); el centinela se guarda una vez al tomar el foco.
-    rollover = f"EqualTo_string({get('aac_revision')}, {get('aac_cs_rollover')})"
-    publish = "GetVariableSystem.HasValue('aac_cs_publish', 'yes')"
-    statements = '\n'.join((
-        set_value('aac_cs_publish', f"Select_CString(And({condition}, Not(EqualTo_string({get('aac_cs_sig')}, {signature}))), 'yes', '')"),
-        set_value('aac_generation', f"Select_CString(And({publish}, {rollover}), Concatenate({get('aac_generation')}, 'g'), {get('aac_generation')})"),
-        set_value('aac_revision', f"Select_CString({publish}, Select_CString({rollover}, 'r', Concatenate({get('aac_revision')}, 'r')), {get('aac_revision')})"),
-        set_value('aac_cs_sig', f"Select_CString({publish}, {signature}, {get('aac_cs_sig')})"),
-        set_value(OUTBOX, f"Select_CString({publish}, {wire(session, kind, index, count, value)}, {get(OUTBOX)})"),
-        set_value('aac_cs_notice', f"Select_CString({publish}, '', {get('aac_cs_notice')})")))
-    return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{condition}]"
-        {tick(name, statements)}
-    }}'''
-
-
-def open_button(name: str, enabled: str, character: str) -> str:
-    # El retrato nativo abre con DefaultOnCharacterClick(Character.GetID).
-    return f'''button = {{ name = {name} size = {{ 1 1 }} alpha = 0
-        shortcut = confirm shortcut = confirm_2 enabled = "[And({enabled}, And({PLAIN}, {PORTRAITS}))]"
-        onclick = "[DefaultOnCharacterClick({character}.GetID)]"
-    }}'''
-
-
-def row_widgets(session: str, rows: Rows) -> str:
-    category = category_of(rows.key)
-    row = f"Concatenate('{rows.key}/', IntToString({INDEX}))"
-    focused = f'And({LIVE}, {cursor_is(row)})'
-    nav = f'And({focused}, {PLAIN})'
-    following = f"Concatenate('{rows.key}/', IntToString(Add_int32({INDEX}, '(int32)1')))"
-    previous = f"Concatenate('{rows.key}/', IntToString(Subtract_int32({INDEX}, '(int32)1')))"
-    down = f"Select_CString(GreaterThan_int32({size(rows)}, Add_int32({INDEX}, '(int32)1')), {following}, {after(rows, row)})"
-    up = f"Select_CString(EqualTo_int32({INDEX}, '(int32)0'), {before(rows, row)}, {previous})"
-    same = [('aac_cs_notice', "''"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")]
-    body = (button(f'aac_cs_{rows.key}_up', '_up', nav, [('aac_cs_cursor', up), *same]) +
-            button(f'aac_cs_{rows.key}_down', '_down', nav, [('aac_cs_cursor', down), *same]) +
-            (open_button(f'aac_cs_{rows.key}_open', focused, 'Character') if rows.person else '') +
-            publisher(session, f'aac_cs_{rows.key}_publish', focused, 'row', rows.text, rows.detail,
-                      INDEX, size(rows)))
-    # Como en las listas nativas, el contexto de la persona va en un hijo de la fila.
-    if rows.context:
-        body = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{rows.context}]"
-            {body}
-        }}'''
-    return f'''widget = {{ name = aac_cs_{rows.key} size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({LIVE}, {cat_is(category)})]"
-        datamodel = "[{rows.datamodel}]"
-        item = {{ widget = {{ size = {{ 1 1 }} alwaystransparent = yes
-            {body}
-        }} }}
-    }}'''
-
-
-def scalar_widgets(session: str, scalar: Scalar) -> str:
-    focused = f"And({LIVE}, And({cursor_is(chr(39) + scalar.key + chr(39))}, {scalar.available}))"
-    result = publisher(session, f'aac_cs_{scalar.key}_publish', focused, 'scalar', scalar.text, scalar.detail)
-    if scalar.person:
-        result += open_button(f'aac_cs_{scalar.key}_open', f'And({focused}, {scalar.person}.IsValid)', scalar.person)
-    return result
-
-
-def empty_widgets(session: str, category: Category) -> str:
-    focused = f"And({LIVE}, {cursor_is(chr(39) + 'empty:' + category.key + chr(39))})"
-    return publisher(session, f'aac_cs_empty_{category.key}', focused, 'empty', category.empty, "''")
-
-
-def claim_changes() -> list[tuple[str, str]]:
-    """Toma del foco desde el HUD; el observador de la ventana completa la ficha.
-
-    aac_cs_char vacío obliga al observador a tratarla como personaje nuevo: fija
-    pestaña, cursor y etiqueta en el contexto de CharacterWindow y anuncia «Ficha».
-    """
-    return [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
-            ('aac_campaign_focus', "'character'"), ('aac_window', "'character_sheet'"),
-            ('aac_stack', "'campaign>character_sheet'"), ('aac_cs_alive', "'yes'"), ('aac_cs_missing', "''"),
-            ('aac_cs_char', "''"), ('aac_cs_cursor', "''"), ('aac_cs_sig', "''"),
-            ('aac_cs_pad', PAD), ('aac_cs_rollover', ROLLOVER)]
+class CharacterSheet(Sheet):
+    def extra_keys(self) -> str:
+        # Con historial, Retroceso pertenece al botón nativo button_back.
+        return self.button('aac_cs_no_history', 'go_back_2', f'And({LIVE}, And({PLAIN}, Not(HasViewHistory)))',
+                           [('aac_cs_notice', "'nohistory'"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")])
+
+
+def _tab_label(tab: str, key: str) -> str:
+    label = COURT_LABEL if tab == 'court' else f"Localize('{key}')"
+    return f"Concatenate({label}, Concatenate(' ', IntToString(CharacterWindow.GetTabItemsCount('{tab}'))))"
+
+
+SHEET = CharacterSheet(
+    prefix='aac_cs_', root=W, focus='character', window='character_sheet', protocol='AACF1', outbox=OUTBOX,
+    root_widget='aac_character_sheet', identity=CHAR_ID,
+    # El _show nativo de la ventana fija aac_cs_open (adapt_window); el HUD lo observa.
+    opened=CHARACTER_OPENED, peers=(('realm', REALM_OPENED),),
+    categories=CATEGORIES, tabs=tuple(Tab(tab, f"CharacterWindow.IsTabShown('{tab}')", _tab_label(tab, key)) for tab, key in TABS),
+    fixed_count=len(FIXED), notices=NOTICES)
+VARIABLES = SHEET.variables()
 
 
 def window_widgets(session: str) -> str:
-    first = category_first(FIXED[0])
-    changed = f"Not(EqualTo_string({get('aac_cs_char')}, {CHAR_ID}))"
-    healing = chain([(f"And({cursor_is(chr(39) + 'empty:' + c.key + chr(39))}, Not(GetVariableSystem.HasValue('{first_var(c.key)}', 'empty:{c.key}')))",
-                      get(first_var(c.key))) for c in CATEGORIES], get('aac_cs_cursor'))
-    # Run 8ab339ae: con todo el cálculo en cada pulso de 0,06 s (unos 49 KB de
-    # expresiones) la ficha respondía con 1–2 s de retraso. Run ca4deb83: un hijo
-    # que dependía de su _show para trabajar nunca se ejecutó (la ficha calló).
-    # Ahora el pulso rápido solo atiende el cambio de personaje (barato) y un
-    # segundo ciclo, visible igual que el observador, recalcula las categorías,
-    # la pestaña y las listas tardías cada 0,2 s. Ningún trabajo depende de _show.
-    observe = '\n'.join((
-        set_value('aac_cs_alive', "'yes'"),
-        set_value('aac_cs_changed', f"Select_CString({changed}, 'yes', '')"),
-        guarded([('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
-                 ('aac_cs_char', CHAR_ID), ('aac_cs_tab', current_tab()), ('aac_cs_tab_label', tab_label()),
-                 *move(f"'{FIXED[0].key}'", first, notice="'open'")], 'aac_cs_changed')))
-    work = '\n'.join((
-        precompute(),
-        set_value('aac_cs_tabbed', f"Select_CString(Not(EqualTo_string({get('aac_cs_tab')}, {current_tab()})), 'yes', '')"),
-        guarded([('aac_cs_tab', current_tab()), ('aac_cs_tab_label', tab_label()),
-                 *move(f"Select_CString(EqualTo_string({current_tab()}, ''), {get('aac_cs_cat')}, {tab_category()})",
-                       notice=f"Select_CString(EqualTo_string({current_tab()}, ''), '', 'tab')")],
-                'aac_cs_tabbed'),
-        # Una lista que se construye tarde (Cortesanos) sustituye su «Ninguno».
-        set_value('aac_cs_cursor', healing)))
-    worker = f"""widget = {{ name = aac_cs_work size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{LIVE}]"
-        {tick('aac_cs_work', work, '0.2')}
-    }}"""
-    keys = (
-        button('aac_cs_up', '_up', f'And({LIVE}, And({PLAIN}, {_scalar_cursor()}))',
-               [('aac_cs_cursor', root_moves('up')), ('aac_cs_notice', "''"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")]) +
-        button('aac_cs_down', '_down', f'And({LIVE}, And({PLAIN}, {_scalar_cursor()}))',
-               [('aac_cs_cursor', root_moves('down')), ('aac_cs_notice', "''"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")]) +
-        button('aac_cs_previous', 'zoom_out', f'And({LIVE}, {PLAIN})', move(page('previous'), notice="'category'"),
-               before=precompute('onclick')) +
-        button('aac_cs_next', 'zoom_in', f'And({LIVE}, {PLAIN})', move(page('next'), notice="'category'"),
-               before=precompute('onclick')) +
-        button('aac_cs_repeat', '_alt_v', f'And({LIVE}, {ALT_ONLY})',
-               [('aac_cs_notice', "''"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")]) +
-        button('aac_cs_detail', '_shift_v', f'And({LIVE}, {SHIFT_ONLY})',
-               [('aac_cs_notice', "''"), ('aac_cs_detail', "'yes'"), ('aac_cs_sig', "''")]) +
-        # Con historial, Retroceso pertenece al botón nativo button_back.
-        button('aac_cs_no_history', 'go_back_2', f'And({LIVE}, And({PLAIN}, Not(HasViewHistory)))',
-               [('aac_cs_notice', "'nohistory'"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")]))
-    content = ''.join(scalar_widgets(session, s) for c in CATEGORIES for s in c.segments if isinstance(s, Scalar))
-    content += ''.join(row_widgets(session, s) for c in CATEGORIES for s in c.segments if isinstance(s, Rows))
-    content += ''.join(empty_widgets(session, c) for c in CATEGORIES)
-    return worker + f'''widget = {{ name = aac_character_sheet size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{LIVE}]"
-        {tick('aac_cs_observe', observe)}
-        {keys}
-        {content}
-    }}'''
-
-
-def _or(options: list[str]) -> str:
-    result = options[-1]
-    for option in reversed(options[:-1]):
-        result = f'Or({option}, {result})'
-    return result
-
-
-def _scalar_cursor() -> str:
-    options = [cursor_is(f"'{value}'") for value in scalar_cursors()]
-    result = options[-1]
-    for option in reversed(options[:-1]):
-        result = f'Or({option}, {result})'
-    return result
+    return SHEET.window_widgets(session)
 
 
 def hud_widgets() -> str:
-    """Toma y devuelve el foco de la ficha desde el HUD, que late siempre.
-
-    Run 0e2b8be8: un widget de toma dentro de character_window ya era visible
-    con la ventana cerrada y su _show no se disparó al abrirla con F1. El _show
-    nativo de la ventana fija aac_cs_open; el HUD lo observa. Si el observador
-    de la ventana deja de latir, se devuelve el foco y no se vuelve a tomar
-    hasta reabrir la ficha (aac_cs_blocked), para no alternar sin fin.
-    """
-    focus = FOCUS
-    opened = "GetVariableSystem.HasValue('aac_cs_open', 'yes')"
-    stalled = "And(Not(GetVariableSystem.HasValue('aac_cs_alive', 'yes')), GetVariableSystem.HasValue('aac_cs_missing', 'yes'))"
-    release = f'And({ACTIVE}, And({focus}, Or(Not({opened}), {stalled})))'
-    claim = (f"And({ACTIVE}, And(Not(IsPauseMenuShown), And(GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'), "
-             f"And({opened}, Not(GetVariableSystem.HasValue('aac_cs_blocked', 'yes'))))))")
-    changes = [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
-               ('aac_campaign_focus', "'campaign'"), ('aac_window', "'campaign'"), ('aac_stack', "'campaign'"),
-               ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), ('aac_cs_char', "''")]
-    statements = '\n'.join((
-        # Ambas decisiones se toman con el estado del inicio del pulso.
-        set_value('aac_cs_claim', f"Select_CString({claim}, 'yes', '')"),
-        set_value('aac_cs_release', f"Select_CString({release}, 'yes', '')"),
-        set_value('aac_cs_blocked', f"Select_CString(Not({opened}), '', Select_CString(And({release}, {stalled}), 'yes', {get('aac_cs_blocked')}))"),
-        guarded(changes, 'aac_cs_release'),
-        guarded(claim_changes(), 'aac_cs_claim'),
-        # El menú de pausa detiene el observador sin cerrar la ficha.
-        set_value('aac_cs_missing', f"Select_CString(And({focus}, And(Not(IsPauseMenuShown), Not(GetVariableSystem.HasValue('aac_cs_alive', 'yes')))), 'yes', '')"),
-        set_value('aac_cs_alive', "''")))
-    return f'''widget = {{ name = aac_character_sheet_release size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{ACTIVE}]"
-        {tick('aac_cs_release', statements, '0.15')}
-    }}'''
+    return SHEET.hud_widgets()
 
 
 def adapt_window(source: str, session: str) -> str:
@@ -697,9 +286,7 @@ def adapt_window(source: str, session: str) -> str:
     for tab, _ in TABS:
         if f"CharacterWindow.SetTab('{tab}')" not in source:
             raise ValueError(f'Pestaña nativa no reconocida: {tab}')
-    for shortcut in ('_up', '_down', 'zoom_in', 'zoom_out', '_alt_v', '_shift_v'):
-        if any(p.key == 'shortcut' and p.value.strip('"') == shortcut for b in tree.descendants() for p in b.properties):
-            raise ValueError(f'La ficha nativa ya usa el atajo {shortcut}.')
+    SHEET.check_shortcuts(tree)
     edits.append((root.closing, root.closing, '\n' + window_widgets(session)))
     return apply_edits(source, edits)
 

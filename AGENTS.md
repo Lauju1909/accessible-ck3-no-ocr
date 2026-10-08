@@ -1,3 +1,31 @@
+## Estado: 0.3.0 experimental, Mi señorío (F2), sonda
+
+Plan revisado contra el juego (docs/plan-mi-senorio-f2.md). Motor común de
+hojas en `tools/sheet_engine.py`; F1 migrada sin cambios (salida generada
+idéntica byte a byte). F2: foco `realm` desde el HUD con
+`IsGameViewOpen('my_realm')` y sin F1 abierta (`aac_cs_open`), pestaña por la
+variable nativa `bookmark`, protocolo AACR1 con el analizador de AACF1, buzón
+`aac_realm_outbox`. Resumen, Dominio anidado lineal (ducado, condado,
+posesiones, vacías; marcas `/last` y `/next` resueltas por el widget que tiene
+los datos), Ingresos (Dominio y Súbditos) y «Lectura pendiente» en Súbditos,
+Leyes y Sucesión. Intro: señor → F1; posesión → `HoldingItem.OnClick`;
+vacías → `ToggleExpanded`. La vista de condado solo se da por anunciada con
+foco Campaña. Poca verbosidad por petición del jugador. Comprobado
+técnicamente.
+Run ad098774: **funcionan** apertura, Resumen, Dominio en ambos sentidos,
+despliegue e Ingresos; réplica sin errores. Corregido: traspaso directo de
+foco F1 ↔ F2 (`peers`, sin «Campaña» intermedio), «Desplegadas/Plegadas»
+solo, ingresos con total y orígenes no nulos (coma, levas enteras), control
+duplicado y Mayús+V de condado, posesión, oro y señor.
+Run 9394d473: funcionan F2 → F1 directo, «Desplegadas» y los ingresos.
+Corregido: «Campaña» doble al cerrar cualquier hoja (último latido del
+observador sin foco subía la generación), F1 → F2 por Campaña (soltar exige dos
+pulsos sin ventana) y spam de `GOVERNMENT_ADJECTIVE_ICON` en F1 (se retira
+`GetRealmOrDomicileTooltip`). Run 1bb5c719: **confirmado por el jugador**;
+F1 → F2 directo, «Campaña» única al cerrar, error.log sin errores del mod,
+sin console.cpp:1245; commit autorizado.
+Ver docs/mi-senorio-0.3.0.md.
+
 ## Estado: 0.2.10 experimental, resumen de campaña (Alt+Z)
 
 Petición del jugador: un menú pequeño con los valores de la pantalla de

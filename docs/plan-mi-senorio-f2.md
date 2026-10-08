@@ -1,6 +1,6 @@
 # Plan para «Mi señorío» (F2) tras la ficha F1
 
-Estado: **propuesta**, sin código. Escrita tras 0.2.9 (commit `ba51a61`),
+Estado: **en implementación** (revisado el 8 de octubre de 2026). Escrita tras 0.2.9 (commit `ba51a61`),
 cuya ficha F1 confirmó el jugador en las runs 7ee7ae27 a 2c4f7103.
 
 ## Lo que F1 enseñó (reglas para F2)
@@ -34,15 +34,57 @@ cuya ficha F1 confirmó el jugador en las runs 7ee7ae27 a 2c4f7103.
    identifica. Relaciones y listas, separadas por comas. Términos del juego
    (Destreza, no Proeza).
 
+## Revisión tras contrastar con el juego (8 de octubre de 2026)
+
+Comprobado en `window_my_realm.gui` 1.20.0.3 y en `data_types`:
+
+- `IsGameViewOpen('my_realm')` es global (lo usa el botón F2 del HUD).
+- **La pestaña visible la decide la variable `bookmark`**, no
+  `IsActiveTab`: el cuerpo usa `GetVariableSystem.HasValue('bookmark', …)` y
+  «sin `bookmark`» equivale a Dominio. Solo esta ventana usa la variable.
+- **Ingresos no es fijo**: el pie nativo solo se ve en Dominio y Súbditos y
+  con `RealmSize > 0`. Filas por recurso (oro, levas, rebaño si nómada,
+  trueque si `HasBarterGoods`) con columnas vasallos/tributarios/dominio;
+  `ValueBreakdown.GetValue` es CString con el formato nativo. «Hacia tu
+  señor/soberano» solo con `HasOverlord`.
+- **Dominio tiene tres niveles** (ducado, condado, posesión, más vacías).
+  Cursor en `aac_mr_d`/`aac_mr_c`/`aac_mr_h`; solo el ducado y el condado
+  enfocados muestran sus filas, así cada fila conoce a sus padres. Subir
+  desde la cabecera de un ducado a la última fila del anterior usa una marca
+  «último» que el ducado recién visible resuelve en el siguiente pulso.
+- Intro sobre una posesión usa el `HoldingItem.OnClick` nativo (abre la vista
+  de posesión, accesible desde 0.2.6). Las vacías vienen plegadas: fila
+  «Posesiones vacías: N»; Intro llama a `CountyGroup.ToggleExpanded`.
+- Las listas de súbditos se construyen tarde (`IsBuildingList`): mismo
+  rellenado diferido que Cortesanos. Impuesto y levas con los valores en
+  caché (`GetCachedTax`, `GetCachedLevies`).
+- La cabecera de aventurero sin tierras es otra y oculta Súbditos.
+  `MY_REALM_WINDOW_TYPE` y `REALM_WINDOW_SIZE` llevan contexto: armar el texto
+  con getters, no con `Localize`.
+
+## Decisiones por defecto (a confirmar por el jugador)
+
+- **Poca verbosidad**: sin prefijos redundantes; el ducado y el condado se
+  anuncian por su nombre al llegar a su fila; las categorías solo con su
+  nombre; al abrir solo el primer elemento.
+- Dominio **lineal**: Arriba/Abajo recorre ducado, condado, posesiones,
+  vacías y sigue (el límite de dominio mantiene la lista corta).
+- Al abrir F2 el cursor empieza en el primer elemento (el juego conserva la
+  pestaña).
+- Ingresos: una fila por recurso («Oro: vasallos 3,2, tributarios 0,
+  dominio 2,7»).
+
 ## Reutilización
 
 Generalizar `tools/character_sheet.py` en un motor común de «hojas»
 (categorías, segmentos fijos y de lista, cursor, Re/Av Pág, publicadores,
-toma de foco en el HUD) y dejar en cada ventana solo sus definiciones. AACF1
-gana un campo de superficie (`character`/`realm`) en lugar de un protocolo
-nuevo; la compañera reutiliza `character_sheet_model` con categorías por
-superficie. Mismos atajos: Arriba/Abajo, Re/Av Pág, Ctrl+1…4 nativos, Alt+V,
-Mayús+V, Intro (personas), Escape nativo.
+toma de foco en el HUD) y dejar en cada ventana solo sus definiciones. El
+refactor se vigila con una garantía fuerte: `window_character.gui` y `hud.gui`
+generados idénticos byte a byte, además de las pruebas de F1. F2 usa un
+prefijo propio **AACR1** con el mismo analizador y otra tabla de categorías
+(no se toca el formato de AACF1 ya confirmado); buzón `aac_realm_outbox` en el
+emisor único; foco `realm`. Mismos atajos: Arriba/Abajo, Re/Av Pág, Ctrl+1…4
+nativos, Alt+V, Mayús+V, Intro, Escape nativo.
 
 ## Estructura de F2 (acordada con el jugador)
 
@@ -76,20 +118,16 @@ Mayús+V, Intro (personas), Escape nativo.
   levas (y rebaño y trueque si existen), una fila por recurso; «Hacia tu
   señor» con impuestos y levas si hay señor feudal.
 
-## Orden de trabajo propuesto
+## Orden de trabajo
 
-1. **Sonda 0.3.0 (pequeña)**: foco por `IsGameViewOpen('my_realm')` desde el
-   HUD, Resumen e Ingresos (escalares) y la lista anidada de Dominio con un
-   solo nivel de anuncio. Objetivo: confirmar contextos, índices anidados y
-   ausencia de retrasos con el jugador.
-2. **Refactor del motor común** sin cambiar el comportamiento de F1 (sus
-   28 pruebas deben seguir pasando) y migrar F1 a `IsGameViewOpen` si la sonda
-   lo confirma.
-3. **0.3.1**: Dominio completo, Súbditos, Leyes (lectura), Sucesión.
+1. **Motor común** sin cambiar F1 (salida idéntica byte a byte y sus pruebas).
+2. **0.3.0**: foco `realm` por `IsGameViewOpen('my_realm')` desde el HUD,
+   Resumen, Ingresos y Dominio anidado con Intro sobre posesiones.
+3. **0.3.1**: Súbditos, Leyes (lectura) y Sucesión.
 4. Pendientes de F1 que conviene cerrar a la vez: Retroceso con historial que
-   no cambia de ficha (dos casos sin rastro en debug.log), errores de
-   contexto de `GetRealmOrDomicileTooltip` y adjetivo «feudal», detalle de
-   fe/cultura/títulos, ordenación de Cortesanos/Súbditos.
+   no cambia de ficha (Intro sobre un vasallo y Retroceso lo pondrá a
+   prueba), errores de contexto de `GetRealmOrDomicileTooltip` y adjetivo
+   «feudal», detalle de fe/cultura/títulos, ordenación de Cortesanos.
 
 ## Verificación
 

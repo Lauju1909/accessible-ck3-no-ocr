@@ -192,6 +192,19 @@ class ProvinceGuiTests(unittest.TestCase):
         self.e.run(step)
         self.assertEqual(self.e.values['aac_province_request'], '')
 
+    def test_view_opened_from_another_focus_is_announced_on_return(self):
+        # Intro sobre una posesión de Mi señorío abre la vista con el foco «realm».
+        self.e.values['county_view_open'] = 'true'
+        self.e.values['aac_campaign_focus'] = 'realm'
+        mainz = province(2084, 'c_mainz', 'Condado de Maguncia', 'franconia', 'catolicismo', 'Arzobispo', [])
+        self.e.environment['HoldingView'] = SimpleNamespace(GetProvince=mainz)
+        step = self.state(self.view, 'aac_province_view', 'aac_province_view_step')
+        self.e.run(step)
+        self.assertIsNone(self.run_producers(self.view, 'aac_province_view'))
+        self.e.values['aac_campaign_focus'] = 'campaign'
+        self.e.run(step)
+        self.assertEqual(self.run_producers(self.view, 'aac_province_view').county_key, 'c_mainz')
+
     def test_single_campaign_emitter_owns_province_outbox(self):
         self.assertIn(('province', provinces.OUTBOX), OUTBOXES)
         self.assertNotIn('ExecuteConsoleCommand', provinces.hud_widgets(SESSION) + provinces.view_widgets(SESSION))

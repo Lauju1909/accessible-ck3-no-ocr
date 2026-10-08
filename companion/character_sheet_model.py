@@ -1,4 +1,7 @@
-"""Ficha de personaje AACF1 (F1): elemento enfocado y avisos de categoría o pestaña."""
+"""Hojas de campaña: ficha de personaje AACF1 (F1) y Mi señorío AACR1 (F2).
+
+Ambas comparten formato: elemento enfocado y avisos de categoría o pestaña.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -76,14 +79,15 @@ class CharacterSheetMessage:
     category_label: str
     tab_label: str
     text: str
+    surface: str = 'character_sheet'
 
     @property
     def path(self) -> tuple[str, ...]:
-        return ('campaign', 'character_sheet')
+        return ('campaign', self.surface)
 
     @property
     def identity(self) -> str:
-        return f'{self.session}/character_sheet/{self.generation}/{self.category}/{self.kind}/{self.index}'
+        return f'{self.session}/{self.surface}/{self.generation}/{self.category}/{self.kind}/{self.index}'
 
     @property
     def speech(self) -> str:
@@ -98,7 +102,9 @@ class CharacterSheetMessage:
         # Al abrir basta el nombre con la edad; «Ficha de personaje. Identidad» sobraba (run d3e9cc6f).
         if self.notice == 'tab' and self.tab_label:
             parts.append(f'Pestaña {capitalized(self.tab_label)}')
-        if self.notice in ('category', 'tab') and self.category_label:
+        # Poca verbosidad: la categoría que se llama como su pestaña («Dominio») no se repite.
+        if self.notice in ('category', 'tab') and self.category_label and not (
+                self.notice == 'tab' and self.category_label.casefold() == self.tab_label.casefold()):
             parts.append(capitalized(self.category_label))
         parts.append(self.text)
         if self.kind == 'row' and self.notice in ('open', 'category', 'tab'):
@@ -106,39 +112,40 @@ class CharacterSheetMessage:
         return '. '.join(part.rstrip('.') for part in parts if part) + '.'
 
 
-def parse_sheet(payload: bytes, session: str, categories: dict[str, str]) -> CharacterSheetMessage | None:
+def parse_sheet(payload: bytes, session: str, categories: dict[str, str], surface: str = 'character_sheet',
+                protocol: str = 'AACF1') -> CharacterSheetMessage | None:
     text = payload.decode('utf-8', errors='strict')
     pattern = r'\|'.join(['(.*?)'] + [f'{s}\\|(.*?)' for s in SECTIONS])
     match = re.fullmatch(pattern, text, re.DOTALL)
     if match is None:
-        raise ValueError('Encuadre AACF1 inválido.')
+        raise ValueError(f'Encuadre {protocol} inválido.')
     header, category_label, tab_label, body = match.groups()
     values = header.split('|')
     if len(values) != 9:
-        raise ValueError('Campos AACF1 inválidos.')
+        raise ValueError(f'Campos {protocol} inválidos.')
     sid, gen, rev, notice, detail, category, kind, index, count = values
     if sid != session:
         return None
     if not re.fullmatch('g{1,4096}', gen) or not re.fullmatch('r{1,4096}', rev):
-        raise ValueError('Secuencia AACF1 inválida.')
+        raise ValueError(f'Secuencia {protocol} inválida.')
     if notice not in NOTICES or detail not in ('0', '1') or kind not in KINDS:
-        raise ValueError('Aviso, detalle o tipo AACF1 inválido.')
+        raise ValueError(f'Aviso, detalle o tipo {protocol} inválido.')
     if category not in categories:
-        raise ValueError('Categoría AACF1 ajena al contrato.')
+        raise ValueError(f'Categoría {protocol} ajena al contrato.')
     if not re.fullmatch(r'-1|0|[1-9][0-9]{0,4}', index) or not re.fullmatch(r'0|[1-9][0-9]{0,4}', count):
-        raise ValueError('Ordinal o tamaño AACF1 inválido.')
+        raise ValueError(f'Ordinal o tamaño {protocol} inválido.')
     ordinal, size = int(index), int(count)
     if kind == 'row' and not 0 <= ordinal < size:
-        raise ValueError('Fila AACF1 fuera del modelo.')
+        raise ValueError(f'Fila {protocol} fuera del modelo.')
     if kind != 'row' and (ordinal, size) != (-1, 0):
-        raise ValueError('Dato AACF1 con ordinal de fila.')
+        raise ValueError(f'Dato {protocol} con ordinal de fila.')
     category_label, tab_label, body = (clean_sheet_text(v) for v in (category_label, tab_label, body))
     if not body.strip():
         body = 'Sin texto.'
     if any('|' in v for v in (category_label, tab_label)) or len(body) > 65536:
-        raise ValueError('Texto AACF1 inválido.')
+        raise ValueError(f'Texto {protocol} inválido.')
     return CharacterSheetMessage(sid, len(gen), len(rev), notice, detail == '1', category, kind, ordinal, size,
-                                 category_label, tab_label, body)
+                                 category_label, tab_label, body, surface)
 
 
 class SheetOpenWatch:

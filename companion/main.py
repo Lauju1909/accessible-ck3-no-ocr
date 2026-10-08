@@ -83,6 +83,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     window_contract = manifest.get('windows', {})
     sheet_contract = manifest.get('character_sheet', {})
     sheet_categories = sheet_contract.get('categories', {}) if sheet_contract.get('enabled') else {}
+    realm_contract = manifest.get('realm_sheet', {})
+    realm_categories = realm_contract.get('categories', {}) if realm_contract.get('enabled') else {}
     summary_contract = manifest.get('campaign_summary', {})
     summary_entries = summary_contract.get('entries', []) if summary_contract.get('enabled') else []
     stack = WindowStack(manifest['session'], window_contract)
@@ -95,7 +97,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       event_surfaces=manifest.get('event_accessibility', {}).get('surfaces', []),
                       province=manifest.get('province_navigation', {}).get('enabled', False),
                       character_sheet=sheet_categories,
-                      campaign_summary=summary_entries)
+                      campaign_summary=summary_entries,
+                      realm_sheet=realm_categories)
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
@@ -289,24 +292,26 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     if isinstance(item, CharacterSheetMessage):
                         stamp = (item.generation, item.revision)
                         if stamp < stack.stamp:
-                            recorder.write({'event': 'character_sheet_background_rejected', 'message': asdict(item)})
+                            recorder.write({'event': f'{item.surface}_background_rejected', 'message': asdict(item)})
                             continue
                         if stamp <= sheet_stamp:
-                            recorder.write({'event': 'character_sheet_stale_rejected', 'message': asdict(item)})
+                            recorder.write({'event': f'{item.surface}_stale_rejected', 'message': asdict(item)})
                             continue
                         sheet_stamp = stamp
-                        sheet_watch.confirm()
+                        if item.surface == 'character_sheet':
+                            sheet_watch.confirm()
                         transition = WindowTransition(item.session, item.generation, item.revision, item.path)
                         if stack.apply(transition):
-                            cancelled = identities_observed.cancel('Inventario interrumpido por la ficha de personaje.')
+                            cancelled = identities_observed.cancel('Inventario interrumpido por una hoja de campaña.')
                             if cancelled is not None:
                                 recorder.write(cancelled)
                             collections.observe(item.session, item.path[-1], item.generation, item.revision)
-                        recorder.write({'event': 'character_sheet', 'message': asdict(item), 'text': item.speech,
+                        recorder.write({'event': item.surface, 'message': asdict(item), 'text': item.speech,
                                         'foreground': active})
-                        item = Item(item.session, 'character_sheet', item.generation, item.revision,
+                        native = 'native-character-window/' if item.surface == 'character_sheet' else 'native-my-realm-window/'
+                        item = Item(item.session, item.surface, item.generation, item.revision,
                             item.identity, item.identity, item.category, True, item.text, '', role='text',
-                            source='native-character-window/' + item.category, speech_override=item.speech)
+                            source=native + item.category, speech_override=item.speech)
                         if focus.accept(item):
                             stack.remember(item.identity, item.generation, item.revision)
                             last_item = item
@@ -376,6 +381,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     speech.say('No se pudo leer la fecha y el estado del juego. El error qued\u00f3 registrado.')
                 if active and speech and any(error.startswith('AACF1:') for error in decoder.errors):
                     speech.say('No se pudo leer este dato de la ficha. El error quedó registrado. Puedes seguir con las flechas.')
+                if active and speech and any(error.startswith('AACR1:') for error in decoder.errors):
+                    speech.say('No se pudo leer este dato. El error quedó registrado.')
                 if active and speech and any(error.startswith('AACP1:') for error in decoder.errors):
                     speech.say('No se pudo leer la provincia. El error quedó registrado.')
                 if any(error.startswith('AACE1:') for error in decoder.errors):

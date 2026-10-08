@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.2.10-experimental'
+VERSION = '0.3.0-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -411,6 +411,11 @@ def generate(game: Path, output: Path, session: str, test: bool,
         character_window = (game/'game/gui/window_character.gui').read_text(encoding='utf-8-sig')
         (output/'gui/window_character.gui').write_text(sheet_window(character_window, session), encoding='utf-8-sig')
         province_overlays += ('gui/window_character.gui',)
+        from realm_sheet import adapt_hud as realm_hud, adapt_window as realm_window
+        hud = realm_hud(hud)
+        my_realm = (game/'game/gui/window_my_realm.gui').read_text(encoding='utf-8-sig')
+        (output/'gui/window_my_realm.gui').write_text(realm_window(my_realm, session), encoding='utf-8-sig')
+        province_overlays += ('gui/window_my_realm.gui',)
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
@@ -438,6 +443,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['province_navigation'] = province_contract(province_map) if details else {'enabled': False}
     from character_sheet import contract as sheet_contract
     manifest['character_sheet'] = sheet_contract() if details else {'enabled': False}
+    from realm_sheet import contract as realm_contract
+    manifest['realm_sheet'] = realm_contract() if details else {'enabled': False}
     from campaign_summary import contract as summary_contract
     manifest['campaign_summary'] = summary_contract() if details else {'enabled': False}
     manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}

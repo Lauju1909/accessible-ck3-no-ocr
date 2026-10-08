@@ -1,4 +1,13 @@
-# Alfred's Accessible CK3 — 0.2.10 experimental
+# Alfred's Accessible CK3 — 0.3.0 experimental
+
+**0.3.0: Mi señorío (F2), primera versión; pendiente de prueba con lector.**
+F2 lee el título; Arriba/Abajo recorren y Re Pág/Av Pág cambian de categoría:
+Resumen (rango, tamaño, señor, diarquía), Dominio (ducados, condados con
+desarrollo y control, posesiones con oro y levas, posesiones vacías) e
+Ingresos por recurso. Intro sobre una posesión abre su vista, sobre
+«Posesiones vacías» las despliega y sobre tu señor abre su ficha. Ctrl+1…4
+cambian de pestaña; Súbditos, Leyes y Sucesión llegarán en 0.3.1.
+[Diseño](docs/mi-senorio-0.3.0.md).
 
 **0.2.10: resumen de campaña con Alt+Z.**
 Solo en Campaña. Alt+Z lee el oro con su balance mensual y abre el resumen;

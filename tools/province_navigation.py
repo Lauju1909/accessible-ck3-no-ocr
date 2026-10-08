@@ -539,7 +539,9 @@ def view_widgets(session: str) -> str:
     observe = '\n'.join((
         set_value('aac_province_view_changed', f"Select_CString({changed}, 'yes', '')"),
         set_value('aac_province_request', f"Select_CString(And(GetVariableSystem.HasValue('aac_province_view_changed', 'yes'), EqualTo_string({get('aac_province_request')}, '')), 'view', {get('aac_province_request')})"),
-        set_value('aac_province_view_id', f"Select_CString({VIEW_OPEN}, {current}, {get('aac_province_view_id')})")))
+        # 0.3.0: solo se da por anunciada con foco Campaña. Intro sobre una posesión
+        # de Mi señorío (F2) abre la vista con el foco «realm»; al volver, se anuncia.
+        set_value('aac_province_view_id', f"Select_CString(And({VIEW_OPEN}, {CAMPAIGN}), {current}, {get('aac_province_view_id')})")))
     return f'''widget = {{ name = aac_province_view size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick('aac_province_view', observe)}
