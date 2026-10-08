@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import threading
 import time
-from protocol import Decoder, Focus, Item, ClockState
+from protocol import Decoder, Focus, Item, ClockState, SummaryState
 from province_model import ProvinceMessage
 from character_sheet_model import CharacterSheetMessage, SheetOpenWatch
 import character_sheet_model as sheet_icons
@@ -83,6 +83,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     window_contract = manifest.get('windows', {})
     sheet_contract = manifest.get('character_sheet', {})
     sheet_categories = sheet_contract.get('categories', {}) if sheet_contract.get('enabled') else {}
+    summary_contract = manifest.get('campaign_summary', {})
+    summary_entries = summary_contract.get('entries', []) if summary_contract.get('enabled') else []
     stack = WindowStack(manifest['session'], window_contract)
     identities_observed = IdentityStore(manifest['session'], manifest.get('identity_families', {}))
     decoder = Decoder(manifest['session'], identities, readings,
@@ -92,7 +94,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       campaign_clock=manifest.get('campaign_clock', {}).get('enabled', False),
                       event_surfaces=manifest.get('event_accessibility', {}).get('surfaces', []),
                       province=manifest.get('province_navigation', {}).get('enabled', False),
-                      character_sheet=sheet_categories)
+                      character_sheet=sheet_categories,
+                      campaign_summary=summary_entries)
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
@@ -130,12 +133,14 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                              character_details=manifest.get('character_details', {}).get('enabled', False),
                              geography=manifest.get('geography', {}).get('enabled', False),
                              event_navigation=manifest.get('event_accessibility', {}).get('enabled', False),
-                             province=manifest.get('province_navigation', {}).get('enabled', False))
+                             province=manifest.get('province_navigation', {}).get('enabled', False),
+                             summary=bool(summary_entries))
     active = False
     last_item: Item | None = None
     clock_stamp = (0, 0)
     province_stamp = (0, 0)
     sheet_stamp = (0, 0)
+    summary_stamp = (0, 0)
     sheet_watch = SheetOpenWatch()
     reported_icons: set[str] = set()
     last_spoken: tuple[object, ...] | None = None
@@ -187,6 +192,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     clock_stamp = (0, 0)
                     province_stamp = (0, 0)
                     sheet_stamp = (0, 0)
+                    summary_stamp = (0, 0)
                     sheet_watch = SheetOpenWatch()
                     stack = WindowStack(manifest['session'], window_contract)
                     identities_observed.reset()
@@ -254,6 +260,18 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             continue
                         clock_stamp = stamp
                         recorder.write({'event': 'campaign_clock', 'state': asdict(item), 'foreground': active})
+                        if active and speech:
+                            speech.say(item.speech)
+                        continue
+                    if isinstance(item, SummaryState):
+                        # Capa del foco Campaña: no cambia la pila de ventanas ni el foco.
+                        stamp = (item.generation, item.revision)
+                        if stamp <= summary_stamp:
+                            recorder.write({'event': 'summary_stale_rejected', 'state': asdict(item)})
+                            continue
+                        summary_stamp = stamp
+                        recorder.write({'event': 'campaign_summary', 'state': asdict(item), 'text': item.speech,
+                                        'foreground': active})
                         if active and speech:
                             speech.say(item.speech)
                         continue

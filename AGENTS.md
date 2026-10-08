@@ -1,3 +1,27 @@
+## Estado: 0.2.10 experimental, resumen de campaña (Alt+Z)
+
+Petición del jugador: un menú pequeño con los valores de la pantalla de
+campaña. Alt+Z abre en el Oro y vuelve a cerrar («Resumen cerrado»);
+Arriba/Abajo recorren oro, tesoro, bienes de trueque, prestigio, piedad,
+provisiones, influencia, renombre, grey, soldados con calidad del ejército,
+límite de dominio, fecha, velocidad y pausa (los condicionados solo si el
+juego muestra su casilla); en el borde se repite; Escape también cierra. Es
+una capa del foco `campaign` (`aac_summary_open`), no un foco propio, para no
+bloquear eventos, F1 ni provincias. Atajos y productores en la raíz nativa
+`ingame_topbar` (`InGameTopbar` es un tipo), vigilante de cierre en
+`meta_info`; un productor por valor porque `Select_CString` no cortocircuita.
+Protocolo AACS1, buzón `aac_summary_outbox` en el emisor único; analizador en
+`protocol.py` (sin cambio de inventario). La Z nativa cede también con Alt.
+Run b08952f1: **confirmado por el jugador**; sin errores AACS1 ni de consola,
+Escape cerró sin rastro de menú de pausa. Se omiten los iconos de nivel
+`dynasty_prestige_icon_N`/`army_quality_icon_N` y se añaden Alt+V (repetir) y
+Mayús+V (tooltip nativo: `Get…TooltipWithBalance`, desgloses, progreso de
+nivel, tooltip militar y de dominio). Run d29b1d49: **confirmados Alt+V y
+Mayús+V**; corregido el limpiador de enlaces `#TOOLTIP:CLAVE ` sin argumentos
+(compartido con F1), que dejaba la clave en el tooltip del dominio. Run
+64df34ac: **confirmada la corrección**, sin errores; commit autorizado.
+Ver docs/resumen-campana-0.2.10.md.
+
 ## Estado: 0.2.9 experimental, ficha de personaje (F1) navegable
 
 Decisiones del jugador: Arriba/Abajo elementos, Re/Av Pág categorías, foco

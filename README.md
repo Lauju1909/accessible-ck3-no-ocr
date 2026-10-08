@@ -1,4 +1,12 @@
-# Alfred's Accessible CK3 — 0.2.9 experimental
+# Alfred's Accessible CK3 — 0.2.10 experimental
+
+**0.2.10: resumen de campaña con Alt+Z.**
+Solo en Campaña. Alt+Z lee el oro con su balance mensual y abre el resumen;
+Arriba/Abajo recorren prestigio, piedad, renombre (con sus niveles), soldados
+y calidad del ejército, límite de dominio, fecha, velocidad y pausa, más
+tesoro, provisiones, influencia o grey cuando el juego los muestra. Mayús+V
+lee el tooltip del valor (desglose de ingresos, progreso de nivel…) y Alt+V lo
+repite. Alt+Z o Escape cierran. Confirmado por el jugador. [Diseño](docs/resumen-campana-0.2.10.md).
 
 **0.2.9: ficha de personaje (F1) navegable; pendiente de prueba con lector.**
 Con la ficha abierta, Arriba/Abajo recorren los datos y Re Pág/Av Pág las

@@ -23,7 +23,8 @@ PREFIX_CLOCK = b'Running console command: help help AACT1|'
 PREFIX_EVENT = b'Running console command: help help AACE1|'
 PREFIX_PROVINCE = b'Running console command: help help AACP1|'
 PREFIX_SHEET = b'Running console command: help help AACF1|'
-PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX_PROVINCE, PREFIX_SHEET, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
+PREFIX_SUMMARY = b'Running console command: help help AACS1|'
+PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX_PROVINCE, PREFIX_SHEET, PREFIX_SUMMARY, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 
@@ -128,6 +129,51 @@ def parse_clock(payload: bytes, session: str) -> ClockState | None:
                       manual == '1', event == '1', succession == '1', reason)
 
 
+SUMMARY_KINDS = ('open', 'move', 'detail', 'close')
+
+
+@dataclass(frozen=True)
+class SummaryState:
+    """Resumen de campaña (Alt+Z): un valor de la barra superior o del reloj."""
+    session: str
+    generation: int
+    revision: int
+    kind: str
+    entry: str
+    text: str
+
+    @property
+    def speech(self) -> str:
+        if self.kind == 'close':
+            return 'Resumen cerrado.'
+        if self.kind == 'detail':
+            return self.text
+        return self.text.rstrip('.') + '.'
+
+
+def parse_summary(payload: bytes, session: str, entries: list[str]) -> SummaryState | None:
+    from character_sheet_model import clean_sheet_text
+    fields = payload.decode('utf-8', errors='strict').split('|AAC_TEXT|')
+    if len(fields) != 2:
+        raise ValueError('Encuadre AACS1 invalido.')
+    values = fields[0].split('|')
+    if len(values) != 5:
+        raise ValueError('Campos AACS1 invalidos.')
+    sid, gen, rev, kind, entry = values
+    if sid != session:
+        return None
+    if not re.fullmatch('g{1,256}', gen) or not re.fullmatch('r{1,1024}', rev):
+        raise ValueError('Secuencia AACS1 invalida.')
+    if kind not in SUMMARY_KINDS or entry not in entries:
+        raise ValueError('Solicitud o valor AACS1 ajeno al contrato.')
+    # Los nombres de nivel y de calidad pueden traer formato o iconos nativos.
+    text = clean_sheet_text(fields[1]).strip()
+    # Mayús+V trae tooltips nativos con desgloses largos.
+    if (kind != 'close' and not text) or len(text) > 65536 or '|' in text:
+        raise ValueError('Texto AACS1 invalido.')
+    return SummaryState(sid, len(gen), len(rev), kind, entry, text)
+
+
 class Decoder:
     def __init__(self, session: str, identities: dict[str, tuple[str, str]],
                  readings: dict[str, tuple[str, str, str, str]] | None = None, *,
@@ -138,7 +184,8 @@ class Decoder:
                  campaign_clock: bool = False,
                  event_surfaces: list[str] | None = None,
                  province: bool = False,
-                 character_sheet: dict[str, str] | None = None) -> None:
+                 character_sheet: dict[str, str] | None = None,
+                 campaign_summary: list[str] | None = None) -> None:
         self.session = session
         self.identities = identities
         self.readings = readings or {}
@@ -150,12 +197,13 @@ class Decoder:
         self.event_surfaces = event_surfaces or []
         self.province_enabled = province
         self.sheet_categories = character_sheet or {}
+        self.summary_entries = campaign_summary or []
         self.pending = b''
         self.errors: list[str] = []
 
-    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage | ProvinceMessage | CharacterSheetMessage]:
+    def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | SummaryState | EventMessage | ProvinceMessage | CharacterSheetMessage]:
         self.pending += chunk
-        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | EventMessage | ProvinceMessage | CharacterSheetMessage] = []
+        result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | SummaryState | EventMessage | ProvinceMessage | CharacterSheetMessage] = []
         while True:
             candidates = [(self.pending.find(p), p) for p in PREFIXES if p in self.pending]
             if not candidates:
@@ -163,7 +211,7 @@ class Decoder:
                 return result
             start, prefix = min(candidates)
             self.pending = self.pending[start:]
-            limit = 131072 if prefix in (PREFIX_EVENT, PREFIX_SHEET) else MAX_MESSAGE
+            limit = 131072 if prefix in (PREFIX_EVENT, PREFIX_SHEET, PREFIX_SUMMARY) else MAX_MESSAGE
             end = self.pending.find(END, len(prefix))
             nested_positions = [self.pending.find(p, len(prefix)) for p in PREFIXES]
             nested = min((n for n in nested_positions if n >= 0), default=-1)
@@ -197,6 +245,10 @@ class Decoder:
                     if not self.sheet_categories:
                         raise ValueError('AACF1 fuera del contrato instalado.')
                     item = parse_sheet(payload, self.session, self.sheet_categories)
+                elif prefix == PREFIX_SUMMARY:
+                    if not self.summary_entries:
+                        raise ValueError('AACS1 fuera del contrato instalado.')
+                    item = parse_summary(payload, self.session, self.summary_entries)
                 elif prefix == PREFIX_IDENTITY:
                     item = parse_identity(payload, self.session, self.identity_families)
                 elif prefix == PREFIX_WINDOW:
@@ -214,7 +266,7 @@ class Decoder:
                     result.append(item)
             except (ValueError, UnicodeDecodeError) as error:
                 label = {PREFIX_EVENT: 'AACE1: ', PREFIX_CLOCK: 'AACT1: ', PREFIX_PROVINCE: 'AACP1: ',
-                         PREFIX_SHEET: 'AACF1: '}.get(prefix, '')
+                         PREFIX_SHEET: 'AACF1: ', PREFIX_SUMMARY: 'AACS1: '}.get(prefix, '')
                 self.errors.append(f'{label}{error}')
 
     def parse(self, payload: bytes, version: int = 1) -> Item | None:

@@ -12,7 +12,8 @@ KINDS = ('scalar', 'row', 'empty')
 PERSON_CATEGORIES = ('persons', 'court', 'subjects', 'subordinates')
 SECTIONS = ('AAC_CATEGORY', 'AAC_TAB', 'AAC_TEXT')
 # Enlaces evaluados de cualquier tipo: se conserva la etiqueta y se retiran sus metadatos.
-LINK = re.compile(r'\x15(?:ONCLICK|TOOLTIP):[A-Z_]+,[^\s\x15]*[ \t]+')
+# Run d29b1d49: también hay enlaces sin argumentos (#TOOLTIP:DOMAIN_LIMIT_GRACE_PERIOD_SINGULAR_LIST).
+LINK = re.compile(r'\x15(?:ONCLICK|TOOLTIP):[A-Z_]+(?:,[^\s\x15]*)?[ \t]+')
 
 
 # Run 7ee7ae27: salud y diplomacia traen códigos de formato no catalogados
@@ -30,6 +31,9 @@ ICON_PATTERNS = ((re.compile(r'piety_level_\d+_icon\w*'), 'Nivel de devoción'),
                  (re.compile(r'prestige_level_\d+_icon\w*'), 'Nivel de fama'),
                  (re.compile(r'piety_icon\w*'), 'Piedad'), (re.compile(r'prestige_icon\w*'), 'Prestigio'))
 ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)!')
+# Run b08952f1 (resumen Alt+Z): iconos de nivel que preceden a su nombre
+# («Desconocido», «Calidad decente»); se omiten sin registrarlos como desconocidos.
+SILENT_ICONS = re.compile(r'(?:dynasty_prestige_icon|army_quality_icon)_\d+\w*')
 # Iconos sin significado conocido; se omiten (suelen acompañar a su etiqueta) y se registran.
 unknown_icons: set[str] = set()
 
@@ -46,7 +50,8 @@ def clean_sheet_text(value: str) -> str:
     for icon in set(ICON.findall(value)):
         meaning = icon_meaning(icon)
         if meaning is None:
-            unknown_icons.add(icon)
+            if not SILENT_ICONS.fullmatch(icon):
+                unknown_icons.add(icon)
         else:
             icons[icon] = meaning
     value = ICON.sub(lambda match: match.group(0) if match.group(1) in icons else ' ', value)

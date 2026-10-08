@@ -8,6 +8,7 @@ SOURCE = 'game/gui/hud.gui'
 ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
 MODIFIERS = 'And(IsShiftDown, Not(Or(IsAltDown, IsCtrlDown)))'
 QUERY = f'And({ACTIVE}, And(Not(IsPauseMenuShown), {MODIFIERS}))'
+ALT_ONLY = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))'
 OUTBOX = 'aac_clock_outbox'
 
 
@@ -122,7 +123,8 @@ def adapt(source: str, shortcuts: str, session: str) -> str:
             edits.append((shortcut.start, shortcut.end, ''))
             sounds = '\n'.join(f'{p.key} = "{p.value}"' for p in block.properties
                                if p.key in ('oversound', 'clicksound'))
-            enabled = f'Not(And({ACTIVE}, {MODIFIERS}))' if kind == 'speed_down' else "'(bool)yes'"
+            # Mayús+Z es la consulta del reloj y Alt+Z el resumen de campaña: Z nativa cede.
+            enabled = f'Not(And({ACTIVE}, Or({MODIFIERS}, {ALT_ONLY})))' if kind == 'speed_down' else "'(bool)yes'"
             edits.append((block.closing + 1, block.closing + 1, f'''
                 {block.kind} = {{ name = aac_native_{marker}_{index} size = {{ 0 0 }}
                     shortcut = {shortcut_name} enabled = "[{enabled}]"
