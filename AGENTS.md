@@ -1,3 +1,38 @@
+## Estado: 0.3.1 experimental, Pistas y alertas (Tab), sonda
+
+Plan y decisiones del jugador en docs/plan-pistas.md: marcar leídas solo con
+Alt+R; Supr descarta y Mayús+Supr restablece; tooltips con «Intro/Supr» en vez
+de clic; alertas como segunda categoría; «Nueva pista»/«Nueva alerta» en
+Campaña. Foco `suggestions` con el motor de hojas (`tools/suggestions_panel.py`)
+en la raíz `notifications_suggestions` (contexto `ActionItemHandler`, tipo);
+alertas en `ingame_topbar`. Protocolo AACA1 (AACP1 ya era de provincias),
+buzones `aac_suggestions_outbox` y `aac_suggestions_notify`. `aac_sg_top`
+ordena panel frente a F1/F2 por flancos; `CHARACTER_OPENED`, `REALM_OPENED` y
+sus `peers` incluyen el panel. Ocultas (descartadas, alertas saliendo) se
+saltan con marcas `/f` y `/b`. Sin módulos nuevos en la compañera. Comprobado
+técnicamente; **pendiente de instalar y de prueba física**. Incógnitas: Alt+R
+frente a `hud_faith`, qué abre cada Intro, panel con F1/F2 visibles.
+Run 143a6d8b: **funcionan** Tab, lectura, recorrido, bordes y Supr; Intro abrió
+«Concertar matrimonio» (sin accesibilidad) y cerró el panel. Corregido: Alt+R
+abría la Fe (se ceden los dos `hud_faith` con `enabled` y un receptor propio
+llama a `MarkAllItemsAsRead`), «Descartada» leía la descartada (espera de
+cuatro pulsos y vigilante de ~1 s), avisos falsos al cargar (4 s de base),
+Intro mudo («Activada») y «11..». Pausa de ~34 s del juego sin causa del mod.
+Run 2b0c6604: **funcionan** Alt+R («Todo leído», sin Fe), «Activada», sin
+avisos al cargar, F1 desde una pista y vuelta al panel. **Fallo grave**: con
+«Negociar alianza» abierta tras cerrar F1, el panel tenía el foco y el Intro
+fue al botón primario nativo (`button_primary` lleva `shortcut = confirm`).
+Ahora `SUGGESTIONS_OPENED` excluye `IsCenterWindowOpen`,
+`IsInteractionConfirmationWindowOpen` e `IsMapInteractionConfirmationWindowOpen`
+(globales) y el panel avisa antes de ceder. Volver al panel conserva la pista
+(identidad `aac_sg_session` por apertura).
+Run 8fbe4763: **funciona** el aviso con matrimonio y tutor, y la vuelta con la
+misma pista. Corregido: «Campaña» tapaba el aviso (foco `native`, sin anuncio,
+aceptado como libre por las hojas; vuelta a Campaña al cerrarse todo) y la Corte
+con «Nombrar médico personal» no bloqueaba (se añaden ventanas derechas, a
+pantalla completa e izquierdas salvo F1/F2). Pendiente de prueba física.
+Ver docs/pistas-0.3.1.md.
+
 ## Estado: 0.3.0 experimental, Mi señorío (F2), sonda
 
 Plan revisado contra el juego (docs/plan-mi-senorio-f2.md). Motor común de

@@ -1,6 +1,6 @@
-"""Hojas de campaña: ficha de personaje AACF1 (F1) y Mi señorío AACR1 (F2).
+"""Hojas de campaña: ficha AACF1 (F1), Mi señorío AACR1 (F2) y Pistas AACA1 (Tab).
 
-Ambas comparten formato: elemento enfocado y avisos de categoría o pestaña.
+Comparten formato: elemento enfocado y avisos de categoría o pestaña.
 """
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ import re
 from collection_model import _clean_description
 from event_model import EVENT_ICONS
 
-NOTICES = ('', 'open', 'category', 'tab', 'nohistory')
+NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert')
+# Avisos de Campaña del panel de Pistas: no mueven el foco ni la pila de ventanas.
+CAMPAIGN_NOTICES = ('newtip', 'newalert')
 KINDS = ('scalar', 'row', 'empty')
 PERSON_CATEGORIES = ('persons', 'court', 'subjects', 'subordinates')
 SECTIONS = ('AAC_CATEGORY', 'AAC_TAB', 'AAC_TEXT')
@@ -61,6 +63,18 @@ def clean_sheet_text(value: str) -> str:
     return _clean_description(value, {**SHEET_ICONS, **icons})
 
 
+# Decisión del jugador (docs/plan-pistas.md): los tooltips del panel dicen la tecla, no el clic.
+SECONDARY_CLICK = re.compile(r'\b(?:[Hh]az )?[Cc]lic secundario\b')
+CLICK = re.compile(r'\b(?:[Hh]az )?[Cc]lic\b')
+
+
+DOUBLE_STOP = re.compile(r'(?<![.])[.][.](?![.])')
+
+
+def keys_for_clicks(text: str) -> str:
+    return CLICK.sub('Intro', SECONDARY_CLICK.sub('Supr', text))
+
+
 def capitalized(label: str) -> str:
     return label[:1].upper() + label[1:]
 
@@ -91,6 +105,8 @@ class CharacterSheetMessage:
 
     @property
     def speech(self) -> str:
+        if self.surface == 'suggestions':
+            return self.suggestion_speech
         if self.notice == 'nohistory':
             return 'No hay ninguna ficha anterior.'
         if self.detail:
@@ -109,6 +125,27 @@ class CharacterSheetMessage:
         parts.append(self.text)
         if self.kind == 'row' and self.notice in ('open', 'category', 'tab'):
             parts.append(f'{self.index + 1} de {self.count}')
+        return '. '.join(part.rstrip('.') for part in parts if part) + '.'
+
+
+    @property
+    def suggestion_speech(self) -> str:
+        if self.notice in CAMPAIGN_NOTICES:
+            return self.text.rstrip('.') + '.'
+        if self.notice == 'readall':
+            return 'Todo leído.'
+        if self.notice == 'native':
+            # Run 2b0c6604: el Intro siguiente lo recibía esa ventana mientras se oía el panel.
+            return 'Ventana del juego sin lectura todavía. El panel queda en espera; Escape la cierra.'
+        if self.notice == 'activate':
+            # Intro ejecuta la acción nativa; la ventana que abre puede no ser accesible aún.
+            return 'Activada.'
+        if self.detail:
+            return keys_for_clicks(self.text)
+        parts = {'open': [self.category_label], 'category': [self.category_label],
+                 'dismiss': ['Descartada'], 'reset': ['Restablecidas']}.get(self.notice, [])
+        # Run 143a6d8b: una etiqueta que acaba en punto más «. Nueva» sonaba «de 11.. Nueva».
+        parts.append(DOUBLE_STOP.sub('.', self.text))
         return '. '.join(part.rstrip('.') for part in parts if part) + '.'
 
 

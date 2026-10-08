@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from campaign_summary import whole
 from gui_source import apply_edits, parse
-from sheet_engine import (CHARACTER_OPENED, INDEX, PLAIN, REALM_OPENED, Category, Custom, Scalar, Sheet, Tab,
+from sheet_engine import (CHARACTER_OPENED, INDEX, PLAIN, REALM_OPENED, SUGGESTIONS_OPENED, Category, Custom, Scalar, Sheet, Tab,
                           num, tick)
 from shortcut_diagnostics import get, join, set_value
 
@@ -340,7 +340,7 @@ SHEET = RealmSheet(
     prefix='aac_mr_', root=P, focus='realm', window='realm_sheet', protocol='AACR1', outbox=OUTBOX,
     root_widget='aac_realm_sheet', identity=f'UIntToString({P}.GetID)',
     opened=OPENED, categories=CATEGORIES, tabs=TABS, fixed_count=1, notices=NOTICES,
-    peers=(('character', CHARACTER_OPENED),))
+    peers=(('character', CHARACTER_OPENED), ('suggestions', SUGGESTIONS_OPENED)))
 VARIABLES = SHEET.variables() + ('aac_mr_d', 'aac_mr_c', 'aac_mr_from', 'aac_mr_toggled')
 
 

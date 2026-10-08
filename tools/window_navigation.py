@@ -8,7 +8,7 @@ PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
            'rules': ['bookmarks', 'lobby', 'geography', 'lobby_character'], 'rules_preset': ['rules'],
            'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc'],
            'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby'], 'lobby_character': ['geography'], 'campaign': [''], 'event': ['campaign'],
-           'character_sheet': ['campaign'], 'realm_sheet': ['campaign']}
+           'character_sheet': ['campaign'], 'realm_sheet': ['campaign'], 'suggestions': ['campaign']}
 MODALS = ('rules', 'rules_preset', 'dlc_info')
 
 

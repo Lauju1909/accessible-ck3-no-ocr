@@ -108,6 +108,9 @@ class RealmSheetTests(unittest.TestCase):
                               ('GetIncomeTax', 1.25), ('GetLevyTax', 300), ('GetHerdTax', 0), ('GetBarterGoodsTax', 0))})
         self.e.environment.update(
             HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False, IsPauseMenuShown=False,
+            IsCenterWindowOpen=False, IsInteractionConfirmationWindowOpen=False, IsMapInteractionConfirmationWindowOpen=False,
+            IsRightWindowOpen=False, IsRightSubwindowOpen=False, IsRightWindowNoSidebarOpen=False,
+            IsFullScreenWindowOpen=False, IsLeftWindowOpen=False,
             IsAltDown=False, IsCtrlDown=False, IsShiftDown=False, IsGameViewOpen=lambda view: view == 'my_realm' and self.view_open,
             IntToString=lambda v: str(number(v)), UIntToString=str, FixedPointToInt=lambda v: int(round(number(v), 6)),
             Multiply_CFixedPoint=lambda a, b: number(a) * number(b), Abs_int32=lambda v: abs(number(v)),

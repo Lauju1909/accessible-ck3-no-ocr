@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.3.0-experimental'
+VERSION = '0.3.1-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -416,6 +416,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
         my_realm = (game/'game/gui/window_my_realm.gui').read_text(encoding='utf-8-sig')
         (output/'gui/window_my_realm.gui').write_text(realm_window(my_realm, session), encoding='utf-8-sig')
         province_overlays += ('gui/window_my_realm.gui',)
+        from suggestions_panel import adapt_hud as suggestions_hud, verify_templates as verify_suggestions
+        verify_suggestions((game/'game/gui/hud_notification_templates.gui').read_text(encoding='utf-8-sig'))
+        hud = suggestions_hud(hud, session)
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
@@ -445,6 +448,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['character_sheet'] = sheet_contract() if details else {'enabled': False}
     from realm_sheet import contract as realm_contract
     manifest['realm_sheet'] = realm_contract() if details else {'enabled': False}
+    from suggestions_panel import contract as suggestions_contract
+    manifest['suggestions_panel'] = suggestions_contract() if details else {'enabled': False}
     from campaign_summary import contract as summary_contract
     manifest['campaign_summary'] = summary_contract() if details else {'enabled': False}
     manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}

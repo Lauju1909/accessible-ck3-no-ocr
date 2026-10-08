@@ -1,4 +1,13 @@
-# Alfred's Accessible CK3 — 0.3.0 experimental
+# Alfred's Accessible CK3 — 0.3.1 experimental
+
+**0.3.1: Pistas y alertas (Tab); pendiente de prueba con lector.**
+Tab abre las Pistas y lee cuántas hay sin leer y la primera. Arriba/Abajo
+recorren las pistas (las descartadas se saltan) y Re Pág/Av Pág pasan a las
+Alertas. Intro ejecuta la pista o alerta, o despliega un grupo; Supr la
+descarta y Mayús+Supr restablece las descartadas; Alt+R (nativo) marca todo
+como leído; Mayús+V lee el tooltip con las teclas en lugar del clic. En
+Campaña se anuncian «Nueva pista» y «Nueva alerta». Las pestañas de F2
+pendientes pasan a una entrega posterior. [Diseño](docs/pistas-0.3.1.md).
 
 **0.3.0: Mi señorío (F2), primera versión; pendiente de prueba con lector.**
 F2 lee el título; Arriba/Abajo recorren y Re Pág/Av Pág cambian de categoría:

@@ -69,6 +69,9 @@ class SheetTests(unittest.TestCase):
         self.window_character = self.make_character(1066, 'Rey Haraldr IV «Hardrada» de Noruega')
         self.e.environment.update(
             HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False, IsPauseMenuShown=False,
+            IsCenterWindowOpen=False, IsInteractionConfirmationWindowOpen=False, IsMapInteractionConfirmationWindowOpen=False,
+            IsRightWindowOpen=False, IsRightSubwindowOpen=False, IsRightWindowNoSidebarOpen=False,
+            IsFullScreenWindowOpen=False, IsLeftWindowOpen=False,
             IsAltDown=False, IsCtrlDown=False, IsShiftDown=False, HasViewHistory=False,
             IsGameViewOpen=lambda view: False,
             IntToString=lambda v: str(number(v)), UIntToString=str, FixedPointToInt=lambda v: int(v),

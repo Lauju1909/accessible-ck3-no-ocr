@@ -10,7 +10,7 @@ import threading
 import time
 from protocol import Decoder, Focus, Item, ClockState, SummaryState
 from province_model import ProvinceMessage
-from character_sheet_model import CharacterSheetMessage, SheetOpenWatch
+from character_sheet_model import CAMPAIGN_NOTICES, CharacterSheetMessage, SheetOpenWatch
 import character_sheet_model as sheet_icons
 from speech import Speech
 from keyboard_trace import KeyboardTrace
@@ -85,6 +85,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     sheet_categories = sheet_contract.get('categories', {}) if sheet_contract.get('enabled') else {}
     realm_contract = manifest.get('realm_sheet', {})
     realm_categories = realm_contract.get('categories', {}) if realm_contract.get('enabled') else {}
+    suggestions_contract = manifest.get('suggestions_panel', {})
+    suggestion_categories = suggestions_contract.get('categories', {}) if suggestions_contract.get('enabled') else {}
     summary_contract = manifest.get('campaign_summary', {})
     summary_entries = summary_contract.get('entries', []) if summary_contract.get('enabled') else []
     stack = WindowStack(manifest['session'], window_contract)
@@ -98,7 +100,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       province=manifest.get('province_navigation', {}).get('enabled', False),
                       character_sheet=sheet_categories,
                       campaign_summary=summary_entries,
-                      realm_sheet=realm_categories)
+                      realm_sheet=realm_categories,
+                      suggestions=suggestion_categories)
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
@@ -144,6 +147,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     province_stamp = (0, 0)
     sheet_stamp = (0, 0)
     summary_stamp = (0, 0)
+    notice_stamp = (0, 0)
     sheet_watch = SheetOpenWatch()
     reported_icons: set[str] = set()
     last_spoken: tuple[object, ...] | None = None
@@ -196,6 +200,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     province_stamp = (0, 0)
                     sheet_stamp = (0, 0)
                     summary_stamp = (0, 0)
+                    notice_stamp = (0, 0)
                     sheet_watch = SheetOpenWatch()
                     stack = WindowStack(manifest['session'], window_contract)
                     identities_observed.reset()
@@ -289,6 +294,18 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         if active and speech:
                             speech.say(item.speech)
                         continue
+                    if isinstance(item, CharacterSheetMessage) and item.notice in CAMPAIGN_NOTICES:
+                        # «Nueva pista» / «Nueva alerta»: aviso de Campaña, sin cambiar la pila ni el foco.
+                        stamp = (item.generation, item.revision)
+                        if stamp <= notice_stamp:
+                            recorder.write({'event': 'suggestions_notice_stale_rejected', 'message': asdict(item)})
+                            continue
+                        notice_stamp = stamp
+                        recorder.write({'event': 'suggestions_notice', 'message': asdict(item), 'text': item.speech,
+                                        'foreground': active})
+                        if active and speech:
+                            speech.say(item.speech)
+                        continue
                     if isinstance(item, CharacterSheetMessage):
                         stamp = (item.generation, item.revision)
                         if stamp < stack.stamp:
@@ -308,7 +325,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             collections.observe(item.session, item.path[-1], item.generation, item.revision)
                         recorder.write({'event': item.surface, 'message': asdict(item), 'text': item.speech,
                                         'foreground': active})
-                        native = 'native-character-window/' if item.surface == 'character_sheet' else 'native-my-realm-window/'
+                        native = {'character_sheet': 'native-character-window/', 'realm_sheet': 'native-my-realm-window/',
+                                  'suggestions': 'native-suggestions-panel/'}[item.surface]
                         item = Item(item.session, item.surface, item.generation, item.revision,
                             item.identity, item.identity, item.category, True, item.text, '', role='text',
                             source=native + item.category, speech_override=item.speech)
@@ -383,6 +401,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     speech.say('No se pudo leer este dato de la ficha. El error quedó registrado. Puedes seguir con las flechas.')
                 if active and speech and any(error.startswith('AACR1:') for error in decoder.errors):
                     speech.say('No se pudo leer este dato. El error quedó registrado.')
+                if active and speech and any(error.startswith('AACA1:') for error in decoder.errors):
+                    speech.say('No se pudo leer esta pista. El error quedó registrado.')
                 if active and speech and any(error.startswith('AACP1:') for error in decoder.errors):
                     speech.say('No se pudo leer la provincia. El error quedó registrado.')
                 if any(error.startswith('AACE1:') for error in decoder.errors):

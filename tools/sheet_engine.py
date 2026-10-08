@@ -31,8 +31,29 @@ PORTRAITS = "Not(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('disable_clicki
 SHORTCUTS = ('_up', '_down', 'zoom_in', 'zoom_out', '_alt_v', '_shift_v')
 # Condiciones de apertura de cada hoja, evaluadas en el HUD. F2 cede ante F1
 # (Intro sobre una persona) y la recupera al cerrarla.
-CHARACTER_OPENED = "GetVariableSystem.HasValue('aac_cs_open', 'yes')"
-REALM_OPENED = f"And(IsGameViewOpen('my_realm'), Not({CHARACTER_OPENED}))"
+# 0.3.1: el panel de Pistas (Tab) puede abrirse sobre F1/F2 y F1 sobre el panel
+# (Intro sobre una pista). aac_sg_top indica que el panel es lo último abierto;
+# lo mantiene el HUD por flancos (suggestions_panel.order_widget).
+CHARACTER_RAW = "GetVariableSystem.HasValue('aac_cs_open', 'yes')"
+PANEL_RAW = "GetVariableSystem.HasValue('aac_sg_open', 'yes')"
+PANEL_TOP = f"And({PANEL_RAW}, GetVariableSystem.HasValue('aac_sg_top', 'yes'))"
+CHARACTER_OPENED = f'And({CHARACTER_RAW}, Not({PANEL_TOP}))'
+REALM_OPENED = f"And(IsGameViewOpen('my_realm'), And(Not({CHARACTER_RAW}), Not({PANEL_TOP})))"
+# Run 2b0c6604: Intro sobre una pista abrió «Negociar alianza» (ventana central sin
+# accesibilidad); el panel conservó el foco y el siguiente Intro lo recibió el botón
+# primario nativo (shortcut confirm) mientras el mod leía el panel. Con una ventana
+# central o de confirmación de interacción abierta, el panel cede el foco y sus teclas.
+# Run 8fbe4763: «Nombrar médico personal» con la Corte (ventana derecha) no era central.
+# Las izquierdas cuentan salvo F1 y F2, que tienen su propia hoja.
+NATIVE_BLOCKER = ("Or(IsCenterWindowOpen, Or(IsInteractionConfirmationWindowOpen, Or(IsMapInteractionConfirmationWindowOpen, "
+                  "Or(IsRightWindowOpen, Or(IsRightSubwindowOpen, Or(IsRightWindowNoSidebarOpen, Or(IsFullScreenWindowOpen, "
+                  f"And(IsLeftWindowOpen, Not(Or({CHARACTER_RAW}, IsGameViewOpen('my_realm')))))))))))")
+# Foco «native»: el panel cedió a una ventana del juego sin lectura. No anuncia «Campaña»
+# (run 8fbe4763: lo decía encima del aviso) y las hojas pueden tomarlo como de Campaña.
+FREE_FOCUS = ("Or(GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'), "
+              "GetVariableSystem.HasValue('aac_campaign_focus', 'native'))")
+SUGGESTIONS_OPENED = (f"And({PANEL_RAW}, And(Not({NATIVE_BLOCKER}), Or(GetVariableSystem.HasValue('aac_sg_top', 'yes'), "
+                      f"Not(Or({CHARACTER_RAW}, IsGameViewOpen('my_realm'))))))")
 
 
 def num(value: str) -> str:
@@ -434,6 +455,12 @@ class Sheet:
                 (self.v('char'), "''"), (self.v('cursor'), "''"), (self.v('sig'), "''"),
                 (self.v('pad'), PAD), (self.v('rollover'), ROLLOVER)]
 
+    def release_changes(self) -> list[tuple[str, str]]:
+        """Devolución del foco a Campaña desde el HUD; <prefijo>char vacío hace nueva la próxima apertura."""
+        return [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
+                ('aac_campaign_focus', "'campaign'"), ('aac_window', "'campaign'"), ('aac_stack', "'campaign'"),
+                ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), (self.v('char'), "''")]
+
     def extra_keys(self) -> str:
         """Atajos propios de la hoja (p. ej. Retroceso sin historial en F1)."""
         return ''
@@ -517,7 +544,7 @@ class Sheet:
         # Campaña si otra hoja está abierta; la otra toma el foco desde ella. Así
         # no se anuncia «Campaña» entre las dos (run ad098774).
         closed = f'Not({opened})'
-        source = "GetVariableSystem.HasValue('aac_campaign_focus', 'campaign')"
+        source = FREE_FOCUS
         for peer, peer_opened in self.peers:
             closed = f'And({closed}, Not({peer_opened}))'
             source = f"Or({source}, And(GetVariableSystem.HasValue('aac_campaign_focus', '{peer}'), Not({peer_opened})))"
@@ -528,9 +555,7 @@ class Sheet:
         release = f"And({ACTIVE}, And({focus}, Or(And({closed}, {self.has('closing', 'yes')}), {stalled})))"
         claim = (f"And({ACTIVE}, And(Not(IsPauseMenuShown), And({source}, "
                  f"And({opened}, Not({self.has('blocked', 'yes')})))))")
-        changes = [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
-                   ('aac_campaign_focus', "'campaign'"), ('aac_window', "'campaign'"), ('aac_stack', "'campaign'"),
-                   ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), (self.v('char'), "''")]
+        changes = self.release_changes()
         statements = '\n'.join((
             # Ambas decisiones se toman con el estado del inicio del pulso.
             set_value(self.v('claim'), f"Select_CString({claim}, 'yes', '')"),
