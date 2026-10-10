@@ -10,10 +10,8 @@ from pathlib import Path
 from gui_source import Block, apply_edits, parse
 from shortcut_diagnostics import boolean, get, join, set_value
 from campaign_clock import TIMELINE
-from character_sheet import OUTBOX as CHARACTER_OUTBOX, VARIABLES as CHARACTER_VARIABLES
+import campaign_sheets
 from campaign_summary import OUTBOX as SUMMARY_OUTBOX, VARIABLES as SUMMARY_VARIABLES
-from realm_sheet import OUTBOX as REALM_OUTBOX, VARIABLES as REALM_VARIABLES
-from suggestions_panel import NOTIFY as SUGGESTIONS_NOTIFY, OUTBOX as SUGGESTIONS_OUTBOX, VARIABLES as SUGGESTIONS_VARIABLES
 
 CONTRACT = Path(__file__).with_name('event_contract.json')
 EVENT_FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'event')"
@@ -363,9 +361,9 @@ def campaign(source: str, session: str) -> str:
 
 
 # Buzones de la partida en orden de prioridad. Solo campaign_emitter llama a consola.
+# Las hojas (F1, F2, Pistas…) y sus buzones extra salen de su registro.
 OUTBOXES = (('transition', 'aac_event_pending_transition'), ('clock', 'aac_clock_outbox'),
-            ('province', 'aac_province_outbox'), ('summary', SUMMARY_OUTBOX), ('character', CHARACTER_OUTBOX),
-            ('realm', REALM_OUTBOX), ('suggestions', SUGGESTIONS_OUTBOX), ('notify', SUGGESTIONS_NOTIFY),
+            ('province', 'aac_province_outbox'), ('summary', SUMMARY_OUTBOX), *campaign_sheets.outboxes(),
             ('event', 'aac_event_pending'))
 
 
@@ -433,8 +431,7 @@ def frontend(source: str) -> str:
                      'aac_campaign_owner', 'aac_timeline_alive',
                      'aac_province_request', 'aac_province_armed', 'aac_province_target',
                      'aac_province_open', 'aac_province_view_id', 'aac_province_outbox',
-                     'aac_province_slot', *CHARACTER_VARIABLES, *SUMMARY_VARIABLES, *REALM_VARIABLES,
-                     *SUGGESTIONS_VARIABLES))))
+                     'aac_province_slot', *SUMMARY_VARIABLES, *campaign_sheets.variables()))))
     return apply_edits(source, edits)
 
 

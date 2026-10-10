@@ -29,6 +29,15 @@ PREFIX_SUGGESTIONS = b'Running console command: help help AACA1|'
 PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX_PROVINCE, PREFIX_SHEET, PREFIX_REALM, PREFIX_SUGGESTIONS, PREFIX_SUMMARY, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
+SHEET_LIMIT = 131072
+# Hojas de campaña conocidas antes del registro (campaign_sheets); las nuevas llegan por el manifiesto.
+SHEET_PROTOCOLS = {'AACF1': 'character_sheet', 'AACR1': 'realm_sheet', 'AACA1': 'suggestions'}
+
+
+def sheet_prefix(protocol: str) -> bytes:
+    if not re.fullmatch('AAC[A-Z]1', protocol):
+        raise ValueError(f'Protocolo de hoja inválido: {protocol}')
+    return f'Running console command: help help {protocol}|'.encode()
 
 @dataclass(frozen=True)
 class Item:
@@ -189,7 +198,8 @@ class Decoder:
                  character_sheet: dict[str, str] | None = None,
                  campaign_summary: list[str] | None = None,
                  realm_sheet: dict[str, str] | None = None,
-                 suggestions: dict[str, str] | None = None) -> None:
+                 suggestions: dict[str, str] | None = None,
+                 sheets: dict[str, dict] | None = None) -> None:
         self.session = session
         self.identities = identities
         self.readings = readings or {}
@@ -200,26 +210,38 @@ class Decoder:
         self.clock_enabled = campaign_clock
         self.event_surfaces = event_surfaces or []
         self.province_enabled = province
-        self.sheet_categories = character_sheet or {}
         self.summary_entries = campaign_summary or []
-        self.realm_categories = realm_sheet or {}
-        self.suggestion_categories = suggestions or {}
+        # Hojas de campaña: prefijo → (protocolo, superficie, categorías, avisos). Las tres
+        # primeras se conservan como parámetros; el manifiesto «sheets» las amplía.
+        self.sheets: dict[bytes, tuple[str, str, dict[str, str], tuple[str, ...] | None]] = {}
+        for protocol, categories in (('AACF1', character_sheet), ('AACR1', realm_sheet), ('AACA1', suggestions)):
+            self.sheets[sheet_prefix(protocol)] = (protocol, SHEET_PROTOCOLS[protocol], categories or {}, None)
+        for surface, entry in (sheets or {}).items():
+            notices = tuple(entry.get('notices') or ()) or None
+            self.sheets[sheet_prefix(entry['protocol'])] = (entry['protocol'], surface, entry.get('categories') or {}, notices)
+        self.prefixes = PREFIXES + tuple(p for p in self.sheets if p not in PREFIXES)
         self.pending = b''
         self.errors: list[str] = []
+
+    def label(self, prefix: bytes) -> str:
+        if prefix in self.sheets:
+            return self.sheets[prefix][0] + ': '
+        return {PREFIX_EVENT: 'AACE1: ', PREFIX_CLOCK: 'AACT1: ', PREFIX_PROVINCE: 'AACP1: ',
+                PREFIX_SUMMARY: 'AACS1: '}.get(prefix, '')
 
     def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | SummaryState | EventMessage | ProvinceMessage | CharacterSheetMessage]:
         self.pending += chunk
         result: list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | SummaryState | EventMessage | ProvinceMessage | CharacterSheetMessage] = []
         while True:
-            candidates = [(self.pending.find(p), p) for p in PREFIXES if p in self.pending]
+            candidates = [(self.pending.find(p), p) for p in self.prefixes if p in self.pending]
             if not candidates:
-                self.pending = self.pending[-max(map(len, PREFIXES)):]
+                self.pending = self.pending[-max(map(len, self.prefixes)):]
                 return result
             start, prefix = min(candidates)
             self.pending = self.pending[start:]
-            limit = 131072 if prefix in (PREFIX_EVENT, PREFIX_SHEET, PREFIX_REALM, PREFIX_SUGGESTIONS, PREFIX_SUMMARY) else MAX_MESSAGE
+            limit = SHEET_LIMIT if prefix in (PREFIX_EVENT, PREFIX_SUMMARY, *self.sheets) else MAX_MESSAGE
             end = self.pending.find(END, len(prefix))
-            nested_positions = [self.pending.find(p, len(prefix)) for p in PREFIXES]
+            nested_positions = [self.pending.find(p, len(prefix)) for p in self.prefixes]
             nested = min((n for n in nested_positions if n >= 0), default=-1)
             if nested >= 0 and (end < 0 or nested < end):
                 self.errors.append('Mensaje anterior incompleto; se descarta.')
@@ -227,9 +249,9 @@ class Decoder:
                 continue
             if end < 0:
                 if len(self.pending) > limit:
-                    self.errors.append({PREFIX_EVENT: 'AACE1: ', PREFIX_SHEET: 'AACF1: ', PREFIX_REALM: 'AACR1: ',
-                                        PREFIX_SUGGESTIONS: 'AACA1: '}.get(prefix, '') + 'Mensaje demasiado largo.')
-                    self.pending = self.pending[-max(map(len, PREFIXES)):]
+                    label = self.label(prefix) if prefix in (PREFIX_EVENT, *self.sheets) else ''
+                    self.errors.append(label + 'Mensaje demasiado largo.')
+                    self.pending = self.pending[-max(map(len, self.prefixes)):]
                 return result
             payload = self.pending[len(prefix):end]
             self.pending = self.pending[end+len(END):]
@@ -248,18 +270,11 @@ class Decoder:
                     if not self.province_enabled:
                         raise ValueError('AACP1 fuera del contrato instalado.')
                     item = parse_province(payload, self.session)
-                elif prefix == PREFIX_SHEET:
-                    if not self.sheet_categories:
-                        raise ValueError('AACF1 fuera del contrato instalado.')
-                    item = parse_sheet(payload, self.session, self.sheet_categories)
-                elif prefix == PREFIX_REALM:
-                    if not self.realm_categories:
-                        raise ValueError('AACR1 fuera del contrato instalado.')
-                    item = parse_sheet(payload, self.session, self.realm_categories, 'realm_sheet', 'AACR1')
-                elif prefix == PREFIX_SUGGESTIONS:
-                    if not self.suggestion_categories:
-                        raise ValueError('AACA1 fuera del contrato instalado.')
-                    item = parse_sheet(payload, self.session, self.suggestion_categories, 'suggestions', 'AACA1')
+                elif prefix in self.sheets:
+                    protocol, surface, categories, notices = self.sheets[prefix]
+                    if not categories:
+                        raise ValueError(f'{protocol} fuera del contrato instalado.')
+                    item = parse_sheet(payload, self.session, categories, surface, protocol, notices)
                 elif prefix == PREFIX_SUMMARY:
                     if not self.summary_entries:
                         raise ValueError('AACS1 fuera del contrato instalado.')
@@ -280,10 +295,7 @@ class Decoder:
                 if item is not None:
                     result.append(item)
             except (ValueError, UnicodeDecodeError) as error:
-                label = {PREFIX_EVENT: 'AACE1: ', PREFIX_CLOCK: 'AACT1: ', PREFIX_PROVINCE: 'AACP1: ',
-                         PREFIX_SHEET: 'AACF1: ', PREFIX_REALM: 'AACR1: ', PREFIX_SUGGESTIONS: 'AACA1: ',
-                         PREFIX_SUMMARY: 'AACS1: '}.get(prefix, '')
-                self.errors.append(f'{label}{error}')
+                self.errors.append(f'{self.label(prefix)}{error}')
 
     def parse(self, payload: bytes, version: int = 1) -> Item | None:
         if len(payload) > MAX_MESSAGE:

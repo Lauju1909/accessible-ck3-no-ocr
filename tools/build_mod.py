@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.3.1-experimental'
+VERSION = '0.3.4-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -404,21 +404,17 @@ def generate(game: Path, output: Path, session: str, test: bool,
         county_view = (game/'game/gui/window_county_view.gui').read_text(encoding='utf-8-sig')
         (output/'gui/window_county_view.gui').write_text(province_view(county_view, session), encoding='utf-8-sig')
         province_overlays = ('gui/window_county_view.gui',)
-        from character_sheet import adapt_hud as sheet_hud, adapt_window as sheet_window
-        hud = sheet_hud(hud)
         from campaign_summary import adapt_hud as summary_hud
         hud = summary_hud(hud, session)
-        character_window = (game/'game/gui/window_character.gui').read_text(encoding='utf-8-sig')
-        (output/'gui/window_character.gui').write_text(sheet_window(character_window, session), encoding='utf-8-sig')
-        province_overlays += ('gui/window_character.gui',)
-        from realm_sheet import adapt_hud as realm_hud, adapt_window as realm_window
-        hud = realm_hud(hud)
-        my_realm = (game/'game/gui/window_my_realm.gui').read_text(encoding='utf-8-sig')
-        (output/'gui/window_my_realm.gui').write_text(realm_window(my_realm, session), encoding='utf-8-sig')
-        province_overlays += ('gui/window_my_realm.gui',)
-        from suggestions_panel import adapt_hud as suggestions_hud, verify_templates as verify_suggestions
-        verify_suggestions((game/'game/gui/hud_notification_templates.gui').read_text(encoding='utf-8-sig'))
-        hud = suggestions_hud(hud, session)
+        # Hojas de campaña del registro (campaign_sheets): HUD, ventanas adaptadas y auditoría de atajos.
+        from campaign_sheets import SHEETS
+        from sheet_engine import key_bindings
+        bindings = key_bindings((game/'game/gui/shortcuts.shortcuts').read_text(encoding='utf-8-sig'))
+        for sheet in SHEETS:
+            hud, windows = sheet.load().build(game, hud, session, bindings)
+            for relative, text in windows.items():
+                (output/relative).write_text(text, encoding='utf-8-sig')
+                province_overlays += (relative,)
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')
@@ -444,12 +440,12 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['event_accessibility'] = event_contract() if details else {'enabled': False}
     from province_navigation import contract as province_contract, verify as verify_province
     manifest['province_navigation'] = province_contract(province_map) if details else {'enabled': False}
-    from character_sheet import contract as sheet_contract
-    manifest['character_sheet'] = sheet_contract() if details else {'enabled': False}
-    from realm_sheet import contract as realm_contract
-    manifest['realm_sheet'] = realm_contract() if details else {'enabled': False}
-    from suggestions_panel import contract as suggestions_contract
-    manifest['suggestions_panel'] = suggestions_contract() if details else {'enabled': False}
+    from campaign_sheets import SHEETS, manifest_entry
+    manifest['sheets'] = {}
+    for sheet in SHEETS:
+        manifest[sheet.manifest] = sheet.load().contract() if details else {'enabled': False}
+        if details:
+            manifest['sheets'][sheet.window] = manifest_entry(sheet, manifest[sheet.manifest])
     from campaign_summary import contract as summary_contract
     manifest['campaign_summary'] = summary_contract() if details else {'enabled': False}
     manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}

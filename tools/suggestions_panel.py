@@ -24,52 +24,33 @@ alerta» en Campaña.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
+import campaign_sheets
+from campaign_sheets import NATIVE_BLOCKER, PANEL_RAW
+from gui_expr import ONE, ZERO, has_items, minus, more, plus, q, size
 from gui_source import apply_edits, parse
-from sheet_engine import (ACTIVE, ALT_ONLY, CHARACTER_OPENED, CHARACTER_RAW, INDEX, NATIVE_BLOCKER, PAD, PANEL_RAW, PLAIN, REALM_OPENED, ROLLOVER,
-                          SHIFT_ONLY, SUGGESTIONS_OPENED, Category, Custom, Sheet, any_of, tick)
+from sheet_engine import (ACTIVE, ALT_ONLY, INDEX, PAD, PLAIN, ROLLOVER, SHIFT_ONLY, Category, Custom, Sheet, any_of,
+                          resolver, sheet_options, tick)
 from shortcut_diagnostics import get, join, set_value
 
-PROTOCOL = 'AACA1'
-OUTBOX = 'aac_suggestions_outbox'
-NOTIFY = 'aac_suggestions_notify'
+SPEC = campaign_sheets.spec('suggestions')
+PROTOCOL = SPEC.protocol
+OUTBOX = SPEC.outbox
+NOTIFY = dict(SPEC.extra_outboxes)['notify']
 NOTICES = ('', 'open', 'category', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert')
 TOP = 'ActionItemHandler.GetGuiActionItems'
 CHILDREN = 'GuiActionItem.GetImportantActionItems'
 ALERTS = 'InGameTopbar.GetAlertItems'
 UNREAD = 'ActionItemHandler.GetNumberOfUnreadActions'
-ZERO = "'(int32)0'"
-ONE = "'(int32)1'"
 CAMPAIGN = "GetVariableSystem.HasValue('aac_campaign_focus', 'campaign')"
 FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'suggestions')"
-MY_REALM = "IsGameViewOpen('my_realm')"
-
-
-def size(model: str) -> str:
-    return f'GetDataModelSize({model})'
-
-
-def has_items(model: str) -> str:
-    return f'GreaterThan_int32({size(model)}, {ZERO})'
-
-
-def more(model: str) -> str:
-    return f'GreaterThan_int32({size(model)}, Add_int32({INDEX}, {ONE}))'
-
-
-def plus() -> str:
-    return f'IntToString(Add_int32({INDEX}, {ONE}))'
-
-
-def minus(value: str = INDEX) -> str:
-    return f'IntToString(Subtract_int32({value}, {ONE}))'
+# Hojas bajo el panel (F1, F2…): sus flancos deciden si el panel queda encima.
+UNDER = tuple(s for s in campaign_sheets.SHEETS if s is not SPEC)
 
 
 def first_row() -> str:
     return f'GreaterThan_int32({INDEX}, {ZERO})'
-
-
-def q(text: str) -> str:
-    return "'" + text + "'"
 
 
 def marks(dangerous: str, read: str) -> str:
@@ -96,15 +77,6 @@ TIPS_LABEL = join(["Localize('CURRENT_SITUATION_TIPS')",
 ALERT_COUNT = 'aac_sg_alert_count'
 ALERTS_ANY = "GetVariableSystem.HasValue('aac_sg_alerts_any', 'yes')"
 ALERTS_LABEL = f"Concatenate('Alertas', Select_CString({ALERTS_ANY}, Concatenate(', ', {get(ALERT_COUNT)}), ''))"
-
-
-def resolver(s: Sheet, name: str, marker: str, changes: list[tuple[str, str]]) -> str:
-    """Resuelve una marca del cursor en el siguiente pulso, en el widget que tiene los datos."""
-    statements = '\n'.join(set_value(var, value) for var, value in changes)
-    return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({s.live}, {s.cursor_is(marker)})]"
-        {tick(name, statements)}
-    }}'''
 
 
 def nav(focused: str) -> str:
@@ -304,11 +276,13 @@ class SuggestionsSheet(Sheet):
                        (self.v('notice'), "''"), (self.v('detail'), "''"), (self.v('watch'), "'yes'"),
                        (self.v('stuck'), "''")]
 
+    # El aviso de ventana nativa va entre los widgets del panel (panel_widgets).
+    NATIVE_IN_WINDOW = False
+
     def release_changes(self) -> list[tuple[str, str]]:
-        # Con una ventana nativa encima el foco pasa a «native» y no se anuncia «Campaña».
-        focus = f"Select_CString({NATIVE_BLOCKER}, 'native', 'campaign')"
-        return [(name, focus if name == 'aac_campaign_focus' else value)
-                for name, value in super().release_changes() if name != self.v('char')]
+        # Con una ventana nativa encima el foco pasa a «native» (motor, yields); la
+        # identidad es la apertura (aac_sg_session) y no se borra al ceder.
+        return [(name, value) for name, value in super().release_changes() if name != self.v('char')]
 
     def extra_keys(self) -> str:
         # Mayús+Supr: botón nativo «Restablecer» (reset_dismissed), sin atajo propio en el juego.
@@ -330,34 +304,33 @@ class SuggestionsSheet(Sheet):
 
 
 SHEET = SuggestionsSheet(
-    prefix='aac_sg_', root='ActionItemHandler', focus='suggestions', window='suggestions', protocol=PROTOCOL,
-    outbox=OUTBOX, root_widget='aac_suggestions', identity="GetVariableSystem.Get('aac_sg_session')", opened=SUGGESTIONS_OPENED,
-    categories=CATEGORIES, tabs=(), fixed_count=len(CATEGORIES), notices=NOTICES,
-    peers=(('character', CHARACTER_OPENED), ('realm', REALM_OPENED)))
+    **sheet_options(SPEC), root='ActionItemHandler', root_widget='aac_suggestions',
+    identity="GetVariableSystem.Get('aac_sg_session')",
+    categories=CATEGORIES, tabs=(), fixed_count=len(CATEGORIES), notices=NOTICES)
 VARIABLES = SHEET.variables() + tuple(SHEET.v(n) for n in (
     'g', 'gnext', 'from', 'toggled', 'unread', 'readall', 'dismissed', 'pending', 'hold', 'stuck', 'watch', 'native',
-    'native_go', 'native_back', 'native_free', 'session', 'top', 'was', 'cs_was',
-    'mr_was', 'tips_base', 'tips_calm', 'tips_go', 'tips_warm', 'alerts_base', 'alerts_calm', 'alerts_go', 'alerts_warm',
+    'native_go', 'native_back', 'native_free', 'session', 'top', 'was', *(s.tag + '_was' for s in UNDER),
+    'tips_base', 'tips_calm', 'tips_go', 'tips_warm', 'alerts_base', 'alerts_calm', 'alerts_go', 'alerts_warm',
     'alerts_any', 'alert_count')) + ('aac_sg_open', NOTIFY)
 
 
 def order_widget() -> str:
-    """aac_sg_top: el panel es lo último abierto (flanco de subida) frente a F1/F2.
+    """aac_sg_top: el panel es lo último abierto (flanco de subida) frente a las hojas.
 
     Si una hoja se cierra con el panel abierto, el panel vuelve a quedar encima
     (F1 abierta desde una pista con F2 debajo: al cerrarla, el panel y no F2).
+    Hay un flanco por hoja registrada bajo el panel (aac_sg_<hoja>_was).
     """
-    was, cs_was, mr_was = (SHEET.has(n, 'yes') for n in ('was', 'cs_was', 'mr_was'))
+    was = SHEET.has('was', 'yes')
     risen = f'And({PANEL_RAW}, Not({was}))'
-    sheet_risen = f'Or(And({CHARACTER_RAW}, Not({cs_was})), And({MY_REALM}, Not({mr_was})))'
-    sheet_fallen = f'Or(And(Not({CHARACTER_RAW}), {cs_was}), And(Not({MY_REALM}), {mr_was}))'
+    sheet_risen = any_of([f"And({s.raw}, Not({SHEET.has(s.tag + '_was', 'yes')}))" for s in UNDER])
+    sheet_fallen = any_of([f"And(Not({s.raw}), {SHEET.has(s.tag + '_was', 'yes')})" for s in UNDER])
     top = (f"Select_CString(Not({PANEL_RAW}), '', Select_CString({risen}, 'yes', "
            f"Select_CString({sheet_risen}, '', Select_CString({sheet_fallen}, 'yes', {SHEET.g('top')}))))")
     statements = '\n'.join((
         set_value(SHEET.v('top'), top),
         set_value(SHEET.v('was'), f"Select_CString({PANEL_RAW}, 'yes', '')"),
-        set_value(SHEET.v('cs_was'), f"Select_CString({CHARACTER_RAW}, 'yes', '')"),
-        set_value(SHEET.v('mr_was'), f"Select_CString({MY_REALM}, 'yes', '')")))
+        *(set_value(SHEET.v(s.tag + '_was'), f"Select_CString({s.raw}, 'yes', '')") for s in UNDER)))
     return f'''widget = {{ name = aac_sg_order size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick('aac_sg_order', statements)}
@@ -371,7 +344,7 @@ def native_widget() -> str:
     pulsos sin ventana nativa ni hoja abierta, Campaña (y se anuncia).
     """
     native = "GetVariableSystem.HasValue('aac_campaign_focus', 'native')"
-    free = f'And({native}, Not(Or({NATIVE_BLOCKER}, Or({SUGGESTIONS_OPENED}, Or({CHARACTER_OPENED}, {REALM_OPENED})))))'
+    free = f'And({native}, Not(Or({NATIVE_BLOCKER}, {campaign_sheets.any_opened()})))'
     go = f"And({free}, {SHEET.has('native_free', 'yes')})"
     changes = [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                ('aac_campaign_focus', "'campaign'"), ('aac_window', "'campaign'"), ('aac_stack', "'campaign'"),
@@ -475,16 +448,8 @@ def panel_widgets(session: str) -> str:
         {tick('aac_sg_watchdog', statements, '0.25')}
     }}'''
     # Una ventana nativa central o de interacción encima: el HUD devuelve el foco
-    # (SUGGESTIONS_OPENED) y antes se avisa, porque esa ventana aún no se lee.
-    fire = f"And({NATIVE_BLOCKER}, Not({SHEET.has('native', 'yes')}))"
-    statements = '\n'.join((
-        SHEET.guarded([(SHEET.v('notice'), "'native'"), (SHEET.v('detail'), "''"), (SHEET.v('sig'), "''")], SHEET.v('native_go')),
-        set_value(SHEET.v('native'), f"Select_CString({NATIVE_BLOCKER}, 'yes', '')")))
-    statements = set_value(SHEET.v('native_go'), f"Select_CString({fire}, 'yes', '')") + '\n' + statements
-    native = f'''widget = {{ name = aac_sg_native size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{SHEET.live}]"
-        {tick('aac_sg_native', statements)}
-    }}'''
+    # (apertura del panel) y antes se avisa, porque esa ventana aún no se lee.
+    native = SHEET.native_widgets()
     return '\n'.join((bridge, readall, watchdog, native, notifier(session, 'tips', UNREAD, 'newtip', 'tips', 'Nueva pista'),
                       SHEET.window_widgets(session)))
 
@@ -567,6 +532,12 @@ def adapt_hud(source: str, session: str) -> str:
         (roots['meta_info'].closing, roots['meta_info'].closing, '\n' + hud_widgets())])
 
 
+def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """Generación del panel para build_mod: contrato de las plantillas y HUD adaptado."""
+    verify_templates((game / 'game/gui/hud_notification_templates.gui').read_text(encoding='utf-8-sig'))
+    return adapt_hud(hud, session), {}
+
+
 def verify_templates(source: str) -> None:
     """Contrato con hud_notification_templates.gui: lo que el mod reproduce del panel."""
     for marker in ('type notifications_suggestions = widget', 'onclick = "[ActionItemHandler.ToggleList]"',
@@ -587,7 +558,7 @@ def verify_templates(source: str) -> None:
 
 def contract() -> dict[str, object]:
     return dict(enabled=True, protocol=PROTOCOL, window='notifications_suggestions', focus='suggestions',
-                categories={c.key: 'fixed' for c in CATEGORIES}, opened='ActionItemHandler.IsListVisible',
+                categories={c.key: 'fixed' for c in CATEGORIES}, notices=list(NOTICES), opened='ActionItemHandler.IsListVisible',
                 shortcuts={'toggle': 'Tab (nativo)', 'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág',
                            'activate': 'Intro (acción nativa; en un grupo, desplegar o plegar)',
                            'dismiss': 'Supr', 'reset': 'Mayús+Supr', 'read_all': 'Alt+R (nativo)',

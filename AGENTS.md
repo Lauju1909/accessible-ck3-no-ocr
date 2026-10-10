@@ -1,3 +1,31 @@
+## Estado: 0.3.4 experimental, motor de hojas para F3–F8
+
+Petición del jugador: implementar F3, F4, F5, F6 y F8 con poco esfuerzo.
+Decisiones: primero solo lectura; las teclas peligrosas del juego se
+**anuncian** (Intro levanta todos los ejércitos en F3, Alt+1…3 son acciones en
+masa de la Prisión en F5, Intro toma la decisión en su detalle). 0.3.2 y 0.3.3
+ya se usaron en la rama retirada. Evaluación en
+docs/evaluacion-reutilizacion-2026-10-10.md (comparación de las cinco).
+**Registro** `tools/campaign_sheets.py`: una hoja nueva es una línea más su
+módulo; de él salen aperturas, `peers`, orden frente al panel,
+`NATIVE_BLOCKER`, `PARENTS`, `OUTBOXES`, limpieza, generación y la entrada
+`sheets` del manifiesto, que la compañera lee sin código por hoja. Motor:
+`NestedRows`, `Scalar.action`, `Rows.available`, cesión ante ventanas nativas
+para cualquier hoja (`yields`), `NativeKey` (aviso `nativekey`) y auditoría de
+atajos por tecla física con herencia de tipos (`build_mod` rechaza conflictos
+no declarados). Utilidades en `tools/gui_expr.py`; reconocimiento en
+`tools/survey_window.py`; arnés `tests/sheet_harness.py`. Salida de F1, F2 y
+Pistas idéntica salvo el orden del vigilante de Alt+Z en `meta_info` y de la
+limpieza en `frontend_main.gui`. 433 pruebas y 25 de instalación aprobadas.
+Run 2246f8b9 (sesión ca3ae86f): **regresión sin fallos** en Pistas (grupos,
+Alertas, Intro con aviso de ventana nativa y vuelta a Campaña), F1 (categorías,
+Intro sobre el regente, Retroceso sin historial), F2 (Resumen, Dominio en ambos
+sentidos, Ingresos, pestañas pendientes), F2 → F1 → F2 sin «Campaña» y F1 con
+Alt+Z abierto; 2051 eventos sin errores de decodificación, sin
+`console.cpp:1245` y sin errores del mod en `error.log`. No se probaron Tab
+sobre F2 ni desplegar posesiones vacías (salida idéntica a 0.3.1). Ver
+docs/motor-hojas-0.3.4.md.
+
 ## Hallazgo (10 de octubre de 2026): Intro en el menú principal
 
 La 0.3.3 del menú de pausa (rama `trabajo/menu-pausa-0.3.3`, retirada; `main`

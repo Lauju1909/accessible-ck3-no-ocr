@@ -101,7 +101,12 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       character_sheet=sheet_categories,
                       campaign_summary=summary_entries,
                       realm_sheet=realm_categories,
-                      suggestions=suggestion_categories)
+                      suggestions=suggestion_categories,
+                      sheets=manifest.get('sheets', {}))
+    # Procedencia de cada hoja en reader.jsonl (registro campaign_sheets desde 0.3.4).
+    sheet_sources = {'character_sheet': 'native-character-window/', 'realm_sheet': 'native-my-realm-window/',
+                     'suggestions': 'native-suggestions-panel/',
+                     **{surface: entry['source'] for surface, entry in manifest.get('sheets', {}).items()}}
     gui_config = manifest.get('gui_diagnostics', {})
     gui_decoder = DiagnosticDecoder(manifest['session'], gui_config.get('targets', []))
     probe_feedback = CharacterProbeFeedback(manifest['session'], manifest.get('character_probe', {}))
@@ -325,8 +330,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             collections.observe(item.session, item.path[-1], item.generation, item.revision)
                         recorder.write({'event': item.surface, 'message': asdict(item), 'text': item.speech,
                                         'foreground': active})
-                        native = {'character_sheet': 'native-character-window/', 'realm_sheet': 'native-my-realm-window/',
-                                  'suggestions': 'native-suggestions-panel/'}[item.surface]
+                        native = sheet_sources[item.surface]
                         item = Item(item.session, item.surface, item.generation, item.revision,
                             item.identity, item.identity, item.category, True, item.text, '', role='text',
                             source=native + item.category, speech_override=item.speech)

@@ -1,0 +1,114 @@
+"""Expresiones GUI comunes de la partida: modificadores, números, listas y ciclos.
+
+Antes repetidas en sheet_engine, realm_sheet, suggestions_panel y campaign_summary
+(docs/evaluacion-reutilizacion-2026-10-10.md). Solo construyen texto; no dependen
+de ninguna hoja.
+"""
+from __future__ import annotations
+
+from shortcut_diagnostics import join
+
+ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
+PLAIN = 'Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))'
+ALT_ONLY = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))'
+SHIFT_ONLY = 'And(IsShiftDown, Not(Or(IsCtrlDown, IsAltDown)))'
+YES = "'(bool)yes'"
+INDEX = 'PdxGuiWidget.GetIndexInDataModel'
+ZERO = "'(int32)0'"
+ONE = "'(int32)1'"
+# El relleno fuerza el volcado de debug.log; se guarda una vez y no en cada productor.
+PAD = "'" + 'x' * 8192 + "'"
+ROLLOVER = "'" + 'r' * 4095 + "'"
+
+
+def chain(options: list[tuple[str, str]], fallback: str) -> str:
+    """Primera opción cuya condición se cumple; Select_CString no cortocircuita."""
+    result = fallback
+    for condition, value in reversed(options):
+        result = f'Select_CString({condition}, {value}, {result})'
+    return result
+
+
+def any_of(options: list[str]) -> str:
+    result = options[-1]
+    for option in reversed(options[:-1]):
+        result = f'Or({option}, {result})'
+    return result
+
+
+def tick(name: str, statements: str, duration: str = '0.05') -> str:
+    # Los productores se muestran y ocultan con el cursor: _show reanuda el ciclo.
+    return f'''state = {{ name = {name}_wait trigger_on_create = yes duration = {duration} next = {name}_step on_finish = "[NOP]" }}
+        state = {{ name = _show duration = 0.01 next = {name}_step on_finish = "[NOP]" }}
+        state = {{ name = {name}_step duration = 0.01 next = {name}_wait {statements} }}'''
+
+
+# --- números ---
+def num(value: str) -> str:
+    return f'IntToString({value})'
+
+
+def fixed(value: str) -> str:
+    return f'IntToString(FixedPointToInt({value}))'
+
+
+def signed(value: str) -> str:
+    return f"Select_CString(GreaterThan_int32({value}, '(int32)0'), Concatenate('+', IntToString({value})), IntToString({value}))"
+
+
+def labelled(label: str, value: str) -> str:
+    return join([f"'{label}: '", value])
+
+
+def tenths(value: str) -> str:
+    return f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)10'))"
+
+
+def whole(value: str) -> str:
+    """Entero redondeado como el formato nativo |0, sin «-0»."""
+    t = tenths(value)
+    return join([f"Select_CString(LessThan_int32({t}, '(int32)-4'), '-', '')",
+                 f"IntToString(Divide_int32(Add_int32(Abs_int32({t}), '(int32)5'), '(int32)10'))"])
+
+
+def balance(value: str) -> str:
+    """Balance mensual con signo y un decimal, como el formato nativo |=1 («+9,7»)."""
+    t = tenths(value)
+    return join([f"Select_CString(LessThan_int32({t}, '(int32)0'), '-', '+')",
+                 f"IntToString(Divide_int32(Abs_int32({t}), '(int32)10'))", "','",
+                 f"IntToString(Modulo_int32(Abs_int32({t}), '(int32)10'))"])
+
+
+def decimal(value: str) -> str:
+    """Un decimal redondeado, como el formato nativo |1 («2,7»), sin «-0,0»."""
+    hundredths = f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)100'))"
+    t = f"Divide_int32(Add_int32(Abs_int32({hundredths}), '(int32)5'), '(int32)10')"
+    return join([f"Select_CString(LessThan_int32({hundredths}, '(int32)-4'), '-', '')",
+                 f"IntToString(Divide_int32({t}, '(int32)10'))", "','",
+                 f"IntToString(Modulo_int32({t}, '(int32)10'))"])
+
+
+# --- modelos ---
+def size(model: str) -> str:
+    return f'GetDataModelSize({model})'
+
+
+def has_items(model: str) -> str:
+    return f'GreaterThan_int32({size(model)}, {ZERO})'
+
+
+def more(model: str, index: str = INDEX) -> str:
+    """Hay otro elemento tras «index» en el modelo."""
+    return f'GreaterThan_int32({size(model)}, Add_int32({index}, {ONE}))'
+
+
+def plus(value: str = INDEX) -> str:
+    return f'IntToString(Add_int32({value}, {ONE}))'
+
+
+def minus(value: str = INDEX) -> str:
+    return f'IntToString(Subtract_int32({value}, {ONE}))'
+
+
+def q(text: str) -> str:
+    return "'" + text + "'"

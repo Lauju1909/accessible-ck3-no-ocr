@@ -1,14 +1,16 @@
 """Arbitraje GUI de Nueva partida y modales observados en sus ciclos de vida."""
 from __future__ import annotations
 
+import campaign_sheets
 from gui_source import apply_edits, parse
 
 
+# Las hojas de campaña (F1, F2, Pistas…) salen de su registro.
 PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
            'rules': ['bookmarks', 'lobby', 'geography', 'lobby_character'], 'rules_preset': ['rules'],
            'dlc': ['bookmarks'], 'dlc_info': ['bookmarks', 'dlc'],
            'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby'], 'lobby_character': ['geography'], 'campaign': [''], 'event': ['campaign'],
-           'character_sheet': ['campaign'], 'realm_sheet': ['campaign'], 'suggestions': ['campaign']}
+           **campaign_sheets.parents()}
 MODALS = ('rules', 'rules_preset', 'dlc_info')
 
 

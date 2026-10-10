@@ -15,13 +15,16 @@ de forma explícita: dentro de las filas, «Character» es la persona de la fila
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
+import campaign_sheets
 from gui_source import apply_edits, parse
-from sheet_engine import (ACTIVE, CHARACTER_OPENED, PLAIN, REALM_OPENED, SUGGESTIONS_OPENED, YES, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num,
-                          signed)
+from sheet_engine import (ACTIVE, PLAIN, YES, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
+                          signed, window_output)
 from shortcut_diagnostics import get, join, set_value
 
-OUTBOX = 'aac_character_outbox'
+SPEC = campaign_sheets.spec('character')
+OUTBOX = SPEC.outbox
 SOURCE = 'game/gui/window_character.gui'
 W = 'CharacterWindow.GetCharacter'
 FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'character')"
@@ -250,12 +253,11 @@ def _tab_label(tab: str, key: str) -> str:
 
 
 SHEET = CharacterSheet(
-    prefix='aac_cs_', root=W, focus='character', window='character_sheet', protocol='AACF1', outbox=OUTBOX,
-    root_widget='aac_character_sheet', identity=CHAR_ID,
     # El _show nativo de la ventana fija aac_cs_open (adapt_window); el HUD lo observa.
-    opened=CHARACTER_OPENED, peers=(('realm', REALM_OPENED), ('suggestions', SUGGESTIONS_OPENED)),
+    **sheet_options(SPEC), root=W, root_widget='aac_character_sheet', identity=CHAR_ID,
     categories=CATEGORIES, tabs=tuple(Tab(tab, f"CharacterWindow.IsTabShown('{tab}')", _tab_label(tab, key)) for tab, key in TABS),
-    fixed_count=len(FIXED), notices=NOTICES)
+    # Retroceso es del botón nativo button_back con historial; la hoja solo avisa sin él.
+    fixed_count=len(FIXED), notices=NOTICES, shared_keys=('go_back_2',))
 VARIABLES = SHEET.variables()
 
 
@@ -296,9 +298,14 @@ def adapt_hud(source: str) -> str:
     return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets())])
 
 
+def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """Generación de la hoja para build_mod: HUD y ventana adaptada y auditada."""
+    return adapt_hud(hud), window_output(SHEET, game, SOURCE, adapt_window, session, bindings)
+
+
 def contract() -> dict[str, object]:
     return dict(enabled=True, protocol='AACF1', window='character_window', focus='character',
-                categories={c.key: c.tab or 'fixed' for c in CATEGORIES},
+                categories={c.key: c.tab or 'fixed' for c in CATEGORIES}, notices=list(NOTICES),
                 shortcuts={'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
                            'open': 'Intro (retratos)', 'back': 'Retroceso (nativo)', 'repeat': 'Alt+V',
                            'detail': 'Shift+V', 'close': 'Escape (nativo)'},

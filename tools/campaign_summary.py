@@ -16,17 +16,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from gui_expr import ACTIVE, ALT_ONLY, PAD, PLAIN, SHIFT_ONLY, balance, chain, tenths, whole
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import get, join, set_value
 from campaign_clock import SPEED
 
 OUTBOX = 'aac_summary_outbox'
-ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
 CAMPAIGN = "GetVariableSystem.HasValue('aac_campaign_focus', 'campaign')"
 OPEN = "GetVariableSystem.HasValue('aac_summary_open', 'yes')"
-PLAIN = 'Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))'
-ALT_ONLY = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))'
-SHIFT_ONLY = 'And(IsShiftDown, Not(Or(IsCtrlDown, IsAltDown)))'
 LIVE = f'And({ACTIVE}, And({CAMPAIGN}, Not(IsPauseMenuShown)))'
 TOGGLE = f'And({LIVE}, {ALT_ONLY})'
 NAV = f'And({LIVE}, And({OPEN}, {PLAIN}))'
@@ -37,27 +34,6 @@ P = 'GetPlayer'
 KINDS = ('open', 'move', 'detail', 'close')
 VARIABLES = ('aac_summary_open', 'aac_summary_cursor', 'aac_summary_request', 'aac_summary_generation',
              'aac_summary_revision', 'aac_summary_alive', 'aac_summary_missing', 'aac_summary_pad', OUTBOX)
-# El relleno fuerza el volcado de debug.log; se guarda una vez al pulsar Alt+Z y no en cada productor.
-PAD = "'" + 'x' * 8192 + "'"
-
-
-def tenths(value: str) -> str:
-    return f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)10'))"
-
-
-def whole(value: str) -> str:
-    """Entero redondeado como el formato nativo |0, sin «-0»."""
-    t = tenths(value)
-    return join([f"Select_CString(LessThan_int32({t}, '(int32)-4'), '-', '')",
-                 f"IntToString(Divide_int32(Add_int32(Abs_int32({t}), '(int32)5'), '(int32)10'))"])
-
-
-def balance(value: str) -> str:
-    """Balance mensual con signo y un decimal, como el formato nativo |=1 («+9,7»)."""
-    t = tenths(value)
-    return join([f"Select_CString(LessThan_int32({t}, '(int32)0'), '-', '+')",
-                 f"IntToString(Divide_int32(Abs_int32({t}), '(int32)10'))", "','",
-                 f"IntToString(Modulo_int32(Abs_int32({t}), '(int32)10'))"])
 
 
 def resource(label: str, value: str, monthly: str, level: tuple[str, str] | None = None) -> str:
@@ -134,14 +110,6 @@ ENTRIES = (
 FIRST = ENTRIES[0].key
 if ENTRIES[0].available != "'(bool)yes'":
     raise ValueError('El primer valor del resumen debe estar siempre disponible.')
-
-
-def chain(options: list[tuple[str, str]], fallback: str) -> str:
-    """Primera opción cuya condición se cumple; Select_CString no cortocircuita."""
-    result = fallback
-    for condition, value in reversed(options):
-        result = f'Select_CString({condition}, {value}, {result})'
-    return result
 
 
 def cursor_is(key: str) -> str:

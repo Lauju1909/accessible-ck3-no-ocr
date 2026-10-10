@@ -10,7 +10,8 @@ import re
 from collection_model import _clean_description
 from event_model import EVENT_ICONS
 
-NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert')
+NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert',
+           'nativekey')
 # Avisos de Campaña del panel de Pistas: no mueven el foco ni la pila de ventanas.
 CAMPAIGN_NOTICES = ('newtip', 'newalert')
 KINDS = ('scalar', 'row', 'empty')
@@ -109,6 +110,14 @@ class CharacterSheetMessage:
             return self.suggestion_speech
         if self.notice == 'nohistory':
             return 'No hay ninguna ficha anterior.'
+        # Motor de hojas 0.3.4: avisos comunes a cualquier hoja nueva.
+        if self.notice == 'nativekey':
+            # Tecla del juego que actuó en la ventana (decisión del jugador: se anuncia).
+            return self.text.rstrip('.') + '.'
+        if self.notice == 'native':
+            return 'Ventana del juego sin lectura todavía. La hoja queda en espera; Escape la cierra.'
+        if self.notice == 'activate':
+            return 'Activada.'
         if self.detail:
             if self.category in PERSON_CATEGORIES or self.category.startswith(('fam_', 'rel_')):
                 # La relación detallada llega una por línea: «heredero jugable, hijo, Administrador, Caballero».
@@ -150,7 +159,7 @@ class CharacterSheetMessage:
 
 
 def parse_sheet(payload: bytes, session: str, categories: dict[str, str], surface: str = 'character_sheet',
-                protocol: str = 'AACF1') -> CharacterSheetMessage | None:
+                protocol: str = 'AACF1', notices: tuple[str, ...] | None = None) -> CharacterSheetMessage | None:
     text = payload.decode('utf-8', errors='strict')
     pattern = r'\|'.join(['(.*?)'] + [f'{s}\\|(.*?)' for s in SECTIONS])
     match = re.fullmatch(pattern, text, re.DOTALL)
@@ -165,7 +174,8 @@ def parse_sheet(payload: bytes, session: str, categories: dict[str, str], surfac
         return None
     if not re.fullmatch('g{1,4096}', gen) or not re.fullmatch('r{1,4096}', rev):
         raise ValueError(f'Secuencia {protocol} inválida.')
-    if notice not in NOTICES or detail not in ('0', '1') or kind not in KINDS:
+    # Con el manifiesto de 0.3.4 cada hoja declara sus avisos; sin él, la lista común.
+    if notice not in (NOTICES if notices is None else notices) or detail not in ('0', '1') or kind not in KINDS:
         raise ValueError(f'Aviso, detalle o tipo {protocol} inválido.')
     if category not in categories:
         raise ValueError(f'Categoría {protocol} ajena al contrato.')

@@ -18,13 +18,17 @@ siguiente pulso el widget que sí los tiene.
 """
 from __future__ import annotations
 
-from campaign_summary import whole
+from pathlib import Path
+
+import campaign_sheets
+from gui_expr import ONE, ZERO, decimal, has_items, minus, more, plus, size, whole
 from gui_source import apply_edits, parse
-from sheet_engine import (CHARACTER_OPENED, INDEX, PLAIN, REALM_OPENED, SUGGESTIONS_OPENED, Category, Custom, Scalar, Sheet, Tab,
-                          num, tick)
+from sheet_engine import (INDEX, PLAIN, Category, Custom, Scalar, Sheet, Tab, num, pending, sheet_options, tick,
+                          window_output)
 from shortcut_diagnostics import get, join, set_value
 
-OUTBOX = 'aac_realm_outbox'
+SPEC = campaign_sheets.spec('realm')
+OUTBOX = SPEC.outbox
 SOURCE = 'game/gui/window_my_realm.gui'
 P = 'MyRealmWindow.GetCharacter'
 NOTICES = ('', 'open', 'category', 'tab')
@@ -36,38 +40,6 @@ TABS = (Tab('domain', DOMAIN_TAB, "Localize('MY_REALM_WINDOW_HEADER')"),
         Tab('subjects', BOOKMARK.format('subjects'), "Localize('MY_REALM_WINDOW_BODY_TITLE_SUBJECTS')"),
         Tab('laws', BOOKMARK.format('laws'), "Localize('MY_REALM_WINDOW_BODY_TITLE_LAWS')"),
         Tab('succession', BOOKMARK.format('succession'), "Localize('MY_REALM_WINDOW_BODY_TITLE_SUCCESSION')"))
-ZERO = "'(int32)0'"
-ONE = "'(int32)1'"
-
-
-def decimal(value: str) -> str:
-    """Un decimal redondeado, como el formato nativo |1 («2,7»), sin «-0,0»."""
-    hundredths = f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)100'))"
-    t = f"Divide_int32(Add_int32(Abs_int32({hundredths}), '(int32)5'), '(int32)10')"
-    return join([f"Select_CString(LessThan_int32({hundredths}, '(int32)-4'), '-', '')",
-                 f"IntToString(Divide_int32({t}, '(int32)10'))", "','",
-                 f"IntToString(Modulo_int32({t}, '(int32)10'))"])
-
-
-def size(model: str) -> str:
-    return f'GetDataModelSize({model})'
-
-
-def more(model: str, index: str = INDEX) -> str:
-    """Hay otro elemento tras «index» en el modelo."""
-    return f'GreaterThan_int32({size(model)}, Add_int32({index}, {ONE}))'
-
-
-def has_items(model: str) -> str:
-    return f'GreaterThan_int32({size(model)}, {ZERO})'
-
-
-def plus(value: str) -> str:
-    return f'IntToString(Add_int32({value}, {ONE}))'
-
-
-def minus(value: str) -> str:
-    return f'IntToString(Subtract_int32({value}, {ONE}))'
 
 
 # --- Resumen: cabecera nativa (widget_my_realm_header) ---
@@ -320,13 +292,9 @@ def income(tab: str) -> Category:
     ), f"GreaterThan_int32({P}.RealmSize, {ZERO})", tab=tab)
 
 
-def pending(tab: Tab) -> Category:
-    return Category(tab.key + '_pending', tab.label, (), empty="'Lectura pendiente.'", tab=tab.key)
-
-
 # Intro sobre una persona abre F1: si Mi señorío sigue abierto, cede el foco a la
 # ficha (aac_cs_open) y lo recupera al cerrarla, sin pasar por «Campaña».
-OPENED = REALM_OPENED
+OPENED = campaign_sheets.opened(SPEC)
 CATEGORIES = (SUMMARY, DOMAIN, income('domain'), pending(TABS[1]), income('subjects'), pending(TABS[2]),
               pending(TABS[3]))
 
@@ -337,10 +305,8 @@ class RealmSheet(Sheet):
 
 
 SHEET = RealmSheet(
-    prefix='aac_mr_', root=P, focus='realm', window='realm_sheet', protocol='AACR1', outbox=OUTBOX,
-    root_widget='aac_realm_sheet', identity=f'UIntToString({P}.GetID)',
-    opened=OPENED, categories=CATEGORIES, tabs=TABS, fixed_count=1, notices=NOTICES,
-    peers=(('character', CHARACTER_OPENED), ('suggestions', SUGGESTIONS_OPENED)))
+    **sheet_options(SPEC), root=P, root_widget='aac_realm_sheet', identity=f'UIntToString({P}.GetID)',
+    categories=CATEGORIES, tabs=TABS, fixed_count=1, notices=NOTICES)
 VARIABLES = SHEET.variables() + ('aac_mr_d', 'aac_mr_c', 'aac_mr_from', 'aac_mr_toggled')
 
 
@@ -373,9 +339,14 @@ def adapt_hud(source: str) -> str:
     return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets())])
 
 
+def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """Generación de la hoja para build_mod: HUD y ventana adaptada y auditada."""
+    return adapt_hud(hud), window_output(SHEET, game, SOURCE, adapt_window, session, bindings)
+
+
 def contract() -> dict[str, object]:
     return dict(enabled=True, protocol='AACR1', window='my_realm_window', focus='realm',
-                categories={c.key: c.tab or 'fixed' for c in CATEGORIES}, opened=OPENED,
+                categories={c.key: c.tab or 'fixed' for c in CATEGORIES}, notices=list(NOTICES), opened=OPENED,
                 tab_source='bookmark',
                 shortcuts={'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
                            'open': 'Intro (señor, posesiones, posesiones vacías)', 'repeat': 'Alt+V',

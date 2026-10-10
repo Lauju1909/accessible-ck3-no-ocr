@@ -1,4 +1,11 @@
-# Alfred's Accessible CK3 — 0.3.1 experimental
+# Alfred's Accessible CK3 — 0.3.4 experimental
+
+**0.3.4: motor preparado para F3, F4, F5, F6 y F8.**
+No añade nada que se oiga: F1, F2, Pistas y Alt+Z funcionan igual que en
+0.3.1 (prueba de regresión del jugador sin fallos). Por dentro, cada hoja nueva se registra con una línea, el motor admite
+listas de dos niveles, Intro sobre datos sueltos y anuncios de las teclas
+peligrosas del juego, y la generación se niega si una tecla del mod choca con
+una del juego sin decidir qué hacer. [Diseño](docs/motor-hojas-0.3.4.md).
 
 **0.3.1: Pistas y alertas (Tab); pendiente de prueba con lector.**
 Tab abre las Pistas y lee cuántas hay sin leer y la primera. Arriba/Abajo
