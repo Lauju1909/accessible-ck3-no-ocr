@@ -1,3 +1,15 @@
+## Hallazgo (10 de octubre de 2026): Intro en el menú principal
+
+La 0.3.3 del menú de pausa (rama `trabajo/menu-pausa-0.3.3`, retirada; `main`
+volvió a 0.3.1) dejó a Intro sin efecto en Continuar y Nueva partida. Sondas
+físicas A, B, C y C1 sobre 0.3.1: la causa son los atajos puestos en controles
+**nativos creados por el código de Configuración** (casilla, botón de acción):
+se quedan la tecla en el menú principal aunque su `enabled` sea falso. Los
+receptores propios con `enabled` falso no (raíz de Configuración y del menú de
+pausa). **Regla:** no poner `shortcut` en controles nativos de Configuración y
+comprobar Continuar y Nueva partida antes de entregar atajos en ventanas que
+existen ocultas en el menú principal. Ver docs/sonda-intro-menu-principal.md.
+
 ## Estado: 0.3.1 experimental, Pistas y alertas (Tab), sonda
 
 Plan y decisiones del jugador en docs/plan-pistas.md: marcar leídas solo con
