@@ -18,7 +18,7 @@ from pathlib import Path
 import campaign_sheets
 import main_tab_sheet
 from sheet_engine import Category, NativeKey, Scalar, Sheet, sheet_options
-from shortcut_diagnostics import join, set_value
+from shortcut_diagnostics import join
 
 SPEC = campaign_sheets.spec('decision_detail')
 SOURCE = 'game/gui/window_decisions_detail.gui'
@@ -59,15 +59,7 @@ MARKERS = (f'onclick = "[{D}.Confirm]"', f'onclick = "[{D}.ToggleCustomWidgetSta
 
 
 def adapt_window(source: str, session: str) -> str:
-    root = main_tab_sheet.root_block(source, ROOT)
-    edits = []
-    for state in root.children:
-        if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
-            value = "'yes'" if state.get('name') == '_show' else "''"
-            edits.append((state.closing, state.closing, '\n' + set_value('aac_dd_open', value, 'on_start')))
-    if len(edits) != 2:
-        raise ValueError(f'Ciclo de vida de {ROOT} no reconocido.')
-    return main_tab_sheet.adapt_root(source, SHEET, ROOT, MARKERS, session, edits)
+    return main_tab_sheet.adapt_dialog(source, SHEET, ROOT, MARKERS, session)
 
 
 def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:

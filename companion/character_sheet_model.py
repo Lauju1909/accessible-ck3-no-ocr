@@ -40,10 +40,14 @@ SHEET_ICONS = {**EVENT_ICONS, 'control_icon': 'Control', 'supply_icon': 'Suminis
 ICON_PATTERNS = ((re.compile(r'piety_level_\d+_icon\w*'), 'Nivel de devoción'),
                  (re.compile(r'prestige_level_\d+_icon\w*'), 'Nivel de fama'),
                  (re.compile(r'piety_icon\w*'), 'Piedad'), (re.compile(r'prestige_icon\w*'), 'Prestigio'))
-ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)!')
+# Run dd93601f (0.3.6): la aptitud de un candidato trae parámetros («aptitude:4:inherit_color!»);
+# sin ellos el \x16 quedaba suelto y la compañera rechazaba el mensaje (caracteres de control).
+ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)(?::[A-Za-z0-9_:]*)?!')
 # Run b08952f1 (resumen Alt+Z): iconos de nivel que preceden a su nombre
 # («Desconocido», «Calidad decente»); se omiten sin registrarlos como desconocidos.
-SILENT_ICONS = re.compile(r'(?:dynasty_prestige_icon|army_quality_icon)_\d+\w*')
+# La aptitud va seguida de su nombre («Buena»): su icono no se dice.
+# Run de las 0.3.6 (15:00): la relación «Tu Médico personal» trae el icono del puesto.
+SILENT_ICONS = re.compile(r'(?:dynasty_prestige_icon|army_quality_icon)_\d+\w*|aptitude|\w+_court_position_icon')
 # Iconos sin significado conocido; se omiten (suelen acompañar a su etiqueta) y se registran.
 unknown_icons: set[str] = set()
 
@@ -65,7 +69,8 @@ def clean_sheet_text(value: str) -> str:
         else:
             icons[icon] = meaning
     value = ICON.sub(lambda match: match.group(0) if match.group(1) in icons else ' ', value)
-    return _clean_description(value, {**SHEET_ICONS, **icons})
+    # Run dd93601f: los salarios terminan en «icono!/mes» y se oía «0.16 Oro. /mes».
+    return re.sub(r'\. ?/mes\b', ' al mes', _clean_description(value, {**SHEET_ICONS, **icons}))
 
 
 # Decisión del jugador (docs/plan-pistas.md): los tooltips del panel dicen la tecla, no el clic.
@@ -127,7 +132,8 @@ class CharacterSheetMessage:
                 # La relación detallada llega una por línea: «heredero jugable, hijo, Administrador, Caballero».
                 # 0.3.5: sobre uno mismo la línea ya trae punto («Eres tú.») y se oía «Eres tú..».
                 return ', '.join(line.strip() for line in self.text.splitlines() if line.strip()).rstrip('.') + '.'
-            return self.text
+            # Run dd93601f: tooltips que acaban en punto seguidos de «. Efecto…» sonaban «señor..».
+            return DOUBLE_STOP.sub('.', self.text)
         parts: list[str] = []
         # Al abrir basta el nombre con la edad; «Ficha de personaje. Identidad» sobraba (run d3e9cc6f).
         if self.notice == 'tab' and self.tab_label:

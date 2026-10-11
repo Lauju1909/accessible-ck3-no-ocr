@@ -63,6 +63,11 @@ class SheetSpec:
         return importlib.import_module(self.module)
 
 
+def open_now(sheet: SheetSpec) -> str:
+    """Apertura efectiva de la hoja calculada en su último pulso del HUD (Sheet.hud_widgets)."""
+    return f"GetVariableSystem.HasValue('{sheet.prefix}open_now', 'yes')"
+
+
 class Registry:
     """Relaciones entre las hojas registradas; todo se deriva del orden y de la capa."""
 
@@ -129,8 +134,15 @@ class Registry:
         return f'And({sheet.raw}, {rest})'
 
     def peers(self, sheet: SheetSpec) -> tuple[tuple[str, str], ...]:
-        """(foco, apertura) de las demás hojas: traspaso directo sin «Campaña» intermedia."""
-        return tuple((s.focus, self.opened(s)) for s in self.sheets if s is not sheet)
+        """(foco, apertura) de las demás hojas: traspaso directo sin «Campaña» intermedia.
+
+        0.3.6: la apertura de cada hoja la calcula solo su propio HUD al principio de
+        su pulso (<prefijo>open_now); las demás leen esa variable. Antes cada hoja
+        repetía la apertura completa de todas las otras (9 × 8 con nueve hojas, y
+        cuadrático con cada hoja nueva). El margen de dos pulsos del cierre cubre el
+        desfase de un pulso entre hojas.
+        """
+        return tuple((s.focus, open_now(s)) for s in self.sheets if s is not sheet)
 
     def any_opened(self) -> str:
         """Alguna hoja tiene la ventana abierta y efectiva (el panel primero)."""
@@ -159,9 +171,23 @@ SHEETS = (
     # inventario de dev-common.ps1). Run 40fddfa9: CK3 falló al cerrarlo con Escape cuando el
     # HUD consultaba IsGameViewOpen('decision_detail'), que el juego no usa nunca; la apertura
     # mira solo sus _show/_hide nativos, como F1.
+    # 0.3.6 (run 8311c665): confirmaciones del juego (base_dialog), encima de todo lo que
+    # no sea F1: «Despedir consejero» al reemplazar a un vasallo poderoso.
+    SheetSpec('game_dialog', 'game_dialog_sheet', 'aac_gd_', 'AACG1', 'aac_game_dialog_outbox',
+              "GetVariableSystem.HasValue('aac_gd_open', 'yes')", 'maintab', 'game_dialog_sheet', 'game_dialog_sheet',
+              'native-game-dialog-window/', side='any'),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
+    # 0.3.6: diálogos con lista de candidatos que se abren encima de F4 y F5 (o desde una
+    # pista); como el detalle, su apertura es su _show/_hide y su lado no está comprobado
+    # (la sonda AACZ1 lo dirá).
+    SheetSpec('council_choice', 'council_choice_sheet', 'aac_pc_', 'AACU1', 'aac_council_choice_outbox',
+              "GetVariableSystem.HasValue('aac_pc_open', 'yes')", 'maintab', 'council_choice_sheet', 'council_choice_sheet',
+              'native-council-choice-window/', yields=True, side='any'),
+    SheetSpec('court_appoint', 'court_appoint_sheet', 'aac_ap_', 'AACX1', 'aac_court_appoint_outbox',
+              "GetVariableSystem.HasValue('aac_ap_open', 'yes')", 'maintab', 'court_appoint_sheet', 'court_appoint_sheet',
+              'native-court-appoint-window/', yields=True, side='any'),
     SheetSpec('realm', 'realm_sheet', 'aac_mr_', 'AACR1', 'aac_realm_outbox',
               "IsGameViewOpen('my_realm')", 'maintab', 'realm_sheet', 'realm_sheet', 'native-my-realm-window/',
               side=MAIN_TAB_SIDE),

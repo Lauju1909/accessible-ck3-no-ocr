@@ -7,9 +7,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from build_mod import GAME  # noqa: E402
 import campaign_sheets  # noqa: E402
+import council_choice_sheet as pc  # noqa: E402
 import council_sheet as cn  # noqa: E402
+import court_appoint_sheet as ap  # noqa: E402
 import court_sheet as ct  # noqa: E402
 import decision_detail_sheet as dd  # noqa: E402
+import game_dialog_sheet as gd  # noqa: E402
 import decisions_sheet as dc  # noqa: E402
 from gui_expr import years  # noqa: E402
 from gui_source import parse  # noqa: E402
@@ -23,7 +26,7 @@ from test_gui_diagnostics import GuiEvaluator  # noqa: E402
 SESSION = 'main-tab-test'
 GUI = GAME / 'game/gui'
 BINDINGS = key_bindings((GUI / 'shortcuts.shortcuts').read_text(encoding='utf-8-sig'))
-MODULES = (mv, cn, ct, ig, dc, dd)
+MODULES = (mv, cn, ct, ig, dc, dd, pc, ap)
 # Localización mínima para leer las pruebas; una clave ausente se lee tal cual.
 LOC = {
     'COUNCIL_WINDOW_PLAYER_COUNCIL': 'Tu consejo', 'INTRIGUE_WINDOW_PRISONERS': 'Prisioneros',
@@ -42,7 +45,7 @@ LOC = {
     'MAA_UNSTATIONED': 'Desacantonado', 'MV_MERCENARIES_SELECTION_MERCENARIES': 'Mercenarios',
     'MV_MERCENARIES_SELECTION_HIREABLE_RULERS': 'Mercenarios especiales', 'MV_HOLY_ORDERS': 'Órdenes militares',
     'MV_MERCENARIES_STATUS_COMMANDED': 'Bajo tu mando', 'MV_MERCENARIES_STATUS_AVAILABLE': 'Disponibles',
-    'HIRED_TROOPS_VIEW_NOT_AVAILABLE': 'Ya contratadas', 'MILITARY_VIEW_HIRED_TROOPS': 'Mercenarios y órdenes militares',
+    'HIRED_TROOPS_VIEW_NOT_AVAILABLE': 'Ya contratadas', 'APPOINT_COURT_POSITION_VIEW_appoint_button': 'Nombrar', 'MILITARY_VIEW_HIRED_TROOPS': 'Mercenarios y órdenes militares',
 }
 
 
@@ -87,19 +90,44 @@ def task(position: str, name: str, who: Obj = NOBODY, target: str = '', eta: str
                GetScopes=None, GetTaskTypeOrDefault=Obj(GetName=name, GetEffectDesc=lambda scopes: f'Efecto de {name}'))
 
 
-def post(active: Obj, skill: tuple[str, int] = ('Diplomacia', 12)) -> Obj:
-    return Obj(GetActiveCouncilTask=active, GetMainSkillItem=Obj(GetName=skill[0], GetValue=skill[1]))
+class Logged(Obj):
+    """Acción nativa sin argumentos: leerla la registra (como un onclick)."""
+
+    def __getattr__(self, name):
+        actions = self.__dict__.get('actions', {})
+        if name in actions:
+            self.log.append(actions[name])
+            return None
+        raise AttributeError(f'Atributo no simulado: {name}')
+
+
+def post(active: Obj, skill: tuple[str, int] = ('Diplomacia', 12), tasks=(), log=None, selectable=True,
+         potential=True) -> Obj:
+    return Logged(GetActiveCouncilTask=active, GetMainSkillItem=Obj(GetName=skill[0], GetValue=skill[1]),
+                  GetPotentialCouncilTasks=list(tasks), CanSelectCouncillor=selectable,
+                  CanPotentiallySelectCouncillor=potential, GetSelectCouncillorTooltip='No puedes cambiarlo ahora',
+                  log=log if log is not None else [], actions={'SelectCouncillor': ('choose', active.GetPositionName)})
+
+
+def potential(name: str, log: list, active=False, selectable=True, county=False, visible=True) -> Obj:
+    kind = Obj(GetName=name, GetEffectDesc=lambda scopes: f'Efecto de {name}', IsCountyTask=county, IsCourtTask=False)
+    return Logged(GetCouncilTaskType=kind, IsActive=active, CanSelect=selectable, IsVisible=visible,
+                  GetCannotSelectTooltip='Requisitos sin cumplir', log=log, actions={'SelectTaskType': ('task', name)})
 
 
 class CouncilTests(unittest.TestCase):
     def setUp(self):
-        self.opened = []
+        self.opened, self.log = [], []
+        log = self.log
         names = {'councillor_vizier': 'Visir', 'councillor_court_chaplain': 'Capellán', 'councillor_marshal': 'Mariscal',
                  'councillor_spymaster': 'Maestro espía'}
         self.posts = {
             'councillor_spouse': post(task('Cónyuge', 'Ayudar al gobernante', person('Ylva', 8), main=False)),
             'councillor_chancellor': post(task('Canciller', 'Gestionar asuntos exteriores', person('Ragnar', 7),
-                                               'Reino de Noruega', '3 meses')),
+                                               'Reino de Noruega', '3 meses'), log=log, tasks=(
+                potential('Gestionar asuntos exteriores', log, active=True), potential('Oculta', log, visible=False),
+                potential('Integrar título', log), potential('Fabricar derecho', log, selectable=False),
+                potential('Promover cultura', log, county=True))),
             'councillor_steward': post(task('Mayordomo', 'Sin tarea')),
         }
         self.window = Obj(GetCouncillor=lambda key: self.posts.get(key) or post(task(names.get(key, key), 'Sin tarea')),
@@ -107,8 +135,15 @@ class CouncilTests(unittest.TestCase):
                           IsLiegeCouncilShown=False, IsTopLiegeCouncilShown=False, GetPositionAtLiege='Consejero',
                           GetPositionAtTopLiege='Súbdito',
                           GetCharacter=Obj(GetGovernment=Obj(HasGovernmentFlag=lambda flag: False)))
-        self.h = harness(self, cn, CouncilWindow=self.window, HasAccessToMinistry=lambda character: False,
+        contexts = {**{posts.model: 'Character' for posts in cn.PLAYER_POSTS},
+                    'GuiCouncilPosition.GetPotentialCouncilTasks': 'GuiPotentialCouncilTask'}
+        datacontexts = {posts.context: 'GuiCouncilPosition' for posts in cn.PLAYER_POSTS}
+        self.h = harness(self, cn, contexts, datacontexts, CouncilWindow=self.window,
+                         HasAccessToMinistry=lambda character: False,
+                         # Run dd93601f: el modelo vacío del juego no da más de cinco elementos.
+                         GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)),
                          **environment(('council_window',), self.opened))
+        with_toggle(self.h)
 
     def test_opens_in_the_tab_and_reads_positions_in_native_order(self):
         h = self.h
@@ -120,19 +155,83 @@ class CouncilTests(unittest.TestCase):
                                            'Reino de Noruega, 3 meses.')
         self.assertEqual(h.speak('_down'), 'Mayordomo: sin nombrar.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Efecto de Sin tarea')
+        # Run dd93601f: la lista no pasaba del canciller (modelo vacío de cinco elementos).
+        self.assertEqual(h.speak('_down'), 'Mariscal: sin nombrar.')
+        self.assertEqual(h.speak('_down'), 'Maestro espía: sin nombrar.')
+        self.assertEqual(h.speak('_down'), 'Maestro espía: sin nombrar.')
+        self.assertEqual(h.speak('_up'), 'Mariscal: sin nombrar.')
+        self.assertEqual(h.speak('_up'), 'Mayordomo: sin nombrar.')
+        self.assertTrue(h.speak('_up').startswith('Canciller: Ragnar'))
 
-    def test_intro_opens_the_councillor_and_not_an_empty_post(self):
+    def test_intro_unfolds_the_post_with_its_sheet_appointment_and_tasks(self):
+        """0.3.6: Intro despliega el puesto; Ficha, Cambiar consejero y las tareas son sus hijos."""
         h = self.h
         h.claim()
         h.publish()
         h.speak('_down')
         h.speak('_down')
+        self.assertEqual(h.speak('confirm'), 'Desplegado.')
+        self.assertEqual(h.speak('_down'), 'Ficha de Ragnar.')
         h.press('confirm')
         self.assertEqual(self.opened, [7])
+        self.assertEqual(h.speak('_down'), 'Cambiar consejero.')
+        h.press('confirm')
+        self.assertEqual(self.log, [('choose', 'Canciller')])
+        self.assertEqual(h.speak('_down'), 'Gestionar asuntos exteriores, activa.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Efecto de Gestionar asuntos exteriores')
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Ya es la tarea activa.')
+        # La tarea oculta se salta.
+        self.assertEqual(h.speak('_down'), 'Integrar título.')
+        h.press('confirm')
+        self.assertEqual(self.log[-1], ('task', 'Integrar título'))
+        self.assertEqual(h.announce(), 'Tarea elegida: Integrar título.')
+        self.assertEqual(h.speak('_down'), 'Fabricar derecho, no disponible.')
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Requisitos sin cumplir.')
+        self.assertEqual(h.speak('_down'), 'Promover cultura, se elige en el mapa.')
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Esta tarea se elige en el mapa; todavía no es accesible.')
+        self.assertEqual(self.log[-1], ('task', 'Integrar título'))
+        # Tras la última tarea, el puesto siguiente; hacia arriba se vuelve por las tareas y las acciones.
+        self.assertEqual(h.speak('_down'), 'Mayordomo: sin nombrar.')
+        self.assertEqual(h.speak('_up'), 'Promover cultura, se elige en el mapa.')
+        for _ in range(2):
+            h.speak('_up')
+        # La tarea oculta también se salta hacia arriba.
+        self.assertEqual(h.speak('_up'), 'Gestionar asuntos exteriores, activa.')
+        self.assertEqual(h.speak('_up'), 'Cambiar consejero.')
+        self.assertEqual(h.speak('_up'), 'Ficha de Ragnar.')
+        self.assertTrue(h.speak('_up').startswith('Canciller: Ragnar'))
+        self.assertEqual(h.speak('confirm'), 'Plegado.')
+        self.assertEqual(h.speak('_down'), 'Mayordomo: sin nombrar.')
+
+    def test_empty_post_offers_appointment_and_refusal_reads_the_reason(self):
+        h = self.h
+        steward = post(task('Mayordomo', 'Sin tarea'), log=self.log, selectable=False)
+        self.posts['councillor_steward'] = steward
+        h.claim()
+        h.publish()
+        for _ in range(3):
+            h.speak('_down')
+        self.assertEqual(h.speak('confirm'), 'Desplegado.')
+        # Sin consejero no hay ficha.
+        self.assertEqual(h.speak('_down'), 'Nombrar consejero. No disponible.')
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'No puedes cambiarlo ahora.')
+        self.assertEqual(self.log, [])
+
+    def test_liege_council_is_read_only_and_intro_opens_the_councillor(self):
+        h = self.h
+        h.claim()
+        h.publish()
+        self.window.IsPlayerCouncilShown, self.window.IsLiegeCouncilShown = False, True
+        h.settle()
+        h.publish()
         h.speak('_down')
-        buttons = [b for b, c in h.live() if b.kind == 'button' and any(p.value == 'confirm' for p in b.properties)
-                   and h.evaluate(b.get('enabled'), **c, IsAltDown=False, IsCtrlDown=False, IsShiftDown=False)]
-        self.assertEqual(buttons, [])
+        h.speak('_down')
+        h.press('confirm')
+        self.assertEqual(self.opened, [7])
 
     def test_reopening_is_announced_once_even_if_the_slow_cycle_runs_first(self):
         """Run 2f0b0095: F4, F5 y F6 decían la apertura dos veces (ciclo de 0,2 s antes que el observador)."""
@@ -179,15 +278,16 @@ class CourtTests(unittest.TestCase):
         self.window = Obj(IsShowPositions=True, IsShowCourt=False, IsShowPrison=False, GetCourtOwner=owner,
                           GetCourt=Obj(GetList=[listed(person('Ragnar', 7)), listed(person('Ylva', 8, IsHostage=True))]),
                           GetPrisoners=Obj(GetList=prisoners, GetTotalNumber=len(prisoners)),
+                          AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[]),
                           GetMassPrisonerActionTooltip=lambda key: f'Tooltip {key}',
                           MassPrisonerAction=self.actions.append)
         self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
                          **environment(('court_window',), self.opened))
 
-    def test_positions_pending_then_courtiers_open_their_sheet(self):
+    def test_courtiers_open_their_sheet(self):
         h = self.h
         h.claim()
-        self.assertEqual(h.speak(), 'Pestaña Puestos de la corte. Lectura pendiente.')
+        self.assertEqual(h.speak(), 'Pestaña Puestos de la corte. Ninguno.')
         self.window.IsShowPositions, self.window.IsShowCourt = False, True
         h.settle()
         self.assertEqual(h.speak(), 'Pestaña Tus cortesanos. Ragnar, Cortesano, opinión +5. 1 de 2.')
@@ -525,6 +625,333 @@ class MilitaryTests(unittest.TestCase):
         self.assertEqual(clicks[-1], '[PlayerRaiseAllRegiments]')
 
 
+# --- Puestos de la corte (F5, 0.3.6) ---
+class CourtPositionTests(unittest.TestCase):
+    CONTEXTS = {f'{ct.POSITIONS}.GetCourtPositions': 'CourtPositionItem', f'{ct.POSITIONS}.GetDeniedCourtPositions': 'CourtPositionItem',
+                'CourtPositionItem.GetTasks': 'CourtPositionTaskItem', 'CourtWindow.GetCourt.GetList': 'CharacterListItem',
+                'CourtWindow.GetPrisoners.GetList': 'CharacterListItem'}
+    DATACONTEXTS = {ct.POSITIONS: 'CourtPositionsWindow', 'CourtPositionItem.GetType': 'CourtPositionType',
+                    'CourtPositionItem.GetPosition': 'CourtPosition', 'CourtPositionTaskItem.GetTask': 'CourtPositionTaskType',
+                    'CharacterListItem.GetCharacter': 'Character'}
+
+    def setUp(self):
+        self.log = log = []
+        owner = Obj(Custom=lambda key: {'GetCourtPositionPlural': 'puestos de la corte'}.get(key, key))
+        kind = lambda name: Logged(GetNameNoTooltip=name, GetDescription=f'Descripción de {name}', OpenAppointWindow=lambda court: log.append(('appoint', name)),
+                                   ToggleAutomationCmd=('automation', name), HasAutomationNone=lambda c: True,
+                                   HasAutomationShowEvent=lambda c: False, HasAutomationAssignBest=lambda c: False,
+                                   HasAutomationAssignBestOrEvent=lambda c: False, log=log, actions={})
+        work = lambda name, valid=True: Obj(GetName=name, GetDescription=f'Descripción de {name}',
+                                            GetEmployerModifierDescription=lambda position: '+1 de salud',
+                                            GetEmployerCostText=lambda employer: '1 de oro', valid=valid)
+        tasks = [work('Tratar heridas'), work('Mezclar pociones', valid=False)]
+        doctor = Logged(GetEmployee=person('Wulfmær', 21), GetAptitudeText='Buena', GetEmployerSalaryTextShort='0.12',
+                        GetDescription='Cuida de la salud', GetEmployer=Obj(), IsValid=True,
+                        ToggleTaskCmd=lambda task: ('toggle', task.GetName) if task.valid else None,
+                        GetIsValidTaskDesc=lambda task: 'Faltan medicinas', log=log, actions={'OpenReplaceWindow': ('replace',)})
+        vacant = Logged(IsValid=False, GetDescription='', GetEmployee=NOBODY, GetAptitudeText='', GetEmployerSalaryTextShort='',
+                        log=log, actions={})
+
+        def item(name, position, employed, tasks=(), allowed=True):
+            return Obj(GetNameNoTooltip=name, IsEmployed=employed, IsAllowed=allowed, IsEnabled=True, GetType=kind(name),
+                       GetPosition=position, GetRequirementsTooltip=f'Requisitos de {name}',
+                       GetTasks=[Obj(IsShown=True, IsActive=False, GetTask=t, GetCourtPosition=position) for t in tasks])
+        self.positions = Obj(GetCourtPositions=[item('Médico personal', doctor, True, tasks), item('Jefe de la caravana', vacant, False)],
+                             GetDeniedCourtPositions=[item('Anticuario', vacant, False, allowed=False)], CourtOwner=Obj())
+        self.window = Obj(IsShowPositions=True, IsShowCourt=False, IsShowPrison=False, GetCourtOwner=owner,
+                          AccessCourtPositionWindow=self.positions, GetCourt=Obj(GetList=[]),
+                          GetPrisoners=Obj(GetList=[], GetTotalNumber=0))
+        self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
+                         PostCommand=log.append, IsValidCommand=lambda command: command is not None,
+                         **environment(('court_window',), []))
+        with_toggle(self.h)
+
+    def test_positions_unfold_with_appointment_automation_and_tasks(self):
+        h = self.h
+        h.claim()
+        self.assertEqual(h.speak(), 'Pestaña Puestos de la corte. Médico personal: Wulfmær, aptitud Buena, salario 0.12. 1 de 2.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Cuida de la salud')
+        self.assertEqual(h.speak('_down'), 'Jefe de la caravana: vacante.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True),
+                         'Descripción de Jefe de la caravana. Requisitos de Jefe de la caravana')
+        # Run dd93601f: tras Mayús+V, Intro decía otra vez el detalle.
+        self.assertEqual(h.speak('confirm'), 'Desplegado.')
+        self.assertEqual(h.speak('_down'), 'Nombrar.')
+        h.press('confirm')
+        self.assertEqual(self.log, [('appoint', 'Jefe de la caravana')])
+        self.assertEqual(h.speak('_down'), 'Automatización si queda vacante: sin automatización.')
+        h.press('confirm')
+        self.assertEqual(self.log[-1], ('automation', 'Jefe de la caravana'))
+        self.assertEqual(h.announce(), 'Automatización cambiada. Alt+V la repite.')
+        # Sin tareas (vacante): los puestos no disponibles.
+        self.assertEqual(h.speak('_down'), 'Anticuario, no disponible.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Requisitos de Anticuario')
+
+    def test_held_position_replaces_and_toggles_its_tasks(self):
+        h = self.h
+        h.claim()
+        h.publish()
+        self.assertEqual(h.speak('confirm'), 'Desplegado.')
+        self.assertEqual(h.speak('_down'), 'Sustituir a Wulfmær.')
+        h.press('confirm')
+        self.assertEqual(self.log, [('replace',)])
+        h.speak('_down')
+        self.assertEqual(h.speak('_down'), 'Tratar heridas, inactiva.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True),
+                         'Descripción de Tratar heridas. Efecto sobre el señor: +1 de salud. Coste: 1 de oro')
+        h.press('confirm')
+        self.assertEqual(self.log[-1], ('toggle', 'Tratar heridas'))
+        self.assertEqual(h.announce(), 'Activada: Tratar heridas.')
+        self.assertEqual(h.speak('_down'), 'Mezclar pociones, inactiva.')
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Faltan medicinas.')
+        self.assertEqual(self.log[-1], ('toggle', 'Tratar heridas'))
+        self.assertEqual(h.speak('_down'), 'Jefe de la caravana: vacante.')
+
+
+# --- Diálogos: nombrar consejero y nombrar un puesto de la corte (0.3.6) ---
+def candidate(name: str, ident: int, **values) -> Obj:
+    skills = {'diplomacy': 12, 'martial': 9, 'stewardship': 1, 'intrigue': 5, 'learning': 15, 'prowess': 3}
+    base = dict(GetAge=28, HasRelationTo=lambda other: True, GetSkill=lambda key: skills[key], IsCouncillor=False,
+                IsGuest=False, IsPlayerInteractionShown=lambda key: True, IsPlayerInteractionValid=lambda key: True,
+                GetPlayerInteractionName=lambda key: 'Reclutar', GetPlayerInteractionTooltip=lambda key: 'No puedes reclutarlo')
+    return person(name, ident, **{**base, **values})
+
+
+class Listed(Logged):
+    pass
+
+
+def listed_candidate(character: Obj, log: list, **values) -> Obj:
+    base = dict(GetCharacter=character, GetBool=lambda key: False, GetText=lambda key: '', IsSelectable=True,
+                GetUnselectableReason='No cumple los requisitos', log=log,
+                actions={'_': None})
+    item = Listed(**{**base, **values})
+    item.__dict__['OnClick'] = lambda what: log.append((what, character.GetUINameNoTooltip))
+    return item
+
+
+class CouncilChoiceTests(unittest.TestCase):
+    CONTEXTS = {'CharacterSelectionList.GetList': 'CharacterListItem'}
+    DATACONTEXTS = {'CharacterListItem.GetCharacter': 'Character'}
+
+    def setUp(self):
+        self.log, self.opened = [], []
+        log = self.log
+        self.items = [listed_candidate(candidate('Ragnar', 7), log), listed_candidate(candidate('Sven', 8, IsCouncillor=True), log,
+                                                                                   GetBool=lambda key: key == 'can_swap'),
+                      listed_candidate(candidate('Hereweard', 9, IsGuest=True), log)]
+        self.window = Logged(GetCouncilPositionType=Obj(GetNameForPlayer='Canciller', GetName='Canciller'), HasCouncillor=True,
+                             GetCouncillor=candidate('Bjorn', 6), CanFireCouncillor=True, GetFireCouncillorTooltip='Perderá opinión',
+                             CanReassignCouncillor=True, HasMainSkill=True, GetCouncilPositionSkillItem=Obj(GetName='Diplomacia'),
+                             HasPendingInteraction=lambda character: False, log=log, actions={'FireCouncillor': ('fire',)})
+        loc = {**LOC, 'diplomacy': 'Diplomacia', 'game_concept_diplomacy': 'Diplomacia', 'game_concept_martial': 'Marcial',
+               'POTENTIAL_COUNCILLOR_ASSIGN': 'Asignar', 'POTENTIAL_COUNCILLOR_SWAP': 'Intercambiar',
+               'COUNCIL_WINDOW_CURRENTLY_APPOINTED': 'Consejero recientemente nombrado', 'CONFIRM_FIRE_COUNCILLOR_ACCEPT': 'Despedir'}
+        env = environment((), self.opened)
+        env['Localize'] = lambda key: loc.get(key, key)
+        self.h = harness(self, pc, self.CONTEXTS, self.DATACONTEXTS, PotentialCouncillorWindow=self.window,
+                         CharacterSelectionList=Obj(GetList=self.items), **env)
+        self.h.e.values['aac_pc_open'] = 'yes'
+
+    def test_candidates_open_their_sheet_and_ctrl_enter_assigns(self):
+        h = self.h
+        h.claim()
+        self.assertEqual(h.e.values['aac_campaign_focus'], 'council_choice')
+        self.assertEqual(h.speak(), 'Nombrar: Canciller.')
+        self.assertEqual(h.speak('_down'), 'Consejero recientemente nombrado: Bjorn, Cortesano.')
+        self.assertEqual(h.speak('_down'), 'Despedir: Ctrl+Intro.')
+        self.assertEqual(h.speak('_down'), 'Ragnar, 28 años, Cortesano, opinión +5, Diplomacia 12.')
+        self.assertTrue(h.speak('_shift_v', IsShiftDown=True).startswith('Diplomacia 12, Marcial 9, '))
+        h.press('confirm')
+        self.assertEqual(self.opened, [7])
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.log, [('set_position', 'Ragnar')])
+        self.assertEqual(h.announce(), 'Asignando: Ragnar.')
+        h.speak('_down')
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.log[-1], ('swap_position', 'Sven'))
+        self.assertEqual(h.announce(), 'Intercambiando: Sven.')
+
+    def test_fire_needs_ctrl_enter_and_reads_the_refusal(self):
+        h = self.h
+        h.claim()
+        h.publish()
+        h.speak('_down')
+        h.speak('_down')
+        # Intro solo no despide.
+        self.assertEqual([b for b, c in h.live() if b.kind == 'button' and any(p.value == 'confirm' for p in b.properties)
+                          and h.evaluate(b.get('enabled'), **c, IsAltDown=False, IsCtrlDown=False, IsShiftDown=False)], [])
+        self.window.CanFireCouncillor = False
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(h.announce(), 'Perderá opinión.')
+        self.window.CanFireCouncillor = True
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.log, [('fire',)])
+        self.assertEqual(h.announce(), 'Despidiendo: Bjorn.')
+
+
+class CourtAppointTests(unittest.TestCase):
+    CONTEXTS = {'AppointCourtPositionView.GetCourt.GetList': 'CharacterListItem'}
+    DATACONTEXTS = {'CharacterListItem.GetCharacter': 'Character'}
+
+    def setUp(self):
+        self.log = log = []
+        self.selected = None
+        self.items = [listed_candidate(candidate('Wulfmær', 21), log), listed_candidate(candidate('Cristina', 22), log, IsSelectable=False)]
+        for item in self.items:
+            item.__dict__['OnClick'] = lambda what, item=item: setattr(self, 'selected', item.GetCharacter)
+        test = self
+
+        class View(Logged):
+            @property
+            def HasSelectedCharacter(self):
+                return test.selected is not None
+
+            @property
+            def GetSelectedCharacter(self):
+                return test.selected
+
+        self.window = View(IsReplacingPosition=False, GetPositionNameNoTooltip='Médico personal',
+                           GetCourtPositionType=Obj(GetEmployerSalaryTextFor=lambda owner: '0.12 de oro', GetKey='physician',
+                                                    CalcTriggeredDescription=lambda owner: 'Cuida de la corte'),
+                           GetCourt=Obj(GetList=self.items), GetAptitudeTextFor=lambda character: 'Mala',
+                           IsItemSelected=lambda item: item.GetCharacter is test.selected, log=log,
+                           actions={'AppointSelectedCourtier': ('appoint',)})
+        loc = {**LOC, 'APPOINT_COURT_POSITION_VIEW_NO_SELECTED_COURTIER': 'Elegir un personaje para desempeñar ese papel'}
+        env = environment((), [])
+        env['Localize'] = lambda key: loc.get(key, key)
+        self.h = harness(self, ap, self.CONTEXTS, self.DATACONTEXTS, AppointCourtPositionView=self.window, **env)
+        self.h.e.values['aac_ap_open'] = 'yes'
+
+    def test_intro_chooses_and_ctrl_enter_appoints(self):
+        h = self.h
+        h.claim()
+        self.assertEqual(h.speak(), 'Nombrar: Médico personal, salario 0.12 de oro.')
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(h.announce(), 'Elige antes un personaje con Intro.')
+        self.assertEqual(h.speak('_down'), 'Wulfmær, 28 años, Cortesano, opinión +5, aptitud Mala.')
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Elegido: Wulfmær.')
+        self.assertEqual(h.speak('_down'), 'Cristina, 28 años, Cortesano, opinión +5, aptitud Mala.')
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'No cumple los requisitos.')
+        self.assertEqual(h.speak('_up'), 'Wulfmær, 28 años, Cortesano, opinión +5, aptitud Mala, elegido.')
+        self.assertEqual(h.speak('_down'), 'Cristina, 28 años, Cortesano, opinión +5, aptitud Mala.')
+        self.assertEqual(h.speak('_down'), 'Nombrar a Wulfmær: Ctrl+Intro.')
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.log, [('appoint',)])
+        self.assertEqual(h.announce(), 'Nombrado: Wulfmær.')
+
+    def test_native_appoint_button_cedes_intro_while_the_sheet_has_focus(self):
+        source = ap.SHEET.announce_native((GAME / ap.SOURCE).read_text(encoding='utf-8-sig'), GUI, BINDINGS)
+        button = next(b for b in parse(source).descendants()
+                      if any(p.key == 'onclick' and p.value == ap.APPOINT for p in b.properties))
+        enabled = button.get('enabled')
+        self.assertTrue(enabled.startswith('[And(AppointCourtPositionView.HasSelectedCharacter, '))
+        self.assertIn("aac_campaign_focus', 'court_appoint'", enabled)
+        self.assertIn("aac_campaign_focus', 'event'", enabled)
+        h = self.h
+        for focus, allowed in (('court_appoint', False), ('council', False), ('campaign', True), ('native', True)):
+            self.selected = self.items[0].GetCharacter
+            h.e.values['aac_campaign_focus'] = focus
+            self.assertEqual(h.evaluate(enabled), allowed, focus)
+
+    def test_own_ctrl_enter_is_not_ceded_in_the_generated_window(self):
+        """Run 8311c665: el Ctrl+Intro de la hoja tiene el mismo onclick y quedaba deshabilitado."""
+        _, windows = ap.build(GAME, (GUI / 'hud.gui').read_text(encoding='utf-8-sig'), SESSION, BINDINGS)
+        tree = parse(windows[ap.SOURCE.removeprefix('game/')])
+        own = next(b for b in tree.descendants() if b.get('name') == 'aac_ap_confirm0')
+        native = [b for b in tree.descendants() if not (b.get('name') or '').startswith('aac_')
+                  and any(p.key == 'onclick' and p.value == ap.APPOINT for p in b.properties)]
+        self.assertEqual(len(native), 1)
+        h = self.h
+        self.selected = self.items[0].GetCharacter
+        h.e.values['aac_campaign_focus'] = 'court_appoint'
+        keys = dict(IsCtrlDown=True, IsAltDown=False, IsShiftDown=False)
+        self.assertTrue(h.evaluate(own.get('enabled'), **keys))
+        self.assertFalse(h.evaluate(native[0].get('enabled'), **keys))
+
+    def test_returning_from_another_sheet_keeps_the_cursor(self):
+        """Run 8311c665: tras cerrar un diálogo, la hoja de debajo empezaba de nuevo."""
+        h = harness(self, ct, CourtPositionTests.CONTEXTS, CourtPositionTests.DATACONTEXTS,
+                    CourtWindow=Obj(IsShowPositions=False, IsShowCourt=True, IsShowPrison=False,
+                                    GetCourtOwner=Obj(Custom=lambda key: 'cortesanos'),
+                                    GetCourt=Obj(GetList=[listed_candidate(candidate('Ragnar', 7), []),
+                                                          listed_candidate(candidate('Ylva', 8), [])]),
+                                    GetPrisoners=Obj(GetList=[], GetTotalNumber=0),
+                                    AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[])),
+                    **environment(('court_window',), []))
+        h.claim()
+        h.publish()
+        self.assertEqual(h.speak('_down'), 'Ylva, Cortesano, opinión +5.')
+        # Un diálogo toma el foco (p. ej. nombrar un puesto) y después lo devuelve.
+        h.e.values['aac_campaign_focus'] = 'court_appoint'
+        h.claim()
+        self.assertEqual(h.e.values['aac_campaign_focus'], 'court')
+        self.assertEqual(h.publish().speech, 'Ylva, Cortesano, opinión +5.')
+        # Desde Campaña, una apertura nueva.
+        h.e.values['aac_campaign_focus'] = 'campaign'
+        h.claim()
+        self.assertTrue(h.publish().speech.startswith('Pestaña Tus cortesanos. Ragnar'))
+
+
+# --- Confirmaciones del juego (0.3.6, run 8311c665) ---
+class GameDialogTests(unittest.TestCase):
+    def setUp(self):
+        self.log = []
+        self.dialog = Logged(GetTitle='Despedir consejero', GetDescription='Morcar perderá su puesto.',
+                             GetAcceptText='Despedir', CanAccept=True, GetCanAcceptBlocker='', log=self.log,
+                             actions={'Accept': ('accept',)})
+        self.h = harness(self, gd, GameDialog=self.dialog, **environment((), []))
+        self.h.e.values.update(aac_gd_open='yes', aac_gd_seen='yes')
+
+    def test_dialog_is_read_and_accepted_only_with_ctrl_enter(self):
+        h = self.h
+        h.e.values['aac_campaign_focus'] = 'council_choice'
+        h.claim()
+        self.assertEqual(h.e.values['aac_campaign_focus'], 'game_dialog')
+        self.assertEqual(h.speak(), 'Despedir consejero.')
+        self.assertEqual(h.speak('_down'), 'Morcar perderá su puesto.')
+        self.assertEqual(h.speak('_down'), 'Despedir: Ctrl+Intro.')
+        self.assertEqual(h.speak('_down'), 'Escape cancela.')
+        self.assertNotIn('confirm', gd.SHEET.own_shortcuts())
+        self.dialog.CanAccept, self.dialog.GetCanAcceptBlocker = False, 'No tienes oro'
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(h.announce(), 'No tienes oro.')
+        self.dialog.CanAccept = True
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.log, [('accept',)])
+        self.assertEqual(h.announce(), 'Aceptado: Despedir consejero.')
+
+    def test_heartbeat_marks_the_dialog_open_and_its_absence_closes_it(self):
+        """Run 8311c665 → 0.3.6: «Despedir consejero» se abrió sin que se fijara la marca de _show."""
+        h = self.h
+        beat, watch = parse(gd.beat()).children[0], parse(gd.watch()).children[0]
+        h.e.values.update(aac_gd_open='', aac_gd_seen='')
+        h.step(beat)
+        self.assertEqual(h.e.values['aac_gd_open'], 'yes')
+        h.step(watch)
+        self.assertEqual(h.e.values['aac_gd_open'], 'yes')
+        h.step(watch)                    # sin latido durante un pulso: cerrado
+        self.assertEqual(h.e.values['aac_gd_open'], '')
+
+    def test_generated_dialogs_mark_their_opening_and_cede_intro(self):
+        _, windows = gd.build(GAME, (GUI / 'hud.gui').read_text(encoding='utf-8-sig'), SESSION, BINDINGS)
+        tree = parse(windows['gui/shared/dialogs.gui'])
+        kind = gd.dialog_type(windows['gui/shared/dialogs.gui'])
+        states = {s.get('name'): s for s in kind.children if s.kind == 'state'}
+        self.assertIn("aac_gd_open', 'yes'", states['_show'].get('on_start'))
+        self.assertTrue(any(b.get('name') == 'aac_gd_beat' for b in kind.descendants()))
+        self.assertEqual(states['_show'].get('using'), 'Animation_FadeIn_Standard')
+        accepts = [b for b in tree.descendants() if not (b.get('name') or '').startswith('aac_')
+                   and any(p.key == 'onclick' and p.value == gd.ACCEPT for p in b.properties)]
+        self.assertGreaterEqual(len(accepts), 3)
+        for button in accepts:
+            self.assertIn("aac_campaign_focus', 'game_dialog'", button.get('enabled'))
+        self.assertEqual(gd.SHEET.audit((GAME / gd.SOURCE).read_text(encoding='utf-8-sig'), GUI, BINDINGS), [])
+
+
 # --- Ventanas reales, manifiesto y compañera ---
 class RealWindowTests(unittest.TestCase):
     def test_real_windows_adapt_audit_and_parse(self):
@@ -581,6 +1008,15 @@ class RealWindowTests(unittest.TestCase):
 
 
 class SmallFixesTests(unittest.TestCase):
+    def test_candidate_aptitude_and_salary_are_read(self):
+        """Run dd93601f: la aptitud (icono con parámetros) dejaba un carácter de control y la fila callaba."""
+        from character_sheet_model import clean_sheet_text
+        row = ('\x15high Stigand\x15! de Canterbury, 71 años, Tu \x15E; \x15TOOLTIP:GAME_CONCEPT,vassal Vasallo\x15!\x15!, '
+               'aptitud \x15aptitude_good \x16aptitude:4:inherit_color!Buena\x15!')
+        self.assertEqual(clean_sheet_text(row), 'Stigand de Canterbury, 71 años, Tu Vasallo, aptitud Buena')
+        salary = 'salario 0.16 \x15TOOLTIP:GAME_CONCEPT,gold_i \x16gold_icon!\x15!/mes'
+        self.assertEqual(clean_sheet_text(salary), 'salario 0.16 Oro al mes')
+
     def test_one_year_is_singular(self):
         e = GuiEvaluator()
         e.environment.update(IntToString=lambda v: str(number(v)), EqualTo_int32=lambda a, b: number(a) == number(b))

@@ -12,6 +12,7 @@ ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
 PLAIN = 'Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))'
 ALT_ONLY = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))'
 SHIFT_ONLY = 'And(IsShiftDown, Not(Or(IsCtrlDown, IsAltDown)))'
+CTRL_ONLY = 'And(IsCtrlDown, Not(Or(IsAltDown, IsShiftDown)))'
 YES = "'(bool)yes'"
 INDEX = 'PdxGuiWidget.GetIndexInDataModel'
 ZERO = "'(int32)0'"

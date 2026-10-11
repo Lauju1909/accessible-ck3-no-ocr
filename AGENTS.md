@@ -1,3 +1,55 @@
+## Estado: 0.3.6 experimental, acciones del Consejo (F4) y de la Corte (F5)
+
+Evaluación previa en docs/evaluacion-acciones-2026-10-11.md (cuatro familias de
+ventanas: pestaña principal, lista de personajes, interacción y fila con varias
+acciones). Decisiones del jugador (11 de octubre de 2026): **Intro es de la
+hoja** (desplegar, elegir) y **lo irreversible que el juego confirma con Intro
+pasa a Ctrl+Intro** (nombrar, asignar, despedir); dos entregas (0.3.6: motor, F4
+y F5; 0.3.7: interacción genérica, matrimonio, F7 Facciones y Situaciones); las
+tareas del Consejo que se eligen en el mapa, para más adelante; fila de
+candidato con nombre, edad, relación, opinión y aptitud, el resto con Mayús+V;
+el «panel de situaciones» son la ventana Situaciones (tecla 0) y las Pistas.
+F4: «Tu consejo» es una lista desplegable (`GetNullCharacterDataModel(21)` y
+`CouncilWindow.GetCouncillor(<clave calculada>)`, **por comprobar que el
+argumento calculado funciona**) con «Ficha de …», «Nombrar/Cambiar consejero» y
+las tareas (`SelectTaskType`; las de condado o corte se anuncian sin actuar).
+Diálogos nuevos con apertura por `_show`/`_hide`: nombrar consejero
+(`council_choice_sheet.py`, AACU1; Ctrl+Intro hace el botón visible de la fila o
+despide) y nombrar un puesto de la corte (`court_appoint_sheet.py`, AACX1; Intro
+elige, Ctrl+Intro nombra; el `button_primary` nativo se cede con `enabled`
+mientras haya hoja o evento con el foco). F5: Puestos con titular, aptitud y
+salario; desplegado, Nombrar, Sustituir, automatización y tareas
+(`ToggleTaskCmd`); después los no disponibles. Motor: aperturas lineales
+(`<prefijo>open_now`; HUD 1,081 MB con dos hojas más), `Act`, `RowAction`,
+`Sheet.confirm`/`ceded`, varios `datacontext` por fila, filas sin numerar
+publicadas como datos, `character_list.py` y `main_tab_sheet.adapt_dialog`.
+`window_council_potential_councillor.gui` entra en el inventario de
+`dev-common.ps1`. 471 pruebas y 25 de instalación aprobadas; compilación de
+referencia en `out/dev-builds/final-0.3.6`. Comprobado técnicamente; **pendiente
+de instalar y de prueba física**.
+Run dd93601f: asignar canciller con Ctrl+Intro, tareas, puestos de la corte y
+elegir candidato funcionan. Fallos: **F4 no pasaba del canciller**
+(`GetNullCharacterDataModel` no da más de cinco elementos: los puestos van en
+grupos de cinco), «Ninguno» al bajar tras grupos ocultos (origen común
+`nest_from`), **el nombramiento callaba los candidatos** (icono de aptitud con
+parámetros rechazado por la compañera), Intro tras Mayús+V releía el detalle y
+el tooltip de Mayús+V se evaluaba siempre (miles de errores de script en
+error.log; ahora productor aparte). Los diálogos no activan clase de ventana
+propia (sonda AACZ1). Corregido.
+Run 8311c665: F4 completo, candidatos legibles, elegir y asignar consejero
+funcionan. Fallos: **Ctrl+Intro no nombraba** (la cesión del botón nativo
+deshabilitaba también el Ctrl+Intro de la hoja, mismo onclick: ahora se excluyen
+los `aac_`) y **la confirmación «Despedir consejero» no se leía** y su Intro
+nativo competía con la hoja: nueva hoja de confirmaciones del juego
+(`game_dialog_sheet.py`, AACG1, tipo `base_dialog` de `shared/dialogs.gui`,
+Ctrl+Intro acepta). Al volver de otra hoja se conserva el cursor.
+Run siguiente (23:30): nombrar médico funciona; **cambiar jefe de espías no**: la
+confirmación del despido se abrió sin fijar la marca de `_show` (sonda sin
+`game_dialog=1`). Ahora un latido dentro del diálogo (`aac_gd_beat`) y un
+vigilante del HUD (`aac_gd_watch`) detectan la apertura; la lista anuncia
+«Asignando: …». Run de las 15:00: **sin fallos**; cambiar jefe de espías con la
+confirmación leída y aceptada con Ctrl+Intro. Commit autorizado. Ver docs/acciones-consejo-corte-0.3.6.md.
+
 ## Estado: 0.3.5 experimental, lectura de F3, F4, F5, F6 y F8
 
 Decisiones del jugador (11 de octubre de 2026): las cinco ventanas juntas,

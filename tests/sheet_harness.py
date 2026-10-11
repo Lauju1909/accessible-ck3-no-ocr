@@ -18,7 +18,7 @@ from gui_source import parse  # noqa: E402
 from protocol import Decoder  # noqa: E402
 from test_gui_diagnostics import GuiEvaluator  # noqa: E402
 
-MARKERS = re.compile(r'_(forward|back|next|first|last|wait)$')
+MARKERS = re.compile(r'_(forward|back|next|first|last|firstk|lastk|wait)$')
 
 
 def number(value):
@@ -90,8 +90,8 @@ class SheetHarness:
         visible = block.get('visible')
         if visible is not None and not self.evaluate(visible, **context):
             return
-        bound = block.get('datacontext')
-        if bound is not None:
+        # 0.3.6: un widget puede llevar varios datacontext (fila de un puesto de la corte).
+        for bound in [p.value for p in block.properties if p.key == 'datacontext']:
             context = {**context, self.datacontexts[bound[1:-1]]: self.evaluate(bound, **context)}
         yield block, context
         model = block.get('datamodel')
@@ -170,6 +170,17 @@ class SheetHarness:
             return None
         self.e.values[self.sheet.outbox] = ''
         return self.decode(wire)
+
+    def announce(self):
+        """Un pulso del aviso del HUD (acciones y teclas nativas anunciadas) y lo que publica."""
+        announcer = next(b for b in self.hud.children if b.get('name') == self.sheet.p + 'announcer')
+        before = self.e.values.get(self.sheet.outbox)
+        self.step(announcer)
+        wire = self.e.values.get(self.sheet.outbox)
+        if not wire or wire == before:
+            return None
+        self.e.values[self.sheet.outbox] = ''
+        return self.decode(wire).speech
 
     def speak(self, shortcut: str | None = None, **modifiers):
         if shortcut:

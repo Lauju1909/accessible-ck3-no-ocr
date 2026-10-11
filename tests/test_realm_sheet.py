@@ -366,9 +366,11 @@ class RealmSheetTests(unittest.TestCase):
         self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
         self.view_open = True
         self.e.values['aac_cs_alive'] = 'yes'
-        self.step(f1, {})
-        self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
+        # 0.3.6: cada hoja lee la apertura de las demás de su último pulso (open_now). F2 late
+        # entre dos pulsos de F1: la toma antes de que F1 complete su segundo pulso de cierre.
         self.step(self.hud.children[0], {})
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'realm')
+        self.step(f1, {})
         self.assertEqual(self.e.values['aac_campaign_focus'], 'realm')
         self.assertEqual(self.e.values['aac_stack'], 'campaign>realm_sheet')
         self.settle()

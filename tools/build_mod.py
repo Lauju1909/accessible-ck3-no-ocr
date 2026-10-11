@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.3.5-experimental'
+VERSION = '0.3.6-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -413,14 +413,18 @@ def generate(game: Path, output: Path, session: str, test: bool,
         for sheet in SHEETS:
             hud, windows = sheet.load().build(game, hud, session, bindings)
             for relative, text in windows.items():
+                # 0.3.6: las confirmaciones del juego están en gui/shared/dialogs.gui.
+                (output/relative).parent.mkdir(parents=True, exist_ok=True)
                 (output/relative).write_text(text, encoding='utf-8-sig')
                 province_overlays += (relative,)
         from main_tab_sheet import adapt_hud_probe
         hud = adapt_hud_probe(hud, session)
     # El instalador gestiona un inventario fijo (dev-common.ps1): sin hojas (sondas), el
-    # detalle de decisión sale sin adaptar, como las salidas de eventos desactivadas.
+    # detalle de decisión y el nombramiento de consejero (0.3.6) salen sin adaptar, como
+    # las salidas de eventos desactivadas.
     if not details:
-        (output/'gui/window_decisions_detail.gui').write_text((game/'game/gui/window_decisions_detail.gui').read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
+        for name in ('window_decisions_detail.gui', 'window_council_potential_councillor.gui'):
+            (output/'gui'/name).write_text((game/'game/gui'/name).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
         collections=collection_reading, extra_targets=extra_targets if details else ()), encoding='utf-8-sig')

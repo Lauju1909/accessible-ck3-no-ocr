@@ -38,6 +38,28 @@ def adapt_root(source: str, sheet: Sheet, root: str, markers: tuple[str, ...], s
     return apply_edits(source, [(block.closing, block.closing, '\n' + sheet.window_widgets(session)), *(extra or [])])
 
 
+def lifecycle(source: str, root: str, flag: str) -> list[tuple[int, int, str]]:
+    """Ediciones que fijan «flag» en los _show/_hide de la raíz (diálogos sin IsGameViewOpen).
+
+    Método de F1 y del detalle de una decisión: el juego no consulta su vista en ningún
+    IsGameViewOpen y una consulta inventada coincidió con un fallo de CK3 (run 40fddfa9).
+    """
+    block = root_block(source, root)
+    edits = []
+    for state in block.children:
+        if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
+            value = "'yes'" if state.get('name') == '_show' else "''"
+            edits.append((state.closing, state.closing, '\n' + set_value(flag, value, 'on_start')))
+    if len(edits) != 2:
+        raise ValueError(f'Ciclo de vida de {root} no reconocido.')
+    return edits
+
+
+def adapt_dialog(source: str, sheet: Sheet, root: str, markers: tuple[str, ...], session: str) -> str:
+    """Diálogo del juego (nombrar consejero, nombrar puesto…): apertura por _show/_hide y hoja al final."""
+    return adapt_root(source, sheet, root, markers, session, lifecycle(source, root, sheet.v('open')))
+
+
 def adapt_hud(source: str, sheet: Sheet, session: str) -> str:
     root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
     return apply_edits(source, [(root.closing, root.closing, '\n' + sheet.hud_widgets(session))])

@@ -199,7 +199,8 @@ class SheetTests(unittest.TestCase):
         for name, block in self.window.items():
             if not (name.endswith('_publish') or name.startswith('aac_cs_empty_')) or block.kind != 'widget':
                 continue
-            segment = name[len('aac_cs_'):-len('_publish')]
+            # 0.3.6: el detalle (Mayús+V) tiene su propio productor «…_detail_publish».
+            segment = name[len('aac_cs_'):-len('_publish')].removesuffix('_detail')
             if segment in ROW_SEGMENTS:
                 _, model = self.rows(segment)
                 for index in range(len(model)):

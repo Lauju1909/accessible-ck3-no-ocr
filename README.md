@@ -1,4 +1,20 @@
-# Alfred's Accessible CK3 — 0.3.5 experimental
+# Alfred's Accessible CK3 — 0.3.6 experimental
+
+**0.3.6: nombrar consejeros y elegir sus tareas (F4), puestos de la corte y
+sus tareas (F5); pendiente de prueba con lector.**
+En F4, Intro sobre un puesto de tu consejo lo despliega: «Ficha de …»,
+«Nombrar consejero» o «Cambiar consejero» y sus tareas (Intro elige una; las que
+se eligen en el mapa se anuncian y llegarán más adelante). La lista de
+candidatos lee nombre, edad, relación, opinión y la habilidad del puesto
+(Mayús+V, el resto); Intro abre la ficha y **Ctrl+Intro asigna**, reasigna,
+intercambia o despide. En F5, la pestaña Puestos lee cada puesto con su titular,
+aptitud y salario; desplegado ofrece Nombrar o Sustituir, la automatización y
+sus tareas (Intro las activa). Al nombrar un puesto, Intro elige al candidato y
+**Ctrl+Intro nombra**; el botón del juego ya no responde a Intro mientras se
+lee la hoja. Las confirmaciones del juego (p. ej. «Despedir consejero») se leen
+y se aceptan con Ctrl+Intro (Escape cancela). Al cerrar un diálogo se vuelve al
+mismo elemento de la hoja de debajo. También desde las pistas «No empleas a un Médico personal» y
+«Vasallos poderosos esperan un cargo». [Diseño](docs/acciones-consejo-corte-0.3.6.md).
 
 **0.3.5: Ejército (F3), Consejo (F4), Corte (F5), Intriga (F6) y Decisiones
 (F8), solo lectura; pendiente de prueba con lector.**

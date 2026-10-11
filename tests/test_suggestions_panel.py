@@ -510,6 +510,9 @@ class SuggestionsTests(unittest.TestCase):
         self.assertEqual(self.e.values['aac_campaign_focus'], 'realm')
         self.open_panel()
         self.assertEqual(self.e.values['aac_sg_top'], 'yes')
+        # 0.3.6: el panel lee la apertura de F2 de su último pulso; F2 late con el panel encima.
+        self.step(f2)
+        self.hud_pulse()
         self.assertEqual(self.e.values['aac_campaign_focus'], 'suggestions')
         self.step(f2)
         self.assertEqual(self.e.values['aac_campaign_focus'], 'suggestions')
@@ -525,14 +528,17 @@ class SuggestionsTests(unittest.TestCase):
         self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
         # Al cerrar F1, el panel (aún abierto) recupera el foco sin pasar por Campaña.
         self.e.values['aac_cs_open'] = ''
+        self.step(f1)
         self.hud_pulse()
         self.assertEqual(self.e.values['aac_campaign_focus'], 'suggestions')
         # Al cerrar el panel, F2 (aún abierta) lo recupera directamente.
         self.handler.IsListVisible = False
         self.hud_pulse()
-        self.hud_pulse()
         self.assertEqual(self.e.values['aac_campaign_focus'], 'suggestions')
         self.step(f2)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'realm')
+        self.hud_pulse()
+        self.hud_pulse()
         self.assertEqual(self.e.values['aac_campaign_focus'], 'realm')
 
     def test_decoder_contract_and_emitter(self):

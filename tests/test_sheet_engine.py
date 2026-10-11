@@ -263,24 +263,33 @@ class RegistryTests(unittest.TestCase):
 
     def test_registered_relations_of_0_3_5(self):
         from sheet_engine import CHARACTER_OPENED, REALM_OPENED, SUGGESTIONS_OPENED
-        main_tabs = ['decision_detail', 'realm', 'military', 'council', 'court', 'intrigue', 'decisions']
+        # 0.3.6: los diálogos de nombrar consejero y puesto de la corte, encima de las pestañas como el detalle.
+        main_tabs = ['game_dialog', 'decision_detail', 'council_choice', 'court_appoint', 'realm', 'military', 'council', 'court',
+                     'intrigue', 'decisions']
         self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
         peers = campaign_sheets.peers(campaign_sheets.spec('character'))
         self.assertEqual([focus for focus, _ in peers], main_tabs + ['suggestions'])
-        self.assertEqual(dict(peers)['realm'], REALM_OPENED)
-        self.assertEqual(dict(peers)['suggestions'], SUGGESTIONS_OPENED)
+        # 0.3.6: cada hoja lee la apertura de las demás calculada en el pulso de cada una.
+        self.assertEqual(dict(peers)['realm'], "GetVariableSystem.HasValue('aac_mr_open_now', 'yes')")
+        self.assertEqual(dict(peers)['suggestions'], "GetVariableSystem.HasValue('aac_sg_open_now', 'yes')")
+        self.assertIn(REALM_OPENED, campaign_sheets.spec('realm').load().SHEET.hud_widgets())
+        self.assertIn(SUGGESTIONS_OPENED, campaign_sheets.spec('suggestions').load().SHEET.hud_widgets())
         self.assertEqual([focus for focus, _ in campaign_sheets.peers(campaign_sheets.spec('suggestions'))],
                          ['character', *main_tabs])
-        self.assertEqual(dict(campaign_sheets.peers(campaign_sheets.spec('suggestions')))['character'], CHARACTER_OPENED)
+        self.assertEqual(dict(campaign_sheets.peers(campaign_sheets.spec('suggestions')))['character'],
+                         "GetVariableSystem.HasValue('aac_cs_open_now', 'yes')")
+        self.assertIn(CHARACTER_OPENED, campaign_sheets.spec('character').load().SHEET.hud_widgets())
         for spec in campaign_sheets.SHEETS:
             self.assertEqual(PARENTS[spec.window], ['campaign'])
             self.assertIn((spec.focus, spec.outbox), OUTBOXES)
         for view in ('my_realm', 'military', 'council_window', 'court_window', 'intrigue_window', 'decisions'):
             self.assertIn(f"IsGameViewOpen('{view}')", campaign_sheets.NATIVE_BLOCKER)
         # Detalle y pestañas principales (lado «any»): excluidos de las ventanas derechas e izquierdas ajenas.
-        detail = campaign_sheets.spec('decision_detail').raw
-        self.assertIn(f"And(IsRightWindowOpen, Not(Or({detail}", campaign_sheets.NATIVE_BLOCKER)
-        self.assertIn(f"And(IsRightSubwindowOpen, Not({detail}))", campaign_sheets.NATIVE_BLOCKER)
+        dialog = campaign_sheets.spec('game_dialog').raw
+        self.assertIn(f"And(IsRightWindowOpen, Not(Or({dialog}", campaign_sheets.NATIVE_BLOCKER)
+        unclassified = ("Or(GetVariableSystem.HasValue('aac_gd_open', 'yes'), Or(GetVariableSystem.HasValue('aac_dd_open', 'yes'), "
+                        "Or(GetVariableSystem.HasValue('aac_pc_open', 'yes'), GetVariableSystem.HasValue('aac_ap_open', 'yes'))))")
+        self.assertIn(f"And(IsRightSubwindowOpen, Not({unclassified}))", campaign_sheets.NATIVE_BLOCKER)
         self.assertIn('native', FREE_FOCUS)
 
     def test_new_main_tab_takes_its_place_under_sheet_and_panel(self):
@@ -300,7 +309,7 @@ class RegistryTests(unittest.TestCase):
         self.e.environment['IsCenterWindowOpen'] = True    # cede ante una ventana sin lectura
         self.assertFalse(self.opened('military'))
         self.assertEqual([focus for focus, _ in self.registry.peers(self.registry.spec('character'))][:3],
-                         ['decision_detail', 'realm', 'military'])
+                         ['game_dialog', 'decision_detail', 'council_choice'])
 
     def test_main_tabs_are_right_windows_and_side_subwindows_still_block(self):
         """Run 21999dba: F3…F8 no tomaron el foco. Sonda del run 2f0b0095: son ventanas derechas (R1)."""
