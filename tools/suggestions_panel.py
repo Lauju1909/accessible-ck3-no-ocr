@@ -299,8 +299,8 @@ class SuggestionsSheet(Sheet):
                          (self.v('unread'), "'0'")],
                         extra='onclick = "[ActionItemHandler.MarkAllItemsAsRead]"')
 
-    def hud_widgets(self) -> str:
-        return order_widget() + '\n' + constants_widget() + '\n' + native_widget() + '\n' + super().hud_widgets()
+    def hud_widgets(self, session: str = '') -> str:
+        return order_widget() + '\n' + constants_widget() + '\n' + native_widget() + '\n' + super().hud_widgets(session)
 
 
 SHEET = SuggestionsSheet(

@@ -1,0 +1,98 @@
+"""Partes comunes de las hojas de pestaña principal (F3…F8) y del detalle de decisión.
+
+Cada hoja (military_sheet, council_sheet…) es un módulo de datos: categorías,
+pestañas y teclas nativas. Aquí está lo que realm_sheet hacía a mano: comprobar
+la estructura nativa, añadir la hoja al final de su raíz, el HUD y el contrato
+del manifiesto. Receta en docs/motor-hojas-0.3.4.md; entrega en
+docs/hojas-principales-0.3.5.md.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import campaign_sheets
+from gui_expr import ACTIVE, PAD, tick
+from gui_source import apply_edits, parse
+from sheet_engine import Sheet, window_output
+from shortcut_diagnostics import get, join, set_value
+
+SHORTCUTS = {'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'repeat': 'Alt+V', 'detail': 'Shift+V',
+             'close': 'Escape (nativo)'}
+
+
+def root_block(source: str, name: str):
+    roots = [b for b in parse(source).children if b.get('name') == name]
+    if len(roots) != 1:
+        raise ValueError(f'Ventana nativa {name} no reconocida.')
+    return roots[0]
+
+
+def adapt_root(source: str, sheet: Sheet, root: str, markers: tuple[str, ...], session: str,
+               extra: list[tuple[int, int, str]] | None = None) -> str:
+    """Comprueba la estructura nativa y añade los widgets de la hoja al final de la raíz."""
+    block = root_block(source, root)
+    for marker in markers:
+        if marker not in source:
+            raise ValueError(f'Estructura nativa de {root} no reconocida: {marker}')
+    sheet.check_shortcuts(parse(source))
+    return apply_edits(source, [(block.closing, block.closing, '\n' + sheet.window_widgets(session)), *(extra or [])])
+
+
+def adapt_hud(source: str, sheet: Sheet, session: str) -> str:
+    root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
+    return apply_edits(source, [(root.closing, root.closing, '\n' + sheet.hud_widgets(session))])
+
+
+def build(sheet: Sheet, source: str, adapt_window, game: Path, hud: str, session: str,
+          bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """Generación para build_mod: HUD y ventana adaptada, auditada y con sus teclas nativas avisadas."""
+    return adapt_hud(hud, sheet, session), window_output(sheet, game, source, adapt_window, session, bindings)
+
+
+def contract(spec: campaign_sheets.SheetSpec, sheet: Sheet, **extra) -> dict[str, object]:
+    shortcuts = {**SHORTCUTS, **extra.pop('shortcuts', {})}
+    return dict(enabled=True, protocol=spec.protocol, window=sheet.window, focus=spec.focus,
+                categories={c.key: c.tab or 'fixed' for c in sheet.categories}, notices=list(sheet.notices),
+                opened=campaign_sheets.opened(spec), native_keys={k.key: k.shortcut for k in sheet.native_keys},
+                shortcuts=shortcuts, script_effects=False, human_validation=False, **extra)
+
+
+# Clases de ventana del motor que usa NATIVE_BLOCKER, en el orden del mensaje AACZ1.
+WINDOW_FLAGS = (('C', 'IsCenterWindowOpen'), ('I', 'IsInteractionConfirmationWindowOpen'),
+                ('M', 'IsMapInteractionConfirmationWindowOpen'), ('R', 'IsRightWindowOpen'),
+                ('S', 'IsRightSubwindowOpen'), ('N', 'IsRightWindowNoSidebarOpen'), ('F', 'IsFullScreenWindowOpen'),
+                ('L', 'IsLeftWindowOpen'))
+
+
+def window_probe(session: str) -> str:
+    """Diagnóstico de la clasificación de ventanas (run 21999dba: F3…F8 nunca tomaron el foco).
+
+    Cuando cambia alguna clase de ventana, la apertura de una hoja o el foco, deja en
+    su buzón «AACZ1|sesión|C0 I0 … L1|realm=1 military=0 …|foco=…»; el emisor único lo
+    escribe en debug.log. No se anuncia.
+    """
+    bit = lambda condition: f"Select_CString({condition}, '1', '0')"
+    parts = []
+    for letter, flag in WINDOW_FLAGS:
+        parts += [f"'{letter}'", bit(flag), "' '"]
+    parts.append("'|'")
+    for spec in campaign_sheets.SHEETS:
+        parts += [f"'{spec.focus}='", bit(spec.raw), "' '"]
+    parts += ["'|foco='", get('aac_campaign_focus')]
+    now, sig, go, box = 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go', campaign_sheets.PROBE_OUTBOX
+    fire = f"And(Not(EqualTo_string({get(now)}, {get(sig)})), EqualTo_string({get(box)}, ''))"
+    wire = join([f"'help help AACZ1|{session}|'", get(now), f"'|AAC_END| '", PAD])
+    statements = '\n'.join((
+        set_value(now, join(parts)),
+        set_value(go, f"Select_CString({fire}, 'yes', '')"),
+        set_value(box, f"Select_CString(GetVariableSystem.HasValue('{go}', 'yes'), {wire}, {get(box)})"),
+        set_value(sig, f"Select_CString(GetVariableSystem.HasValue('{go}', 'yes'), {get(now)}, {get(sig)})")))
+    return f'''widget = {{ name = aac_window_probe size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[And({ACTIVE}, Not(IsPauseMenuShown))]"
+        {tick('aac_window_probe', statements, '0.25')}
+    }}'''
+
+
+def adapt_hud_probe(source: str, session: str) -> str:
+    root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
+    return apply_edits(source, [(root.closing, root.closing, '\n' + window_probe(session))])

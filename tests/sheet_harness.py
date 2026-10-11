@@ -67,7 +67,7 @@ class SheetHarness:
         self.e.environment.update(base_environment())
         self.e.environment.update(environment or {})
         self.window = parse(sheet.window_widgets(session))
-        self.hud = parse(sheet.hud_widgets())
+        self.hud = parse(sheet.hud_widgets(session))
         self.decoder_options = decoder or {'sheets': {sheet.window: dict(
             protocol=sheet.protocol, categories={c.key: c.tab or 'fixed' for c in sheet.categories},
             notices=list(sheet.notices), source='native-test/')}}

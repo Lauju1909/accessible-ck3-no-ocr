@@ -27,6 +27,12 @@ $script:BeforeSheetFiles = @($script:ManagedFiles)
 $script:SheetFiles = @('aac-runtime/companion/character_sheet_model.py')
 $script:ManagedFiles += $script:SheetFiles
 $script:EventFiles += $script:SheetFiles
+# 0.3.5: detalle de una decisión (decision_detail_sheet). Las ventanas de F3…F8 ya son
+# salidas de eventos; esta no (run 71ff5cda: sin ella el detalle no se instalaba).
+$script:BeforeDecisionDetailFiles = @($script:ManagedFiles)
+$script:DecisionDetailFiles = @('gui/window_decisions_detail.gui')
+$script:ManagedFiles += $script:DecisionDetailFiles
+$script:EventFiles += $script:DecisionDetailFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -82,6 +88,7 @@ function Read-DevReceipt($Paths) {
     $beforeEventLocalizationInventory = -not @(Compare-Object ($script:BeforeEventLocalizationFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeProvinceInventory = -not @(Compare-Object ($script:BeforeProvinceFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeSheetInventory = -not @(Compare-Object ($script:BeforeSheetFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeDecisionDetailInventory = -not @(Compare-Object ($script:BeforeDecisionDetailFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -97,7 +104,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

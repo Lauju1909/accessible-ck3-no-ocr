@@ -9,8 +9,9 @@ compañera. Antes cada hoja se registraba a mano en unos diez archivos
 (docs/evaluacion-reutilizacion-2026-10-10.md).
 
 Capas, de abajo arriba:
-- maintab: pestañas principales del HUD (F2…F8); comparten hueco. Si hubiera
-  dos abiertas, gana la registrada antes.
+- maintab: pestañas principales del HUD (F2…F8) y el detalle de una decisión;
+  comparten hueco. Si hubiera dos abiertas, gana la registrada antes (el detalle
+  va primero porque se abre encima de las demás).
 - sidebar: ficha lateral (F1), encima de las pestañas principales.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
@@ -47,7 +48,9 @@ class SheetSpec:
     # Con una ventana nativa sin lectura encima (NATIVE_BLOCKER) cede el foco y avisa.
     yields: bool = False
     # Lado en que el motor clasifica la ventana nativa; se excluye de ese lado en
-    # NATIVE_BLOCKER. F2 se comporta como izquierda (run 8fbe4763).
+    # NATIVE_BLOCKER. Sonda del run 2f0b0095: F1 es izquierda y las pestañas principales
+    # (F2…F8) son derechas. «any» la excluye de todas las clases laterales (detalle de una
+    # decisión, sin clasificación comprobada).
     side: str = 'left'
     extra_outboxes: tuple[tuple[str, str], ...] = ()
 
@@ -68,7 +71,7 @@ class Registry:
             values = [getattr(s, name) for s in sheets]
             if len(values) != len(set(values)):
                 raise ValueError(f'Hojas con {name} repetido.')
-        if any(s.layer not in LAYERS or s.side not in ('left', 'right') for s in sheets):
+        if any(s.layer not in LAYERS or s.side not in ('left', 'right', 'any') for s in sheets):
             raise ValueError('Capa o lado de hoja desconocido.')
         if [s.layer for s in sheets].count('panel') != 1:
             raise ValueError('El registro necesita exactamente un panel.')
@@ -80,11 +83,16 @@ class Registry:
         under = [s for s in sheets if s.layer != 'panel']
         # Hojas bajo el panel (fichas y pestañas principales), en orden de registro.
         self.sheets_raw = any_of([s.raw for s in under])
-        left = any_of([s.raw for s in under if s.side == 'left'] or ["'(bool)no'"])
-        right = [s.raw for s in under if s.side == 'right']
+        left = any_of([s.raw for s in under if s.side in ('left', 'any')] or ["'(bool)no'"])
+        # Run 2f0b0095 (sonda AACZ1): las pestañas principales solo activan IsRightWindowOpen.
+        # Las hojas derechas se excluyen de esa clase; las subventanas derechas y las derechas
+        # sin barra siguen contando (p. ej. «Nombrar médico personal» con la Corte, run 8fbe4763),
+        # salvo para las hojas de lado «any», aún sin clasificar.
+        right = [s.raw for s in under if s.side in ('right', 'any')]
+        unclassified = [s.raw for s in under if s.side == 'any']
 
-        def side(check: str) -> str:
-            return f'And({check}, Not({any_of(right)}))' if right else check
+        def side(check: str, sheets: list[str]) -> str:
+            return f'And({check}, Not({any_of(sheets)}))' if sheets else check
         # Run 2b0c6604: Intro sobre una pista abrió «Negociar alianza» (ventana central sin
         # accesibilidad); el panel conservó el foco y el siguiente Intro lo recibió el botón
         # primario nativo (shortcut confirm) mientras el mod leía el panel. Con una ventana
@@ -93,7 +101,8 @@ class Registry:
         # Las izquierdas cuentan salvo las hojas registradas, que tienen su propia lectura.
         self.native_blocker = (
             f"Or(IsCenterWindowOpen, Or(IsInteractionConfirmationWindowOpen, Or(IsMapInteractionConfirmationWindowOpen, "
-            f"Or({side('IsRightWindowOpen')}, Or({side('IsRightSubwindowOpen')}, Or({side('IsRightWindowNoSidebarOpen')}, "
+            f"Or({side('IsRightWindowOpen', right)}, Or({side('IsRightSubwindowOpen', unclassified)}, "
+            f"Or({side('IsRightWindowNoSidebarOpen', unclassified)}, "
             f"Or(IsFullScreenWindowOpen, And(IsLeftWindowOpen, Not({left})))))))))")
 
     def spec(self, focus: str) -> SheetSpec:
@@ -134,12 +143,43 @@ class Registry:
         return tuple(box for s in self.sheets for box in ((s.focus, s.outbox), *s.extra_outboxes))
 
 
+# Run 21999dba (0.3.5): F3…F8 no tomaron nunca el foco. Ceden ante ventanas nativas
+# y se habían declarado izquierdas como F2, cuya clasificación nunca se había
+# comprobado (F2 no cede). La sonda de ventanas del run 2f0b0095 lo confirmó: las
+# pestañas principales activan IsRightWindowOpen (R1) y F1 IsLeftWindowOpen (L1).
+MAIN_TAB_SIDE = 'right'
 SHEETS = (
     SheetSpec('character', 'character_sheet', 'aac_cs_', 'AACF1', 'aac_character_outbox',
               "GetVariableSystem.HasValue('aac_cs_open', 'yes')", 'sidebar', 'character_sheet', 'character_sheet',
               'native-character-window/'),
+    # 0.3.5: el detalle de una decisión se abre encima de Decisiones (F8) y de cualquier
+    # pestaña principal (también desde una pista): va antes que ellas. Su ventana es
+    # movible y de capa media, sin clasificación comprobada: se excluye de los dos lados
+    # para que no se bloquee a sí misma. Run 71ff5cda: no se instaló (faltaba en el
+    # inventario de dev-common.ps1). Run 40fddfa9: CK3 falló al cerrarlo con Escape cuando el
+    # HUD consultaba IsGameViewOpen('decision_detail'), que el juego no usa nunca; la apertura
+    # mira solo sus _show/_hide nativos, como F1.
+    SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
+              "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
+              'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
     SheetSpec('realm', 'realm_sheet', 'aac_mr_', 'AACR1', 'aac_realm_outbox',
-              "IsGameViewOpen('my_realm')", 'maintab', 'realm_sheet', 'realm_sheet', 'native-my-realm-window/'),
+              "IsGameViewOpen('my_realm')", 'maintab', 'realm_sheet', 'realm_sheet', 'native-my-realm-window/',
+              side=MAIN_TAB_SIDE),
+    SheetSpec('military', 'military_sheet', 'aac_mv_', 'AACM1', 'aac_military_outbox',
+              "IsGameViewOpen('military')", 'maintab', 'military_sheet', 'military_sheet', 'native-military-window/',
+              yields=True, side=MAIN_TAB_SIDE),
+    SheetSpec('council', 'council_sheet', 'aac_cn_', 'AACC1', 'aac_council_outbox',
+              "IsGameViewOpen('council_window')", 'maintab', 'council_sheet', 'council_sheet', 'native-council-window/',
+              yields=True, side=MAIN_TAB_SIDE),
+    SheetSpec('court', 'court_sheet', 'aac_ct_', 'AACK1', 'aac_court_outbox',
+              "IsGameViewOpen('court_window')", 'maintab', 'court_sheet', 'court_sheet', 'native-court-window/',
+              yields=True, side=MAIN_TAB_SIDE),
+    SheetSpec('intrigue', 'intrigue_sheet', 'aac_ig_', 'AACN1', 'aac_intrigue_outbox',
+              "IsGameViewOpen('intrigue_window')", 'maintab', 'intrigue_sheet', 'intrigue_sheet',
+              'native-intrigue-window/', yields=True, side=MAIN_TAB_SIDE),
+    SheetSpec('decisions', 'decisions_sheet', 'aac_dc_', 'AACO1', 'aac_decisions_outbox',
+              "IsGameViewOpen('decisions')", 'maintab', 'decisions_sheet', 'decisions_sheet',
+              'native-decisions-window/', yields=True, side=MAIN_TAB_SIDE),
     SheetSpec('suggestions', 'suggestions', 'aac_sg_', 'AACA1', 'aac_suggestions_outbox',
               "GetVariableSystem.HasValue('aac_sg_open', 'yes')", 'panel', 'suggestions_panel', 'suggestions_panel',
               'native-suggestions-panel/', yields=True, extra_outboxes=(('notify', 'aac_suggestions_notify'),)),
@@ -158,9 +198,16 @@ parents = REGISTRY.parents
 outboxes = REGISTRY.outboxes
 
 
+# Sonda de ventanas (0.3.5, diagnóstico): escribe en debug.log qué clases de ventana
+# declara el juego (centro, derecha, izquierda…) y qué hojas están abiertas cuando algo
+# cambia. La compañera no la decodifica; se lee en debug.log (AACZ1).
+PROBE_OUTBOX = 'aac_window_probe_outbox'
+PROBE_VARIABLES = (PROBE_OUTBOX, 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go')
+
+
 def variables() -> tuple[str, ...]:
     """Variables de todas las hojas, que se limpian al volver al menú principal."""
-    return tuple(name for s in SHEETS for name in s.load().VARIABLES)
+    return tuple(name for s in SHEETS for name in s.load().VARIABLES) + PROBE_VARIABLES
 
 
 def manifest_entry(sheet: SheetSpec, contract: dict) -> dict[str, object]:

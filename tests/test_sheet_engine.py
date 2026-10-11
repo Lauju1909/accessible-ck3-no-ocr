@@ -1,4 +1,4 @@
-"""Motor de hojas 0.3.4: registro, lista anidada, Intro sobre datos, cesión, teclas nativas y auditoría."""
+"""Motor de hojas 0.3.4–0.3.5: registro, lista anidada, Intro sobre datos, cesión, teclas nativas y auditoría."""
 from dataclasses import replace
 from pathlib import Path
 import sys
@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from build_mod import GAME  # noqa: E402
 import campaign_sheets  # noqa: E402
-from campaign_sheets import FREE_FOCUS, Registry, SheetSpec  # noqa: E402
+from campaign_sheets import FREE_FOCUS, Registry  # noqa: E402
 import character_sheet as cs  # noqa: E402
 from event_accessibility import OUTBOXES  # noqa: E402
 from gui_source import parse  # noqa: E402
@@ -27,11 +27,9 @@ NOTICES = ('', 'open', 'category', 'activate', 'native')
 CONTEXTS = {'View.GetTitles': 'TitleItem', 'TitleItem.GetMaa': 'Maa', 'Post.GetTasks': 'Task',
             'View.GetGroups': 'Group', 'Group.GetItems': 'Item'}
 DATACONTEXTS = {'Item.GetCharacter': 'Character'}
-MILITARY = SheetSpec('military', 'military_sheet', 'aac_mv_', 'AACM1', 'aac_military_outbox',
-                     "IsGameViewOpen('military')", 'maintab', 'military_sheet', 'military_sheet', 'native-military/',
-                     yields=True)
-# Registro con una F3 hipotética entre F2 y el panel (lo que añadirá la próxima entrega).
-WITH_MILITARY = Registry(campaign_sheets.SHEETS[:2] + (MILITARY,) + campaign_sheets.SHEETS[2:])
+# 0.3.5: F3 ya está registrada; las pruebas del motor usan su entrada real.
+MILITARY = campaign_sheets.spec('military')
+WITH_MILITARY = campaign_sheets.REGISTRY
 
 
 class Toggle(Obj):
@@ -180,7 +178,8 @@ class NativeKeyTests(unittest.TestCase):
 
     def announcing(self) -> Sheet:
         categories = (Category('troops', "'Tropas'", (Scalar('title', "'Ejército'"),)),)
-        return sheet(categories=categories, fixed_count=1, notices=NOTICES + ('nativekey',), native_keys=(self.RAISE,))
+        return sheet(categories=categories, fixed_count=1, notices=NOTICES + ('nativekey',), native_keys=(self.RAISE,),
+                     peers=campaign_sheets.peers(MILITARY))
 
     def test_inherited_confirm_is_a_conflict_until_declared(self):
         # button_primary hereda Intro y Alt+C (confirm y confirm_2): dos teclas en conflicto.
@@ -202,11 +201,34 @@ class NativeKeyTests(unittest.TestCase):
         h.claim()
         h.publish()
         h.execute(raise_all, 'onclick')
-        self.assertEqual(h.e.values['aac_mv_said'], 'raise')
-        h.step(*h.named('aac_mv_announcer')[0])
+        self.assertEqual(h.e.values['aac_mv_said'], 'Levantar todos los ejércitos')
+        # 0.3.5: el aviso late en el HUD (tomar una decisión cierra la ventana de su hoja).
+        announcer = next(b for b in h.hud.children if b.get('name') == 'aac_mv_announcer')
+        h.step(announcer)
         item = h.decode(h.e.values['aac_military_outbox'])
         self.assertEqual((item.notice, item.speech), ('nativekey', 'Levantar todos los ejércitos.'))
         self.assertEqual(h.e.values['aac_mv_said'], '')
+
+    def test_native_key_yields_to_another_sheet_or_an_event(self):
+        """Con F1, el panel u otro foco de hoja o de evento, el control nativo no recibe Intro."""
+        s = self.announcing()
+        raise_all = next(b for b in parse(s.announce_native(self.WINDOW, GUI, BINDINGS)).descendants()
+                         if b.get('name') == 'raise_all')
+        e = GuiEvaluator()
+        e.environment.update(HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False,
+                             PlayerCanRaiseAnyRallyPoint=True)
+        check = lambda: eval(raise_all.get('enabled')[1:-1], {'__builtins__': {}}, {**e.environment})
+        for focus, enabled in (('military', True), ('campaign', True), ('native', True), ('character', False),
+                               ('suggestions', False), ('event', False), ('decision_detail', False)):
+            e.values['aac_campaign_focus'] = focus
+            self.assertEqual(check(), enabled, focus)
+        e.environment['PlayerCanRaiseAnyRallyPoint'] = False
+        e.values['aac_campaign_focus'] = 'military'
+        self.assertFalse(check())
+        # Partida multijugador: el mod está inactivo y el botón conserva su comportamiento.
+        e.environment.update(GameHasMultiplePlayers=True, PlayerCanRaiseAnyRallyPoint=True)
+        e.values['aac_campaign_focus'] = 'character'
+        self.assertTrue(check())
 
     def test_audit_of_real_windows(self):
         self.assertEqual(cs.SHEET.audit((GAME / cs.SOURCE).read_text(encoding='utf-8-sig'), GUI, BINDINGS), [])
@@ -239,21 +261,31 @@ class RegistryTests(unittest.TestCase):
     def opened(self, focus: str) -> bool:
         return self.check(self.registry.opened(self.registry.spec(focus)))
 
-    def test_registered_relations_are_the_ones_of_0_3_1(self):
+    def test_registered_relations_of_0_3_5(self):
         from sheet_engine import CHARACTER_OPENED, REALM_OPENED, SUGGESTIONS_OPENED
-        self.assertEqual(campaign_sheets.peers(campaign_sheets.spec('character')),
-                         (('realm', REALM_OPENED), ('suggestions', SUGGESTIONS_OPENED)))
-        self.assertEqual(campaign_sheets.peers(campaign_sheets.spec('suggestions')),
-                         (('character', CHARACTER_OPENED), ('realm', REALM_OPENED)))
+        main_tabs = ['decision_detail', 'realm', 'military', 'council', 'court', 'intrigue', 'decisions']
+        self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
+        peers = campaign_sheets.peers(campaign_sheets.spec('character'))
+        self.assertEqual([focus for focus, _ in peers], main_tabs + ['suggestions'])
+        self.assertEqual(dict(peers)['realm'], REALM_OPENED)
+        self.assertEqual(dict(peers)['suggestions'], SUGGESTIONS_OPENED)
+        self.assertEqual([focus for focus, _ in campaign_sheets.peers(campaign_sheets.spec('suggestions'))],
+                         ['character', *main_tabs])
+        self.assertEqual(dict(campaign_sheets.peers(campaign_sheets.spec('suggestions')))['character'], CHARACTER_OPENED)
         for spec in campaign_sheets.SHEETS:
             self.assertEqual(PARENTS[spec.window], ['campaign'])
             self.assertIn((spec.focus, spec.outbox), OUTBOXES)
-        self.assertIn("IsGameViewOpen('my_realm')", campaign_sheets.NATIVE_BLOCKER)
+        for view in ('my_realm', 'military', 'council_window', 'court_window', 'intrigue_window', 'decisions'):
+            self.assertIn(f"IsGameViewOpen('{view}')", campaign_sheets.NATIVE_BLOCKER)
+        # Detalle y pestañas principales (lado «any»): excluidos de las ventanas derechas e izquierdas ajenas.
+        detail = campaign_sheets.spec('decision_detail').raw
+        self.assertIn(f"And(IsRightWindowOpen, Not(Or({detail}", campaign_sheets.NATIVE_BLOCKER)
+        self.assertIn(f"And(IsRightSubwindowOpen, Not({detail}))", campaign_sheets.NATIVE_BLOCKER)
         self.assertIn('native', FREE_FOCUS)
 
     def test_new_main_tab_takes_its_place_under_sheet_and_panel(self):
         self.views.add('military')
-        self.e.environment['IsLeftWindowOpen'] = True     # F3 se clasifica como F2 (izquierda)
+        self.e.environment['IsRightWindowOpen'] = True    # sonda del run 2f0b0095: F3 es derecha
         self.assertTrue(self.opened('military'))
         self.values['aac_cs_open'] = 'yes'                 # F1 encima
         self.assertFalse(self.opened('military'))
@@ -267,18 +299,50 @@ class RegistryTests(unittest.TestCase):
         self.assertFalse(self.opened('suggestions'))
         self.e.environment['IsCenterWindowOpen'] = True    # cede ante una ventana sin lectura
         self.assertFalse(self.opened('military'))
-        self.assertEqual([focus for focus, _ in self.registry.peers(self.registry.spec('character'))],
-                         ['realm', 'military', 'suggestions'])
+        self.assertEqual([focus for focus, _ in self.registry.peers(self.registry.spec('character'))][:3],
+                         ['decision_detail', 'realm', 'military'])
+
+    def test_main_tabs_are_right_windows_and_side_subwindows_still_block(self):
+        """Run 21999dba: F3…F8 no tomaron el foco. Sonda del run 2f0b0095: son ventanas derechas (R1)."""
+        sides = ('IsRightWindowOpen', 'IsRightSubwindowOpen', 'IsRightWindowNoSidebarOpen', 'IsLeftWindowOpen')
+        for focus, view in (('military', 'military'), ('council', 'council_window'), ('court', 'court_window'),
+                            ('intrigue', 'intrigue_window'), ('decisions', 'decisions')):
+            with self.subTest(focus=focus):
+                self.views.clear()
+                self.views.add(view)
+                self.e.environment.update({s: False for s in sides})
+                self.e.environment['IsRightWindowOpen'] = True
+                self.assertTrue(self.opened(focus))
+                # El panel abierto encima tampoco ve la pestaña como ventana sin lectura.
+                self.values.update(aac_sg_open='yes', aac_sg_top='yes')
+                self.assertTrue(self.opened('suggestions'))
+                self.values.clear()
+                # Una subventana derecha encima (p. ej. «Nombrar médico personal») sí cede.
+                self.e.environment['IsRightSubwindowOpen'] = True
+                self.assertFalse(self.opened(focus))
+                self.e.environment['IsRightSubwindowOpen'] = False
+                # F1 (izquierda) sobre la pestaña no es ventana ajena.
+                self.e.environment['IsLeftWindowOpen'] = True
+                self.values['aac_cs_open'] = 'yes'
+                self.assertFalse(self.check(campaign_sheets.NATIVE_BLOCKER))
+                self.values.clear()
+        self.views.clear()
+        self.e.environment.update({s: False for s in sides})
+        self.e.environment['IsRightWindowOpen'] = True
+        self.assertTrue(self.check(campaign_sheets.NATIVE_BLOCKER))
 
     def test_earlier_main_tab_wins_and_right_side_is_excluded_when_declared(self):
         self.views.update({'my_realm', 'military'})
         self.assertTrue(self.opened('realm'))
         self.assertFalse(self.opened('military'))
-        right = Registry((campaign_sheets.SHEETS[0], replace(MILITARY, side='right'), campaign_sheets.SHEETS[2]))
+        right = Registry((campaign_sheets.SHEETS[0], replace(MILITARY, side='right'), campaign_sheets.PANEL))
         self.views.discard('my_realm')
         self.e.environment['IsRightWindowOpen'] = True
         self.assertTrue(self.check(right.opened(right.spec('military'))))
-        self.assertTrue(self.check(self.registry.native_blocker))
+        # Una hoja izquierda sí ve una ventana derecha ajena.
+        left = Registry((campaign_sheets.SHEETS[0], replace(MILITARY, side='left'), campaign_sheets.PANEL))
+        self.assertFalse(self.check(left.opened(left.spec('military'))))
+        self.assertTrue(self.check(left.native_blocker))
 
     def test_registry_rejects_duplicates_and_missing_panel(self):
         with self.assertRaisesRegex(ValueError, 'repetido'):

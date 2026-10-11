@@ -18,6 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import campaign_sheets
+from gui_expr import years
 from gui_source import apply_edits, parse
 from sheet_engine import (ACTIVE, PLAIN, YES, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
                           signed, window_output)
@@ -51,15 +52,15 @@ def person(label: str, character: str, extra: str = "''") -> str:
     """Persona como en el retrato nativo: nombre, edad y opinión hacia ti."""
     default = opinion('Opinión hacia ti', f'{character}.GetOpinionOf(GetPlayer)',
                       f'And({character}.IsAlive, Not({character}.IsLocalPlayer))')
-    return join([label, "': '", f'{character}.GetUINameNoTooltip', "', '", num(f'{character}.GetAge'),
-                 "' años'", dead(character), extra, default])
+    return join([label, "': '", f'{character}.GetUINameNoTooltip', "', '", years(f'{character}.GetAge'), dead(character),
+                 extra, default])
 
 
 def row_person(extra: list[str] | None = None) -> str:
     """Fila de un modelo de personajes; el contexto de la fila es Character."""
     default = opinion('Opinión hacia ti', 'Character.GetOpinionOf(GetPlayer)',
                       'And(Character.IsAlive, Not(Character.IsLocalPlayer))')
-    return join(['Character.GetUINameNoTooltip', "', '", num('Character.GetAge'), "' años'", dead('Character'),
+    return join(['Character.GetUINameNoTooltip', "', '", years('Character.GetAge'), dead('Character'),
                  *(extra or []), default])
 
 
@@ -141,7 +142,7 @@ TRAIT_DETAIL = join([TRAIT_TEXT, "'. '", 'Trait.GetFullDescription(Character.Sel
 FIXED = (
     Category('identity', "'Identidad'", (
         # El jugador pidió nombre y edad juntos al abrir: «Rey Haraldr IV «Hardrada» de Noruega. 51 años».
-        Scalar('name', join([f'{W}.GetUINameNotMeNoTooltip', "'. '", num(f'{W}.GetAge'), "' años'", dead(W)]),
+        Scalar('name', join([f'{W}.GetUINameNotMeNoTooltip', "'. '", years(f'{W}.GetAge'), dead(W)]),
                detail=f'{W}.GetDeathOrBirthDateInfo'),
         Scalar('health', f'{W}.GetHealthInfo', f'Not({W}.IsDeadAndValid)'),
         Scalar('death', f'{W}.GetDeathOrBirthDateInfo', f'{W}.IsDeadAndValid'),

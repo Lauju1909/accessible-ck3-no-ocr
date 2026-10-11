@@ -160,7 +160,8 @@ class NestedRows(Custom):
                 return s.action_button(name, focused, toggle, set_value(s.v('sig'), "''", 'onclick') + '\n' +
                                        set_value(s.v('toggled'), "'yes'", 'onclick'))
             if action:
-                after = set_value(s.v('sig'), "''", 'onclick')
+                # Tras Intro se relee la fila, no el tooltip de un Mayús+V anterior (run 71ff5cda).
+                after = set_value(s.v('sig'), "''", 'onclick') + '\n' + set_value(s.v('detail'), "''", 'onclick')
                 if self.notice:
                     after += '\n' + set_value(s.v('notice'), self.notice, 'onclick')
                 return s.action_button(name, focused, action, after)
@@ -256,11 +257,14 @@ class NativeKey:
     (Intro que levanta todos los ejércitos en F3, Alt+1…3 de la Prisión en F5,
     Intro que toma la decisión en su detalle) se anuncian, no se ceden. El
     control se reconoce por su onclick nativo; el mod añade antes un aviso.
+    0.3.5: mientras otra hoja o un evento tienen el foco, el control se
+    deshabilita con enabled (su Intro sería de la otra hoja; run 2b0c6604: el
+    botón primario nativo ganó el Intro al panel).
     """
     key: str            # identidad corta del aviso
     shortcut: str       # nombre nativo del atajo ('confirm', 'sub_tab_3')
     onclick: str        # onclick nativo que identifica el control ('[PlayerRaiseAllRegiments]')
-    label: str          # expresión anunciada, evaluada en la raíz de la ventana
+    label: str          # expresión anunciada, evaluada en el contexto del control al pulsarlo
 
 
 Segment = Scalar | Rows | Custom
@@ -307,10 +311,16 @@ class Sheet:
                  root_widget: str, identity: str, opened: str, categories: tuple[Category, ...],
                  tabs: tuple[Tab, ...], fixed_count: int, notices: tuple[str, ...],
                  peers: tuple[tuple[str, str], ...] = (), yields: bool = False,
-                 native_keys: tuple[NativeKey, ...] = (), shared_keys: tuple[str, ...] = ()) -> None:
+                 native_keys: tuple[NativeKey, ...] = (), shared_keys: tuple[str, ...] = (),
+                 foreign_roots: tuple[str, ...] = (), valid: str | None = None) -> None:
         self.yields = yields            # cede ante ventanas nativas sin lectura (campaign_sheets)
         self.native_keys = native_keys  # teclas nativas que se dejan actuar y se anuncian
         self.shared_keys = shared_keys  # atajos nativos que la hoja complementa (Retroceso de F1)
+        # Raíces del mismo archivo que son otra ventana (p. ej. la ubicación de una tarea
+        # del Consejo, que se elige en el mapa): sus atajos no compiten con la hoja.
+        self.foreign_roots = foreign_roots
+        if not fixed_count and not tabs:
+            raise ValueError('Una hoja sin categorías fijas necesita pestañas.')
         if native_keys and 'nativekey' not in notices:
             raise ValueError('Una hoja con teclas nativas anunciadas necesita el aviso nativekey.')
         if yields and 'native' not in notices:
@@ -331,6 +341,10 @@ class Sheet:
         self.peers = peers              # (foco, condición de apertura) de las otras hojas
         self.focus = f"GetVariableSystem.HasValue('aac_campaign_focus', '{focus}')"
         self.live = f'And({ACTIVE}, And({self.focus}, Not(IsPauseMenuShown)))'
+        # Run 40fddfa9: CK3 falló al cerrar el detalle de una decisión con Escape. Con
+        # «valid», ningún widget de la hoja evalúa la ventana cuando pierde sus datos.
+        if valid:
+            self.live = f'And({valid}, {self.live})'
         keys = [c.key for c in categories] + [s.key for c in categories for s in c.segments]
         if len(keys) != len(set(keys)) or any('/' in k or ':' in k for k in keys):
             raise ValueError('Claves de la hoja repetidas o con separadores.')
@@ -369,7 +383,8 @@ class Sheet:
         names = tuple(self.v(n) for n in (
             'open', 'alive', 'missing', 'cursor', 'cat', 'cat_label', 'tab', 'tab_label', 'char', 'notice',
             'detail', 'sig', 'publish', 'allowed', 'claim', 'changed', 'tabbed', 'release', 'cat_next', 'blocked',
-            'need', 'closing')) + (self.outbox,)
+            'need', 'closing', 'open_now')) + (self.outbox,)
+        names += tuple(self.v('peer_' + peer) for peer, _ in self.peers)
         names += tuple(name for s in self.segments if isinstance(s, Custom) for name in s.variables(self))
         if self.uses_toggle:
             names += (self.v('toggled'),)
@@ -670,12 +685,13 @@ class Sheet:
     def announcer(self, session: str) -> str:
         """Anuncia una tecla nativa que actuó (NativeKey): un mensaje con el aviso nativekey.
 
-        El control nativo deja <prefijo>said con su clave antes de su propio onclick
-        (announce_native). El aviso espera a que el buzón esté libre para no pisar al
-        productor del elemento enfocado.
+        El control nativo deja en <prefijo>said el texto del aviso, evaluado en su
+        contexto antes de su propio onclick (announce_native). El aviso espera a que
+        el buzón esté libre para no pisar al productor del elemento enfocado. Late en
+        el HUD: tomar una decisión cierra su detalle y con él la ventana de la hoja.
         """
         said = self.g('said')
-        label = chain([(f"EqualTo_string({said}, '{k.key}')", k.label) for k in self.native_keys], "''")
+        label = said
         go = f"GetVariableSystem.HasValue('{self.v('said_go')}', 'yes')"
         rollover = f"EqualTo_string({get('aac_revision')}, {self.g('rollover')})"
         wire = join([f"'help help {self.protocol}|{session}|'", get('aac_generation'), "'|'", get('aac_revision'),
@@ -688,7 +704,7 @@ class Sheet:
             set_value(self.outbox, f"Select_CString({go}, {wire}, {get(self.outbox)})"),
             set_value(self.v('said'), f"Select_CString({go}, '', {said})")))
         return f'''widget = {{ name = {self.p}announcer size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{self.live}]"
+        visible = "[{ACTIVE}]"
         {tick(self.p + 'announcer', statements)}
     }}'''
 
@@ -703,8 +719,24 @@ class Sheet:
         content += ''.join(self.empty_widgets(session, c) for c in self.categories)
         return content
 
+    def opening(self) -> tuple[str, str, str]:
+        """Categoría, primera entrada y aviso al abrir la hoja.
+
+        Con zona fija se abre en su primera categoría («open»: solo el dato, como el
+        nombre en F1). Sin ella (Consejo, Corte, Intriga, Decisiones) se abre en la
+        primera categoría de la pestaña visible y se anuncia la pestaña («tab»): esa
+        categoría debe existir siempre, porque aún no hay disponibilidad calculada.
+        """
+        if self.fixed_categories:
+            category = self.fixed_categories[0]
+            return f"'{category.key}'", self.category_first(category), "'open'"
+        firsts = [(t.shown, next(c for c in self.tab_categories if c.tab == t.key)) for t in self.tabs]
+        default = firsts[0][1]
+        return (chain([(shown, f"'{c.key}'") for shown, c in firsts], f"'{default.key}'"),
+                chain([(shown, self.category_first(c)) for shown, c in firsts], self.category_first(default)), "'tab'")
+
     def window_widgets(self, session: str) -> str:
-        first = self.category_first(self.fixed_categories[0])
+        category, first, notice = self.opening()
         # Run 9394d473: tras soltar el foco el observador aún latía una vez, veía la
         # identidad borrada y subía la generación: «Campaña» se anunciaba dos veces.
         changed = f"And({self.focus}, Not(EqualTo_string({self.g('char')}, {self.identity})))"
@@ -721,10 +753,14 @@ class Sheet:
             set_value(self.v('changed'), f"Select_CString({changed}, 'yes', '')"),
             self.guarded([('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                           (self.v('char'), self.identity), (self.v('tab'), self.current_tab()), (self.v('tab_label'), self.tab_label()),
-                          *self.move(f"'{self.fixed_categories[0].key}'", first, notice="'open'")], self.v('changed'))))
+                          *self.move(category, first, notice=notice)], self.v('changed'))))
         work = '\n'.join((
             self.precompute(),
-            set_value(self.v('tabbed'), f"Select_CString(Not(EqualTo_string({self.g('tab')}, {self.current_tab()})), 'yes', '')"),
+            # Run 2f0b0095: tras tomar el foco, este ciclo veía la pestaña guardada de la
+            # apertura anterior antes que el observador y anunciaba la pestaña dos veces
+            # (F4, F5, F6 y F1). Solo cuenta un cambio de pestaña de la hoja ya registrada.
+            set_value(self.v('tabbed'), f"Select_CString(And(Not(EqualTo_string({self.g('tab')}, {self.current_tab()})), "
+                                        f"EqualTo_string({self.g('char')}, {self.identity})), 'yes', '')"),
             self.guarded([(self.v('tab'), self.current_tab()), (self.v('tab_label'), self.tab_label()),
                           *self.move(f"Select_CString(EqualTo_string({self.current_tab()}, ''), {self.g('cat')}, {self.tab_category()})",
                                      notice=f"Select_CString(EqualTo_string({self.current_tab()}, ''), '', 'tab')")],
@@ -751,8 +787,6 @@ class Sheet:
             self.extra_keys())
         if self.yields and self.NATIVE_IN_WINDOW:
             worker += self.native_widgets()
-        if self.native_keys:
-            worker += self.announcer(session)
         return worker + f'''widget = {{ name = {self.root_widget} size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{self.live}]"
         {tick(self.p + 'observe', observe)}
@@ -763,7 +797,7 @@ class Sheet:
     def _scalar_cursor(self) -> str:
         return any_of([self.cursor_is(f"'{value}'") for value in self.scalar_cursors()])
 
-    def hud_widgets(self) -> str:
+    def hud_widgets(self, session: str = '') -> str:
         """Toma y devuelve el foco de la hoja desde el HUD, que late siempre.
 
         Run 0e2b8be8: un widget de toma dentro de la ventana ya era visible con
@@ -773,14 +807,18 @@ class Sheet:
         para no alternar sin fin.
         """
         focus = self.focus
-        opened = self.opened
+        # 0.3.5: las aperturas (la propia y las de las otras hojas, con la cesión ante
+        # ventanas nativas) se evalúan una vez al principio del pulso y se leen después;
+        # con nueve hojas, repetirlas en cada decisión cuadruplicaba el HUD.
+        opened = self.has('open_now', 'yes')
         stalled = f"And(Not({self.has('alive', 'yes')}), {self.has('missing', 'yes')})"
         # Traspaso directo entre hojas (F1 ↔ F2): la que se cierra no vuelve a
         # Campaña si otra hoja está abierta; la otra toma el foco desde ella. Así
         # no se anuncia «Campaña» entre las dos (run ad098774).
         closed = f'Not({opened})'
         source = FREE_FOCUS
-        for peer, peer_opened in self.peers:
+        for peer, _ in self.peers:
+            peer_opened = self.has('peer_' + peer, 'yes')
             closed = f'And({closed}, Not({peer_opened}))'
             source = f"Or({source}, And(GetVariableSystem.HasValue('aac_campaign_focus', '{peer}'), Not({peer_opened})))"
         # Run 9394d473: F1 se cerraba un instante antes de abrirse Mi señorío y el
@@ -792,6 +830,8 @@ class Sheet:
                  f"And({opened}, Not({self.has('blocked', 'yes')})))))")
         changes = self.release_changes()
         statements = '\n'.join((
+            set_value(self.v('open_now'), f"Select_CString({self.opened}, 'yes', '')"),
+            *(set_value(self.v('peer_' + peer), f"Select_CString({peer_opened}, 'yes', '')") for peer, peer_opened in self.peers),
             # Ambas decisiones se toman con el estado del inicio del pulso.
             set_value(self.v('claim'), f"Select_CString({claim}, 'yes', '')"),
             set_value(self.v('release'), f"Select_CString({release}, 'yes', '')"),
@@ -802,10 +842,15 @@ class Sheet:
             # El menú de pausa detiene el observador sin cerrar la hoja.
             set_value(self.v('missing'), f"Select_CString(And({focus}, And(Not(IsPauseMenuShown), Not({self.has('alive', 'yes')}))), 'yes', '')"),
             set_value(self.v('alive'), "''")))
-        return f'''widget = {{ name = {self.root_widget}_release size = {{ 1 1 }} alwaystransparent = yes
+        result = f'''widget = {{ name = {self.root_widget}_release size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick(self.p + 'release', statements, '0.15')}
     }}'''
+        if self.native_keys:
+            if not session:
+                raise ValueError('El aviso de teclas nativas necesita la sesión.')
+            result += self.announcer(session)
+        return result
 
     def check_shortcuts(self, tree) -> None:
         for shortcut in SHORTCUTS:
@@ -837,7 +882,7 @@ class Sheet:
         problems = []
         for block, name in native_receivers(parse(source), gui_types(gui), source):
             key = bindings.get(name, name)
-            if name in self.shared_keys:
+            if name in self.shared_keys or self.in_foreign_root(block):
                 continue
             clicks = [p.value for p in block.properties if p.key == 'onclick']
             if any((click, key) in announced for click in clicks):
@@ -846,20 +891,50 @@ class Sheet:
                 problems.append(f'{name} ({key}) en {block.get("name") or block.kind}: {", ".join(clicks) or "sin onclick"}')
         return problems
 
+    def in_foreign_root(self, block) -> bool:
+        while block is not None:
+            if block.get('name') in self.foreign_roots:
+                return True
+            block = block.parent
+        return False
+
+    def native_guard(self) -> str:
+        """El control nativo de una tecla anunciada solo actúa si ninguna otra hoja ni un evento tienen el foco.
+
+        Con F1 o el panel encima de F3, su Intro es suyo; el botón primario nativo lo
+        habría recibido (run 2b0c6604). Con foco Campaña o «native» (ventana del juego
+        sin lectura encima, p. ej. la Corte real) se conserva el comportamiento original.
+        """
+        foreign = [f"GetVariableSystem.HasValue('aac_campaign_focus', '{focus}')" for focus, _ in self.peers]
+        foreign.append("GetVariableSystem.HasValue('aac_campaign_focus', 'event')")
+        return f'Or(Not({ACTIVE}), Not({any_of(foreign)}))'
+
     def announce_native(self, source: str, gui: Path, bindings: dict[str, str]) -> str:
-        """Añade el aviso de cada NativeKey a su control nativo, antes de su onclick."""
+        """Añade a cada control de NativeKey su aviso antes del onclick y la protección de enabled."""
         from gui_source import apply_edits, parse
         receivers = native_receivers(parse(source), gui_types(gui), source)
         edits = []
+        guard = self.native_guard()
         for k in self.native_keys:
             key = bindings.get(k.shortcut, k.shortcut)
             matches = [b for b, name in receivers if bindings.get(name, name) == key
                        and any(p.key == 'onclick' and p.value == k.onclick for p in b.properties)]
             if len({b.opening for b in matches}) != 1:
                 raise ValueError(f'Control nativo de la tecla anunciada no único: {k.key}')
-            first = next(p for p in matches[0].properties if p.key == 'onclick')
-            said = f"Select_CString({self.live}, '{k.key}', {self.g('said')})"
-            edits.append((first.start, first.start, set_value(self.v('said'), said, 'onclick') + '\n'))
+            control = matches[0]
+            first = next(p for p in control.properties if p.key == 'onclick')
+            said = f"Select_CString({self.live}, {k.label}, {self.g('said')})"
+            inserted = set_value(self.v('said'), said, 'onclick') + '\n'
+            enabled = [p for p in control.properties if p.key == 'enabled']
+            if enabled:
+                value = enabled[0].value
+                if not (value.startswith('[') and value.endswith(']')):
+                    raise ValueError(f'Habilitación nativa no reconocida en la tecla anunciada: {k.key}')
+                inner = value[1:-1]
+                edits.append((enabled[0].start, enabled[0].end, f'enabled = "[And({inner}, {guard})]"'))
+            else:
+                inserted += f'enabled = "[{guard}]"\n'
+            edits.append((first.start, first.start, inserted))
         return apply_edits(source, edits) if edits else source
 
 

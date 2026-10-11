@@ -12,6 +12,7 @@ PARENTS = {'main': [''], 'bookmarks': [''], 'tutorial': ['bookmarks'],
            'character': ['bookmarks'], 'lobby': [''], 'geography': ['lobby'], 'lobby_character': ['geography'], 'campaign': [''], 'event': ['campaign'],
            **campaign_sheets.parents()}
 MODALS = ('rules', 'rules_preset', 'dlc_info')
+SHEET_WINDOWS = frozenset(campaign_sheets.parents())
 
 
 def get(name: str) -> str:
@@ -68,7 +69,9 @@ def path(window: str) -> str:
 def controller(session: str) -> str:
     result = ''
     for window in PARENTS:
-        if window in ('main', 'lobby', 'geography', 'lobby_character', 'campaign', 'event'):
+        # Las hojas de campaña nunca son la ventana deseada del menú (desired): sus
+        # observadores eran inertes y se evaluaban en cada fotograma (0.3.5: nueve hojas).
+        if window in ('main', 'lobby', 'geography', 'lobby_character', 'campaign', 'event') or window in SHEET_WINDOWS:
             continue
         gate = f"And(GetVariableSystem.Exists('aac_bookmarks_active'), {observed(window)})"
         allowed = f'aac_transition_allowed_{window}'

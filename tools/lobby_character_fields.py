@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from character_details import Field
+from gui_expr import years
 from shortcut_diagnostics import join
 import lobby_traits
 
@@ -15,7 +16,7 @@ BIRTH_NAME = 'Character.GetOriginalFirstName'
 OBSCURED = 'Character.GetObscuredText'
 FIELDS = (
     Field('name', 'Identidad', 'Nombre', 'Character.GetUINameNoTooltip', SOURCE + ':456'),
-    Field('age', 'Identidad', 'Edad', "Concatenate(IntToString(Character.GetAge), ' años')", SOURCE + ':456'),
+    Field('age', 'Identidad', 'Edad', years('Character.GetAge'), SOURCE + ':456'),
     Field('gender', 'Identidad', 'Género', GENDER, TOOLTIP_SOURCE),
     Field('sexuality', 'Identidad', 'Orientación sexual', SEXUALITY, TOOLTIP_SOURCE),
     Field('birth_name', 'Identidad', 'Nombre de nacimiento', BIRTH_NAME, TOOLTIP_SOURCE,
@@ -69,7 +70,7 @@ def tooltip() -> str:
     Las líneas dependen de las mismas condiciones del original. Se omiten las
     utilidades de debug/DNA; no se imita un GetTooltip inexistente en Character.
     """
-    parts = ['Character.GetUINameNoTooltip', "'. '", 'IntToString(Character.GetAge)', "' años. '",
+    parts = ['Character.GetUINameNoTooltip', "'. '", years('Character.GetAge'), "'. '",
         'Character.GetAIPersonalityNoTooltip', "'. Orientación sexual: '", SEXUALITY,
         "'. Género: '", GENDER, "'. '",
         "Character.Custom('CooltipSpouseListing')", "'. '",

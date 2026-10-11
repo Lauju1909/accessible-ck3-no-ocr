@@ -32,7 +32,11 @@ FORMAT = re.compile(r'\x15(?!!)[A-Za-z_][A-Za-z0-9_]*(?::[0-9]+)?;?[ \t]?')
 # variantes por fe y nivel. Nombres de los conceptos nativos en español.
 SHEET_ICONS = {**EVENT_ICONS, 'control_icon': 'Control', 'supply_icon': 'Suministro',
                'soldier_icon': 'Levas', 'knight_icon': 'Caballeros',
-               'pressed_claim': 'Derecho reivindicado', 'unpressed_claim': 'Derecho no reivindicado'}
+               'pressed_claim': 'Derecho reivindicado', 'unpressed_claim': 'Derecho no reivindicado',
+               # Run 40fddfa9: requisitos del detalle de una decisión (texticons_trigger.gui). Run
+               # a658fd02: la variante inactiva aparece también en requisitos normales cumplidos.
+               'trigger_pass': 'Cumple', 'trigger_fail': 'No cumple',
+               'trigger_pass_inactive': 'Cumple', 'trigger_fail_inactive': 'No cumple', 'fervor_icon': 'Fervor'}
 ICON_PATTERNS = ((re.compile(r'piety_level_\d+_icon\w*'), 'Nivel de devoción'),
                  (re.compile(r'prestige_level_\d+_icon\w*'), 'Nivel de fama'),
                  (re.compile(r'piety_icon\w*'), 'Piedad'), (re.compile(r'prestige_icon\w*'), 'Prestigio'))
@@ -121,7 +125,8 @@ class CharacterSheetMessage:
         if self.detail:
             if self.category in PERSON_CATEGORIES or self.category.startswith(('fam_', 'rel_')):
                 # La relación detallada llega una por línea: «heredero jugable, hijo, Administrador, Caballero».
-                return ', '.join(line.strip() for line in self.text.splitlines() if line.strip()) + '.'
+                # 0.3.5: sobre uno mismo la línea ya trae punto («Eres tú.») y se oía «Eres tú..».
+                return ', '.join(line.strip() for line in self.text.splitlines() if line.strip()).rstrip('.') + '.'
             return self.text
         parts: list[str] = []
         # Al abrir basta el nombre con la edad; «Ficha de personaje. Identidad» sobraba (run d3e9cc6f).

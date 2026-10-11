@@ -56,6 +56,21 @@ def signed(value: str) -> str:
     return f"Select_CString(GreaterThan_int32({value}, '(int32)0'), Concatenate('+', IntToString({value})), IntToString({value}))"
 
 
+def years(value: str) -> str:
+    """Edad con «año» en singular (0.3.5: se oía «1 años» en F1 y en la ficha del lobby)."""
+    return f"Concatenate(IntToString({value}), Select_CString(EqualTo_int32({value}, {ONE}), ' año', ' años'))"
+
+
+def listing(parts: list[tuple[str, str]]) -> str:
+    """Partes condicionales separadas por comas, sin coma inicial: [(condición, texto)]."""
+    result = []
+    for index, (condition, text) in enumerate(parts):
+        before = [c for c, _ in parts[:index]]
+        separator = f"Select_CString({any_of(before)}, ', ', '')" if before else "''"
+        result.append(f"Select_CString({condition}, Concatenate({separator}, {text}), '')")
+    return join(result)
+
+
 def labelled(label: str, value: str) -> str:
     return join([f"'{label}: '", value])
 

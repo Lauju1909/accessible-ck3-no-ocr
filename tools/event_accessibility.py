@@ -364,7 +364,7 @@ def campaign(source: str, session: str) -> str:
 # Las hojas (F1, F2, Pistas…) y sus buzones extra salen de su registro.
 OUTBOXES = (('transition', 'aac_event_pending_transition'), ('clock', 'aac_clock_outbox'),
             ('province', 'aac_province_outbox'), ('summary', SUMMARY_OUTBOX), *campaign_sheets.outboxes(),
-            ('event', 'aac_event_pending'))
+            ('event', 'aac_event_pending'), ('window_probe', campaign_sheets.PROBE_OUTBOX))
 
 
 def campaign_emitter() -> str:

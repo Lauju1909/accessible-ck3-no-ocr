@@ -7,6 +7,7 @@ from pathlib import Path
 from bookmark_inventory import character_identity, load_inventory
 import character_related
 import bookmark_tooltip
+from gui_expr import years
 from bookmark_accessibility import specs, _native_actions
 from gui_source import apply_edits, parse
 from semantic_gui import SemanticControl, publisher
@@ -33,7 +34,7 @@ class Field:
 FIELDS = (
     Field('name', 'Identidad', 'Nombre', 'BookmarkCharacter.GetName', SOURCE + ':1889'),
     Field('age', 'Identidad', 'Edad',
-          "Concatenate(IntToString(BookmarkCharacter.GetAge), ' años')",
+          years('BookmarkCharacter.GetAge'),
           'game/localization/spanish/bookmark/bookmark_l_spanish.yml:10',
           'BookmarkCharacter.StartAsExistingRuler', 'No disponible: opción de creación de personaje.'),
     Field('subheading', 'Identidad', 'Subtítulo', 'BookmarkCharacter.GetSubheading', SOURCE + ':4035'),

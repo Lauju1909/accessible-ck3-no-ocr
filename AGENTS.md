@@ -1,3 +1,61 @@
+## Estado: 0.3.5 experimental, lectura de F3, F4, F5, F6 y F8
+
+Decisiones del jugador (11 de octubre de 2026): las cinco ventanas juntas,
+solo lectura (Intro sobre personas abre F1; desplegar y plegar), teclas
+peligrosas anunciadas, poca verbosidad, puestos de la corte pendientes, y
+corregir «1 años» y «Eres tú..». Hojas en `tools/military_sheet.py` (AACM1),
+`council_sheet.py` (AACC1), `court_sheet.py` (AACK1), `intrigue_sheet.py`
+(AACN1), `decisions_sheet.py` (AACO1) y `decision_detail_sheet.py` (AACQ1,
+segunda hoja de F8; la raíz fija `aac_dd_open` en `_show`/`_hide`), con lo
+común en `main_tab_sheet.py`. Motor: hojas sin zona fija abren en la pestaña y
+la anuncian; el aviso de `NativeKey` sale del HUD con el texto evaluado al
+pulsar (tomar la decisión cierra su ventana); **con otra hoja o un evento con
+el foco, el control nativo anunciado se deshabilita con `enabled`** (añadido
+por seguridad, no estaba en la propuesta: el Intro de F1 o del panel podía
+reclutar o tomar la decisión); `foreign_roots` en la auditoría (ubicación de
+tareas del Consejo); el HUD evalúa cada apertura una vez por pulso (unos 30 KB
+por hoja en vez de 50). Registro: el detalle va primero entre las pestañas
+principales con lado `any`. Términos del juego en español: «Reclutar
+ejércitos», «Conjuras», «Anzuelos». La ventana no puede mostrar quién conoce
+tus secretos: Mayús+V lee su tooltip. F8 pliega grupos con variables propias
+(`aac_dc_fold_N`). Se retiran del menú los observadores inertes de las hojas.
+458 pruebas y 25 de instalación aprobadas; compilación de referencia en
+`out/dev-builds/final-0.3.5` (sesión `00000000-0000-4000-8000-000000000034`):
+F2 idéntica, F1 y lobby solo cambian en «año», HUD de 0,82 a 1,06 MB.
+Run 21999dba: **ninguna hoja nueva funcionó** (sin un solo AACM1…AACQ1 en
+debug.log; F1, F2, Pistas y Alt+Z sí). Causa probable: ceden ante ventanas
+nativas y se registraron izquierdas copiando a F2, cuya clasificación nunca se
+había comprobado (F2 no cede); ancladas a la derecha, se veían a sí mismas como
+ventana ajena. **No dar por comprobado el lado de ninguna ventana sin la
+sonda.** Ahora F2…F8 son de lado `any` (`MAIN_TAB_SIDE`) y el HUD tiene una
+sonda de ventanas que escribe en debug.log `AACZ1|…|C0 I0 M0 R1 S0 N0 F0 L0|hojas|foco`
+al cambiar algo.
+Run 2f0b0095: **funcionan F3, F4, F5, F6 y F8** (lectura, pestañas, Mayús+V,
+Intro a F1 y vuelta). Sonda: las pestañas principales activan solo
+`IsRightWindowOpen` (R1) y F1 `IsLeftWindowOpen` (L1); ahora son de lado
+`right` y solo se excluyen de esa clase (las subventanas derechas vuelven a
+bloquear). Corregidos el anuncio doble de la apertura (el ciclo de 0,2 s veía
+la pestaña anterior antes que el observador; afectaba también a F1) y el coste
+de los hombres de armas al final de la fila.
+Run 71ff5cda: **Intro «Reclutar ejércitos» anunciado y efectivo**; plegado de
+F8 correcto. Fallos: el detalle de decisión **no se instaló** (faltaba
+`gui/window_decisions_detail.gui` en `tools/dev-common.ps1`; **todo archivo
+nuevo del payload debe añadirse a ese inventario**, ahora lo comprueba una
+prueba) y Tus cortesanos callaba (argumento `CourtWindow.GetCourtOwner` en
+`GetRelationToString`; ahora `GetPlayer`).
+Run 40fddfa9: **funcionan Tus cortesanos y el detalle de una decisión**
+(lectura completa y Escape a F8). **CK3 falló al cerrar el detalle con
+Escape** (volcado `crashes/ck3_20261011_194041`, acceso inválido en
+`ck3.exe+0x372b4f3`; sin símbolos). Causa no demostrada; se retiran las dos
+novedades sospechosas: la consulta `IsGameViewOpen('decision_detail')` en el
+HUD (el juego no la usa; el detalle se detecta solo con `_show`/`_hide`) y la
+evaluación de la hoja sin decisión (`Sheet(valid=…)`). Los requisitos dicen
+«Cumple/No cumple» (iconos `trigger_*`). **Vigilar el cierre del detalle en
+la próxima prueba.** Run a658fd02: **sin fallos**; el detalle se abre y
+cierra con Escape varias veces sin volcado; «Cumple» sustituye a «Cumple, opción
+no necesaria». Commit autorizado. Alt+1…3 con presos, más adelante.
+Ver docs/hojas-principales-0.3.5.md.
+
 ## Estado: 0.3.4 experimental, motor de hojas para F3–F8
 
 Petición del jugador: implementar F3, F4, F5, F6 y F8 con poco esfuerzo.

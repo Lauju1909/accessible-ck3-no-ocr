@@ -5,6 +5,7 @@ de colección de su propietario, nunca un índice presentado como personaje.
 """
 from __future__ import annotations
 
+from gui_expr import years
 from shortcut_diagnostics import get, join, set_value
 from window_navigation import active
 
@@ -56,7 +57,7 @@ def observer(owner: str, known: str) -> str:
     initialize = '\n'.join(set_value(name, expression) for name, expression in init)
     row_gate = (f"And({loading}, EqualTo_string({get('aac_related_index')}, "
                 'IntToString(PdxGuiWidget.GetIndexInDataModel)))')
-    label = join(['BookmarkCharacter.GetName', "', '", 'IntToString(BookmarkCharacter.GetAge)', "' años'"])
+    label = join(['BookmarkCharacter.GetName', "', '", years('BookmarkCharacter.GetAge')])
     updates = [('aac_related_names', join([get('aac_related_names'), label, "'. '"])),
                ('aac_related_details', join([get('aac_related_details'), label, "'. '",
                                             'BookmarkCharacter.GetTooltip', "'. '"])),

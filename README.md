@@ -1,4 +1,19 @@
-# Alfred's Accessible CK3 — 0.3.4 experimental
+# Alfred's Accessible CK3 — 0.3.5 experimental
+
+**0.3.5: Ejército (F3), Consejo (F4), Corte (F5), Intriga (F6) y Decisiones
+(F8), solo lectura; pendiente de prueba con lector.**
+Cada ventana se recorre como F2: Arriba/Abajo, Re Pág/Av Pág, Alt+V, Mayús+V
+y Ctrl+1…3 (nativo). F3 abre en su Resumen (soldados, levas, caballeros,
+hombres de armas, mantenimiento, refuerzo y si «Reclutar ejércitos» está
+disponible); las demás anuncian la pestaña. F4 lee cada puesto con su
+consejero y su tarea; F5, cortesanos y presos; F6, conjuras, anzuelos y
+secretos; F8, grupos (Intro los pliega) y decisiones. Intro sobre una persona
+abre su ficha y sobre una decisión, su detalle, donde Intro la toma. Las
+teclas peligrosas del juego se anuncian: Intro «Reclutar ejércitos» en F3,
+Alt+1…3 de la Prisión y tomar la decisión; con otra ventana accesible encima,
+no actúan. Puestos de la corte, ejércitos provinciales, títeres y grandes
+proyectos llegarán más adelante. También dice «1 año» y «Eres tú.».
+[Diseño](docs/hojas-principales-0.3.5.md).
 
 **0.3.4: motor preparado para F3, F4, F5, F6 y F8.**
 No añade nada que se oiga: F1, F2, Pistas y Alt+Z funcionan igual que en
