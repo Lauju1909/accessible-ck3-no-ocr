@@ -26,7 +26,9 @@ PREFIX_SHEET = b'Running console command: help help AACF1|'
 PREFIX_SUMMARY = b'Running console command: help help AACS1|'
 PREFIX_REALM = b'Running console command: help help AACR1|'
 PREFIX_SUGGESTIONS = b'Running console command: help help AACA1|'
-PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX_PROVINCE, PREFIX_SHEET, PREFIX_REALM, PREFIX_SUGGESTIONS, PREFIX_SUMMARY, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
+PREFIX_NOTIFICATION = b'Running console command: help help AACNT1|'
+PREFIXES = (PREFIX_EVENT, PREFIX_CLOCK, PREFIX_PROVINCE, PREFIX_SHEET, PREFIX_REALM, PREFIX_SUGGESTIONS, PREFIX_SUMMARY,
+            PREFIX_NOTIFICATION, PREFIX, PREFIX2, PREFIX3, PREFIX4, PREFIX5, PREFIX6, PREFIX_WINDOW, PREFIX_IDENTITY)
 END = b'|AAC_END|'
 MAX_MESSAGE = 16384
 SHEET_LIMIT = 131072
@@ -186,6 +188,47 @@ def parse_summary(payload: bytes, session: str, entries: list[str]) -> SummarySt
     return SummaryState(sid, len(gen), len(rev), kind, entry, text)
 
 
+NOTIFICATION_KINDS = ('toast', 'feed')
+
+
+@dataclass(frozen=True)
+class NotificationMessage:
+    """Aviso del juego (0.3.10): un toast o una entrada nueva del feed de mensajes.
+
+    No es una ventana: no cambia la pila ni el foco. Se lee título y descripción, sin
+    interrumpir lo que se está diciendo (decisión del jugador del 12 de octubre de 2026).
+    """
+    session: str
+    kind: str
+    sequence: int
+    title: str
+    text: str
+
+    @property
+    def speech(self) -> str:
+        return '. '.join(part.rstrip('.') for part in (self.title, self.text) if part) + '.'
+
+
+def parse_notification(payload: bytes, session: str) -> NotificationMessage | None:
+    from character_sheet_model import clean_sheet_text
+    match = re.fullmatch(r'(.*?)\|AAC_TITLE\|(.*?)\|AAC_TEXT\|(.*)', payload.decode('utf-8', errors='strict'), re.DOTALL)
+    if match is None:
+        raise ValueError('Encuadre AACNT1 inválido.')
+    values = match.group(1).split('|')
+    if len(values) != 3:
+        raise ValueError('Campos AACNT1 inválidos.')
+    sid, kind, sequence = values
+    if sid != session:
+        return None
+    if kind not in NOTIFICATION_KINDS or not re.fullmatch('n{1,64}', sequence):
+        raise ValueError('Tipo o secuencia AACNT1 inválidos.')
+    # Los avisos traen enlaces evaluados, formato e iconos («Los Orden del Temple», «Papa Alexander II»).
+    title, text = (' '.join(clean_sheet_text(value).split()) for value in match.group(2, 3))
+    if not (title or text) or len(title) + len(text) > 65536:
+        raise ValueError('Texto AACNT1 inválido.')
+    return NotificationMessage(sid, kind, len(sequence), title, text)
+
+
 class Decoder:
     def __init__(self, session: str, identities: dict[str, tuple[str, str]],
                  readings: dict[str, tuple[str, str, str, str]] | None = None, *,
@@ -200,7 +243,8 @@ class Decoder:
                  campaign_summary: list[str] | None = None,
                  realm_sheet: dict[str, str] | None = None,
                  suggestions: dict[str, str] | None = None,
-                 sheets: dict[str, dict] | None = None) -> None:
+                 sheets: dict[str, dict] | None = None,
+                 notifications: bool = False) -> None:
         self.session = session
         self.identities = identities
         self.readings = readings or {}
@@ -212,6 +256,7 @@ class Decoder:
         self.event_surfaces = event_surfaces or []
         self.province_enabled = province
         self.summary_entries = campaign_summary or []
+        self.notifications_enabled = notifications
         # Hojas de campaña: prefijo → (protocolo, superficie, categorías, avisos). Las tres
         # primeras se conservan como parámetros; el manifiesto «sheets» las amplía.
         self.sheets: dict[bytes, tuple[str, str, dict[str, str], tuple[str, ...] | None]] = {}
@@ -228,7 +273,7 @@ class Decoder:
         if prefix in self.sheets:
             return self.sheets[prefix][0] + ': '
         return {PREFIX_EVENT: 'AACE1: ', PREFIX_CLOCK: 'AACT1: ', PREFIX_PROVINCE: 'AACP1: ',
-                PREFIX_SUMMARY: 'AACS1: '}.get(prefix, '')
+                PREFIX_SUMMARY: 'AACS1: ', PREFIX_NOTIFICATION: 'AACNT1: '}.get(prefix, '')
 
     def feed(self, chunk: bytes) -> list[Item | CollectionMessage | ControlSnapshot | WindowTransition | IdentityObservation | ClockState | SummaryState | EventMessage | ProvinceMessage | CharacterSheetMessage]:
         self.pending += chunk
@@ -240,7 +285,7 @@ class Decoder:
                 return result
             start, prefix = min(candidates)
             self.pending = self.pending[start:]
-            limit = SHEET_LIMIT if prefix in (PREFIX_EVENT, PREFIX_SUMMARY, *self.sheets) else MAX_MESSAGE
+            limit = SHEET_LIMIT if prefix in (PREFIX_EVENT, PREFIX_SUMMARY, PREFIX_NOTIFICATION, *self.sheets) else MAX_MESSAGE
             end = self.pending.find(END, len(prefix))
             nested_positions = [self.pending.find(p, len(prefix)) for p in self.prefixes]
             nested = min((n for n in nested_positions if n >= 0), default=-1)
@@ -250,7 +295,7 @@ class Decoder:
                 continue
             if end < 0:
                 if len(self.pending) > limit:
-                    label = self.label(prefix) if prefix in (PREFIX_EVENT, *self.sheets) else ''
+                    label = self.label(prefix) if prefix in (PREFIX_EVENT, PREFIX_NOTIFICATION, *self.sheets) else ''
                     self.errors.append(label + 'Mensaje demasiado largo.')
                     self.pending = self.pending[-max(map(len, self.prefixes)):]
                 return result
@@ -276,6 +321,10 @@ class Decoder:
                     if not categories:
                         raise ValueError(f'{protocol} fuera del contrato instalado.')
                     item = parse_sheet(payload, self.session, categories, surface, protocol, notices)
+                elif prefix == PREFIX_NOTIFICATION:
+                    if not self.notifications_enabled:
+                        raise ValueError('AACNT1 fuera del contrato instalado.')
+                    item = parse_notification(payload, self.session)
                 elif prefix == PREFIX_SUMMARY:
                     if not self.summary_entries:
                         raise ValueError('AACS1 fuera del contrato instalado.')

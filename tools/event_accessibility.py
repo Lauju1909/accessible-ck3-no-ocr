@@ -11,6 +11,7 @@ from gui_source import Block, apply_edits, parse
 from shortcut_diagnostics import boolean, get, join, set_value
 from campaign_clock import TIMELINE
 import campaign_sheets
+import notifications
 from campaign_summary import OUTBOX as SUMMARY_OUTBOX, VARIABLES as SUMMARY_VARIABLES
 
 CONTRACT = Path(__file__).with_name('event_contract.json')
@@ -417,9 +418,11 @@ def campaign(source: str, session: str) -> str:
 
 # Buzones de la partida en orden de prioridad. Solo campaign_emitter llama a consola.
 # Las hojas (F1, F2, Pistas…) y sus buzones extra salen de su registro.
+# 0.3.10: los avisos del juego (toasts y feed) van detrás de la navegación y de los eventos.
 OUTBOXES = (('transition', 'aac_event_pending_transition'), ('clock', 'aac_clock_outbox'),
             ('province', 'aac_province_outbox'), ('summary', SUMMARY_OUTBOX), *campaign_sheets.outboxes(),
-            ('event', 'aac_event_pending'), ('window_probe', campaign_sheets.PROBE_OUTBOX))
+            ('event', 'aac_event_pending'), ('notification', notifications.OUTBOX),
+            ('window_probe', campaign_sheets.PROBE_OUTBOX))
 
 
 def campaign_emitter() -> str:
@@ -486,7 +489,8 @@ def frontend(source: str) -> str:
                      'aac_campaign_owner', 'aac_timeline_alive',
                      'aac_province_request', 'aac_province_armed', 'aac_province_target',
                      'aac_province_open', 'aac_province_view_id', 'aac_province_outbox',
-                     'aac_province_slot', *SUMMARY_VARIABLES, *campaign_sheets.variables()))))
+                     'aac_province_slot', *SUMMARY_VARIABLES, *campaign_sheets.variables(),
+                     *notifications.VARIABLES))))
     return apply_edits(source, edits)
 
 

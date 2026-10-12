@@ -146,7 +146,7 @@ def window_probe(session: str) -> str:
     """Diagnóstico de la clasificación de ventanas (run 21999dba: F3…F8 nunca tomaron el foco).
 
     Cuando cambia alguna clase de ventana, la apertura de una hoja o el foco, deja en
-    su buzón «AACZ1|sesión|C0 I0 … L1|realm=1 military=0 …|foco=…|evento=…»; el emisor
+    su buzón «AACZ1|sesión|C0 I0 … L1|realm=1 military=0 …|foco=…|evento=…|avisos=…»; el emisor
     único lo escribe en debug.log. No se anuncia.
     """
     bit = lambda condition: f"Select_CString({condition}, '1', '0')"
@@ -162,6 +162,9 @@ def window_probe(session: str) -> str:
     parts += ["'|evento='", get('aac_event_diag'), "' cursor='", get('aac_event_cursor'), "' superficie='",
               get('aac_event_surface'), "' prioridad='", get('aac_event_priority'),
               "' pendiente='", bit("Not(EqualTo_string(GetVariableSystem.Get('aac_event_pending'), ''))")]
+    # 0.3.10: avisos del juego (notifications): variable de nombre dinámico escrita y calentamiento.
+    parts += ["'|avisos=dinamica'", bit("GetVariableSystem.HasValue('aac_nt_dyn_ok', 'yes')"),
+              "' calentado'", bit("GetVariableSystem.HasValue('aac_nt_warm', 'yes')")]
     now, sig, go, box = 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go', campaign_sheets.PROBE_OUTBOX
     fire = f"And(Not(EqualTo_string({get(now)}, {get(sig)})), EqualTo_string({get(box)}, ''))"
     wire = join([f"'help help AACZ1|{session}|'", get(now), f"'|AAC_END| '", PAD])

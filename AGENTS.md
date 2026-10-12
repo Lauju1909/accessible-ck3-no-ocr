@@ -1,3 +1,33 @@
+## Estado: 0.3.10 experimental, avisos del juego y Registro de mensajes (tecla M)
+
+Evaluación en docs/evaluacion-notificaciones-2026-10-12.md. Decisiones del jugador (12 de
+octubre de 2026): se anuncian **toasts y entradas del feed**, con **título y descripción**,
+**sin interrumpir** (`interrupt=False`); para releer, **la ventana de la tecla M**
+(Registro de mensajes), sin hoja propia del feed. Declarar guerra y Ver guerra pasan a la
+versión siguiente.
+Avisos (`notifications.py`, AACNT1, buzón `aac_notification_outbox` detrás de los eventos):
+los productores van **dentro de las raíces nativas** `notifications_toasts` y
+`notifications_message_feed` (sus contextos no existen fuera; fallarían en silencio). Toast:
+firma título|descripción. Feed: cada entrada una vez, marcada con una **variable de nombre
+dinámico** (`aac_nt_k_<época|fecha|título|descripción|agrupados>`); calentamiento de 1 s al
+crear el HUD y al cerrar el menú de pausa (época nueva, lo presente no se anuncia); el feed
+solo se anuncia si el nombre dinámico se puede escribir (`aac_nt_dyn_ok`, en AACZ1
+`|avisos=`). Compañera: `NotificationMessage`, `Speech.say(…, interrupt=False)` encola
+detrás de lo que se dice (`Queued`, `pending_outputs`). Hoja del registro
+(`messages_sheet.py`, AACMS1, último diálogo, latido más `_show`/`_hide`): Ctrl+1
+Configuración («Lectura pendiente»), Ctrl+2 Registro; «Título, fecha. Descripción», Mayús+V
+el tooltip; el modelo va del más reciente al más antiguo.
+`window_message_settings.gui` ya era salida de eventos (sin cambio de inventario). `hud.gui`
+de 2,03 a 2,16 MB. 549 pruebas y 27 de instalación aprobadas; compilación de referencia en
+`out/dev-builds/final-0.3.10`. Por comprobar en el juego: que las variables de nombre dinámico se
+escriben, que el registro empieza por el más reciente y si incluye los toasts. Ver
+docs/notificaciones-0.3.10.md.
+Run 70cfe571: **toast y feed se anuncian** (título y descripción, sin interrumpir), AACZ1
+`avisos=dinamica1`, el registro (M) **incluye los toasts**. Corregido: toast vacío publicado
+durante su animación de salida (exige `HasMessage` y texto), orden del registro (el modelo ya
+va del más reciente; se retira el orden invertido y la opción del motor) y «1066 .» (la fecha
+corta acaba en U+00A0: la compañera quita espacios antes de un punto). Pendiente de reinstalar
+y probar.
 ## Estado: 0.3.9 experimental, propuestas que te hace el juego y memorias
 
 Inventario en docs/ventanas-sin-accesibilidad-2026-10-12.md e investigación en

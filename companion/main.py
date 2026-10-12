@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import threading
 import time
-from protocol import Decoder, Focus, Item, ClockState, SummaryState
+from protocol import Decoder, Focus, Item, ClockState, NotificationMessage, SummaryState
 from province_model import ProvinceMessage
 from character_sheet_model import CAMPAIGN_NOTICES, CharacterSheetMessage, SheetOpenWatch
 import character_sheet_model as sheet_icons
@@ -102,7 +102,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                       campaign_summary=summary_entries,
                       realm_sheet=realm_categories,
                       suggestions=suggestion_categories,
-                      sheets=manifest.get('sheets', {}))
+                      sheets=manifest.get('sheets', {}),
+                      notifications=manifest.get('notifications', {}).get('enabled', False))
     # Procedencia de cada hoja en reader.jsonl (registro campaign_sheets desde 0.3.4).
     sheet_sources = {'character_sheet': 'native-character-window/', 'realm_sheet': 'native-my-realm-window/',
                      'suggestions': 'native-suggestions-panel/',
@@ -153,6 +154,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     sheet_stamp = (0, 0)
     summary_stamp = (0, 0)
     notice_stamp = (0, 0)
+    # Último aviso del juego por tipo (toast, feed): el emisor reenvía una vez el último mensaje.
+    notifications: dict[str, NotificationMessage] = {}
     sheet_watch = SheetOpenWatch()
     dialog_surfaces = {surface for surface, entry in manifest.get('sheets', {}).items() if entry.get('layer') == 'dialog'}
     reported_icons: set[str] = set()
@@ -207,6 +210,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     sheet_stamp = (0, 0)
                     summary_stamp = (0, 0)
                     notice_stamp = (0, 0)
+                    notifications = {}
                     sheet_watch = SheetOpenWatch()
                     stack = WindowStack(manifest['session'], window_contract)
                     identities_observed.reset()
@@ -299,6 +303,18 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                                         'foreground': active})
                         if active and speech:
                             speech.say(item.speech)
+                        continue
+                    if isinstance(item, NotificationMessage):
+                        # Toast o entrada del feed: no cambia la pila ni el foco y no interrumpe lo que
+                        # se está diciendo (decisión del jugador del 12 de octubre de 2026).
+                        if notifications.get(item.kind) == item:
+                            recorder.write({'event': 'notification_duplicate_rejected', 'message': asdict(item)})
+                            continue
+                        notifications[item.kind] = item
+                        recorder.write({'event': 'notification', 'message': asdict(item), 'text': item.speech,
+                                        'foreground': active})
+                        if active and speech:
+                            speech.say(item.speech, interrupt=False)
                         continue
                     if isinstance(item, CharacterSheetMessage) and item.notice in CAMPAIGN_NOTICES:
                         # «Nueva pista» / «Nueva alerta»: aviso de Campaña, sin cambiar la pila ni el foco.
@@ -410,6 +426,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     speech.say('No se pudo leer este dato. El error quedó registrado.')
                 if active and speech and any(error.startswith('AACA1:') for error in decoder.errors):
                     speech.say('No se pudo leer esta pista. El error quedó registrado.')
+                if active and speech and any(error.startswith('AACNT1:') for error in decoder.errors):
+                    speech.say('No se pudo leer un aviso del juego. El error quedó registrado. Está en el registro de mensajes, tecla M.',
+                               interrupt=False)
                 if active and speech and any(error.startswith('AACP1:') for error in decoder.errors):
                     speech.say('No se pudo leer la provincia. El error quedó registrado.')
                 if any(error.startswith('AACE1:') for error in decoder.errors):

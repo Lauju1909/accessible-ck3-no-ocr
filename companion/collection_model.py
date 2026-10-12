@@ -140,7 +140,8 @@ def _clean_description(value: str, icons: Mapping[str, str] | None = None) -> st
     # Las etiquetas pueden estar dentro de enlaces y estilos: expandir los
     # iconos después de retirar esos metadatos permite detectar duplicados.
     value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', lambda match: _describe_icon(match, icons), value)
-    value = re.sub(r'[ \t\xa0]+([:;,])', r'\1', value)
+    # Run 70cfe571 (0.3.10): la fecha corta del juego acaba en espacio duro y se oía «1066 .».
+    value = re.sub(r'[ \t\xa0]+([:;,]|\.(?!\.))', r'\1', value)
     if any(ord(c) < 32 and c not in '\r\n\t' for c in value):
         raise ValueError('Descripción de colección con caracteres de control.')
     paragraphs = [re.sub(r'[ \t]+', ' ', paragraph).strip()

@@ -4,7 +4,7 @@ import ctypes
 from dataclasses import dataclass
 from pathlib import Path
 import os
-from queue import Empty, Full, Queue
+from queue import Empty, Queue
 from threading import Thread
 from collections.abc import Callable
 
@@ -13,29 +13,37 @@ class Stop:
     announcement: str = ""
 
 
+@dataclass(frozen=True)
+class Queued:
+    """Aviso que no interrumpe lo que se está diciendo (0.3.10: toasts y feed del juego)."""
+    text: str
+
+
+def pending_outputs(requests: list[str | Queued]) -> list[str | Queued]:
+    """Lo que se dice de una tanda pendiente, en orden.
+
+    La navegación (texto que interrumpe, o silencio) reemplaza todo lo anterior, porque
+    lo cortaría; los avisos que llegan después de ella se encolan detrás.
+    """
+    last = max((i for i, r in enumerate(requests) if not isinstance(r, Queued)), default=-1)
+    return requests[max(last, 0):]
+
+
 class Speech:
     def __init__(self, directory: Path, report: Callable[[dict[str, object]], None]) -> None:
         self.directory = directory
         self.report = report
-        self.requests: Queue[str | Stop] = Queue(maxsize=1)
+        self.requests: Queue[str | Queued | Stop] = Queue()
         self.worker = Thread(target=self.run, name='AAC-Tolk', daemon=False)
         self.worker.start()
 
-    def enqueue(self, value: str | Stop) -> None:
+    def enqueue(self, value: str | Queued | Stop) -> None:
         if not self.worker.is_alive():
             return
-        while True:
-            try:
-                self.requests.put_nowait(value)
-                return
-            except Full:
-                try:
-                    self.requests.get_nowait()
-                except Empty:
-                    pass
+        self.requests.put_nowait(value)
 
-    def say(self, text: str) -> None:
-        self.enqueue(text)
+    def say(self, text: str, interrupt: bool = True) -> None:
+        self.enqueue(text if interrupt else Queued(text))
 
     def silence(self) -> None:
         self.enqueue('')
@@ -74,22 +82,26 @@ class Speech:
                     if reader is None:
                         self.report({'event': 'reader_unavailable', 'message': 'Tolk no detecta un lector; no se usa SAPI como sustituto.'})
                     while True:
-                        request = self.requests.get()
+                        batch = [self.requests.get()]
                         # Navegación reemplaza los anuncios aún no enviados, sin borrar el historial.
-                        while not isinstance(request, Stop):
+                        while not isinstance(batch[-1], Stop):
                             try:
-                                request = self.requests.get_nowait()
+                                batch.append(self.requests.get_nowait())
                             except Empty:
                                 break
-                        if isinstance(request, Stop):
-                            if request.announcement:
-                                accepted = dll.Tolk_Output(request.announcement, True)
-                                self.report({'event': 'tolk_output', 'accepted': bool(accepted), 'text': request.announcement})
+                        if isinstance(batch[-1], Stop):
+                            if batch[-1].announcement:
+                                accepted = dll.Tolk_Output(batch[-1].announcement, True)
+                                self.report({'event': 'tolk_output', 'accepted': bool(accepted), 'text': batch[-1].announcement})
                             return
-                        accepted = dll.Tolk_Output(request, True) if request else dll.Tolk_Silence()
-                        self.report({'event': 'tolk_output' if request else 'tolk_silence', 'accepted': bool(accepted), 'text': request})
-                        if request and not accepted:
-                            self.report({'event': 'speech_rejected', 'reader': dll.Tolk_DetectScreenReader(), 'message': 'Tolk rechazó el anuncio del control.'})
+                        for request in pending_outputs(batch):
+                            queued = isinstance(request, Queued)
+                            text = request.text if queued else request
+                            accepted = dll.Tolk_Output(text, not queued) if text else dll.Tolk_Silence()
+                            record = {'event': 'tolk_output' if text else 'tolk_silence', 'accepted': bool(accepted), 'text': text}
+                            self.report({**record, 'interrupt': False} if queued else record)
+                            if text and not accepted:
+                                self.report({'event': 'speech_rejected', 'reader': dll.Tolk_DetectScreenReader(), 'message': 'Tolk rechazó el anuncio del control.'})
                 finally:
                     dll.Tolk_Unload()
         except Exception as error:

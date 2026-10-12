@@ -14,7 +14,7 @@ Capas, de abajo arriba:
   va primero porque se abre encima de las demás).
 - sidebar: ficha lateral (F1), encima de las pestañas principales.
 - dialog (0.3.7): ventanas que el juego abre encima de F1 (confirmaciones,
-  interacciones, matrimonio; 0.3.9: propuestas recibidas y memorias). Run
+  interacciones, matrimonio; 0.3.9: propuestas recibidas y memorias; 0.3.10: mensajes). Run
   2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
@@ -228,6 +228,11 @@ SHEETS = (
     SheetSpec('memories', 'memories_sheet', 'aac_me_', 'AACME1', 'aac_memories_outbox',
               "GetVariableSystem.HasValue('aac_me_open', 'yes')", 'dialog', 'memories_sheet', 'memories_sheet',
               'native-memories-window/', yields=True, side='any', classes=CLASSES),
+    # 0.3.10: Configuración de mensajes (tecla M), pestaña Registro de mensajes. Ventana centrada
+    # que puede abrirse encima de F1 o de una pestaña; clase sin comprobar: las centrales no la bloquean.
+    SheetSpec('messages', 'messages_sheet', 'aac_ms_', 'AACMS1', 'aac_messages_outbox',
+              "GetVariableSystem.HasValue('aac_ms_open', 'yes')", 'dialog', 'messages_sheet', 'messages_sheet',
+              'native-messages-window/', yields=True, side='any', classes=CLASSES),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),

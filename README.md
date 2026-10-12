@@ -1,4 +1,14 @@
-# Alfred's Accessible CK3 — 0.3.9 experimental
+# Alfred's Accessible CK3 — 0.3.10 experimental
+
+**0.3.10: avisos del juego y Registro de mensajes (tecla M); pendiente de prueba con
+lector.**
+Los avisos que el juego muestra y retira solos se leen al aparecer, con su título y su
+descripción, sin cortar lo que se esté leyendo: los *toasts* del centro de la pantalla
+(«Grandeza de la corte aumentada») y las entradas nuevas del feed de mensajes («Orden
+militar católica fundada»). Para releerlos, la tecla **M** abre Configuración de mensajes:
+**Ctrl+2** es el Registro de mensajes, con los últimos 75 («Título, fecha. Descripción»;
+Mayús+V, su tooltip). [Diseño](docs/notificaciones-0.3.10.md),
+[evaluación](docs/evaluacion-notificaciones-2026-10-12.md).
 
 **0.3.9: propuestas que te hace el juego y memorias; pendiente de prueba con
 lector.**

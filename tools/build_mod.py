@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.3.9-experimental'
+VERSION = '0.3.10-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -406,6 +406,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
         province_overlays = ('gui/window_county_view.gui',)
         from campaign_summary import adapt_hud as summary_hud
         hud = summary_hud(hud, session)
+        # 0.3.10: anuncio de los toasts y del feed de mensajes (AACNT1).
+        from notifications import build as notifications_hud
+        hud = notifications_hud(game, hud, session)
         # Hojas de campaña del registro (campaign_sheets): HUD, ventanas adaptadas y auditoría de atajos.
         from campaign_sheets import SHEETS
         from sheet_engine import key_bindings
@@ -462,6 +465,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
             manifest['sheets'][sheet.window] = manifest_entry(sheet, manifest[sheet.manifest])
     from campaign_summary import contract as summary_contract
     manifest['campaign_summary'] = summary_contract() if details else {'enabled': False}
+    from notifications import contract as notifications_contract
+    manifest['notifications'] = notifications_contract() if details else {'enabled': False}
     manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}
     manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
