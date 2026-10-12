@@ -264,18 +264,22 @@ class RegistryTests(unittest.TestCase):
     def test_registered_relations_of_0_3_5(self):
         from sheet_engine import CHARACTER_OPENED, REALM_OPENED, SUGGESTIONS_OPENED
         # 0.3.6: los diálogos de nombrar consejero y puesto de la corte, encima de las pestañas como el detalle.
-        main_tabs = ['game_dialog', 'decision_detail', 'council_choice', 'court_appoint', 'realm', 'military', 'council', 'court',
-                     'intrigue', 'decisions']
+        # 0.3.7: capa de diálogos (confirmaciones, interacción, matrimonio) encima de F1; F7, Situaciones
+        # y la ventana de cada situación entre las pestañas principales.
+        main_tabs = ['decision_detail', 'council_choice', 'court_appoint', 'situation', 'realm', 'military', 'council', 'court',
+                     'intrigue', 'decisions', 'factions', 'situations']
+        dialogs = ['game_dialog', 'interaction', 'marriage']
         self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
+        self.assertEqual([s.focus for s in campaign_sheets.layer('dialog')], dialogs)
         peers = campaign_sheets.peers(campaign_sheets.spec('character'))
-        self.assertEqual([focus for focus, _ in peers], main_tabs + ['suggestions'])
+        self.assertEqual([focus for focus, _ in peers], dialogs + main_tabs + ['suggestions'])
         # 0.3.6: cada hoja lee la apertura de las demás calculada en el pulso de cada una.
         self.assertEqual(dict(peers)['realm'], "GetVariableSystem.HasValue('aac_mr_open_now', 'yes')")
         self.assertEqual(dict(peers)['suggestions'], "GetVariableSystem.HasValue('aac_sg_open_now', 'yes')")
         self.assertIn(REALM_OPENED, campaign_sheets.spec('realm').load().SHEET.hud_widgets())
         self.assertIn(SUGGESTIONS_OPENED, campaign_sheets.spec('suggestions').load().SHEET.hud_widgets())
         self.assertEqual([focus for focus, _ in campaign_sheets.peers(campaign_sheets.spec('suggestions'))],
-                         ['character', *main_tabs])
+                         [s.focus for s in campaign_sheets.SHEETS if s.focus != 'suggestions'])
         self.assertEqual(dict(campaign_sheets.peers(campaign_sheets.spec('suggestions')))['character'],
                          "GetVariableSystem.HasValue('aac_cs_open_now', 'yes')")
         self.assertIn(CHARACTER_OPENED, campaign_sheets.spec('character').load().SHEET.hud_widgets())
@@ -287,9 +291,12 @@ class RegistryTests(unittest.TestCase):
         # Detalle y pestañas principales (lado «any»): excluidos de las ventanas derechas e izquierdas ajenas.
         dialog = campaign_sheets.spec('game_dialog').raw
         self.assertIn(f"And(IsRightWindowOpen, Not(Or({dialog}", campaign_sheets.NATIVE_BLOCKER)
-        unclassified = ("Or(GetVariableSystem.HasValue('aac_gd_open', 'yes'), Or(GetVariableSystem.HasValue('aac_dd_open', 'yes'), "
-                        "Or(GetVariableSystem.HasValue('aac_pc_open', 'yes'), GetVariableSystem.HasValue('aac_ap_open', 'yes'))))")
-        self.assertIn(f"And(IsRightSubwindowOpen, Not({unclassified}))", campaign_sheets.NATIVE_BLOCKER)
+        unclassified = [s.raw for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel']
+        self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel'],
+                         ['game_dialog', 'interaction', 'marriage', 'decision_detail', 'council_choice', 'court_appoint',
+                          'situation'])
+        from gui_expr import any_of
+        self.assertIn(f"And(IsRightSubwindowOpen, Not({any_of(unclassified)}))", campaign_sheets.NATIVE_BLOCKER)
         self.assertIn('native', FREE_FOCUS)
 
     def test_new_main_tab_takes_its_place_under_sheet_and_panel(self):
@@ -309,7 +316,30 @@ class RegistryTests(unittest.TestCase):
         self.e.environment['IsCenterWindowOpen'] = True    # cede ante una ventana sin lectura
         self.assertFalse(self.opened('military'))
         self.assertEqual([focus for focus, _ in self.registry.peers(self.registry.spec('character'))][:3],
-                         ['game_dialog', 'decision_detail', 'council_choice'])
+                         ['game_dialog', 'interaction', 'marriage'])
+
+    def test_dialogs_cover_the_character_sheet_and_their_own_class_does_not_block(self):
+        """Run 2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez (0.3.7)."""
+        registry = campaign_sheets.REGISTRY
+        self.values.update(aac_cs_open='yes', aac_ia_open='yes')
+        self.e.environment['IsLeftWindowOpen'] = True
+        self.assertTrue(self.check(registry.opened(registry.spec('interaction'))))
+        self.assertFalse(self.check(registry.opened(registry.spec('character'))))
+        # Su clase de ventana, sin comprobar con la sonda, no bloquea ni a ella ni a las de debajo.
+        for flag in ('IsInteractionConfirmationWindowOpen', 'IsCenterWindowOpen'):
+            with self.subTest(flag=flag):
+                self.e.environment[flag] = True
+                self.assertTrue(self.check(registry.opened(registry.spec('interaction'))))
+                self.assertFalse(self.check(campaign_sheets.NATIVE_BLOCKER))
+                # Otra ventana de interacción sin lectura (p. ej. declarar guerra) sí bloquea.
+                self.values['aac_ia_open'] = ''
+                self.assertTrue(self.check(campaign_sheets.NATIVE_BLOCKER))
+                self.values['aac_ia_open'] = 'yes'
+                self.e.environment[flag] = False
+        # Una confirmación del juego encima de la interacción gana.
+        self.values['aac_gd_open'] = 'yes'
+        self.assertFalse(self.check(registry.opened(registry.spec('interaction'))))
+        self.assertTrue(self.check(registry.opened(registry.spec('game_dialog'))))
 
     def test_main_tabs_are_right_windows_and_side_subwindows_still_block(self):
         """Run 21999dba: F3…F8 no tomaron el foco. Sonda del run 2f0b0095: son ventanas derechas (R1)."""

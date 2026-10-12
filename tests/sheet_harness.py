@@ -18,7 +18,7 @@ from gui_source import parse  # noqa: E402
 from protocol import Decoder  # noqa: E402
 from test_gui_diagnostics import GuiEvaluator  # noqa: E402
 
-MARKERS = re.compile(r'_(forward|back|next|first|last|firstk|lastk|wait)$')
+MARKERS = re.compile(r'_(forward|back|next|first|last|firstk|lastk|wait|skip)$')
 
 
 def number(value):

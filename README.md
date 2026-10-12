@@ -1,4 +1,19 @@
-# Alfred's Accessible CK3 — 0.3.6 experimental
+# Alfred's Accessible CK3 — 0.3.7 experimental
+
+**0.3.7: interacciones, matrimonio, Facciones (F7) y Situaciones (tecla 0);
+pendiente de prueba con lector.**
+La ventana de una interacción (pedir alianza, invitar, acusar… casi todas las del
+juego y la mayoría de las pistas) se lee: qué interacción y a quién, el personaje
+que hay que elegir (Intro elige), los efectos (Ctrl+1…3 cambian entre aceptar y
+rechazar), las opciones (Intro las alterna), la respuesta («Aceptará»; Mayús+V,
+el motivo), el coste y **«Enviar: Ctrl+Intro»** («Enviando: …»). Concertar
+matrimonio igual, con Matrilineal, Gran boda y los candidatos con su posible
+alianza. F7 lee las facciones contra ti y contra tu señor; Intro despliega cada
+una con su líder, Unirse y Abandonar (Intro), Presentar exigencias (Ctrl+Intro) y
+sus miembros; crear una facción es Ctrl+Intro. La tecla 0 lee las situaciones,
+luchas e historias en curso, y la ventana de cada situación (fase, regiones y
+participantes). En F5: despedir de un puesto, salarios mensuales y «Reclutar un
+puesto en la corte». [Diseño](docs/interacciones-situaciones-0.3.7.md).
 
 **0.3.6: nombrar consejeros y elegir sus tareas (F4), puestos de la corte y
 sus tareas (F5); pendiente de prueba con lector.**

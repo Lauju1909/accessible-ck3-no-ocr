@@ -154,6 +154,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     summary_stamp = (0, 0)
     notice_stamp = (0, 0)
     sheet_watch = SheetOpenWatch()
+    dialog_surfaces = {surface for surface, entry in manifest.get('sheets', {}).items() if entry.get('layer') == 'dialog'}
     reported_icons: set[str] = set()
     last_spoken: tuple[object, ...] | None = None
     keyboard_error_reported = False
@@ -320,7 +321,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             recorder.write({'event': f'{item.surface}_stale_rejected', 'message': asdict(item)})
                             continue
                         sheet_stamp = stamp
-                        if item.surface == 'character_sheet':
+                        # Run 7cfbfa4b (0.3.7): una pista abre F1 y una interacción encima; la
+                        # interacción (capa de diálogos) tapa la ficha y es ella la que se lee.
+                        if item.surface == 'character_sheet' or item.surface in dialog_surfaces:
                             sheet_watch.confirm()
                         transition = WindowTransition(item.session, item.generation, item.revision, item.path)
                         if stack.apply(transition):
@@ -429,7 +432,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             probe_notice = notice
             # Tras Intro en una opción debe llegar otro evento o «Campaña».
             activation.observe(event_stamp())
-            if sheet_watch.expire(time.monotonic()):
+            # Con un diálogo leído encima (interacción, matrimonio) la ficha está tapada, no muda.
+            if sheet_watch.expire(time.monotonic()) and not (stack.path and stack.path[-1] in dialog_surfaces):
                 notice = 'La ficha de personaje no respondió. El error quedó registrado.'
                 recorder.write({'event': 'character_sheet_unconfirmed', 'text': notice})
                 if speech and active:

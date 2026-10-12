@@ -39,6 +39,12 @@ $script:BeforeDialogFiles = @($script:ManagedFiles)
 $script:DialogFiles = @('gui/window_council_potential_councillor.gui')
 $script:ManagedFiles += $script:DialogFiles
 $script:EventFiles += $script:DialogFiles
+# 0.3.7: matrimonio y dos ventanas de situación. La interacción genérica, F7, Situaciones y las
+# demás ventanas de situación ya eran salidas de eventos.
+$script:BeforeInteractionFiles = @($script:ManagedFiles)
+$script:InteractionFiles = @('gui/interaction_marriage.gui', 'gui/window_situation.gui', 'gui/window_tgp_natural_disaster.gui')
+$script:ManagedFiles += $script:InteractionFiles
+$script:EventFiles += $script:InteractionFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -96,6 +102,7 @@ function Read-DevReceipt($Paths) {
     $beforeSheetInventory = -not @(Compare-Object ($script:BeforeSheetFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeDecisionDetailInventory = -not @(Compare-Object ($script:BeforeDecisionDetailFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeDialogInventory = -not @(Compare-Object ($script:BeforeDialogFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeInteractionInventory = -not @(Compare-Object ($script:BeforeInteractionFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -111,7 +118,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

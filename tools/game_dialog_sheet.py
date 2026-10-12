@@ -23,7 +23,6 @@ from pathlib import Path
 
 import campaign_sheets
 import main_tab_sheet
-from gui_expr import ACTIVE, tick
 from gui_source import apply_edits, parse
 from sheet_engine import Act, Category, Scalar, Sheet, sheet_options, window_output
 from shortcut_diagnostics import join, set_value
@@ -51,7 +50,7 @@ CATEGORIES = (
 SHEET = Sheet(
     **sheet_options(SPEC), root=D, root_widget='aac_game_dialog_sheet', identity=f'{D}.GetTitle',
     categories=CATEGORIES, tabs=(), fixed_count=1, notices=NOTICES, confirm=(CONFIRM,), ceded=(ACCEPT,))
-SEEN = 'aac_gd_seen'
+SEEN = main_tab_sheet.seen(SHEET)
 VARIABLES = SHEET.variables() + (SEEN,)
 MARKERS = ('type base_dialog = window {', 'using = Animation_ShowHide_Standard', 'text = "[GameDialog.GetTitle]"',
            'text = "[GameDialog.GetDescription]"', 'onclick = "[GameDialog.Accept]"', 'enabled = "[GameDialog.CanAccept]"',
@@ -94,27 +93,12 @@ def adapt_window(source: str, session: str) -> str:
 
 
 def beat() -> str:
-    """Latido dentro del diálogo: mientras exista, marca aac_gd_open y aac_gd_seen.
-
-    Run 8311c665 → 0.3.6: con «Despedir consejero» abierto la marca de _show nunca se
-    fijó (la sonda no vio game_dialog=1); el juego crea estas ventanas para cada diálogo.
-    El latido arranca al crearse (trigger_on_create) y el HUD borra la apertura cuando
-    deja de latir.
-    """
-    statements = set_value(SHEET.v('open'), "'yes'") + '\n' + set_value(SEEN, "'yes'")
-    return f'''widget = {{ name = aac_gd_beat size = {{ 1 1 }} alwaystransparent = yes
-        {tick('aac_gd_beat', statements)}
-    }}'''
+    """Latido dentro del diálogo (run 8311c665): ahora en el motor (main_tab_sheet.beat)."""
+    return main_tab_sheet.beat(SHEET)
 
 
 def watch() -> str:
-    """En el HUD: sin latido durante un pulso de 0,15 s, el diálogo está cerrado."""
-    statements = (set_value(SHEET.v('open'), f"Select_CString(GetVariableSystem.HasValue('{SEEN}', 'yes'), 'yes', '')") + '\n' +
-                  set_value(SEEN, "''"))
-    return f'''widget = {{ name = aac_gd_watch size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{ACTIVE}]"
-        {tick('aac_gd_watch', statements, '0.15')}
-    }}'''
+    return main_tab_sheet.watch(SHEET)
 
 
 def adapt_hud(source: str, session: str) -> str:

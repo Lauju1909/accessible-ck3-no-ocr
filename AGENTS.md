@@ -1,3 +1,54 @@
+## Estado: 0.3.7 experimental, interacciones, matrimonio, F7 Facciones y Situaciones
+
+Plan de docs/evaluacion-acciones-2026-10-11.md. Decisiones del jugador (12 de
+octubre de 2026): **Unirse y Abandonar con Intro**, Presentar exigencias y crear
+con Ctrl+Intro; la respuesta de la interacción es un elemento propio antes de
+«Enviar» (motivo con Mayús+V); interacción y matrimonio primero; **Situaciones:
+lista y ventana de cada situación**. Hojas nuevas: interacción genérica
+(`interaction_sheet.py`, AACB1) y matrimonio (`marriage_sheet.py`, AACH1) con
+piezas comunes en `interaction_parts.py` (quién y a quién, elegidos, candidatos
+de `character_list`, título/artefacto/hombres de armas como lectura pendiente,
+efectos con Ctrl+1…3 nativos, opciones con Intro, respuesta, coste, «Enviar:
+Ctrl+Intro» con los botones nativos cedidos; el de matrimonio está en
+`interaction_templates.gui` y se cede allí); F7 (`factions_sheet.py`, AACL1);
+Situaciones (`situations_sheet.py`, AACV1) y la ventana de cada situación
+(`situation_sheet.py`, AACY1: la misma hoja en cinco ventanas con `Situation` en
+la raíz). F5: «Despedir a …» (confirmación ya leída), salarios y «Reclutar un
+puesto en la corte». Motor: latido como opción (`main_tab_sheet.beat`/`watch`/
+`adapt_beating`; `game_dialog_sheet` lo usa con la misma salida), **capa
+`dialog`** encima de F1 (confirmaciones, interacción, matrimonio),
+`SheetSpec.classes` (las clases C/I de la propia interacción no la bloquean),
+`Sheet.jumps` (el cursor vuelve al principio al elegir; Ctrl+3 lleva a los
+efectos), `NestedRows` sin hijos y `Variant` (hijos por tipo, un productor cada
+uno). Salida de las hojas de 0.3.6 idéntica con el motor nuevo; `hud.gui` de
+1,14 a 1,39 MB. Inventario de `dev-common.ps1`: `interaction_marriage.gui`,
+`window_situation.gui`, `window_tgp_natural_disaster.gui`. 498 pruebas y 25 de
+instalación aprobadas. Por comprobar en el
+juego: poder y descontento de F7 como fracciones y `SituationParticipantGroup.GetCharacters`
+como modelo. Compilación de referencia en
+`out/dev-builds/final-0.3.7`.
+Run 7cfbfa4b: funcionan F7, la interacción genérica (conjura y alianza enviadas),
+el matrimonio completo, despedir en F5, Situaciones y la ventana de la Gran
+Estepa. **Sonda: interacción y matrimonio activan I1** (nunca C1). Fallos
+corregidos: **24 028 errores de script** con el matrimonio sin pareja (el
+`enabled` de Ctrl+Intro consultaba `CanSend` en cada fotograma: `Sheet.confirm_ready`
+y `NestedRows.available`); «La ficha de personaje no respondió» con F1 tapada por
+la interacción (la compañera sabe la capa de cada hoja); error AACL1 al abrir F7
+desde F8 (cursor de una apertura anterior conservado: ahora solo si la hoja seguía
+abierta); «Concertar matrimonio, a.»; «Despedir a.» tras despedir (las acciones
+de fila ocultas se saltan); «Mayor (0)» en Situaciones.
+Run 3a16f2cf: **sin errores de script** y sin el aviso falso de la ficha;
+matrimonio, alianza, F4 (despedir canciller con su confirmación), F6 y
+Situaciones correctos. Corregidos: AACN1 al abrir F6 desde F7 (mismo patrón que
+AACL1: el productor de lista vacía no exigía su categoría; no reproducido en el
+simulador), «Concertar matrimonio, a.» (destinatario no válido con nombre de solo
+formato: se mira `IsValid`) y «Campaña» entre una hoja que se cierra y otra aún
+abierta (el foco pasa a «native»).
+Run 617bb9b5: **sin fallos** (F6 y F7 entre pestañas sin AACL1/AACN1; matrimonio
+sin «a»). Sin comprobar en el juego: «Campaña» tras una interacción abierta con
+F1, poder y descontento de F7 y los participantes de una situación. Ver
+docs/interacciones-situaciones-0.3.7.md.
+
 ## Estado: 0.3.6 experimental, acciones del Consejo (F4) y de la Corte (F5)
 
 Evaluación previa en docs/evaluacion-acciones-2026-10-11.md (cuatro familias de

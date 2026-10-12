@@ -13,6 +13,9 @@ Capas, de abajo arriba:
   comparten hueco. Si hubiera dos abiertas, gana la registrada antes (el detalle
   va primero porque se abre encima de las demás).
 - sidebar: ficha lateral (F1), encima de las pestañas principales.
+- dialog (0.3.7): ventanas que el juego abre encima de F1 (confirmaciones,
+  interacciones, matrimonio). Run 2b0c6604: Intro sobre una pista abrió F1 y
+  «Negociar alianza» a la vez.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
 
@@ -26,7 +29,9 @@ import importlib
 
 from gui_expr import any_of
 
-LAYERS = ('maintab', 'sidebar', 'panel')
+LAYERS = ('maintab', 'sidebar', 'dialog', 'panel')
+# Clases de ventana del motor que una hoja puede declarar como propias (SheetSpec.classes).
+CLASSES = ('IsCenterWindowOpen', 'IsInteractionConfirmationWindowOpen')
 # Foco «native»: una hoja cedió a una ventana del juego sin lectura. No anuncia «Campaña»
 # (run 8fbe4763: lo decía encima del aviso) y las hojas pueden tomarlo como de Campaña.
 FREE_FOCUS = ("Or(GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'), "
@@ -53,6 +58,10 @@ class SheetSpec:
     # decisión, sin clasificación comprobada).
     side: str = 'left'
     extra_outboxes: tuple[tuple[str, str], ...] = ()
+    # 0.3.7: clases centrales que la ventana puede activar (run 7cfbfa4b, sonda AACZ1: la
+    # interacción y el matrimonio activan IsInteractionConfirmationWindowOpen). Mientras está
+    # abierta no cuentan en NATIVE_BLOCKER: ni ella ni las hojas de debajo ceden por ella.
+    classes: tuple[str, ...] = ()
 
     @property
     def tag(self) -> str:
@@ -76,8 +85,9 @@ class Registry:
             values = [getattr(s, name) for s in sheets]
             if len(values) != len(set(values)):
                 raise ValueError(f'Hojas con {name} repetido.')
-        if any(s.layer not in LAYERS or s.side not in ('left', 'right', 'any') for s in sheets):
-            raise ValueError('Capa o lado de hoja desconocido.')
+        if any(s.layer not in LAYERS or s.side not in ('left', 'right', 'any') or set(s.classes) - set(CLASSES)
+               for s in sheets):
+            raise ValueError('Capa, lado o clase de hoja desconocidos.')
         if [s.layer for s in sheets].count('panel') != 1:
             raise ValueError('El registro necesita exactamente un panel.')
         if not any(s.layer != 'panel' for s in sheets):
@@ -98,6 +108,9 @@ class Registry:
 
         def side(check: str, sheets: list[str]) -> str:
             return f'And({check}, Not({any_of(sheets)}))' if sheets else check
+
+        def own(check: str) -> str:
+            return side(check, [s.raw for s in under if check in s.classes])
         # Run 2b0c6604: Intro sobre una pista abrió «Negociar alianza» (ventana central sin
         # accesibilidad); el panel conservó el foco y el siguiente Intro lo recibió el botón
         # primario nativo (shortcut confirm) mientras el mod leía el panel. Con una ventana
@@ -105,7 +118,8 @@ class Registry:
         # Run 8fbe4763: «Nombrar médico personal» con la Corte (ventana derecha) no era central.
         # Las izquierdas cuentan salvo las hojas registradas, que tienen su propia lectura.
         self.native_blocker = (
-            f"Or(IsCenterWindowOpen, Or(IsInteractionConfirmationWindowOpen, Or(IsMapInteractionConfirmationWindowOpen, "
+            f"Or({own('IsCenterWindowOpen')}, Or({own('IsInteractionConfirmationWindowOpen')}, "
+            f"Or(IsMapInteractionConfirmationWindowOpen, "
             f"Or({side('IsRightWindowOpen', right)}, Or({side('IsRightSubwindowOpen', unclassified)}, "
             f"Or({side('IsRightWindowNoSidebarOpen', unclassified)}, "
             f"Or(IsFullScreenWindowOpen, And(IsLeftWindowOpen, Not({left})))))))))")
@@ -123,10 +137,11 @@ class Registry:
                     f"Not({self.sheets_raw}))))")
         same = self.layer(sheet.layer)
         earlier = [s.raw for s in same[:same.index(sheet)]]
-        sidebars = [s.raw for s in self.layer('sidebar')]
+        # Las capas superiores (salvo el panel, que decide por aac_sg_top) la tapan.
+        above = [s.raw for s in self.sheets if s.layer != 'panel' and LAYERS.index(s.layer) > LAYERS.index(sheet.layer)]
         rest = f'Not({self.panel_top})'
-        if sheet.layer == 'maintab' and sidebars:
-            rest = f'And(Not({any_of(sidebars)}), {rest})'
+        if above:
+            rest = f'And(Not({any_of(above)}), {rest})'
         if earlier:
             rest = f'And(Not({any_of(earlier)}), {rest})'
         if sheet.yields:
@@ -171,11 +186,20 @@ SHEETS = (
     # inventario de dev-common.ps1). Run 40fddfa9: CK3 falló al cerrarlo con Escape cuando el
     # HUD consultaba IsGameViewOpen('decision_detail'), que el juego no usa nunca; la apertura
     # mira solo sus _show/_hide nativos, como F1.
-    # 0.3.6 (run 8311c665): confirmaciones del juego (base_dialog), encima de todo lo que
-    # no sea F1: «Despedir consejero» al reemplazar a un vasallo poderoso.
+    # 0.3.6 (run 8311c665): confirmaciones del juego (base_dialog): «Despedir consejero» al
+    # reemplazar a un vasallo poderoso. 0.3.7: capa de diálogos, también encima de F1.
     SheetSpec('game_dialog', 'game_dialog_sheet', 'aac_gd_', 'AACG1', 'aac_game_dialog_outbox',
-              "GetVariableSystem.HasValue('aac_gd_open', 'yes')", 'maintab', 'game_dialog_sheet', 'game_dialog_sheet',
+              "GetVariableSystem.HasValue('aac_gd_open', 'yes')", 'dialog', 'game_dialog_sheet', 'game_dialog_sheet',
               'native-game-dialog-window/', side='any'),
+    # 0.3.7: interacción genérica (514 de 558 interacciones, 87 pistas) y matrimonio. Se abren
+    # con F1 o una pista debajo; su apertura es un latido (main_tab_sheet.beat) y su clase de
+    # ventana, sin comprobar, no las bloquea.
+    SheetSpec('interaction', 'interaction_sheet', 'aac_ia_', 'AACB1', 'aac_interaction_outbox',
+              "GetVariableSystem.HasValue('aac_ia_open', 'yes')", 'dialog', 'interaction_sheet', 'interaction_sheet',
+              'native-interaction-window/', yields=True, side='any', classes=CLASSES),
+    SheetSpec('marriage', 'marriage_sheet', 'aac_mg_', 'AACH1', 'aac_marriage_outbox',
+              "GetVariableSystem.HasValue('aac_mg_open', 'yes')", 'dialog', 'marriage_sheet', 'marriage_sheet',
+              'native-marriage-window/', yields=True, side='any', classes=CLASSES),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
@@ -188,6 +212,10 @@ SHEETS = (
     SheetSpec('court_appoint', 'court_appoint_sheet', 'aac_ap_', 'AACX1', 'aac_court_appoint_outbox',
               "GetVariableSystem.HasValue('aac_ap_open', 'yes')", 'maintab', 'court_appoint_sheet', 'court_appoint_sheet',
               'native-court-appoint-window/', yields=True, side='any'),
+    # 0.3.7: ventana de cada situación (cinco ventanas, la misma hoja), encima de la lista.
+    SheetSpec('situation', 'situation_sheet', 'aac_st_', 'AACY1', 'aac_situation_outbox',
+              "GetVariableSystem.HasValue('aac_st_open', 'yes')", 'maintab', 'situation_sheet', 'situation_sheet',
+              'native-situation-window/', yields=True, side='any'),
     SheetSpec('realm', 'realm_sheet', 'aac_mr_', 'AACR1', 'aac_realm_outbox',
               "IsGameViewOpen('my_realm')", 'maintab', 'realm_sheet', 'realm_sheet', 'native-my-realm-window/',
               side=MAIN_TAB_SIDE),
@@ -206,6 +234,13 @@ SHEETS = (
     SheetSpec('decisions', 'decisions_sheet', 'aac_dc_', 'AACO1', 'aac_decisions_outbox',
               "IsGameViewOpen('decisions')", 'maintab', 'decisions_sheet', 'decisions_sheet',
               'native-decisions-window/', yields=True, side=MAIN_TAB_SIDE),
+    # 0.3.7: Facciones (F7) y Situaciones (tecla 0), vistas que el juego consulta en hud.gui.
+    SheetSpec('factions', 'factions_sheet', 'aac_fa_', 'AACL1', 'aac_factions_outbox',
+              "IsGameViewOpen('factions_window')", 'maintab', 'factions_sheet', 'factions_sheet',
+              'native-factions-window/', yields=True, side=MAIN_TAB_SIDE),
+    SheetSpec('situations', 'situations_sheet', 'aac_sl_', 'AACV1', 'aac_situations_outbox',
+              "IsGameViewOpen('situations')", 'maintab', 'situations_sheet', 'situations_sheet',
+              'native-situations-window/', yields=True, side=MAIN_TAB_SIDE),
     SheetSpec('suggestions', 'suggestions', 'aac_sg_', 'AACA1', 'aac_suggestions_outbox',
               "GetVariableSystem.HasValue('aac_sg_open', 'yes')", 'panel', 'suggestions_panel', 'suggestions_panel',
               'native-suggestions-panel/', yields=True, extra_outboxes=(('notify', 'aac_suggestions_notify'),)),
@@ -238,5 +273,5 @@ def variables() -> tuple[str, ...]:
 
 def manifest_entry(sheet: SheetSpec, contract: dict) -> dict[str, object]:
     """Lo que la compañera necesita para analizar y apilar la hoja sin código propio."""
-    return dict(protocol=sheet.protocol, focus=sheet.focus, contract=sheet.manifest, source=sheet.source,
+    return dict(protocol=sheet.protocol, focus=sheet.focus, contract=sheet.manifest, source=sheet.source, layer=sheet.layer,
                 categories=contract.get('categories', {}), notices=list(contract.get('notices', [])))

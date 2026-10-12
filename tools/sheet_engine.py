@@ -80,6 +80,20 @@ class RowAction:
 
 
 @dataclass(frozen=True)
+class Variant:
+    """Hijo de una lista anidada según su tipo (0.3.7: historia, situación o lucha).
+
+    Cada variante tiene su productor y su Intro, visibles solo con su condición:
+    Select_CString no cortocircuita y leer el nombre de un tipo que no es daría
+    errores de script en cada pulso.
+    """
+    condition: str
+    text: str
+    detail: str = "''"
+    action: 'str | Act | None' = None
+
+
+@dataclass(frozen=True)
 class Scalar:
     key: str
     text: str
@@ -144,21 +158,26 @@ class NestedRows(Custom):
     Todas las expresiones de los hijos se evalúan en su contexto, con el del
     padre accesible (como CountyGroup dentro de HoldingItem en F2). Con
     elementos ocultos conviene numbered=False: «N de M» contaría los ocultos.
+    0.3.7: sin hijos (children=None) sirve de lista de un nivel con filas ocultas
+    (opciones de una interacción, OptionItem.IsShown).
     """
 
-    def __init__(self, key: str, model: str, text: str, children: str, child_text: str, *, detail: str = "''",
+    def __init__(self, key: str, model: str, text: str, children: str | None, child_text: str = "''", *, detail: str = "''",
                  child_detail: str = "''", context: str | tuple[str, ...] | None = None, child_context: str | None = None,
                  visible: str | None = None, child_visible: str | None = None, expanded: str | None = None,
                  toggle: str | None = None, toggled_text: str | None = None, action: str | Act | None = None,
                  child_action: str | Act | None = None, person: bool = False, child_person: bool = False,
                  notice: str | None = None, numbered: bool = True, actions: tuple[RowAction, ...] = (),
-                 ctrl: tuple[Act, ...] = (), child_ctrl: tuple[Act, ...] = ()) -> None:
+                 ctrl: tuple[Act, ...] = (), child_ctrl: tuple[Act, ...] = (),
+                 child_variants: tuple[Variant, ...] = (), available: str = YES) -> None:
         if '/' in key or ':' in key:
             raise ValueError('Clave de lista con separadores.')
         if sum(map(bool, (toggle, action, person))) > 1 or (child_action and child_person):
             raise ValueError('Intro tendría dos acciones sobre la misma fila.')
         if any(a.intro and a.person for a in actions) or len({a.key for a in actions}) != len(actions):
             raise ValueError('Acciones de fila repetidas o con dos acciones de Intro.')
+        if actions and not children:
+            raise ValueError('Acciones de fila sin lista de hijos.')
         self.key, self.model, self.text, self.children, self.child_text = key, model, text, children, child_text
         self.detail, self.child_detail = detail, child_detail
         self.context, self.child_context = context, child_context
@@ -166,20 +185,25 @@ class NestedRows(Custom):
         self.expanded, self.toggle, self.action, self.child_action = expanded, toggle, action, child_action
         self.person, self.child_person, self.notice, self.numbered = person, child_person, notice, numbered
         self.actions, self.ctrl, self.child_ctrl = actions, ctrl, child_ctrl
+        self.child_variants = child_variants
+        # 0.3.7: la lista entera solo existe con esta condición (opciones del matrimonio sin pareja).
+        self.available = available
+        if child_variants and (child_action or child_person or child_text != "''"):
+            raise ValueError('Variantes de hijo junto a un hijo único.')
         self.toggled_text = toggled_text or TOGGLED_STATE.format(expanded or YES)
         self.uses_toggle = toggle is not None
 
     @property
     def acts(self) -> tuple[Act, ...]:
         """Acciones con condición nativa: anuncian su «said» o su motivo."""
-        found = [a for a in (self.action, self.child_action) if isinstance(a, Act)]
+        found = [a for a in (self.action, self.child_action, *(v.action for v in self.child_variants)) if isinstance(a, Act)]
         found += [*self.ctrl, *self.child_ctrl]
         for row in self.actions:
             found += ([row.intro] if row.intro else []) + list(row.ctrl)
         return tuple(found)
 
     def present(self, sheet: 'Sheet') -> str:
-        return has_items(self.model)
+        return has_items(self.model) if self.available == YES else f'And({self.available}, {has_items(self.model)})'
 
     def first_entry(self, sheet: 'Sheet') -> str:
         return q(self.key + '/first')
@@ -198,6 +222,9 @@ class NestedRows(Custom):
         # usa las marcas «/firstk» y «/lastk», que conservan el origen.
         cursor, g, origin = s.v('cursor'), s.v(key + '_g'), s.v('nest_from')
         category = s.category_of(key)
+        shown_list = f'And({s.live}, {s.cat_is(category)})'
+        if self.available != YES:
+            shown_list = f'And({shown_list}, {self.available})'
         empty = q('empty:' + category.key)
         no_origin = f"EqualTo_string({get(origin)}, '')"
         fallback = f'Select_CString({no_origin}, {empty}, {get(origin)})'
@@ -244,7 +271,8 @@ class NestedRows(Custom):
         here = join([q(key + '/'), i])
         # 0.3.6: con acciones fijas (RowAction) la fila desplegada muestra primero sus
         # acciones visibles («/aK») y después los hijos del modelo.
-        content = has_items(self.children)
+        has_children = has_items(self.children) if self.children else f'Not({YES})'
+        content = has_children
         if self.actions:
             content = f'Or({any_of([a.visible for a in self.actions])}, {content})'
         shown = content if self.expanded is None else f'And({self.expanded}, {content})'
@@ -253,11 +281,12 @@ class NestedRows(Custom):
         following = join([q(key + '/'), f"IntToString(Add_int32({INDEX}, {ONE}))", q('/f')])
         previous = join([q(key + '/'), f"IntToString(Subtract_int32({INDEX}, {ONE}))", q('/b')])
         first_row = f'GreaterThan_int32({INDEX}, {ZERO})'
-        last_child = join([here, q('/'), f'IntToString(Subtract_int32({size(self.children)}, {ONE}))', q('/b')])
+        last_child = (join([here, q('/'), f'IntToString(Subtract_int32({size(self.children)}, {ONE}))', q('/b')])
+                      if self.children else here)
         first_inside = f"Concatenate({here}, '/0/f')"
         if self.actions:
             first_inside = marked(here, 0, 'f')
-            last_child = f'Select_CString({has_items(self.children)}, {last_child}, {marked(here, len(self.actions) - 1, "b")})'
+            last_child = f'Select_CString({has_children}, {last_child}, {marked(here, len(self.actions) - 1, "b")})'
         text = f'Select_CString({s.has("toggled", "yes")}, {self.toggled_text}, {self.text})' if self.toggle else self.text
         parent = (
             s.button(f'{s.p}{key}_up', '_up', nav(focused),
@@ -284,7 +313,7 @@ class NestedRows(Custom):
             mark = join([here, q(f'/a{n}')])
             afocused = f'And({s.live}, {s.cursor_is(mark)})'
             down = (marked(here, n + 1, 'f') if n + 1 < len(self.actions) else
-                    f"Select_CString({has_items(self.children)}, Concatenate({here}, '/0/f'), Concatenate({here}, '/next'))")
+                    f"Select_CString({has_children}, Concatenate({here}, '/0/f'), Concatenate({here}, '/next'))")
             up = marked(here, n - 1, 'b') if n else here
             fixed += (
                 s.button(f'{s.p}{key}_a{n}_up', '_up', nav(afocused), [(origin, mark), (cursor, up), *quiet]) +
@@ -295,9 +324,25 @@ class NestedRows(Custom):
                     (cursor, f'Select_CString({row.visible}, {mark}, {up})')]) +
                 intro(f'{s.p}{key}_a{n}_open', afocused, row.intro, row.person or False) +
                 s.ctrl_buttons(f'{s.p}{key}_a{n}_ctrl', afocused, row.ctrl) +
-                s.publisher(session, f'{s.p}{key}_a{n}_publish', afocused, 'scalar', row.text, row.detail))
+                s.publisher(session, f'{s.p}{key}_a{n}_publish', f'And({afocused}, {row.visible})', 'scalar', row.text,
+                            row.detail))
+            if row.visible != YES:
+                # Run 7cfbfa4b (0.3.7): tras despedir al médico, «Despedir a» siguió enfocado sin
+                # titular y se leyó «Despedir a.». Una acción que deja de verse pasa a la siguiente.
+                fixed += f'''widget = {{ name = {s.p}{key}_a{n}_skip size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[And({afocused}, Not({row.visible}))]"
+        {tick(f'{s.p}{key}_a{n}_skip', set_value(cursor, join([mark, q('/f')])))}
+    }}'''
 
         # --- hijo (INDEX es el hijo; <clave>_g es su padre) ---
+        if not self.children:
+            return self._roots(s, key, origin, cursor, empty, onward, backward) + f'''widget = {{ name = {s.p}{key} size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{shown_list}]"
+        datamodel = "[{self.model}]"
+        item = {{ widget = {{ name = {s.p}{key}_item size = {{ 1 1 }} alwaystransparent = yes
+            {self._bound(parent)}
+        }} }}
+    }}'''
         base = join([q(key + '/'), get(g)])
         child = join([base, q('/'), num(INDEX)])
         child_visible = self.child_visible or YES
@@ -315,10 +360,19 @@ class NestedRows(Custom):
                 (cursor, f'Select_CString({child_visible}, {child}, Select_CString({more(self.children)}, {child_next}, {after_children}))')]) +
             resolver(s, f'{s.p}{key}_child_back', f"Concatenate({child}, '/b')", [
                 (cursor, f'Select_CString({child_visible}, {child}, Select_CString({first_row}, {child_previous}, {above}))')]) +
-            intro(f'{s.p}{key}_child_open', cfocused, self.child_action, self.child_person) +
-            s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl) +
-            s.publisher(session, f'{s.p}{key}_child_publish', cfocused, kind, self.child_text, self.child_detail,
-                        *ordinal(self.children)))
+            '')
+        if self.child_variants:
+            children += s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl)
+            for n, variant in enumerate(self.child_variants):
+                vfocused = f'And({cfocused}, {variant.condition})'
+                children += (intro(f'{s.p}{key}_child{n}_open', vfocused, variant.action, False) +
+                             s.publisher(session, f'{s.p}{key}_child{n}_publish', vfocused, kind, variant.text,
+                                         variant.detail, *ordinal(self.children)))
+        else:
+            children += (intro(f'{s.p}{key}_child_open', cfocused, self.child_action, self.child_person) +
+                         s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl) +
+                         s.publisher(session, f'{s.p}{key}_child_publish', cfocused, kind, self.child_text, self.child_detail,
+                                     *ordinal(self.children)))
         if self.child_context:
             children = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{self.child_context}]"
                 {children}
@@ -333,14 +387,26 @@ class NestedRows(Custom):
                 }} }}
             }}
         }}'''
-        if self.context:
-            contexts = (self.context,) if isinstance(self.context, str) else self.context
-            bound = ' '.join(f'datacontext = "[{c}]"' for c in contexts)
-            parent = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes {bound}
+        return self._roots(s, key, origin, cursor, empty, onward, backward) + f'''widget = {{ name = {s.p}{key} size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{shown_list}]"
+        datamodel = "[{self.model}]"
+        item = {{ widget = {{ name = {s.p}{key}_item size = {{ 1 1 }} alwaystransparent = yes
+            {self._bound(parent)}
+        }} }}
+    }}'''
+
+    def _bound(self, parent: str) -> str:
+        if not self.context:
+            return parent
+        contexts = (self.context,) if isinstance(self.context, str) else self.context
+        bound = ' '.join(f'datacontext = "[{c}]"' for c in contexts)
+        return f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes {bound}
             {parent}
         }}'''
+
+    def _roots(self, s: 'Sheet', key: str, origin: str, cursor: str, empty: str, onward: str, backward: str) -> str:
         last = join([q(key + '/'), f'IntToString(Subtract_int32({size(self.model)}, {ONE}))', q('/b')])
-        roots = (
+        return (
             resolver(s, f'{s.p}{key}_first', q(key + '/first'), [
                 (origin, "''"), (cursor, f"Select_CString({has_items(self.model)}, {q(key + '/0/f')}, {s.after(self, empty)})")]) +
             resolver(s, f'{s.p}{key}_last', q(key + '/last'), [
@@ -349,13 +415,6 @@ class NestedRows(Custom):
                 (cursor, f"Select_CString({has_items(self.model)}, {q(key + '/0/f')}, {onward})")]) +
             resolver(s, f'{s.p}{key}_lastk', q(key + '/lastk'), [
                 (cursor, f"Select_CString({has_items(self.model)}, {last}, {backward})")]))
-        return roots + f'''widget = {{ name = {s.p}{key} size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({s.live}, {s.cat_is(category)})]"
-        datamodel = "[{self.model}]"
-        item = {{ widget = {{ name = {s.p}{key}_item size = {{ 1 1 }} alwaystransparent = yes
-            {parent}
-        }} }}
-    }}'''
 
 
 @dataclass(frozen=True)
@@ -422,7 +481,8 @@ class Sheet:
                  peers: tuple[tuple[str, str], ...] = (), yields: bool = False,
                  native_keys: tuple[NativeKey, ...] = (), shared_keys: tuple[str, ...] = (),
                  foreign_roots: tuple[str, ...] = (), valid: str | None = None,
-                 confirm: tuple[Act, ...] = (), ceded: tuple[str | tuple[str, str, str], ...] = ()) -> None:
+                 confirm: tuple[Act, ...] = (), ceded: tuple[str | tuple[str, str, str], ...] = (),
+                 jumps: tuple[tuple[str, str], ...] = (), confirm_ready: tuple[str, str] | None = None) -> None:
         self.yields = yields            # cede ante ventanas nativas sin lectura (campaign_sheets)
         self.native_keys = native_keys  # teclas nativas que se dejan actuar y se anuncian
         # 0.3.6: Ctrl+Intro de la hoja con cualquier elemento enfocado (p. ej. «Nombrar» en el
@@ -430,6 +490,14 @@ class Sheet:
         # mientras la hoja tiene el foco (su Intro es de la hoja: elegir un candidato).
         self.confirm = confirm
         self.ceded = ceded
+        # 0.3.7: (expresión vigilada, destino del cursor). Si la ventana cambia de estado sin
+        # que la hoja se mueva (elegir un candidato oculta la lista; Ctrl+3 muestra los efectos
+        # al rechazar), el ciclo de 0,2 s lleva el cursor al destino y lo lee.
+        self.jumps = jumps
+        # 0.3.7 (run 7cfbfa4b): (condición, aviso). Los receptores de Ctrl+Intro solo existen con
+        # la condición: su enabled se evalúa en cada fotograma y CanSend del matrimonio sin pareja
+        # elegida llenó error.log (24 028 errores de marry_off_interaction:is_valid).
+        self.confirm_ready = confirm_ready
         self.shared_keys = shared_keys  # atajos nativos que la hoja complementa (Retroceso de F1)
         # Raíces del mismo archivo que son otra ventana (p. ej. la ubicación de una tarea
         # del Consejo, que se elige en el mapa): sus atajos no compiten con la hoja.
@@ -526,6 +594,8 @@ class Sheet:
             names += (self.v('native'), self.v('native_go'))
         if self.announces:
             names += (self.v('said'), self.v('said_go'))
+        names += tuple(self.v(f'jump{n}') for n in range(len(self.jumps)))
+        names += tuple(self.v(f'jump{n}_go') for n in range(len(self.jumps)))
         return names
 
     # --- segmentos ---
@@ -827,7 +897,11 @@ class Sheet:
         return result
 
     def empty_widgets(self, session: str, category: Category) -> str:
-        focused = f"And({self.live}, {self.cursor_is(chr(39) + 'empty:' + category.key + chr(39))})"
+        # Runs 7cfbfa4b y 3a16f2cf (0.3.7): al abrir F7 desde F8 y F6 desde F7 salió un «vacío»
+        # sin categoría antes del observador (errores AACL1 y AACN1). Las listas solo existen
+        # dentro de su categoría; el vacío también.
+        focused = (f"And({self.live}, And({self.cursor_is(chr(39) + 'empty:' + category.key + chr(39))}, "
+                   f"{self.cat_is(category)}))")
         return self.publisher(session, f'{self.p}empty_{category.key}', focused, 'empty', category.empty, "''")
 
     def claim_changes(self) -> list[tuple[str, str]]:
@@ -841,8 +915,13 @@ class Sheet:
         de otra hoja se conservan identidad y cursor (como el panel desde 0.3.1) y se relee
         el elemento; desde Campaña es una apertura nueva. Va primero: se decide antes de
         cambiar el foco.
+
+        Run 7cfbfa4b (0.3.7): F7 abierta desde F8 conservó el cursor de una apertura
+        anterior («empty:creatable») y lo publicó sin categoría antes del observador
+        (error AACL1). La devolución del foco borra <prefijo>char: sin él la hoja no
+        estaba abierta debajo y la apertura es nueva aunque venga de otra hoja.
         """
-        fresh = FREE_FOCUS
+        fresh = f"Or({FREE_FOCUS}, EqualTo_string({self.g('char')}, ''))"
         return [(self.v('char'), f"Select_CString({fresh}, '', {self.g('char')})"),
                 (self.v('cursor'), f"Select_CString({fresh}, '', {self.g('cursor')})"),
                 ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
@@ -856,8 +935,15 @@ class Sheet:
         Si la hoja cede ante una ventana nativa sin lectura, el foco pasa a «native»,
         que no se anuncia (run 8fbe4763) y se vuelve a Campaña al cerrarla
         (suggestions_panel.native_widget).
+
+        Run 3a16f2cf (0.3.7): al enviar «Negociar alianza», abierta con F1 y el panel debajo,
+        se oyó «Campaña» antes del panel: durante un pulso ni F1 ni el panel se veían
+        abiertos (sus aperturas van un pulso por detrás). Con otra hoja aún abierta el foco
+        también pasa a «native» y esa hoja lo toma sin anunciar Campaña.
         """
-        focus = f"Select_CString({NATIVE_BLOCKER}, 'native', 'campaign')" if self.yields else "'campaign'"
+        others = [s.raw for s in campaign_sheets.SHEETS if s.focus != self.focus_value]
+        waiting = any_of([NATIVE_BLOCKER, *others]) if self.yields else any_of(others)
+        focus = f"Select_CString({waiting}, 'native', 'campaign')"
         return [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                 ('aac_campaign_focus', focus), ('aac_window', "'campaign'"), ('aac_stack', "'campaign'"),
                 ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), (self.v('char'), "''")]
@@ -950,7 +1036,8 @@ class Sheet:
             set_value(self.v('changed'), f"Select_CString({changed}, 'yes', '')"),
             self.guarded([('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                           (self.v('char'), self.identity), (self.v('tab'), self.current_tab()), (self.v('tab_label'), self.tab_label()),
-                          *self.move(category, first, notice=notice)], self.v('changed'))))
+                          *self.move(category, first, notice=notice),
+                          *((self.v(f'jump{n}'), "''") for n in range(len(self.jumps)))], self.v('changed'))))
         work = '\n'.join((
             self.precompute(),
             # Run 2f0b0095: tras tomar el foco, este ciclo veía la pestaña guardada de la
@@ -963,7 +1050,7 @@ class Sheet:
                                      notice=f"Select_CString(EqualTo_string({self.current_tab()}, ''), '', 'tab')")],
                          self.v('tabbed')),
             # Una lista que se construye tarde (Cortesanos) sustituye su «Ninguno».
-            set_value(self.v('cursor'), healing)))
+            set_value(self.v('cursor'), healing), *([self.jump_statements()] if self.jumps else [])))
         worker = f"""widget = {{ name = {self.p}work size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{self.live}]"
         {tick(self.p + 'work', work, '0.2')}
@@ -981,7 +1068,7 @@ class Sheet:
             self.button(f'{self.p}repeat', '_alt_v', f'And({self.live}, {ALT_ONLY})', moves) +
             self.button(f'{self.p}detail', '_shift_v', f'And({self.live}, {SHIFT_ONLY})',
                         [(self.v('notice'), "''"), (self.v('detail'), "'yes'"), (self.v('sig'), "''")]) +
-            self.ctrl_buttons(f'{self.p}confirm', self.live, self.confirm) +
+            self.confirm_buttons() +
             self.extra_keys())
         if self.yields and self.NATIVE_IN_WINDOW:
             worker += self.native_widgets()
@@ -991,6 +1078,35 @@ class Sheet:
         {keys}
         {self.segment_widgets(session)}
     }}'''
+
+    def confirm_buttons(self) -> str:
+        buttons = self.ctrl_buttons(f'{self.p}confirm', self.live, self.confirm)
+        if not self.confirm_ready:
+            return buttons
+        ready, refusal = self.confirm_ready
+        return f'''widget = {{ name = {self.p}confirm_ready size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{ready}]"
+        {buttons}
+    }}
+    widget = {{ name = {self.p}confirm_unready size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[Not({ready})]"
+        button = {{ name = {self.p}confirm_waiting size = {{ 1 1 }} alpha = 0
+            shortcut = _ctrl_return enabled = "[And({self.live}, {CTRL_ONLY})]"
+            {set_value(self.v('said'), refusal, 'onclick')}
+        }}
+    }}'''
+
+    def jump_statements(self) -> str:
+        """Saltos del cursor al cambiar una expresión vigilada (no en la primera lectura)."""
+        lines = []
+        for n, (watched, target) in enumerate(self.jumps):
+            was, go = self.v(f'jump{n}'), self.v(f'jump{n}_go')
+            fire = f"And(Not(EqualTo_string({get(was)}, '')), Not(EqualTo_string({get(was)}, {watched})))"
+            lines.append(set_value(go, f"Select_CString({fire}, 'yes', '')"))
+            lines.append(self.guarded([(self.v('cursor'), target), (self.v('notice'), "''"), (self.v('detail'), "''"),
+                                       (self.v('sig'), "''")], go))
+            lines.append(set_value(was, watched))
+        return '\n'.join(lines)
 
     def _scalar_cursor(self) -> str:
         return any_of([self.cursor_is(f"'{value}'") for value in self.scalar_cursors()])

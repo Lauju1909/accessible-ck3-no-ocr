@@ -56,7 +56,9 @@ def player(**values) -> Obj:
 
 
 def environment(views: tuple[str, ...], opened: list, **values) -> dict:
+    hidden = Obj(IsShownForPlayer=False, GetTitleForPlayer='', Self=None)
     base = dict(IsGameViewOpen=lambda view: view in views, DefaultOnCharacterClick=opened.append,
+                GetDecisionWithKey=lambda key: hidden,
                 Localize=lambda key: LOC.get(key, key), GetPlayer=player(), EqualTo_int32=lambda a, b: number(a) == number(b),
                 LessThan_int32=lambda a, b: number(a) < number(b))
     return {**base, **values}
@@ -278,7 +280,7 @@ class CourtTests(unittest.TestCase):
         self.window = Obj(IsShowPositions=True, IsShowCourt=False, IsShowPrison=False, GetCourtOwner=owner,
                           GetCourt=Obj(GetList=[listed(person('Ragnar', 7)), listed(person('Ylva', 8, IsHostage=True))]),
                           GetPrisoners=Obj(GetList=prisoners, GetTotalNumber=len(prisoners)),
-                          AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[]),
+                          AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[], HasEmployedPositions=False),
                           GetMassPrisonerActionTooltip=lambda key: f'Tooltip {key}',
                           MassPrisonerAction=self.actions.append)
         self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
@@ -648,7 +650,8 @@ class CourtPositionTests(unittest.TestCase):
         doctor = Logged(GetEmployee=person('Wulfmær', 21), GetAptitudeText='Buena', GetEmployerSalaryTextShort='0.12',
                         GetDescription='Cuida de la salud', GetEmployer=Obj(), IsValid=True,
                         ToggleTaskCmd=lambda task: ('toggle', task.GetName) if task.valid else None,
-                        GetIsValidTaskDesc=lambda task: 'Faltan medicinas', log=log, actions={'OpenReplaceWindow': ('replace',)})
+                        GetIsValidTaskDesc=lambda task: 'Faltan medicinas', log=log,
+                        actions={'OpenReplaceWindow': ('replace',), 'OpenRevokeConfirmation': ('revoke',)})
         vacant = Logged(IsValid=False, GetDescription='', GetEmployee=NOBODY, GetAptitudeText='', GetEmployerSalaryTextShort='',
                         log=log, actions={})
 
@@ -657,13 +660,17 @@ class CourtPositionTests(unittest.TestCase):
                        GetPosition=position, GetRequirementsTooltip=f'Requisitos de {name}',
                        GetTasks=[Obj(IsShown=True, IsActive=False, GetTask=t, GetCourtPosition=position) for t in tasks])
         self.positions = Obj(GetCourtPositions=[item('Médico personal', doctor, True, tasks), item('Jefe de la caravana', vacant, False)],
-                             GetDeniedCourtPositions=[item('Anticuario', vacant, False, allowed=False)], CourtOwner=Obj())
+                             GetDeniedCourtPositions=[item('Anticuario', vacant, False, allowed=False)], CourtOwner=Obj(),
+                             HasEmployedPositions=True, TotalPaidSalaries='0.3')
         self.window = Obj(IsShowPositions=True, IsShowCourt=False, IsShowPrison=False, GetCourtOwner=owner,
                           AccessCourtPositionWindow=self.positions, GetCourt=Obj(GetList=[]),
                           GetPrisoners=Obj(GetList=[], GetTotalNumber=0))
+        env = environment(('court_window',), [])
+        self.recruit = Obj(IsShownForPlayer=True, GetTitleForPlayer='Reclutar un puesto en la corte', Self='recruit')
+        env.update(GetDecisionWithKey=lambda key: self.recruit if key == 'recruit_court_position_decision' else None,
+                   OpenGameViewData=lambda view, data: log.append((view, data)))
         self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
-                         PostCommand=log.append, IsValidCommand=lambda command: command is not None,
-                         **environment(('court_window',), []))
+                         PostCommand=log.append, IsValidCommand=lambda command: command is not None, **env)
         with_toggle(self.h)
 
     def test_positions_unfold_with_appointment_automation_and_tasks(self):
@@ -686,6 +693,11 @@ class CourtPositionTests(unittest.TestCase):
         # Sin tareas (vacante): los puestos no disponibles.
         self.assertEqual(h.speak('_down'), 'Anticuario, no disponible.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Requisitos de Anticuario')
+        # 0.3.7: salarios y la decisión de reclutar, que abre su detalle.
+        self.assertEqual(h.speak('_down'), 'COURT_POSITIONS_WINDOW_MONTHLY_SALARY 0.3.')
+        self.assertEqual(h.speak('_down'), 'Reclutar un puesto en la corte.')
+        h.press('confirm')
+        self.assertEqual(self.log[-1], ('decision_detail', 'recruit'))
 
     def test_held_position_replaces_and_toggles_its_tasks(self):
         h = self.h
@@ -695,7 +707,16 @@ class CourtPositionTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), 'Sustituir a Wulfmær.')
         h.press('confirm')
         self.assertEqual(self.log, [('replace',)])
-        h.speak('_down')
+        # 0.3.7: despedir abre la confirmación del juego (game_dialog_sheet).
+        self.assertEqual(h.speak('_down'), 'Despedir a Wulfmær.')
+        h.press('confirm')
+        self.assertEqual(self.log, [('replace',), ('revoke',)])
+        # Run 7cfbfa4b: aceptado el despido, el puesto queda vacante y la acción desaparece.
+        doctor = self.positions.GetCourtPositions[0]
+        doctor.__dict__['IsEmployed'] = False
+        h.settle()
+        self.assertEqual(h.publish().speech, 'Automatización si queda vacante: sin automatización.')
+        doctor.__dict__['IsEmployed'] = True
         self.assertEqual(h.speak('_down'), 'Tratar heridas, inactiva.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True),
                          'Descripción de Tratar heridas. Efecto sobre el señor: +1 de salud. Coste: 1 de oro')
@@ -880,7 +901,7 @@ class CourtAppointTests(unittest.TestCase):
                                     GetCourt=Obj(GetList=[listed_candidate(candidate('Ragnar', 7), []),
                                                           listed_candidate(candidate('Ylva', 8), [])]),
                                     GetPrisoners=Obj(GetList=[], GetTotalNumber=0),
-                                    AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[])),
+                                    AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[], HasEmployedPositions=False)),
                     **environment(('court_window',), []))
         h.claim()
         h.publish()

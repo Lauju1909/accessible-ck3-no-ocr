@@ -1,8 +1,12 @@
 # Evaluación de reutilización para las acciones: F4, F5, matrimonio, F7, Situaciones y Pistas
 
-Fecha: 11 de octubre de 2026, sobre `main` en 0.3.5 (commit f2d4528). Estado:
-**investigado** (lectura del código del mod, de los `.gui` y de los scripts de
-CK3 1.20.0.3, con `tools/survey_window.py`). Nada implementado ni probado.
+Fecha: 11 de octubre de 2026, sobre `main` en 0.3.5 (commit f2d4528); plan
+actualizado el 12 de octubre de 2026. Estado: **0.3.6 hecha y confirmada por el
+jugador** (commit 55b745d, docs/acciones-consejo-corte-0.3.6.md); **0.3.7
+confirmada por el jugador** (run 617bb9b5)
+(docs/interacciones-situaciones-0.3.7.md). La investigación se hizo leyendo el
+código del mod, los `.gui` y los scripts de CK3 1.20.0.3 con
+`tools/survey_window.py`.
 
 Petición del jugador: implementar varias superficies a la vez (consejeros y sus
 tareas en F4, tareas de los puestos de la corte en F5, la ventana de
@@ -120,6 +124,11 @@ Si una acción no está disponible, se dice el motivo
 
 ## Problema común a todos los diálogos: Intro de confirmar
 
+> **Resuelto en 0.3.6 de otra forma** (decisión del jugador): el botón nativo cede
+> Intro mientras la hoja tiene el foco y su acción va con Ctrl+Intro desde
+> cualquier elemento (`Sheet.confirm`, `Sheet.ceded`). Se conserva la propuesta
+> original como antecedente.
+
 Nombrar, Enviar propuesta, Declarar guerra y Enviar (interacción) son
 `button_primary` o `button_primary_big`: heredan `confirm` (Intro) y
 `confirm_2` (Alt+C). Pero en esas mismas ventanas Intro también tiene que
@@ -137,6 +146,11 @@ qué va a pasar. Tras enviar se anuncia el resultado («Propuesta enviada»).
 Alt+C seguiría el mismo control.
 
 ## Cambios en el motor y el registro
+
+> **Hechos en 0.3.6**, con dos diferencias: no hizo falta una capa `dialog` (los
+> diálogos van los primeros de las pestañas principales) y los diálogos no
+> activan ninguna clase de ventana (sonda AACZ1), así que `NATIVE_BLOCKER` no
+> cambió. `interaction_parts` queda para 0.3.7.
 
 1. **Aperturas calculadas una sola vez.** Un widget del HUD calcula
    `NATIVE_BLOCKER` y la apertura de cada hoja (`aac_<tag>_open_now`) al
@@ -288,11 +302,12 @@ propio juego (puestos vacíos, pocos caballeros…).
 | Aspiraciones de la casa | 5 | sin lectura |
 | Corte real, gran proyecto, leyendas… | 1–4 cada una | sin lectura |
 | Declarar guerra | 3 | sin lectura (captura 2) |
-| Consejo (F4) | 2 | accesible (acciones con esta propuesta) |
-| Nombrar puesto de corte | 2 | sin lectura; **hoja de nombramiento** |
+| Consejo (F4) | 2 | accesible, con acciones (0.3.6) |
+| Nombrar puesto de corte | 2 | accesible (0.3.6) |
 | Caballeros | 2 | sin lectura (captura 4) |
 
-Con las hojas de interacción, matrimonio y nombramiento, más las ya
+Las confirmaciones del juego (`base_dialog`) que abren algunas acciones se leen
+desde 0.3.6. Con las hojas de interacción y matrimonio, más las ya
 accesibles (F1, F2, F3, F4, F8 y el detalle de decisión: unas 50), unas 145 de las 240 aperturas llevarían a una ventana con lectura.
 Las siguientes por número: vista de título, estilo de vida, vista de posesión,
 guerra (intervenir y llamar aliado) y caballeros.
@@ -306,41 +321,121 @@ objetivo → defensores y aliados → enviar (Intro heredado): `Rows` más
 `interaction_parts`. **Caballeros** es una lista propia con tres acciones por
 fila y la tecla `F` de permisos.
 
-## Propuesta de orden
+## Plan por entregas
 
-Todas en una entrega es posible, pero son unas ocho hojas y cinco piezas de
-motor nuevas, cada una con su riesgo físico. Propuesta en dos pasos, cada uno
-con varias superficies:
+### 0.3.6: hecha (commit 55b745d)
 
-**0.3.6: motor más F4 y F5**
-1. Aperturas calculadas una vez (HUD lineal), con regresión de F1, F2, Pistas
-   y F3…F8.
-2. Capa `dialog`, sonda AACZ1 ampliada a los diálogos, `NativeKey` limitada a
-   un elemento, acciones de fila y `CharacterList`.
-3. F4: nombrar, cambiar, destituir y tareas sin lugar.
-4. F5: puestos con sus tareas, nombrar, sustituir y automatizar.
+Confirmada por el jugador el 12 de octubre de 2026, tras corregir los fallos de
+tres pruebas físicas (docs/acciones-consejo-corte-0.3.6.md):
 
-**0.3.7: interacciones más F7 y Situaciones**
-1. `interaction_parts` y la hoja de interacción genérica (87 pistas).
-2. Matrimonio.
-3. F7 Facciones (lectura y acciones).
-4. Situaciones (lectura).
+1. Aperturas lineales en el HUD (`<prefijo>open_now`).
+2. Sin capa `dialog`: los diálogos van como el detalle de decisión, los primeros
+   de las pestañas principales, de lado `any`. La sonda AACZ1 confirmó que no
+   activan ninguna clase de ventana propia.
+3. En vez de `NativeKey` limitada a un elemento, **Ctrl+Intro** (decisión del
+   jugador): `Act`, `Sheet.confirm` y `Sheet.ceded`; acciones de fila
+   (`RowAction`); `character_list.py`.
+4. F4: Ficha, Nombrar o Cambiar consejero (`council_choice_sheet.py`), tareas
+   sin lugar; las del mapa se anuncian.
+5. F5: puestos con sus tareas, Nombrar y Sustituir (`court_appoint_sheet.py`)
+   y la automatización.
+6. Añadido sobre el plan: **confirmaciones del juego** (`game_dialog_sheet.py`,
+   tipo `base_dialog`: «Despedir consejero», avisos, renombrar), detalle de
+   Mayús+V evaluado solo al pedirlo y vuelta al mismo elemento al cerrar un
+   diálogo o F1.
 
-Después, por número de pistas: vista de título, estilo de vida, posesión,
-guerra y caballeros.
+Lecciones que valen para lo que sigue:
 
-## Decisiones del jugador antes de programar
+- `GetNullCharacterDataModel` no da más de cinco elementos: listas fijas en
+  grupos de cinco.
+- `Select_CString` no cortocircuita y los productores laten cada 0,05 s: un
+  tooltip caro o con errores debe ir en un productor aparte (ya lo hace el motor
+  con el detalle).
+- Las ventanas que el juego crea para cada uso (sus diálogos) no fijan una
+  marca puesta en `_show`: hace falta un **latido** dentro de la ventana y un
+  vigilante en el HUD (`game_dialog_sheet.beat`/`watch`). Conviene llevarlo al
+  motor como opción de apertura.
+- La cesión de un botón nativo no debe tocar los controles `aac_` con el mismo
+  `onclick`; probarlo siempre sobre la ventana generada, no solo con la hoja.
+- Los iconos pueden traer parámetros (`aptitude:4:inherit_color!`).
+- Lo que el juego aún puede pedir confirmar se anuncia en curso
+  («Asignando: …»), no como hecho.
 
-1. **Acciones de fila**: ¿Intro despliega las acciones como elementos hijos
-   (como F8 y F2)? Alternativa: teclas directas, más rápidas pero más que
-   memorizar.
-2. **Confirmar en los diálogos**: ¿«Nombrar», «Enviar propuesta» o «Enviar»
-   como último elemento, con el Intro nativo activo solo sobre él?
-3. **Alcance y orden**: ¿dos entregas (0.3.6 y 0.3.7) o todo junto?
-4. **Tareas del consejo con lugar en el mapa**: ¿avisar y dejarlas para más
-   adelante?
-5. **Verbosidad de los candidatos**: ¿qué va en la fila y qué en Mayús+V?
-   Propuesta: nombre, edad, relación, opinión y el dato propio de la ventana
-   (aptitud, habilidad principal); el resto en Mayús+V.
-6. **«Panel de situaciones»**: aquí se evalúan la ventana Situaciones (tecla
-   0) y las Pistas. Confirmar a cuál se refería el jugador.
+### 0.3.7: interacciones, matrimonio, F7 Facciones y Situaciones
+
+> **Implementada el 12 de octubre de 2026** (docs/interacciones-situaciones-0.3.7.md),
+> pendiente de prueba física. Diferencias con la propuesta: la clase de ventana de la
+> interacción no se pudo comprobar antes (no había prueba física con la sonda): la
+> apertura usa el latido y `SheetSpec.classes` excluye C e I mientras la ventana es
+> accesible; hizo falta una capa `dialog` encima de F1; Situaciones lee también la
+> ventana de cada situación (cinco ventanas, una hoja) y las luchas avisan «lectura
+> pendiente». Los arreglos pequeños de F5 están hechos; Alt+1…3 de la Prisión queda
+> para la prueba física.
+
+Propuesta de orden dentro de la entrega (cada paso se puede probar por
+separado):
+
+1. **Latido como opción del motor** (de `game_dialog_sheet` a
+   `main_tab_sheet`), para las ventanas de interacción, que probablemente se
+   crean para cada uso como los diálogos. Comprobar antes con la sonda si
+   `IsInteractionConfirmationWindowOpen` (la clase I, que el juego sí usa)
+   basta como apertura de la interacción genérica.
+2. **`interaction_parts`** sobre `CharacterInteractionConfirmationWindow`:
+   encabezado (quién, a quién), respuesta (`ShouldShowAnswer`,
+   `IsAnswerPositive`, `IsForcedToAccept`, `GetAnswerReason`; desglose con
+   Mayús+V), opciones (`GetOptionItems`, Intro activa o desactiva cada una:
+   usar anzuelo, gran boda…), coste, efectos (Ctrl+1…3 nativos) y «Enviar:
+   Ctrl+Intro» (`Send`, `CanSend`, `GetCanSendDescription`), con el botón
+   nativo cedido como en el nombramiento. Las selecciones secundarias (título,
+   artefacto, hombres de armas) quedan como «Lectura pendiente»; la de
+   personaje usa `character_list`.
+3. **Hoja de interacción genérica** (`character_interaction_confirmation_window`):
+   514 de las 558 interacciones y 87 pistas. Al enviar se anuncia «Enviando: …»
+   y la respuesta del juego llega por sus avisos o eventos, ya leídos.
+4. **Matrimonio** (`marriage_interaction_window`): los cuatro personajes, la
+   lista de candidatos (`character_list`, Intro elige con `OnClick('character')`),
+   Matrilineal y Gran boda (Intro alterna), coste, respuesta y «Enviar
+   propuesta: Ctrl+Intro» (`MatchmakerInteractionWindow.Send`). Seis pistas.
+5. **F7 Facciones** (`factions_window`, pestaña principal): pestañas por
+   `targeting_factions` / `my_factions`; cada facción como fila desplegable
+   (`NestedRows` con `RowAction`): miembros, condados, Unirse y Abandonar
+   (Intro), Exigir (`PressDemmands`: Ctrl+Intro, abre guerra) y Añadir miembros;
+   crear facción con Ctrl+Intro.
+6. **Situaciones** (tecla 0, `window_situation_list`): lectura de las tres
+   vistas (situaciones, leyendas, epidemias); grupos plegables con el método de
+   F8; historias en curso con sus contadores; Intro sobre una situación abre su
+   ventana (lectura de fases y participantes en un paso posterior si no cabe).
+
+Arreglos pequeños que encajan en 0.3.7 ahora que las confirmaciones se leen:
+
+- Despedir de un puesto de la corte (`CourtPosition.OpenRevokeConfirmation`).
+- Comprobar Alt+1…3 de la Prisión con presos (su confirmación debería leerse).
+- «Reclutar un puesto en la corte» y el salario total en F5.
+
+### Después
+
+Por número de pistas: vista de título (13), estilo de vida (8, con `B`, `N` y
+Retroceso que ceder), vista de posesión (8), intervenir en guerra y llamar
+aliado (10), declarar guerra (3) y caballeros (2, con `F`). Las tareas del
+Consejo que se eligen en el mapa, junto a la navegación de provincias.
+
+## Decisiones del jugador
+
+Tomadas el 11 de octubre de 2026 (vigentes):
+
+1. y 2. Intro es de la hoja; lo que el juego confirma con Intro va con
+   Ctrl+Intro y el botón nativo cede Intro.
+3. Dos entregas: 0.3.6 (hecha) y 0.3.7.
+4. Las tareas del mapa, para más adelante.
+5. Fila de candidato: nombre, edad, relación, opinión y el dato propio; el
+   resto con Mayús+V.
+6. El «panel de situaciones» son la ventana Situaciones y las Pistas.
+
+Tomadas el 12 de octubre de 2026 para 0.3.7:
+
+7. Unirse y abandonar una facción con Intro; Presentar exigencias y crear, con
+   Ctrl+Intro.
+8. La respuesta de la interacción es un elemento propio justo antes de
+   «Enviar», con el motivo en Mayús+V.
+9. Interacción y matrimonio primero.
+10. Situaciones: la lista y también la ventana de cada situación.

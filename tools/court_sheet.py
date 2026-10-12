@@ -12,8 +12,12 @@ que Intro despliega con sus acciones y tareas: «Nombrar» (vacante; abre el
 nombramiento, court_appoint_sheet), «Sustituir a …» (ocupado; la misma
 ventana), la automatización si queda vacante y cada tarea del puesto («…,
 activa»; Intro la activa o desactiva con su comando nativo). Después, los
-puestos no disponibles; Mayús+V lee sus requisitos. Despedir abre una
-confirmación del juego aún sin lectura y queda para más adelante.
+puestos no disponibles; Mayús+V lee sus requisitos.
+
+0.3.7: «Despedir a …» (OpenRevokeConfirmation) abre la confirmación del juego,
+que ya se lee (game_dialog_sheet; Ctrl+Intro acepta). Al final de la pestaña,
+los salarios mensuales y la decisión «Reclutar un puesto en la corte» (Intro
+abre su detalle, ya accesible).
 
 Las acciones en masa de la Prisión (Alt+1 rescate, Alt+2 liberación, Alt+3
 ejecución, heredadas de hbox_mass_prison_actions) se anuncian, no se desactivan
@@ -102,6 +106,9 @@ COURT_POSITIONS = NestedRows(
                   visible=f'Not({ITEM}.IsEmployed)', detail=f'{ITEM}.GetRequirementsTooltip'),
         RowAction('replace', join(["'Sustituir a '", f'{EMPLOYEE}.GetUINameNoTooltip']), intro=Act('CourtPosition.OpenReplaceWindow', reread=False),
                   visible=f'{ITEM}.IsEmployed'),
+        # COURT_POSITION_REVOKE usa Character: se arma con el nombre del titular.
+        RowAction('revoke', join(["'Despedir a '", f'{EMPLOYEE}.GetUINameNoTooltip']),
+                  intro=Act('CourtPosition.OpenRevokeConfirmation', reread=False), visible=f'{ITEM}.IsEmployed'),
         RowAction('automate', join(["'Automatización si queda vacante: '", AUTOMATION]),
                   intro=Act('PostCommand(CourtPositionType.ToggleAutomationCmd)',
                             enabled='IsValidCommand(CourtPositionType.ToggleAutomationCmd)',
@@ -109,8 +116,13 @@ COURT_POSITIONS = NestedRows(
     ))
 DENIED = Rows('denied_positions', f'{POSITIONS}.GetDeniedCourtPositions',
               join([f'{ITEM}.GetNameNoTooltip', "', no disponible'"]), f'{ITEM}.GetRequirementsTooltip')
+SALARIES = Scalar('salaries', join(["Localize('COURT_POSITIONS_WINDOW_MONTHLY_SALARY')", "' '", f'{POSITIONS}.TotalPaidSalaries']),
+                  f'{POSITIONS}.HasEmployedPositions')
+RECRUIT_DECISION = "GetDecisionWithKey('recruit_court_position_decision')"
+RECRUIT = Scalar('recruit', f'{RECRUIT_DECISION}.GetTitleForPlayer', f'{RECRUIT_DECISION}.IsShownForPlayer',
+                 action=Act(f"OpenGameViewData('decision_detail', {RECRUIT_DECISION}.Self)", reread=False))
 CATEGORIES = (
-    Category('positions', TABS[0].label, (COURT_POSITIONS, DENIED), empty="'Ninguno.'", tab='positions'),
+    Category('positions', TABS[0].label, (COURT_POSITIONS, DENIED, SALARIES, RECRUIT), empty="'Ninguno.'", tab='positions'),
     Category('courtiers', TABS[1].label, (
         Rows('courtier_rows', 'CourtWindow.GetCourt.GetList', COURTIER, PEOPLE, 'CharacterListItem.GetCharacter', True),
     ), empty=f"{OWNER}.Custom('GetNoGuestsOrNot')", tab='court'),
@@ -140,6 +152,8 @@ POSITION_MARKERS = ('datamodel = "[CourtPositionsWindow.GetCourtPositions]"',
                     'onclick = "[CourtPositionType.OpenAppointWindow( CourtPositionsWindow.CourtOwner.Self )]"',
                     'enabled = "[And( CourtPositionItem.IsAllowed, CourtPositionItem.IsEnabled )]"',
                     'onclick = "[CourtPosition.OpenReplaceWindow]"', 'onclick = "[PostCommand( CourtPositionType.ToggleAutomationCmd )]"',
+                    'onclick = "[CourtPosition.OpenRevokeConfirmation]"', 'text = "[CourtPositionsWindow.TotalPaidSalaries]"',
+                    "datacontext = \"[GetDecisionWithKey('recruit_court_position_decision')]\"",
                     'onclick = "[PostCommand( CourtPosition.ToggleTaskCmd( CourtPositionTaskType.Self ) )]"',
                     'datacontext = "[CourtPositionTaskItem.GetTask]"', 'visible = "[CourtPositionTaskItem.IsShown]"')
 

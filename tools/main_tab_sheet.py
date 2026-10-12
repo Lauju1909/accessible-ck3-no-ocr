@@ -60,15 +60,58 @@ def adapt_dialog(source: str, sheet: Sheet, root: str, markers: tuple[str, ...],
     return adapt_root(source, sheet, root, markers, session, lifecycle(source, root, sheet.v('open')))
 
 
-def adapt_hud(source: str, sheet: Sheet, session: str) -> str:
+def seen(sheet: Sheet) -> str:
+    """Variable del latido: la ventana latió desde el último pulso del vigilante."""
+    return sheet.v('seen')
+
+
+def beat(sheet: Sheet) -> str:
+    """Latido dentro de la ventana: mientras exista, marca <prefijo>open y <prefijo>seen.
+
+    Run 8311c665 → 0.3.6: con «Despedir consejero» abierto la marca de _show nunca se
+    fijó; el juego crea esas ventanas para cada uso. El latido arranca al crearse
+    (trigger_on_create) y el vigilante del HUD (watch) borra la apertura cuando deja
+    de latir. 0.3.7: opción del motor (confirmaciones, interacciones, matrimonio).
+    """
+    statements = set_value(sheet.v('open'), "'yes'") + '\n' + set_value(seen(sheet), "'yes'")
+    return f'''widget = {{ name = {sheet.p}beat size = {{ 1 1 }} alwaystransparent = yes
+        {tick(sheet.p + 'beat', statements)}
+    }}'''
+
+
+def watch(sheet: Sheet) -> str:
+    """En el HUD: sin latido durante un pulso de 0,15 s, la ventana está cerrada."""
+    statements = (set_value(sheet.v('open'), f"Select_CString(GetVariableSystem.HasValue('{seen(sheet)}', 'yes'), 'yes', '')") +
+                  '\n' + set_value(seen(sheet), "''"))
+    return f'''widget = {{ name = {sheet.p}watch size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{ACTIVE}]"
+        {tick(sheet.p + 'watch', statements, '0.15')}
+    }}'''
+
+
+def adapt_beating(source: str, sheet: Sheet, root: str, markers: tuple[str, ...], session: str,
+                  extra: list[tuple[int, int, str]] | None = None) -> str:
+    """Ventana creada para cada uso: latido y hoja al final de la raíz, más la marca de _show/_hide."""
+    block = root_block(source, root)
+    for marker in markers:
+        if marker not in source:
+            raise ValueError(f'Estructura nativa de {root} no reconocida: {marker}')
+    sheet.check_shortcuts(parse(source))
+    edits = [*lifecycle(source, root, sheet.v('open')), *(extra or [])]
+    return apply_edits(source, [(block.closing, block.closing, '\n' + beat(sheet) + '\n' + sheet.window_widgets(session)),
+                                *edits])
+
+
+def adapt_hud(source: str, sheet: Sheet, session: str, beating: bool = False) -> str:
     root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
-    return apply_edits(source, [(root.closing, root.closing, '\n' + sheet.hud_widgets(session))])
+    widgets = (watch(sheet) + '\n' if beating else '') + sheet.hud_widgets(session)
+    return apply_edits(source, [(root.closing, root.closing, '\n' + widgets)])
 
 
 def build(sheet: Sheet, source: str, adapt_window, game: Path, hud: str, session: str,
-          bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
+          bindings: dict[str, str], beating: bool = False) -> tuple[str, dict[str, str]]:
     """Generación para build_mod: HUD y ventana adaptada, auditada y con sus teclas nativas avisadas."""
-    return adapt_hud(hud, sheet, session), window_output(sheet, game, source, adapt_window, session, bindings)
+    return adapt_hud(hud, sheet, session, beating), window_output(sheet, game, source, adapt_window, session, bindings)
 
 
 def contract(spec: campaign_sheets.SheetSpec, sheet: Sheet, **extra) -> dict[str, object]:
