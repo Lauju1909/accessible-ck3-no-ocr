@@ -347,7 +347,7 @@ class RealmSheetTests(unittest.TestCase):
         self.e.values['aac_cs_open'] = ''
         # F1 abierta sobre F2 (Intro sobre el señor): F2 no vuelve a Campaña; F1 toma el foco desde «realm».
         import character_sheet as cs
-        f1 = parse(cs.hud_widgets()).children[0]
+        f1 = parse(cs.hud_widgets(SESSION)).children[0]
         self.claim()
         self.e.values['aac_cs_open'] = 'yes'
         self.step(self.hud.children[0], {})

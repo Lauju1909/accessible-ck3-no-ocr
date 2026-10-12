@@ -14,8 +14,8 @@ Capas, de abajo arriba:
   va primero porque se abre encima de las demás).
 - sidebar: ficha lateral (F1), encima de las pestañas principales.
 - dialog (0.3.7): ventanas que el juego abre encima de F1 (confirmaciones,
-  interacciones, matrimonio). Run 2b0c6604: Intro sobre una pista abrió F1 y
-  «Negociar alianza» a la vez.
+  interacciones, matrimonio; 0.3.9: propuestas recibidas y memorias). Run
+  2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
 
@@ -197,6 +197,18 @@ SHEETS = (
     SheetSpec('game_dialog', 'game_dialog_sheet', 'aac_gd_', 'AACG1', 'aac_game_dialog_outbox',
               "GetVariableSystem.HasValue('aac_gd_open', 'yes')", 'dialog', 'game_dialog_sheet', 'game_dialog_sheet',
               'native-game-dialog-window/', side='any'),
+    # 0.3.9: propuestas que te hace el juego (aparecen solas, encima de cualquier hoja). Run
+    # 12f7e8cf: activan las clases centro e interacción (C1 I1), que no las bloquean. Van antes
+    # que la interacción: si llegan con una abierta, se leen primero. Apertura por latido.
+    SheetSpec('proposal', 'proposal_sheet', 'aac_pr_', 'AACPR1', 'aac_proposal_outbox',
+              "GetVariableSystem.HasValue('aac_pr_open', 'yes')", 'dialog', 'proposal_sheet', 'proposal_sheet',
+              'native-proposal-window/', yields=True, side='any', classes=CLASSES),
+    SheetSpec('marriage_proposal', 'marriage_proposal_sheet', 'aac_pm_', 'AACPM1', 'aac_marriage_proposal_outbox',
+              "GetVariableSystem.HasValue('aac_pm_open', 'yes')", 'dialog', 'marriage_proposal_sheet',
+              'marriage_proposal_sheet', 'native-marriage-proposal-window/', yields=True, side='any', classes=CLASSES),
+    SheetSpec('call_ally_proposal', 'call_ally_proposal_sheet', 'aac_pg_', 'AACPG1', 'aac_call_ally_proposal_outbox',
+              "GetVariableSystem.HasValue('aac_pg_open', 'yes')", 'dialog', 'call_ally_proposal_sheet',
+              'call_ally_proposal_sheet', 'native-call-ally-proposal-window/', yields=True, side='any', classes=CLASSES),
     # 0.3.7: interacción genérica (514 de 558 interacciones, 87 pistas) y matrimonio. Se abren
     # con F1 o una pista debajo; su apertura es un latido (main_tab_sheet.beat) y su clase de
     # ventana, sin comprobar, no las bloquea.
@@ -211,6 +223,11 @@ SHEETS = (
     SheetSpec('interaction_menu', 'interaction_menu_sheet', 'aac_im_', 'AACJ1', 'aac_interaction_menu_outbox',
               "GetVariableSystem.HasValue('aac_im_open', 'yes')", 'dialog', 'interaction_menu_sheet',
               'interaction_menu_sheet', 'native-interaction-menu/', yields=True, side='any'),
+    # 0.3.9: memorias de un personaje (elemento «Memorias» de F1). Sin _show/_hide propios: latido,
+    # como el menú. Clase de ventana sin comprobar: las centrales no la bloquean.
+    SheetSpec('memories', 'memories_sheet', 'aac_me_', 'AACME1', 'aac_memories_outbox',
+              "GetVariableSystem.HasValue('aac_me_open', 'yes')", 'dialog', 'memories_sheet', 'memories_sheet',
+              'native-memories-window/', yields=True, side='any', classes=CLASSES),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
@@ -279,7 +296,8 @@ outboxes = REGISTRY.outboxes
 # declara el juego (centro, derecha, izquierda…) y qué hojas están abiertas cuando algo
 # cambia. La compañera no la decodifica; se lee en debug.log (AACZ1).
 PROBE_OUTBOX = 'aac_window_probe_outbox'
-PROBE_VARIABLES = (PROBE_OUTBOX, 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go')
+PROBE_VARIABLES = (PROBE_OUTBOX, 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go',
+                   'aac_event_diag')
 
 
 def variables() -> tuple[str, ...]:

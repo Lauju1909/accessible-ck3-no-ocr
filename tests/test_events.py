@@ -331,6 +331,34 @@ class EventGuiTests(unittest.TestCase):
                 self.assertIn('aac_event_tooltip_down', adapted)
                 self.assertIn("GetVariableSystem.HasValue('event_tooltip', EventOption.GetText)", adapted)
 
+    def test_reader_lives_where_the_native_foldout_context_is_bound(self) -> None:
+        """Run 15b7bdef (0.3.9): en las cartas el desplegable (Alt+E) se enlaza en un bloque interior.
+
+        Con el lector en la raíz, toda expresión con PdxGuiFoldOut fallaba en silencio: la carta de
+        aceptación de matrimonio tomaba el foco y no publicaba nada; Intro caía en el receptor pasivo.
+        """
+        hosts = {'letter_event': 'letter_content', 'anonymous_letter_event': 'letter_paper'}
+        for provider in PROVIDERS:
+            with self.subTest(provider=provider.surface):
+                source = (GAME/'game'/provider.path).read_text(encoding='utf-8-sig')
+                tree = parse(adapt(source, provider, SESSION))
+                reader = next(b for b in tree.descendants() if b.get('name') == f'aac_event_reader_{provider.surface}')
+                host = next(b for b in tree.descendants() if reader in b.children)
+                self.assertTrue(any(p.key == 'using' and p.value == 'Event_Window_Debug_EventTools' for p in host.properties))
+                if provider.surface in hosts:
+                    self.assertEqual(host.get('name').strip('"'), hosts[provider.surface])
+
+    def test_event_without_title_names_its_window(self) -> None:
+        """Run 671767af (0.3.9): una carta sin título publicaba una fila vacía que se rechazaba."""
+        for provider in PROVIDERS:
+            with self.subTest(provider=provider.surface):
+                source = (GAME/'game'/provider.path).read_text(encoding='utf-8-sig')
+                tree = parse(adapt(source, provider, SESSION))
+                publisher = next(b for b in tree.descendants() if b.get('name') == f'aac_event_publish_{provider.surface}_title')
+                text = adapt(source, provider, SESSION)[publisher.opening:publisher.closing]
+                fallback = {'letter_event': 'Carta', 'anonymous_letter_event': 'Carta anónima'}.get(provider.surface, 'Evento sin título')
+                self.assertIn(f"Select_CString(EqualTo_string(EventWindowData.GetTitle, ''), '{fallback}', EventWindowData.GetTitle)", text)
+
     def test_frozen_contract_includes_all_background_receivers_and_event_sources(self) -> None:
         frozen = read_contract()
         self.assertEqual(frozen['game_version'], '1.20.0.3')

@@ -1,4 +1,21 @@
-# Alfred's Accessible CK3 — 0.3.8 experimental
+# Alfred's Accessible CK3 — 0.3.9 experimental
+
+**0.3.9: propuestas que te hace el juego y memorias; pendiente de prueba con
+lector.**
+Cuando otro personaje te propone algo (alianza, regalo, matrimonio, llamada a la
+guerra, unirte a una guerra), la ventana se lee: al aparecer, su título; después
+la carta del remitente con la firma (Mayús+V: su relación contigo), la pareja y el
+prestigio en un matrimonio, los aliados y enemigos en una llamada a la guerra, los
+efectos (Ctrl+1…3) y las respuestas. **Ctrl+Intro sobre «Aceptar», «Rechazar»,
+«Enterado» o «Bloquear»** responde («Respuesta enviada: …»); Intro ya no acepta por
+accidente. En F1, **«Memorias: Intro para abrir»** (Identidad) abre los recuerdos
+del personaje: cada uno con su fecha (Mayús+V: el tipo), invertir el orden con
+Intro, copiar todos al portapapeles para leerlos en un editor y fijar la ventana.
+Al volver del menú de interacciones a la barra lateral, o de una ventana del juego
+sin lectura a F1, se sigue en el mismo elemento.
+[Diseño](docs/propuestas-memorias-0.3.9.md),
+[inventario](docs/ventanas-sin-accesibilidad-2026-10-12.md),
+[investigación de memorias](docs/investigacion-memorias-2026-10-12.md).
 
 **0.3.8: menú de interacciones (Mayús+Intro) y barra lateral (Ctrl+Mayús+Q);
 probada con lector.**

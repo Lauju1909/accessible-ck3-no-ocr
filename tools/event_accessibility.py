@@ -53,6 +53,10 @@ PROVIDERS = (
 )
 
 
+# Estado del evento visible para la sonda de ventanas (main_tab_sheet.window_probe).
+DIAGNOSIS = 'aac_event_diag'
+
+
 def read_contract() -> dict:
     return json.loads(CONTRACT.read_text(encoding='utf-8'))
 
@@ -169,6 +173,19 @@ def publish(session: str, surface: str, kind: str, name: str, description: str,
 
 
 
+UNTITLED = {'letter_event': 'Carta', 'anonymous_letter_event': 'Carta anónima'}
+
+
+def title(provider: Provider) -> str:
+    """Título del evento o, si no tiene, un nombre fijo de su ventana.
+
+    Run 671767af (0.3.9): la carta de aceptación de matrimonio (marriage_interaction.0010)
+    no define título; la fila vacía se rechazaba («No se pudo leer este elemento del evento»).
+    """
+    fallback = UNTITLED.get(provider.surface, 'Evento sin título')
+    return f"Select_CString(EqualTo_string(EventWindowData.GetTitle, ''), '{fallback}', EventWindowData.GetTitle)"
+
+
 def narrative(provider: Provider) -> str:
     description = 'EventWindowData.GetDescription'
     if provider.letter:
@@ -223,7 +240,7 @@ def widgets(provider: Provider, session: str) -> str:
                           f"Select_CString(GreaterThan_int32({COUNT}, '(int32)0'), 'option/0', 'description')"))
     owned = f"And({presence(provider)}, And({EVENT_FOCUS}, GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}')))"
     root_tick = guarded_set('aac_event_alive', "'yes'", owned)
-    publications = publish(session, provider.surface, 'title', 'EventWindowData.GetTitle', "''",
+    publications = publish(session, provider.surface, 'title', title(provider), "''",
                                  "'(bool)yes'", title_gate)
     publications += '\n' + publish(session, provider.surface, 'description',
         f"Select_CString(EqualTo_string({narrative(provider)}, ''), 'Sin descripción.', {narrative(provider)})",
@@ -281,6 +298,18 @@ def widgets(provider: Provider, session: str) -> str:
         visible = "[{actual_presence}]"
         {tick('aac_event_presence', guarded_set(f'aac_event_seen_{priority(provider)}', "'yes'", actual_presence))}
     }}'''
+    # Diagnóstico (0.3.9, runs 387718d6 y ddd54237): la carta de aceptación de matrimonio tomó el
+    # foco (AACW1) y nunca publicó nada. La sonda AACZ1 del HUD añade este estado: presencia,
+    # transición, huella, superficie y foco activo de la ventana visible.
+    bit = lambda condition: f"Select_CString({condition}, '1', '0')"
+    fingerprint = f"EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT})"
+    diagnosis = join([f"'{provider.surface} p'", bit(presence(provider)), "' t'", bit('EventWindowData.IsShowingTransition'),
+                      "' fp'", bit(fingerprint), "' s'", bit(f"GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}')"),
+                      "' a'", bit(active(provider))])
+    observer += f'''widget = {{ name = aac_event_diagnosis_{provider.surface} size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{actual_presence}]"
+        {tick('aac_event_diagnosis', set_value(DIAGNOSIS, diagnosis), duration='0.25')}
+    }}'''
     transitioning = f'And({presence(provider)}, EventWindowData.IsShowingTransition)'
     lifecycle = f'''widget = {{ name = aac_event_transition_generation size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{transitioning}]"
@@ -304,12 +333,38 @@ def provider_blocks(tree: Block, provider: Provider, source: str) -> list[Block]
     return [b for b in tree.descendants() if b.kind == provider.kind and b.get('name') == provider.name]
 
 
+FOLDOUT = 'Event_Window_Debug_EventTools'
+
+
+def binds_foldout(block: Block) -> bool:
+    return any(p.key == 'using' and p.value == FOLDOUT for p in block.properties)
+
+
+def reader_host(block: Block, provider: Provider) -> Block:
+    """Bloque donde va el lector: el que crea el contexto PdxGuiFoldOut (Alt+E) de la ventana.
+
+    Run 15b7bdef (0.3.9): la carta de aceptación de matrimonio tomaba el foco y no publicaba
+    nada. En letter_event y anonymous_letter_event la plantilla que enlaza el desplegable está
+    en un bloque interior (letter_content, letter_paper), no en la raíz donde iba el lector:
+    toda expresión con PdxGuiFoldOut (el estado desplegado de cada publicación) fallaba en
+    silencio. En las demás ventanas la plantilla está en la raíz; los eventos de la corte la
+    reciben del mod (foldout).
+    """
+    if provider.foldout or binds_foldout(block):
+        return block
+    inner = [b for b in block.descendants() if binds_foldout(b)]
+    if len(inner) != 1:
+        raise ValueError(f'Desplegable de evento no reconocido: {provider.surface}: {len(inner)}')
+    return inner[0]
+
+
 def adapt(source: str, provider: Provider, session: str) -> str:
     blocks = provider_blocks(parse(source), provider, source)
     if len(blocks) != 1:
         raise ValueError(f'Proveedor de evento no único: {provider.surface}: {len(blocks)}')
-    extra = '\nusing = Event_Window_Debug_EventTools\n' if provider.foldout else ''
-    return apply_edits(source, [(blocks[0].closing, blocks[0].closing, '\n' + extra + widgets(provider, session))])
+    host = reader_host(blocks[0], provider)
+    extra = f'\nusing = {FOLDOUT}\n' if provider.foldout else ''
+    return apply_edits(source, [(host.closing, host.closing, '\n' + extra + widgets(provider, session))])
 
 
 def campaign(source: str, session: str) -> str:

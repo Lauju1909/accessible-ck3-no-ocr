@@ -20,7 +20,7 @@ from pathlib import Path
 import campaign_sheets
 from gui_expr import years
 from gui_source import apply_edits, parse
-from sheet_engine import (ACTIVE, PLAIN, YES, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
+from sheet_engine import (ACTIVE, PLAIN, YES, Act, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
                           signed, window_output)
 from shortcut_diagnostics import get, join, set_value
 
@@ -33,7 +33,7 @@ LIVE = f'And({ACTIVE}, And({FOCUS}, Not(IsPauseMenuShown)))'
 CHAR_ID = f'UIntToString({W}.GetID)'
 TABS = (('family', 'CV_TAB_FAMILY'), ('relations', 'CV_TAB_RELATIONS'), ('court', 'CV_TAB_COURT'),
         ('subjects', 'CV_TAB_SUBJECTS'), ('subordinates', 'CV_TAB_SUBORDINATES'))
-NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'native')
+NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'native', 'nativekey')
 
 
 def opinion(text: str, value: str, condition: str) -> str:
@@ -154,6 +154,10 @@ FIXED = (
         Scalar('house', join(["'Casa: '", f'{W}.GetHouse.GetBaseNameNoTooltip',
                               f"Select_CString({W}.IsHouseHead, ', cabeza de la casa', '')"]), f'{W}.HasDynasty'),
         Scalar('location', LOCATION, f'{W}.IsAlive'),
+        # 0.3.9: el botón de memorias de la cabecera (open_memories, solo con el ratón sobre el
+        # retrato). Decisión del jugador: un elemento de F1; la ventana tiene su hoja (memories_sheet).
+        Scalar('memories', "'Memorias: Intro para abrir'", detail="Localize('OPEN_MEMORIES_TOOLTIP')",
+               action=Act(f"ToggleGameViewData('memories', {W}.GetID)", reread=False)),
     )),
     Category('traits', "'Rasgos'", (
         Rows('traits_personality', 'CharacterWindow.GetTraitArrays.GetPersonalityTraits', TRAIT_TEXT, TRAIT_DETAIL, W),
@@ -268,8 +272,9 @@ def window_widgets(session: str) -> str:
     return SHEET.window_widgets(session)
 
 
-def hud_widgets() -> str:
-    return SHEET.hud_widgets()
+def hud_widgets(session: str) -> str:
+    # 0.3.9: el elemento «Memorias» es una acción anunciada (aviso nativekey): el HUD necesita la sesión.
+    return SHEET.hud_widgets(session)
 
 
 def adapt_window(source: str, session: str) -> str:
@@ -296,14 +301,14 @@ def adapt_window(source: str, session: str) -> str:
     return apply_edits(source, edits)
 
 
-def adapt_hud(source: str) -> str:
+def adapt_hud(source: str, session: str) -> str:
     root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
-    return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets())])
+    return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets(session))])
 
 
 def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
     """Generación de la hoja para build_mod: HUD y ventana adaptada y auditada."""
-    return adapt_hud(hud), window_output(SHEET, game, SOURCE, adapt_window, session, bindings)
+    return adapt_hud(hud, session), window_output(SHEET, game, SOURCE, adapt_window, session, bindings)
 
 
 def contract() -> dict[str, object]:

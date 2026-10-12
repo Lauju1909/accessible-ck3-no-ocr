@@ -145,7 +145,7 @@ class SheetTests(unittest.TestCase):
     def claim(self):
         self.e.values['aac_campaign_focus'] = 'campaign'
         self.window = self.blocks(cs.window_widgets(SESSION))
-        self.hud = self.blocks(cs.hud_widgets())
+        self.hud = self.blocks(cs.hud_widgets(SESSION))
         # El _show nativo de character_window marca la apertura; el HUD toma el foco.
         self.e.values['aac_cs_open'] = 'yes'
         self.execute(self.hud['aac_cs_release_step'])
@@ -370,7 +370,7 @@ class SheetTests(unittest.TestCase):
 
     def test_hud_releases_focus_when_window_closes(self):
         self.claim()
-        hud = self.blocks(cs.hud_widgets())
+        hud = self.blocks(cs.hud_widgets(SESSION))
         step = hud['aac_cs_release_step']
         self.execute(step)
         self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
@@ -390,7 +390,7 @@ class SheetTests(unittest.TestCase):
 
     def test_hud_releases_after_two_missing_heartbeats(self):
         self.claim()
-        step = self.blocks(cs.hud_widgets())['aac_cs_release_step']
+        step = self.blocks(cs.hud_widgets(SESSION))['aac_cs_release_step']
         self.execute(step)
         self.execute(step)
         self.assertEqual(self.e.values['aac_campaign_focus'], 'character')
@@ -591,7 +591,7 @@ class SheetGenerationTests(unittest.TestCase):
 
     def test_member_names_exist_in_engine_or_native_gui(self):
         """Cada función usada existe en data_types o en las GUI/localización nativas."""
-        sheet = cs.window_widgets(SESSION) + cs.hud_widgets()
+        sheet = cs.window_widgets(SESSION) + cs.hud_widgets(SESSION)
         names = set(re.findall(r'\.(Get\w+|Is\w+|Has\w+|Calc\w+|Should\w+|Custom|RealmSize|Self)\b', sheet))
         dumps = ROOT / 'runtime/probe/logs/data_types'
         known = ''

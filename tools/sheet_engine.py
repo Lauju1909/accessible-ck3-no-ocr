@@ -951,8 +951,14 @@ class Sheet:
         anterior («empty:creatable») y lo publicó sin categoría antes del observador
         (error AACL1). La devolución del foco borra <prefijo>char: sin él la hoja no
         estaba abierta debajo y la apertura es nueva aunque venga de otra hoja.
+
+        Run 12f7e8cf (0.3.9): al volver del menú de interacciones, la barra lateral empezaba
+        por su primer grupo. El foco pasaba por «native» (o la barra lo soltaba un pulso antes
+        de que el menú lo tomara) y eso contaba como apertura nueva. Ahora solo Campaña o una
+        identidad vacía hacen nueva la apertura: la identidad se conserva mientras la ventana
+        siga abierta debajo y se borra al cerrarse (forget).
         """
-        fresh = f"Or({FREE_FOCUS}, EqualTo_string({self.g('char')}, ''))"
+        fresh = f"Or(GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'), EqualTo_string({self.g('char')}, ''))"
         return [(self.v('char'), f"Select_CString({fresh}, '', {self.g('char')})"),
                 (self.v('cursor'), f"Select_CString({fresh}, '', {self.g('cursor')})"),
                 ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
@@ -975,9 +981,26 @@ class Sheet:
         others = [s.raw for s in campaign_sheets.SHEETS if s.focus != self.focus_value]
         waiting = any_of([NATIVE_BLOCKER, *others]) if self.yields else any_of(others)
         focus = f"Select_CString({waiting}, 'native', 'campaign')"
+        # 0.3.9: tapada (su ventana sigue abierta y el foco espera en «native»), conserva la identidad.
+        kept = f"Select_CString(And({self.raw}, {waiting}), {self.g('char')}, '')" if self.raw else "''"
         return [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                 ('aac_campaign_focus', focus), ('aac_window', "'campaign'"), ('aac_stack', "'campaign'"),
-                ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), (self.v('char'), "''")]
+                ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), (self.v('char'), kept)]
+
+    @property
+    def raw(self) -> str | None:
+        """Ventana nativa abierta, aunque otra hoja la tape (registro de campaign_sheets)."""
+        return next((s.raw for s in campaign_sheets.SHEETS if s.focus == self.focus_value), None)
+
+    def forget(self) -> str:
+        """Sin la ventana abierta y sin el foco, la hoja olvida su identidad (0.3.9).
+
+        La próxima apertura empieza de nuevo aunque venga de otra hoja o de «native»; mientras
+        la ventana sigue abierta debajo de otra, la conserva (run 12f7e8cf).
+        """
+        if not self.raw:
+            return ''
+        return set_value(self.v('char'), f"Select_CString(Or({self.raw}, {self.focus}), {self.g('char')}, '')")
 
     def native_widgets(self) -> str:
         """Aviso «Ventana del juego sin lectura» antes de ceder el foco (run 2b0c6604).
@@ -1176,6 +1199,7 @@ class Sheet:
         changes = self.release_changes()
         statements = '\n'.join((
             set_value(self.v('open_now'), f"Select_CString({self.opened}, 'yes', '')"),
+            self.forget(),
             # Ambas decisiones se toman con el estado del inicio del pulso.
             set_value(self.v('claim'), f"Select_CString({claim}, 'yes', '')"),
             set_value(self.v('release'), f"Select_CString({release}, 'yes', '')"),

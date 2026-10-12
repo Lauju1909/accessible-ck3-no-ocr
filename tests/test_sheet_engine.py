@@ -168,6 +168,28 @@ class NestedSheetTests(unittest.TestCase):
         h.hud_pulse()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'military')
 
+    def test_covered_sheet_keeps_its_place_and_forgets_it_when_closed(self):
+        """Run 12f7e8cf (0.3.9): al volver de «native» la hoja seguía donde estaba; cerrada, empieza de nuevo."""
+        h = self.h
+        h.claim()
+        h.publish()
+        self.assertEqual(h.speak('_down'), 'Título A.')
+        h.e.environment['IsCenterWindowOpen'] = True
+        h.settle()
+        h.hud_pulse()
+        h.hud_pulse()
+        self.assertEqual(h.e.values['aac_campaign_focus'], 'native')
+        h.e.environment['IsCenterWindowOpen'] = False
+        h.hud_pulse()
+        h.settle()
+        self.assertEqual(h.e.values['aac_campaign_focus'], 'military')
+        self.assertEqual(h.speak('_alt_v', IsAltDown=True), 'Título A.')
+        # Cerrada mientras otra cosa tiene el foco, olvida su identidad.
+        h.e.values['aac_campaign_focus'] = 'native'
+        self.view_open = False
+        h.hud_pulse()
+        self.assertEqual(h.e.values['aac_mv_char'], '')
+
 
 class NativeKeyTests(unittest.TestCase):
     RAISE = NativeKey('raise', 'confirm', '[PlayerRaiseAllRegiments]', "'Levantar todos los ejércitos'")
@@ -266,10 +288,12 @@ class RegistryTests(unittest.TestCase):
         # 0.3.6: los diálogos de nombrar consejero y puesto de la corte, encima de las pestañas como el detalle.
         # 0.3.7: capa de diálogos (confirmaciones, interacción, matrimonio) encima de F1; F7, Situaciones
         # y la ventana de cada situación entre las pestañas principales.
-        # 0.3.8: el menú de interacciones, último diálogo; la barra lateral, la última pestaña (F2…F8 la ocultan).
+        # 0.3.8: el menú de interacciones; la barra lateral, la última pestaña (F2…F8 la ocultan).
+        # 0.3.9: las propuestas, antes que la interacción; las memorias, último diálogo.
         main_tabs = ['decision_detail', 'council_choice', 'court_appoint', 'situation', 'realm', 'military', 'council', 'court',
                      'intrigue', 'decisions', 'factions', 'situations', 'outliner']
-        dialogs = ['game_dialog', 'interaction', 'marriage', 'interaction_menu']
+        dialogs = ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'interaction', 'marriage',
+                   'interaction_menu', 'memories']
         self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
         self.assertEqual([s.focus for s in campaign_sheets.layer('dialog')], dialogs)
         peers = campaign_sheets.peers(campaign_sheets.spec('character'))
@@ -283,7 +307,7 @@ class RegistryTests(unittest.TestCase):
                          [s.focus for s in campaign_sheets.SHEETS if s.focus != 'suggestions'])
         self.assertEqual(dict(campaign_sheets.peers(campaign_sheets.spec('suggestions')))['character'],
                          "GetVariableSystem.HasValue('aac_cs_open_now', 'yes')")
-        self.assertIn(CHARACTER_OPENED, campaign_sheets.spec('character').load().SHEET.hud_widgets())
+        self.assertIn(CHARACTER_OPENED, campaign_sheets.spec('character').load().SHEET.hud_widgets(SESSION))
         for spec in campaign_sheets.SHEETS:
             self.assertEqual(PARENTS[spec.window], ['campaign'])
             self.assertIn((spec.focus, spec.outbox), OUTBOXES)
@@ -294,7 +318,8 @@ class RegistryTests(unittest.TestCase):
         self.assertIn(f"And(IsRightWindowOpen, Not(Or({dialog}", campaign_sheets.NATIVE_BLOCKER)
         unclassified = [s.raw for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel']
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel'],
-                         ['game_dialog', 'interaction', 'marriage', 'interaction_menu', 'decision_detail', 'council_choice',
+                         ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'interaction', 'marriage',
+                          'interaction_menu', 'memories', 'decision_detail', 'council_choice',
                           'court_appoint', 'situation', 'outliner'])
         from gui_expr import any_of
         self.assertIn(f"And(IsRightSubwindowOpen, Not({any_of(unclassified)}))", campaign_sheets.NATIVE_BLOCKER)
@@ -317,7 +342,7 @@ class RegistryTests(unittest.TestCase):
         self.e.environment['IsCenterWindowOpen'] = True    # cede ante una ventana sin lectura
         self.assertFalse(self.opened('military'))
         self.assertEqual([focus for focus, _ in self.registry.peers(self.registry.spec('character'))][:3],
-                         ['game_dialog', 'interaction', 'marriage'])
+                         ['game_dialog', 'proposal', 'marriage_proposal'])
 
     def test_dialogs_cover_the_character_sheet_and_their_own_class_does_not_block(self):
         """Run 2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez (0.3.7)."""

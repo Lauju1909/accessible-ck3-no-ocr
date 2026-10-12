@@ -23,8 +23,6 @@ from shortcut_diagnostics import join
 W = 'CharacterInteractionConfirmationWindow'
 PICKED = f'{W}.HasPickedCharacters'
 EFFECTS = f'{W}.GetEffectsDescription'
-SHOWN = f'{EFFECTS}.GetDisplayedEffects'
-MAIN = f'{SHOWN}.GetMainEffect'
 
 
 def name(character: str) -> str:
@@ -101,15 +99,27 @@ def scheme() -> Scalar:
 
 
 # --- efectos ---
-TABS = f'And({EFFECTS}.IsMaybeAnswer, {EFFECTS}.HasRejectionEffect)'
-TAB_LABEL = (f"Select_CString({EFFECTS}.IsShowingOnAcceptEffects, Localize('INTERACTION_SHOW_ACCEPT_EFFECTS'), "
-             f"Select_CString({EFFECTS}.IsShowingRecipientDeclineEffect, Localize('INTERACTION_SHOW_DECLINE_EFFECTS'), "
-             f"Localize('INTERACTION_SHOW_INTERMEDIARY_DECLINE_EFFECTS')))")
-# Ctrl+1…3 son las pestañas nativas (shortcut tab_1…tab_3 en vbox_character_interaction_effects).
-TAB_KEYS = join(["'Ctrl+1: '", "Localize('INTERACTION_SHOW_ACCEPT_EFFECTS')",
-                 optional(f'{EFFECTS}.IsIntermediaryVisible',
+def tabs(effects: str = EFFECTS) -> str:
+    return f'And({effects}.IsMaybeAnswer, {effects}.HasRejectionEffect)'
+
+
+def tab_label(effects: str = EFFECTS) -> str:
+    return (f"Select_CString({effects}.IsShowingOnAcceptEffects, Localize('INTERACTION_SHOW_ACCEPT_EFFECTS'), "
+            f"Select_CString({effects}.IsShowingRecipientDeclineEffect, Localize('INTERACTION_SHOW_DECLINE_EFFECTS'), "
+            f"Localize('INTERACTION_SHOW_INTERMEDIARY_DECLINE_EFFECTS')))")
+
+
+def tab_keys(effects: str = EFFECTS) -> str:
+    """Ctrl+1…3 son las pestañas nativas (shortcut tab_1…tab_3 en vbox_character_interaction_effects)."""
+    return join(["'Ctrl+1: '", "Localize('INTERACTION_SHOW_ACCEPT_EFFECTS')",
+                 optional(f'{effects}.IsIntermediaryVisible',
                           join(["'. Ctrl+2: '", "Localize('INTERACTION_SHOW_INTERMEDIARY_DECLINE_EFFECTS')"])),
                  "'. Ctrl+3: '", "Localize('INTERACTION_SHOW_DECLINE_EFFECTS')"])
+
+
+TABS = tabs()
+TAB_LABEL = tab_label()
+TAB_KEYS = tab_keys()
 
 
 def on(character: str, effect: str) -> str:
@@ -117,24 +127,31 @@ def on(character: str, effect: str) -> str:
     return join(["'Sobre '", f"Select_CString({character}.IsLocalPlayer, 'ti', {name(character)})", "': '", effect])
 
 
-def effects(shown: str = PICKED) -> tuple:
-    """Pestaña de efectos (si la hay), efectos sobre cada participante y sobre otros."""
-    ready = f'And({shown}, {SHOWN}.HasAnyEffects)'
+def effects(shown: str = PICKED, effects: str = EFFECTS) -> tuple:
+    """Pestaña de efectos (si la hay), efectos sobre cada participante y sobre otros.
+
+    0.3.9: «effects» es la descripción de efectos de la ventana (la de una propuesta recibida
+    es CharacterInteractionNotificationWindow.GetEffectsDescription, del mismo tipo).
+    """
+    displayed = f'{effects}.GetDisplayedEffects'
+    main = f'{displayed}.GetMainEffect'
+    ready = f'And({shown}, {displayed}.HasAnyEffects)'
     return (
-        Scalar('effects_tab', join(["'Efectos: '", TAB_LABEL]), f'And({ready}, {TABS})', detail=TAB_KEYS),
-        Scalar('effects_actor', on(f'{EFFECTS}.GetActor', f'{MAIN}.GetActorEffect'), f'And({ready}, {SHOWN}.HasActorEffects)'),
-        Scalar('effects_recipient', on(f'{EFFECTS}.GetRecipient', f'{MAIN}.GetRecipientEffect'),
-               f'And({ready}, {SHOWN}.HasRecipientEffects)'),
-        Scalar('effects_intermediary', on(f'{EFFECTS}.GetIntermediary', f'{MAIN}.GetIntermediaryEffect'),
-               f'And({ready}, {SHOWN}.HasIntermediaryEffects)'),
+        Scalar('effects_tab', join(["'Efectos: '", tab_label(effects)]), f'And({ready}, {tabs(effects)})',
+               detail=tab_keys(effects)),
+        Scalar('effects_actor', on(f'{effects}.GetActor', f'{main}.GetActorEffect'), f'And({ready}, {displayed}.HasActorEffects)'),
+        Scalar('effects_recipient', on(f'{effects}.GetRecipient', f'{main}.GetRecipientEffect'),
+               f'And({ready}, {displayed}.HasRecipientEffects)'),
+        Scalar('effects_intermediary', on(f'{effects}.GetIntermediary', f'{main}.GetIntermediaryEffect'),
+               f'And({ready}, {displayed}.HasIntermediaryEffects)'),
         # El personaje de cada efecto puede faltar (listas): no se lee su nombre (errores de script).
-        Rows('effects_others', f'{MAIN}.GetOtherEffects', 'InteractionOtherEffect.GetEffect', available=ready),
+        Rows('effects_others', f'{main}.GetOtherEffects', 'InteractionOtherEffect.GetEffect', available=ready),
     )
 
 
-def effects_jump() -> tuple[str, str]:
+def effects_jump(effects: str = EFFECTS) -> tuple[str, str]:
     """Ctrl+1…3 cambian los efectos mostrados: el cursor va a la pestaña y la lee."""
-    return (f"Select_CString({TABS}, {TAB_LABEL}, '')", "'effects_tab'")
+    return (f"Select_CString({tabs(effects)}, {tab_label(effects)}, '')", "'effects_tab'")
 
 
 # --- opciones, respuesta, coste y enviar ---

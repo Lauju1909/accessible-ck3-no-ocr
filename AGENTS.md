@@ -1,3 +1,50 @@
+## Estado: 0.3.9 experimental, propuestas que te hace el juego y memorias
+
+Inventario en docs/ventanas-sin-accesibilidad-2026-10-12.md e investigación en
+docs/investigacion-memorias-2026-10-12.md. Decisiones del jugador (12 de octubre de
+2026): **propuestas y memorias** (declarar guerra y Ver guerra, a 0.3.10, con los
+efectos en Ctrl+1…3); en una propuesta, **Aceptar, Rechazar, Enterado y Bloquear
+son elementos y Ctrl+Intro hace la acción del enfocado** (los botones nativos ceden
+Intro); al aparecer se anuncia **solo el título**; memorias **desde un elemento de
+F1**, orden del juego, **Copiar al portapapeles**, sin filtro por categoría; de los
+pendientes de 0.3.8, solo la vuelta del menú a la barra lateral.
+Hojas nuevas (capa de diálogos, latido más `_show`/`_hide`, `watch(fresh=True)`,
+`classes=CLASSES`): propuesta genérica e intervenir en una guerra
+(`proposal_sheet.py`, AACPR1, dos ventanas), matrimonio (`marriage_proposal_sheet.py`,
+AACPM1: pareja y prestigio) y llamada a la guerra (`call_ally_proposal_sheet.py`,
+AACPG1: aliados y enemigos), con piezas comunes en `proposal_parts.py` (cada ventana
+cede sus propios botones); van **antes que la interacción** en el registro.
+Memorias (`memories_sheet.py`, AACME1, latido): título, causa de la muerte, orden
+(Intro invierte y salta al primer recuerdo), copiar, recuerdos «fecha:
+descripción» (Mayús+V: tipo y fin), vacía, fijar. F1: «Memorias: Intro para abrir»
+(`ToggleGameViewData('memories', …)`), con el aviso `nativekey`; su HUD necesita ya
+la sesión. `interaction_parts.effects` recibe la descripción de efectos.
+**Motor** (run 12f7e8cf, la barra volvía del menú a su primer grupo): solo Campaña o
+una identidad vacía hacen nueva una apertura; una hoja tapada conserva su identidad
+al soltar el foco y `Sheet.forget` la borra cuando su ventana se cierra sin el foco.
+Efecto general: tras ceder ante una ventana sin lectura se vuelve al mismo elemento.
+Inventario: `$script:ProposalFiles` (cuatro notificaciones y `window_memories.gui`),
+se acepta el de 0.3.8. `hud.gui` de 1,58 a 2,03 MB (unos 45 KB por hoja nueva; el
+resto, la cesión ante ventanas nativas, repetida en cada hoja y más larga con cada
+diálogo: **vigilar la respuesta**; posible mejora, calcularla una vez por pulso).
+525 pruebas y 27 de instalación aprobadas; compilación de referencia en
+`out/dev-builds/final-0.3.9`. Por comprobar en el juego: qué hace Escape (`Close`)
+en una propuesta sin responder, que `IsListOrderDescending` es «más recientes
+primero», la clase de ventana de memorias (AACZ1) y si las notificaciones fijan sus
+`_show`. **Pendiente de instalar y de prueba física.** Ver
+docs/propuestas-memorias-0.3.9.md.
+Run ddd54237: **memorias y copiar al portapapeles funcionan**. Ninguna propuesta apareció; la
+«respuesta» era la carta de aceptación de matrimonio (`marriage_interaction.0010`, `letter_event`),
+que tomó el foco (AACW1) y **no publicó nada** (igual en el run 387718d6, con 0.3.8). Causa sin
+identificar: la sonda AACZ1 lleva ahora el estado del evento visible (`|evento=…`).
+Run 15b7bdef: **causa**: en `letter_event` y `anonymous_letter_event` la plantilla que crea el
+contexto `PdxGuiFoldOut` (Alt+E) está en un bloque interior, no en la raíz donde iba el lector;
+toda expresión con el estado desplegado fallaba en silencio (y Intro caía en el receptor pasivo).
+El lector va ahora al bloque que enlaza el desplegable (`event_accessibility.reader_host`).
+Run 671767af: **la carta se lee** y «¡Excelente!» se elige con Intro. Sin título, la fila vacía se
+rechazaba: ahora se dice «Carta», «Carta anónima» o «Evento sin título» (`event_accessibility.title`).
+Run 779c8806: **sin fallos** («Evento. Carta. Opciones no expandidas»; sin errores AACE1 ni del mod en
+error.log). Commit autorizado. Las ventanas de propuesta siguen sin aparecer en una prueba.
 ## Estado: 0.3.8 experimental, menú de interacciones (Mayús+Intro) y barra lateral (Ctrl+Mayús+Q)
 
 Evaluación en docs/evaluacion-interacciones-2026-10-12.md y sonda en
