@@ -49,6 +49,23 @@ Test-Case 'instalar, actualizar y desinstalar restaura bytes y conserva archivos
     Assert-True (-not (Test-Path -LiteralPath $paths.Descriptor)) 'Quedó el descriptor instalado.'
     Uninstall-DevPayload $dir | Out-Null
 }
+Test-Case 'actualizar la sonda 0.3.8 retira gui/aac.shortcuts sin tocar la configuración' {
+    $dir = Join-Path $testRoot 'sonda-atajos'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $retired = Join-Path $paths.Target 'gui/aac.shortcuts'
+    [IO.File]::WriteAllText($retired, "shortcutbindings = {`n}`n")
+    $receipt = Read-DevReceipt $paths
+    $receipt.files | Add-Member -NotePropertyName 'gui/aac.shortcuts' -NotePropertyValue (Get-FileHash -LiteralPath $retired).Hash
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    $configBefore = Get-HashOrNull $paths.Config
+    Install-Test $dir
+    Assert-True (-not (Test-Path -LiteralPath $retired)) 'No retiró el catálogo de atajos de la sonda.'
+    Assert-True ($null -eq (Read-DevReceipt $paths).files.PSObject.Properties['gui/aac.shortcuts']) 'El inventario conserva el archivo retirado.'
+    Assert-True ((Get-HashOrNull $paths.Config) -eq $configBefore) 'Modificó la activación existente.'
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True (-not (Test-Path -LiteralPath $paths.Target)) 'Quedaron archivos gestionados.'
+}
 Test-Case 'perfil nuevo vuelve a estar sin dlc_load.json' {
     $dir = Join-Path $testRoot 'nuevo'
     Install-Test $dir

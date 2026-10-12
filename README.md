@@ -1,4 +1,20 @@
-# Alfred's Accessible CK3 — 0.3.7 experimental
+# Alfred's Accessible CK3 — 0.3.8 experimental
+
+**0.3.8: menú de interacciones (Mayús+Intro) y barra lateral (Ctrl+Mayús+Q);
+probada con lector.**
+**Mayús+Intro** abre el menú de interacciones: en F1, del personaje mostrado o de
+la persona enfocada; en cualquier otra hoja, de la persona enfocada. El menú lee
+sus categorías e interacciones («Influencia (conjura), dificultad: Fácil»,
+«Asesinato (conjura), no disponible», «Pedir alianza, no aceptará»); Intro la abre
+como el clic (o dice el motivo), Mayús+V lee requisitos y aceptación, Intro sobre
+«N más…» despliega el resto; también fijar en la barra lateral y actuar como un
+títere. **Ctrl+Mayús+Q** enfoca la barra lateral (la muestra si Q la ocultó):
+personajes fijados, ejércitos, posesiones, residencia y títulos fijados; Intro
+amplía o contrae un grupo y abre cada fila como el clic; Escape vuelve a Campaña.
+F1 ahora avisa y cede ante ventanas del juego aún sin lectura (declarar guerra…).
+[Diseño](docs/interacciones-barra-lateral-0.3.8.md),
+[evaluación](docs/evaluacion-interacciones-2026-10-12.md),
+[sonda](docs/sonda-interacciones-0.3.8.md).
 
 **0.3.7: interacciones, matrimonio, Facciones (F7) y Situaciones (tecla 0);
 pendiente de prueba con lector.**

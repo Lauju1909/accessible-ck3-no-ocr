@@ -35,7 +35,8 @@ SHEET_PROTOCOLS = {'AACF1': 'character_sheet', 'AACR1': 'realm_sheet', 'AACA1': 
 
 
 def sheet_prefix(protocol: str) -> bytes:
-    if not re.fullmatch('AAC[A-Z]1', protocol):
+    # 0.3.8: con la barra lateral se acabaron las letras libres; se admiten dos (AACBL1).
+    if not re.fullmatch('AAC[A-Z]{1,2}1', protocol):
         raise ValueError(f'Protocolo de hoja inválido: {protocol}')
     return f'Running console command: help help {protocol}|'.encode()
 

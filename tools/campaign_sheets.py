@@ -175,10 +175,16 @@ class Registry:
 # comprobado (F2 no cede). La sonda de ventanas del run 2f0b0095 lo confirmó: las
 # pestañas principales activan IsRightWindowOpen (R1) y F1 IsLeftWindowOpen (L1).
 MAIN_TAB_SIDE = 'right'
+# 0.3.8 (sonda, sesión 438c4dd5): la barra se dibuja con su raíz mostrada (_show/_hide de
+# outliner_window, que siguen Q) y sin ventana derecha; la marca de su contenido no sirve.
+OUTLINER_DRAWN = "And(GetVariableSystem.HasValue('aac_ol_shown', 'yes'), Not(IsRightWindowOpen))"
 SHEETS = (
     SheetSpec('character', 'character_sheet', 'aac_cs_', 'AACF1', 'aac_character_outbox',
               "GetVariableSystem.HasValue('aac_cs_open', 'yes')", 'sidebar', 'character_sheet', 'character_sheet',
-              'native-character-window/'),
+              'native-character-window/',
+              # 0.3.8: desde el menú de interacciones se abren ventanas aún sin lectura (declarar
+              # guerra, conceder títulos…) encima de F1; su Intro sería de la ventana. F1 cede.
+              yields=True),
     # 0.3.5: el detalle de una decisión se abre encima de Decisiones (F8) y de cualquier
     # pestaña principal (también desde una pista): va antes que ellas. Su ventana es
     # movible y de capa media, sin clasificación comprobada: se excluye de los dos lados
@@ -200,6 +206,11 @@ SHEETS = (
     SheetSpec('marriage', 'marriage_sheet', 'aac_mg_', 'AACH1', 'aac_marriage_outbox',
               "GetVariableSystem.HasValue('aac_mg_open', 'yes')", 'dialog', 'marriage_sheet', 'marriage_sheet',
               'native-marriage-window/', yields=True, side='any', classes=CLASSES),
+    # 0.3.8: menú de interacciones de un personaje (Mayús+Intro). Sonda de la sesión 438c4dd5:
+    # no activa ninguna clase de ventana; su apertura es un latido en la raíz.
+    SheetSpec('interaction_menu', 'interaction_menu_sheet', 'aac_im_', 'AACJ1', 'aac_interaction_menu_outbox',
+              "GetVariableSystem.HasValue('aac_im_open', 'yes')", 'dialog', 'interaction_menu_sheet',
+              'interaction_menu_sheet', 'native-interaction-menu/', yields=True, side='any'),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
@@ -241,6 +252,11 @@ SHEETS = (
     SheetSpec('situations', 'situations_sheet', 'aac_sl_', 'AACV1', 'aac_situations_outbox',
               "IsGameViewOpen('situations')", 'maintab', 'situations_sheet', 'situations_sheet',
               'native-situations-window/', yields=True, side=MAIN_TAB_SIDE),
+    # 0.3.8: barra lateral (outliner). Siempre visible salvo con Q o una ventana derecha; la
+    # hoja solo se abre con Ctrl+Mayús+Q (aac_ol_open) y va la última de su capa: F2…F8 la ocultan.
+    SheetSpec('outliner', 'outliner_sheet', 'aac_ol_', 'AACBL1', 'aac_outliner_outbox',
+              f"And(GetVariableSystem.HasValue('aac_ol_open', 'yes'), {OUTLINER_DRAWN})", 'maintab', 'outliner_sheet',
+              'outliner_sheet', 'native-outliner/', yields=True, side='any'),
     SheetSpec('suggestions', 'suggestions', 'aac_sg_', 'AACA1', 'aac_suggestions_outbox',
               "GetVariableSystem.HasValue('aac_sg_open', 'yes')", 'panel', 'suggestions_panel', 'suggestions_panel',
               'native-suggestions-panel/', yields=True, extra_outboxes=(('notify', 'aac_suggestions_notify'),)),

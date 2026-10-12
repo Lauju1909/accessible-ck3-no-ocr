@@ -45,6 +45,10 @@ $script:BeforeInteractionFiles = @($script:ManagedFiles)
 $script:InteractionFiles = @('gui/interaction_marriage.gui', 'gui/window_situation.gui', 'gui/window_tgp_natural_disaster.gui')
 $script:ManagedFiles += $script:InteractionFiles
 $script:EventFiles += $script:InteractionFiles
+# 0.3.8: la sonda instaló gui/aac.shortcuts (el motor no carga catálogos de atajos de un mod);
+# se retira. Ese inventario se acepta y la instalación siguiente borra el archivo sin tocar.
+$script:RetiredFiles = @('gui/aac.shortcuts')
+$script:ProbeShortcutFiles = @($script:ManagedFiles + $script:RetiredFiles)
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -103,6 +107,7 @@ function Read-DevReceipt($Paths) {
     $beforeDecisionDetailInventory = -not @(Compare-Object ($script:BeforeDecisionDetailFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeDialogInventory = -not @(Compare-Object ($script:BeforeDialogFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeInteractionInventory = -not @(Compare-Object ($script:BeforeInteractionFiles | Sort-Object) ($names | Sort-Object)).Count
+    $probeShortcutInventory = -not @(Compare-Object ($script:ProbeShortcutFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -118,7 +123,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path
@@ -233,6 +238,12 @@ function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [
         $bytes = [IO.File]::ReadAllBytes($source)
         $changes[(Join-Path $paths.Target $relative)] = $bytes
         $hashes[$relative] = (Get-FileHash -LiteralPath $source).Hash
+    }
+    # Archivos retirados del inventario: Read-DevReceipt ya comprobó que siguen sin tocar.
+    if ($receipt) {
+        foreach ($relative in @($receipt.files.PSObject.Properties.Name | Where-Object { $_ -in $script:RetiredFiles })) {
+            $changes[(Join-Path $paths.Target $relative)] = $null
+        }
     }
     $descriptor = [IO.File]::ReadAllText((Join-Path $Payload 'descriptor.mod')) + "path=`"$($paths.Target.Replace('\','/'))`"`n"
     if ($paths.Target.Contains('"')) { throw 'Ruta no admitida por el descriptor.' }

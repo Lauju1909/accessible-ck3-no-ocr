@@ -1,3 +1,39 @@
+## Estado: 0.3.8 experimental, menú de interacciones (Mayús+Intro) y barra lateral (Ctrl+Mayús+Q)
+
+Evaluación en docs/evaluacion-interacciones-2026-10-12.md y sonda en
+docs/sonda-interacciones-0.3.8.md. Decisiones del jugador (12 de octubre de 2026):
+**solo Mayús+Intro** abre el menú (la tecla Aplicaciones no tiene nombre en la tabla
+`pdx_input` de ck3.exe y el motor **no carga un `.shortcuts` de un mod**);
+**Ctrl+Mayús+Q** enfoca la barra lateral y la muestra si Q la ocultó (Mayús+Q,
+Ctrl+Q y Alt+Q son del juego: ducados de iure, gobiernos, fijar); textos fieles
+(«Jugadores fijados»); títeres incluidos; **todas las categorías del menú
+desplegadas**, también las de depuración con `-debug_mode` (no se distinguen por
+clave). «Ver memoria» no es una interacción (botón de F1, `window_memories.gui`;
+para 0.3.9 con declarar guerra).
+Hojas nuevas: menú de interacciones (`interaction_menu_sheet.py`, AACJ1, capa de
+diálogos, apertura por latido: la sonda vio que **no activa ninguna clase de
+ventana**) y barra lateral (`outliner_sheet.py`, AACBL1, última pestaña principal;
+apertura `aac_ol_open` + marca de `_show`/`_hide` de la raíz sin ventana derecha;
+Escape y Ctrl+Mayús+Q devuelven el foco). Motor: **Mayús+Intro sobre cualquier
+persona** abre su menú (`open_button`, `DefaultOnCharacterRightClick`) y
+`Sheet(menu=…)` da un personaje por defecto (F1: el mostrado; `person_at` evita dos
+receptores). **F1 cede ante ventanas sin lectura** (`yields=True`, aviso `native`):
+desde el menú se abren declarar guerra y otras sin lectura encima de F1. Protocolos
+de hoja de dos letras (`AAC[A-Z]{1,2}1`). Se retiran la sonda y `gui/aac.shortcuts`
+(`$script:RetiredFiles`: el instalador acepta su inventario y borra el archivo). El
+volcado de tipos válido para 1.20 es `runtime/api-1.20.0.3-research` (el de
+`runtime/probe` es anterior). Sesión de la sonda 438c4dd5: Mayús+Intro abre el menú
+sin que actúe el Intro de F1, Escape cierra solo el menú, Ctrl+Mayús+Q no toca el
+modo de mapa y Ctrl+1…4 en F1 no pliegan la barra. `hud.gui` de 1,39 a 1,57 MB.
+511 pruebas y 26 de instalación aprobadas; compilación de referencia en
+`out/dev-builds/final-0.3.8`.
+Run 12f7e8cf: **funcionan** el menú (desde F1, sobre una persona y desde la barra),
+su lectura, Intro (matrimonio, interacción genérica, motivo, «N más»), fijar y la
+barra lateral completa; F1 cedió ante propuestas del juego sin lectura (C1 I1, que
+aparecen también sin el mod de por medio). error.log sin errores del mod. Fallo
+corregido: **reabrir el menú desde F1 seguía en el elemento anterior** (el menú cede
+el foco a la interacción, no a Campaña): el vigilante borra su identidad tras dos
+pulsos sin latido (`watch(fresh=True)`). Run b013cf5e: **sin fallos**; reabrir el menú tras Escape a F1 empieza en «Tus interacciones». Commit autorizado. Ver docs/interacciones-barra-lateral-0.3.8.md. Ver docs/interacciones-barra-lateral-0.3.8.md.
 ## Estado: 0.3.7 experimental, interacciones, matrimonio, F7 Facciones y Situaciones
 
 Plan de docs/evaluacion-acciones-2026-10-11.md. Decisiones del jugador (12 de

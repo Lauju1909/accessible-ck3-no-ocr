@@ -482,8 +482,12 @@ class Sheet:
                  native_keys: tuple[NativeKey, ...] = (), shared_keys: tuple[str, ...] = (),
                  foreign_roots: tuple[str, ...] = (), valid: str | None = None,
                  confirm: tuple[Act, ...] = (), ceded: tuple[str | tuple[str, str, str], ...] = (),
-                 jumps: tuple[tuple[str, str], ...] = (), confirm_ready: tuple[str, str] | None = None) -> None:
+                 jumps: tuple[tuple[str, str], ...] = (), confirm_ready: tuple[str, str] | None = None,
+                 menu: str | None = None) -> None:
         self.yields = yields            # cede ante ventanas nativas sin lectura (campaign_sheets)
+        # 0.3.8: Mayús+Intro abre el menú de interacciones de la persona enfocada; fuera de una
+        # persona, el de este personaje (F1: el mostrado). Decisión del jugador del 12 de octubre.
+        self.menu = menu
         self.native_keys = native_keys  # teclas nativas que se dejan actuar y se anuncian
         # 0.3.6: Ctrl+Intro de la hoja con cualquier elemento enfocado (p. ej. «Nombrar» en el
         # nombramiento de un puesto) y onclick de los controles nativos que pierden su tecla
@@ -594,6 +598,8 @@ class Sheet:
             names += (self.v('native'), self.v('native_go'))
         if self.announces:
             names += (self.v('said'), self.v('said_go'))
+        if self.menu:
+            names += (self.v('person_at'),)
         names += tuple(self.v(f'jump{n}') for n in range(len(self.jumps)))
         names += tuple(self.v(f'jump{n}_go') for n in range(len(self.jumps)))
         return names
@@ -793,10 +799,35 @@ class Sheet:
     }}'''
 
     def open_button(self, name: str, enabled: str, character: str) -> str:
-        # El retrato nativo abre con DefaultOnCharacterClick(Character.GetID).
-        return f'''button = {{ name = {name} size = {{ 1 1 }} alpha = 0
+        """Intro abre la ficha y Mayús+Intro el menú de interacciones, como clic y clic secundario del retrato.
+
+        0.3.8: la sonda (sesión 438c4dd5) comprobó que DefaultOnCharacterRightClick abre el
+        menú. Con un personaje por defecto (menu), la persona enfocada deja su cursor en
+        <prefijo>person_at para que el receptor por defecto no actúe a la vez.
+        """
+        result = f'''button = {{ name = {name} size = {{ 1 1 }} alpha = 0
         shortcut = confirm shortcut = confirm_2 enabled = "[And({enabled}, And({PLAIN}, {PORTRAITS}))]"
         onclick = "[DefaultOnCharacterClick({character}.GetID)]"
+    }}
+    button = {{ name = {name}_menu size = {{ 1 1 }} alpha = 0
+        shortcut = _shift_return enabled = "[And({enabled}, And({SHIFT_ONLY}, {PORTRAITS}))]"
+        onclick = "[DefaultOnCharacterRightClick({character}.GetID)]"
+    }}'''
+        if self.menu:
+            result += f'''widget = {{ name = {name}_person size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{enabled}]"
+        {tick(name + '_person', set_value(self.v('person_at'), self.g('cursor')))}
+    }}'''
+        return result
+
+    def menu_button(self) -> str:
+        """Mayús+Intro fuera de una persona: el menú del personaje por defecto de la hoja."""
+        if not self.menu:
+            return ''
+        elsewhere = f"Not(EqualTo_string({self.g('person_at')}, {self.g('cursor')}))"
+        return f'''button = {{ name = {self.p}menu size = {{ 1 1 }} alpha = 0
+        shortcut = _shift_return enabled = "[And({self.live}, And({SHIFT_ONLY}, And({PORTRAITS}, {elsewhere})))]"
+        onclick = "[DefaultOnCharacterRightClick({self.menu}.GetID)]"
     }}'''
 
     def action_button(self, name: str, enabled: str, action: str, extra: str = '') -> str:
@@ -1069,6 +1100,7 @@ class Sheet:
             self.button(f'{self.p}detail', '_shift_v', f'And({self.live}, {SHIFT_ONLY})',
                         [(self.v('notice'), "''"), (self.v('detail'), "'yes'"), (self.v('sig'), "''")]) +
             self.confirm_buttons() +
+            self.menu_button() +
             self.extra_keys())
         if self.yields and self.NATIVE_IN_WINDOW:
             worker += self.native_widgets()

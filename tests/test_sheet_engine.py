@@ -266,9 +266,10 @@ class RegistryTests(unittest.TestCase):
         # 0.3.6: los diálogos de nombrar consejero y puesto de la corte, encima de las pestañas como el detalle.
         # 0.3.7: capa de diálogos (confirmaciones, interacción, matrimonio) encima de F1; F7, Situaciones
         # y la ventana de cada situación entre las pestañas principales.
+        # 0.3.8: el menú de interacciones, último diálogo; la barra lateral, la última pestaña (F2…F8 la ocultan).
         main_tabs = ['decision_detail', 'council_choice', 'court_appoint', 'situation', 'realm', 'military', 'council', 'court',
-                     'intrigue', 'decisions', 'factions', 'situations']
-        dialogs = ['game_dialog', 'interaction', 'marriage']
+                     'intrigue', 'decisions', 'factions', 'situations', 'outliner']
+        dialogs = ['game_dialog', 'interaction', 'marriage', 'interaction_menu']
         self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
         self.assertEqual([s.focus for s in campaign_sheets.layer('dialog')], dialogs)
         peers = campaign_sheets.peers(campaign_sheets.spec('character'))
@@ -293,8 +294,8 @@ class RegistryTests(unittest.TestCase):
         self.assertIn(f"And(IsRightWindowOpen, Not(Or({dialog}", campaign_sheets.NATIVE_BLOCKER)
         unclassified = [s.raw for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel']
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel'],
-                         ['game_dialog', 'interaction', 'marriage', 'decision_detail', 'council_choice', 'court_appoint',
-                          'situation'])
+                         ['game_dialog', 'interaction', 'marriage', 'interaction_menu', 'decision_detail', 'council_choice',
+                          'court_appoint', 'situation', 'outliner'])
         from gui_expr import any_of
         self.assertIn(f"And(IsRightSubwindowOpen, Not({any_of(unclassified)}))", campaign_sheets.NATIVE_BLOCKER)
         self.assertIn('native', FREE_FOCUS)

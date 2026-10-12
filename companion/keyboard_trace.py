@@ -9,7 +9,9 @@ import threading
 import time
 
 KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x1B: 'escape',
-        0x24: 'home', 0x23: 'end', 0x21: 'page_up', 0x22: 'page_down', 0x20: 'space'}
+        0x24: 'home', 0x23: 'end', 0x21: 'page_up', 0x22: 'page_down', 0x20: 'space',
+        # 0.3.8: Q (Ctrl+Mayús+Q enfoca la barra lateral), para cruzar la pulsación con lo que recibió el juego.
+        0x51: 'q'}
 DOWN = (0x100, 0x104)
 UP = (0x101, 0x105)
 

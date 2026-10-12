@@ -33,7 +33,7 @@ LIVE = f'And({ACTIVE}, And({FOCUS}, Not(IsPauseMenuShown)))'
 CHAR_ID = f'UIntToString({W}.GetID)'
 TABS = (('family', 'CV_TAB_FAMILY'), ('relations', 'CV_TAB_RELATIONS'), ('court', 'CV_TAB_COURT'),
         ('subjects', 'CV_TAB_SUBJECTS'), ('subordinates', 'CV_TAB_SUBORDINATES'))
-NOTICES = ('', 'open', 'category', 'tab', 'nohistory')
+NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'native')
 
 
 def opinion(text: str, value: str, condition: str) -> str:
@@ -258,7 +258,9 @@ SHEET = CharacterSheet(
     **sheet_options(SPEC), root=W, root_widget='aac_character_sheet', identity=CHAR_ID,
     categories=CATEGORIES, tabs=tuple(Tab(tab, f"CharacterWindow.IsTabShown('{tab}')", _tab_label(tab, key)) for tab, key in TABS),
     # Retroceso es del botón nativo button_back con historial; la hoja solo avisa sin él.
-    fixed_count=len(FIXED), notices=NOTICES, shared_keys=('go_back_2',))
+    fixed_count=len(FIXED), notices=NOTICES, shared_keys=('go_back_2',),
+    # 0.3.8: Mayús+Intro abre el menú de interacciones del personaje mostrado (o de la persona enfocada).
+    menu=W)
 VARIABLES = SHEET.variables()
 
 

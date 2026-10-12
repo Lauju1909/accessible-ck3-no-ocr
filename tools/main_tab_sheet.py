@@ -79,10 +79,23 @@ def beat(sheet: Sheet) -> str:
     }}'''
 
 
-def watch(sheet: Sheet) -> str:
-    """En el HUD: sin latido durante un pulso de 0,15 s, la ventana está cerrada."""
-    statements = (set_value(sheet.v('open'), f"Select_CString(GetVariableSystem.HasValue('{seen(sheet)}', 'yes'), 'yes', '')") +
-                  '\n' + set_value(seen(sheet), "''"))
+def watch(sheet: Sheet, fresh: bool = False) -> str:
+    """En el HUD: sin latido durante un pulso de 0,15 s, la ventana está cerrada.
+
+    Con «fresh», cerrarla borra también su identidad: la próxima apertura empieza de nuevo
+    aunque el foco venga de otra hoja. Run 12f7e8cf (0.3.8): el menú de interacciones cede
+    el foco a la interacción que abre, no a Campaña, y al volver a abrirlo desde F1 seguía
+    en el elemento de la vez anterior.
+    """
+    shown = f"GetVariableSystem.HasValue('{seen(sheet)}', 'yes')"
+    statements = ''
+    if fresh:
+        # Dos pulsos seguidos sin latido (la apertura del pulso anterior ya estaba vacía): un
+        # latido perdido no devuelve el cursor al principio.
+        was_open = f"GetVariableSystem.HasValue('{sheet.v('open')}', 'yes')"
+        statements = set_value(sheet.v('char'), f"Select_CString(Or({shown}, {was_open}), {sheet.g('char')}, '')") + '\n'
+    statements += set_value(sheet.v('open'), f"Select_CString({shown}, 'yes', '')")
+    statements += '\n' + set_value(seen(sheet), "''")
     return f'''widget = {{ name = {sheet.p}watch size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick(sheet.p + 'watch', statements, '0.15')}
@@ -102,16 +115,16 @@ def adapt_beating(source: str, sheet: Sheet, root: str, markers: tuple[str, ...]
                                 *edits])
 
 
-def adapt_hud(source: str, sheet: Sheet, session: str, beating: bool = False) -> str:
+def adapt_hud(source: str, sheet: Sheet, session: str, beating: bool = False, fresh: bool = False) -> str:
     root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
-    widgets = (watch(sheet) + '\n' if beating else '') + sheet.hud_widgets(session)
+    widgets = (watch(sheet, fresh) + '\n' if beating else '') + sheet.hud_widgets(session)
     return apply_edits(source, [(root.closing, root.closing, '\n' + widgets)])
 
 
 def build(sheet: Sheet, source: str, adapt_window, game: Path, hud: str, session: str,
-          bindings: dict[str, str], beating: bool = False) -> tuple[str, dict[str, str]]:
+          bindings: dict[str, str], beating: bool = False, fresh: bool = False) -> tuple[str, dict[str, str]]:
     """Generación para build_mod: HUD y ventana adaptada, auditada y con sus teclas nativas avisadas."""
-    return adapt_hud(hud, sheet, session, beating), window_output(sheet, game, source, adapt_window, session, bindings)
+    return adapt_hud(hud, sheet, session, beating, fresh), window_output(sheet, game, source, adapt_window, session, bindings)
 
 
 def contract(spec: campaign_sheets.SheetSpec, sheet: Sheet, **extra) -> dict[str, object]:

@@ -124,6 +124,10 @@ class SheetHarness:
         for _ in range(40):
             markers = [(b, c) for b, c in self.live() if b.kind == 'widget' and MARKERS.search(b.get('name') or '')]
             if not markers:
+                # 0.3.8: la persona enfocada deja su cursor para el Mayús+Intro por defecto.
+                for block, context in self.live():
+                    if block.kind == 'widget' and (block.get('name') or '').endswith('_person'):
+                        self.step(block, context)
                 return
             self.test.assertEqual(len(markers), 1, [b.get('name') for b, _ in markers])
             self.step(*markers[0])
