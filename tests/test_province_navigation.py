@@ -1,4 +1,4 @@
-"""Provincias 0.2.7: condado enfocado, diez vecinas desde el norte y apertura nativa."""
+"""Provincias 0.2.7: condado enfocado, diez vecinas desde el norte y apertura nativa (0.4: con su gobernante)."""
 from pathlib import Path
 from types import SimpleNamespace
 import sys
@@ -19,6 +19,7 @@ SESSION = 'province-test'
 NAMES = {'c_mainz': 'Condado de Maguncia', 'c_frankfurt': 'Condado de Fráncfort',
          'c_kaiserslautern': 'Condado de Kaiserslautern'}
 LOCALIZED = {'sea_dover': 'Estrecho de Dover'}
+HOLDERS = {'c_mainz': 'Arzobispo Siegfried de Maguncia', 'c_frankfurt': 'Conde Ludwig', 'c_kaiserslautern': 'tú'}
 
 
 def province(identifier, county, name, culture, faith, holder, slots=()):
@@ -47,6 +48,7 @@ class ProvinceGuiTests(unittest.TestCase):
         def title(key):
             self.assertNotIn(key, ('none', 'sea_dover'), 'GetTitleByKey recibió una clave no válida.')
             return SimpleNamespace(GetNameNoTooltip=NAMES.get(key, ''),
+                                   GetHolder=SimpleNamespace(GetUINameNoTooltip=HOLDERS.get(key, '')),
                                    GetProvince=SimpleNamespace(Self=f'provincia {key}'))
         self.e.environment.update(HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False,
             IsPauseMenuShown=False, IsAltDown=False, IsCtrlDown=True, IsShiftDown=True,
@@ -127,7 +129,7 @@ class ProvinceGuiTests(unittest.TestCase):
     def test_first_press_announces_name_and_direction_second_opens_native_view(self):
         self.press('aac_province_slot_1')
         item = self.run_producers()
-        self.assertEqual((item.kind, item.slot, item.speech), ('neighbor', '1', 'Condado de Maguncia, norte.'))
+        self.assertEqual((item.kind, item.slot, item.speech), ('neighbor', '1', 'Condado de Maguncia, norte. Gobernante: Arzobispo Siegfried de Maguncia.'))
         self.assertFalse(self.open())
         self.press('aac_province_slot_1')
         # La selección válida no publica: la vista nueva se anunciará sola.
@@ -138,7 +140,7 @@ class ProvinceGuiTests(unittest.TestCase):
 
     def test_strait_is_selectable_and_announced_by_sea(self):
         self.press('aac_province_slot_3')
-        self.assertEqual(self.run_producers().speech, 'Condado de Fráncfort, este, por mar.')
+        self.assertEqual(self.run_producers().speech, 'Condado de Fráncfort, este, por mar. Gobernante: Conde Ludwig.')
         self.press('aac_province_slot_3')
         self.run_producers()
         self.assertTrue(self.open())
@@ -188,7 +190,8 @@ class ProvinceGuiTests(unittest.TestCase):
         item = self.run_producers(self.view, 'aac_province_view')
         self.assertEqual((item.kind, item.source, item.county_key), ('view', 'view', 'c_mainz'))
         self.press('aac_province_slot_1')
-        self.assertEqual(self.run_producers(self.view, 'aac_province_view').speech, 'Condado de Fráncfort, este.')
+        self.assertEqual(self.run_producers(self.view, 'aac_province_view').speech,
+                         'Condado de Fráncfort, este. Gobernante: Conde Ludwig.')
         self.e.run(step)
         self.assertEqual(self.e.values['aac_province_request'], '')
 
@@ -212,17 +215,23 @@ class ProvinceGuiTests(unittest.TestCase):
 
 
 class ProvinceProtocolTests(unittest.TestCase):
-    def wire(self, header, texts=('Kent', 'anglosajona', 'catolicismo', 'Conde', 'Calais')):
+    def wire(self, header, texts=('Kent', 'anglosajona', 'catolicismo', 'Conde', 'Calais', '')):
         sections = ''.join(f'|{name}|{text}' for name, text in zip(
-            ('AAC_NAME', 'AAC_CULTURE', 'AAC_FAITH', 'AAC_HOLDER', 'AAC_NEIGHBOR'), texts))
+            ('AAC_NAME', 'AAC_CULTURE', 'AAC_FAITH', 'AAC_HOLDER', 'AAC_NEIGHBOR', 'AAC_NEIGHBOR_HOLDER'), texts))
         return f'Running console command: help help AACP1|{header}{sections}|AAC_END| xxx'.encode()
 
     def test_strait_sea_and_invalid_fields(self):
         decoder = Decoder(SESSION, {}, province=True)
         item = decoder.feed(self.wire(f'{SESSION}|g|r|neighbor|view|1|c_kent|4|c_calais|b_calais|se:mar'))[0]
         self.assertEqual(item.speech, 'Calais, sureste, por mar.')
-        item = decoder.feed(self.wire(f'{SESSION}|g|rr|neighbor|view|1|c_kent|2|sea_dover|none|se:sea'))[0]
+        item = decoder.feed(self.wire(f'{SESSION}|g|rr|neighbor|view|1|c_kent|2|sea_dover|none|se:sea',
+                                      ('Kent', 'anglosajona', 'catolicismo', 'Conde', 'Dover', 'Conde de Kent')))[0]
         self.assertEqual(item.passage, 'sea')
+        # En el mar el gobernante es el del propio condado (respaldo de la GUI): no se dice.
+        self.assertEqual(item.speech, 'Dover, sureste.')
+        item = decoder.feed(self.wire(f'{SESSION}|g|rrr|neighbor|view|1|c_kent|4|c_calais|b_calais|se:mar',
+                                      ('Kent', 'anglosajona', 'catolicismo', 'Conde', 'Calais', 'Conde Balduino')))[0]
+        self.assertEqual(item.speech, 'Calais, sureste, por mar. Gobernante: Conde Balduino.')
         decoder.feed(self.wire(f'{SESSION}|g|r|neighbor|view|1|c_kent|1|c_calais|b_calais|arriba'))
         decoder.feed(self.wire(f'{SESSION}|g|r|query|map|1|c_kent|-|none|none|none'))
         decoder.feed(self.wire(f'{SESSION}|g|r|query|view|1|c_kent|3|none|none|none'))

@@ -1,4 +1,14 @@
-# Alfred's Accessible CK3 — 0.3.10 experimental
+# Alfred's Accessible CK3 — 0.4 experimental
+
+**0.4: el gobernante de las vecinas y el menú de vecinos del señorío; pendiente de
+prueba con lector.**
+Ctrl+Mayús+1…0 dicen ahora también quién gobierna el condado vecino («Condado de
+Maguncia, norte. Gobernante: Arzobispo Siegfried de Maguncia»). En la ficha (F1),
+**Ctrl+Mayús+G** abre los vecinos del señorío: un árbol de los gobernantes que lo rodean
+y no están bajo su dominio, con el rumbo desde su capital y «por mar». Derecha despliega
+los vasallos de un soberano que tocan la frontera (y los de estos), Izquierda pliega,
+Intro abre la ficha del gobernante y Re Pág/Av Pág separa a los sueltos.
+[Menú](docs/vecinos-0.4.md), [sonda previa](docs/sonda-vecinos-0.4.md).
 
 **0.3.10: avisos del juego y Registro de mensajes (tecla M); pendiente de prueba con
 lector.**

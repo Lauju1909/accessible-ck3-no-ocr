@@ -3,13 +3,13 @@ from __future__ import annotations
 import argparse
 import ctypes
 from ctypes import wintypes
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 import threading
 import time
 from protocol import Decoder, Focus, Item, ClockState, NotificationMessage, SummaryState
-from province_model import ProvinceMessage
+from province_model import ProvinceMessage, neighbor_text
 from character_sheet_model import CAMPAIGN_NOTICES, CharacterSheetMessage, SheetOpenWatch
 import character_sheet_model as sheet_icons
 from speech import Speech
@@ -154,6 +154,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     sheet_stamp = (0, 0)
     summary_stamp = (0, 0)
     notice_stamp = (0, 0)
+    # 0.4: centros de los condados para el rumbo del menú de vecinos del señorío (Ctrl+Mayús+G).
+    neighbor_centers = manifest.get('neighbors_map', {}).get('centers', {})
     # Último aviso del juego por tipo (toast, feed): el emisor reenvía una vez el último mensaje.
     notifications: dict[str, NotificationMessage] = {}
     sheet_watch = SheetOpenWatch()
@@ -304,6 +306,12 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         if active and speech:
                             speech.say(item.speech)
                         continue
+                    if isinstance(item, CharacterSheetMessage) and item.text.startswith('AACNB~'):
+                        # 0.4: nodo del menú de vecinos: datos técnicos que la compañera convierte en voz
+                        # (rumbo desde la capital del personaje con los centros de los condados).
+                        node = neighbor_text(item.text, neighbor_centers)
+                        # Al abrir se dice la categoría («Vecinos con vasallos en la frontera») para orientarse.
+                        item = replace(item, text=f'{item.category_label}. {node}' if item.notice == 'open' and item.category_label else node)
                     if isinstance(item, NotificationMessage):
                         # Toast o entrada del feed: no cambia la pila ni el foco y no interrumpe lo que
                         # se está diciendo (decisión del jugador del 12 de octubre de 2026).

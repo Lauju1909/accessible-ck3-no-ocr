@@ -18,6 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import campaign_sheets
+import neighbors_sheet
 from gui_expr import years
 from gui_source import apply_edits, parse
 from sheet_engine import (ACTIVE, PLAIN, YES, Act, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
@@ -287,7 +288,9 @@ def adapt_window(source: str, session: str) -> str:
     for state in root.children:
         if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
             value = "'yes'" if state.get('name') == '_show' else "''"
-            edits.append((state.closing, state.closing, '\n' + set_value('aac_cs_open', value, 'on_start')))
+            # 0.4: abrir o cerrar F1 cierra el menú de vecinos que hubiera quedado pedido.
+            edits.append((state.closing, state.closing, '\n' + set_value('aac_cs_open', value, 'on_start') + '\n' +
+                          set_value(neighbors_sheet.ON, "''", 'on_start')))
     if len(edits) != 2:
         raise ValueError('Ciclo de vida de character_window no reconocido.')
     back = [b for b in root.descendants() if b.kind == '"button_back"']
@@ -297,7 +300,11 @@ def adapt_window(source: str, session: str) -> str:
         if f"CharacterWindow.SetTab('{tab}')" not in source:
             raise ValueError(f'Pestaña nativa no reconocida: {tab}')
     SHEET.check_shortcuts(tree)
-    edits.append((root.closing, root.closing, '\n' + window_widgets(session)))
+    # 0.4: vecinos del señorío (Ctrl+Mayús+G): menú encima de F1 en el contexto de la ficha; F1 cede
+    # su Escape y su Retroceso mientras está abierto.
+    edits += neighbors_sheet.native_edits(source)
+    edits.append((root.closing, root.closing,
+                  '\n' + window_widgets(session) + '\n' + neighbors_sheet.window_widgets(session)))
     return apply_edits(source, edits)
 
 

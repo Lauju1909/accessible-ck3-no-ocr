@@ -82,6 +82,9 @@ class Neighbor:
 class ProvinceMap:
     counties: dict[str, str]                 # condado -> baronía capital por defecto
     neighbors: dict[str, tuple[Neighbor, ...]]
+    # 0.4: centro de cada condado en píxeles de provinces.png (y crece hacia el sur). La
+    # compañera calcula con él el rumbo de los vecinos del señorío (menú AACNB1).
+    centers: dict[str, tuple[float, float]]
 
 
 def verify(game: Path) -> dict[str, str]:
@@ -137,7 +140,7 @@ def _sea_keys(game: Path) -> dict[int, str]:
 
 CACHE = Path(__file__).resolve().parents[1] / 'out/cache'
 # Cambiar al modificar el cálculo de vecinas o de hashes: invalida la caché en disco.
-CACHE_VERSION = 'province-map-1'
+CACHE_VERSION = 'province-map-2'
 
 
 def _cached(name: str, fingerprint: str, compute):
@@ -252,7 +255,7 @@ def _compute_map(game: Path) -> ProvinceMap:
             name = sea_keys.get(int(key[4:]), key) if kind == 'sea' else key
             result.append(Neighbor(kind, name, '' if kind == 'sea' else capitals.get(key, ''), direction(angle), angle))
         neighbors[county] = tuple(sorted(result, key=lambda n: (n.angle, n.key)))
-    return ProvinceMap(dict(capitals), neighbors)
+    return ProvinceMap(dict(capitals), neighbors, {c: centers[c] for c in capitals if c in centers})
 
 
 def murmur3(key: str, seed: int = 0) -> int:
@@ -380,15 +383,25 @@ def localization_outputs() -> list[str]:
 
 
 def write_data(game: Path, output: Path) -> ProvinceMap:
+    import neighbors_sheet as neighbors
     data = load_map(game)
-    keys = assign_keys(data, game_localization_hashes(game))
+    taken = game_localization_hashes(game)
+    keys = assign_keys(data, taken)
+    # 0.4: el menú de vecinos del señorío comparte archivos (sin cambiar el inventario del
+    # instalador); sus claves tampoco pueden repetir el hash de otra del juego o del mod.
+    used = taken | {murmur3(k) for k in keys.values()}
+    extra = [murmur3(k) for k in neighbors.TEXTS]
+    if len(set(extra)) != len(extra) or set(extra) & used:
+        raise ValueError('Colisión de hash en las claves de la sonda de vecinos.')
     target = output / CUSTOM_FILE
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(customizable_localization(data, keys), encoding='utf-8-sig')
+    target.write_text(customizable_localization(data, keys) + '\n' + neighbors.customizable_localization(),
+                      encoding='utf-8-sig')
     for relative, language in zip(localization_outputs(), LANGUAGES):
         path = output / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(localization(data, language, keys), encoding='utf-8-sig')
+        path.write_text(localization(data, language, keys) + '\n'.join(neighbors.localization_lines()) + '\n',
+                        encoding='utf-8-sig')
     return data
 
 
@@ -396,17 +409,20 @@ def custom(province: str, field: str, slot: int) -> str:
     return f"{province}.Custom('{custom_name(field, slot)}')"
 
 
-def neighbor_fields(province: str, slot: int | None) -> tuple[str, str, str, str, str]:
-    """Casilla, destino, baronía, rumbo y nombre; sin casilla, campos vacíos."""
+def neighbor_fields(province: str, slot: int | None) -> tuple[str, str, str, str, str, str]:
+    """Casilla, destino, baronía, rumbo, nombre y gobernante; sin casilla, campos vacíos."""
     if slot is None:
-        return "'-'", "'none'", "'none'", "'none'", "''"
+        return "'-'", "'none'", "'none'", "'none'", "''", "''"
     target, direction = custom(province, 'target', slot), custom(province, 'direction', slot)
     own = f'{province}.GetCounty.GetTitle.GetKey'
     sea = _any([f"EqualTo_string({direction}, '{d}:sea')" for d in DIRECTIONS])
     # Select_CString no cortocircuita: GetTitleByKey y Localize reciben siempre claves válidas.
-    title = f"GetTitleByKey(Select_CString({sea}, {own}, Select_CString(EqualTo_string({target}, 'none'), {own}, {target}))).GetNameNoTooltip"
-    name = f"Select_CString({sea}, Localize({target}), Select_CString(EqualTo_string({direction}, 'none'), '', {title}))"
-    return f"'{slot_key(slot)}'", target, custom(province, 'barony', slot), direction, name
+    county = f"GetTitleByKey(Select_CString({sea}, {own}, Select_CString(EqualTo_string({target}, 'none'), {own}, {target})))"
+    name = f"Select_CString({sea}, Localize({target}), Select_CString(EqualTo_string({direction}, 'none'), '', {county}.GetNameNoTooltip))"
+    # 0.4: gobernante del condado vecino (como Alt+X). En el mar y sin vecina el título es el
+    # propio condado (respaldo válido) y la compañera no lo dice.
+    holder = f'{county}.GetHolder.GetUINameNoTooltip'
+    return f"'{slot_key(slot)}'", target, custom(province, 'barony', slot), direction, name, holder
 
 
 def _any(conditions: list[str]) -> str:
@@ -418,7 +434,7 @@ def _any(conditions: list[str]) -> str:
 
 def wire(session: str, source: str, province: str, slot: int | None = None) -> str:
     county = f'{province}.GetCounty'
-    slot_text, target, barony, direction, name = neighbor_fields(province, slot)
+    slot_text, target, barony, direction, name, holder = neighbor_fields(province, slot)
     return join([f"'help help AACP1|{session}|'", get('aac_province_generation'), "'|'",
         get('aac_province_revision'), "'|'", get('aac_province_request'), f"'|{source}|'",
         f'UIntToString({province}.GetID)', "'|'", f'{county}.GetTitle.GetKey', "'|'",
@@ -428,6 +444,7 @@ def wire(session: str, source: str, province: str, slot: int | None = None) -> s
         "'|AAC_FAITH|'", f'{county}.GetFaith.GetNameNoTooltip',
         "'|AAC_HOLDER|'", f'{county}.GetTitle.GetHolder.GetUINameNoTooltip',
         "'|AAC_NEIGHBOR|'", name,
+        "'|AAC_NEIGHBOR_HOLDER|'", holder,
         "'|AAC_END| " + 'x' * 8192 + "'"])
 
 
@@ -571,7 +588,7 @@ def contract(data: ProvinceMap | None = None) -> dict[str, object]:
         shortcuts={'query': 'Alt+X', 'slots': 'Ctrl+Mayús+1…9 y 0; dos veces sin soltar Ctrl+Mayús selecciona'},
         slots=len(SLOTS), focus='campaign', native_view='holding_view', fallback='GetPlayer.GetCapitalLocation',
         neighbors='generated-from-map-files', order='clockwise-from-north', seas='listed-not-selectable',
-        script_effects=False, localization_hash='murmur3-x86-32')
+        script_effects=False, localization_hash='murmur3-x86-32', neighbor_holder=True)
     if data is not None:
         result.update(counties=len(data.neighbors),
                       beyond_slots=sum(len(n) > len(SLOTS) for n in data.neighbors.values()))

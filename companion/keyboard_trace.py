@@ -40,7 +40,8 @@ class KeyEdges:
             self.detail_labels.clear()
             return None
         # Ctrl+Mayús+1…0 y Alt+X de provincias; la suelta se reconoce sin modificadores.
-        province_key = self.province and ((0x30 <= code <= 0x39 and ((ctrl and shift and not alt) or code in self.province_held))
+        # 0.4: Ctrl+Mayús+G (sonda de vecinos del señorío en F1).
+        province_key = self.province and (((0x30 <= code <= 0x39 or code == 0x47) and ((ctrl and shift and not alt) or code in self.province_held))
                                           or (code == 0x58 and (alt or code in self.province_held)))
         if province_key:
             return self._province(code, message)
@@ -76,7 +77,8 @@ class KeyEdges:
         repeated = down and code in self.province_held
         (self.province_held.add if down else self.province_held.discard)(code)
         self.sequence += 1
-        return {'event': 'key_input', 'key': f'ctrl_shift_{code - 0x30}' if code != 0x58 else 'alt_x', 'phase': 'down' if down else 'up',
+        key = 'alt_x' if code == 0x58 else 'ctrl_shift_g' if code == 0x47 else f'ctrl_shift_{code - 0x30}'
+        return {'event': 'key_input', 'key': key, 'phase': 'down' if down else 'up',
                 'repeat': repeated, 'input_sequence': self.sequence}
 
 
@@ -236,7 +238,7 @@ class KeyboardTrace:
                           'keys': list(KEYS.values()) + (['alt_d'] if self.character_probe else [])
                                   + (['alt_v', 'shift_v'] if self.character_details else [])
                                   + (['g', 'backspace', 'alt_r', 'x', 'z'] if self.geography else [])
-                                  + ([f'ctrl_shift_{n}' for n in range(10)] + ['alt_x'] if self.province else [])
+                                  + ([f'ctrl_shift_{n}' for n in range(10)] + ['alt_x', 'ctrl_shift_g'] if self.province else [])
                                   + (['alt_z'] if self.summary else [])})
             self.ready.set()
             while not self.stopping.is_set():

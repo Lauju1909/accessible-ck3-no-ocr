@@ -530,9 +530,13 @@ class SheetGenerationTests(unittest.TestCase):
         after = parse(self.adapted)
         relevant = {'onclick', 'shortcut', 'enabled'}
         native = [(p.key, p.value) for b in before.descendants() for p in b.properties if p.key in relevant]
+        # 0.4: Escape y Retroceso nativos ceden mientras el menú de vecinos está abierto (enabled añadido).
+        import neighbors_sheet
+        cede = neighbors_sheet.CEDE.split(' = ', 1)[1]
         own = [(p.key, p.value) for b in after.descendants()
-               if not any((a.get('name') or '').startswith('aac_c') for a in self._ancestors(b))
-               for p in b.properties if p.key in relevant]
+               # 0.4: el menú de vecinos del señorío (Ctrl+Mayús+G) también es del mod.
+               if not any((a.get('name') or '').startswith(('aac_c', 'aac_neighbors_menu', 'aac_nb_')) for a in self._ancestors(b))
+               for p in b.properties if p.key in relevant and not (p.key == 'enabled' and p.value == cede.strip('"'))]
         self.assertEqual(own, native)
         root = next(b for b in after.children if b.get('name') == 'character_window')
         states = {s.get('name'): s for s in root.children if s.kind == 'state'}

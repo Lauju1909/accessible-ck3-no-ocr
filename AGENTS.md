@@ -1,3 +1,75 @@
+## Estado: 0.4 experimental, gobernante de las vecinas y sonda de vecinos del señorío
+
+Numeración del jugador (13 de octubre de 2026): esta entrega abre la serie **0.4**.
+Decisiones: Ctrl+Mayús+1…0 dicen también el gobernante del condado vecino; para
+Ctrl+Mayús+G, vecinos del señorío (no de la provincia) fuera del dominio del
+personaje, agrupados por niveles, con los de por mar, la forma intermedia (soberano y,
+en el detalle, su frontera), un menú propio y `setup_scope` aceptado (solo efectos de
+interfaz, lectura). Antes del menú, una sonda; el jugador pidió evaluar el rumbo.
+AACP1 añade `AAC_NEIGHBOR_HOLDER` («Condado de Maguncia, norte. Gobernante: …»; nada
+en mar o casilla vacía). Sonda (`realm_neighbors_probe.py`, AACRV1, buzón
+`aac_rv_outbox` antes de los eventos): Ctrl+Mayús+G con F1 enfocada publica una vez 94
+casillas de localización personalizable de tipo character (`Custom('AAC_RV_F3')`) con
+`ordered_neighboring_and_across_water_top_liege_realm_owner`, `ordered_vassal`,
+`character_is_realm_neighbor` y `character_is_land_realm_neighbor`: soberanos
+filtrados (F) y sin filtrar (U), su frontera (V, D), señores (L) y vecinos por nivel
+(S, LD). Comparte `aac_province_probe.txt` y `aac_province_l_*.yml` (sin cambio de
+inventario). Rumbo: la compañera lo calcula de capital a capital con los centros de
+condado del mapa (`ProvinceMap.centers`, caché `province-map-2`, manifiesto
+`realm_neighbors.centers`, +96 KB; window_character.gui +20 KB). 560 pruebas y 27 de instalación aprobadas; compilación de referencia en `out/dev-builds/final-0.4`. Comprobado técnicamente; **pendiente de instalar y de
+prueba física**: que `ordered_` funcione en `setup_scope`, la semántica de F frente a
+U, el coste y error.log. Ver docs/sonda-vecinos-0.4.md.
+Run 3ffb1866 (Harold, 1066): **`ordered_` funciona en `setup_scope`**, sin retraso notado
+y sin casillas sin resolver; F y U iguales para un rey independiente (12 de 12: había
+más); rumbos coherentes (Escocia norte, Gales oeste, Francia sureste, Bretaña suroeste).
+Fallo: `position` fuera de la lista recorta al último elemento
+(`jomini_scriptlists.cpp:406`) y repetía vecinos de frontera (Holanda tres veces); ahora
+`min = max = N` con `check_range_bounds = no` y 20 soberanos. Sin `console.cpp:1245`; los
+errores de `court_scene` de error.log son del juego. Pendiente: probar un vasallo (niveles).
+El jugador pide agrupar en listas desplegables con Intro: por tierra y ultramar, y por
+región (evaluación en docs/sonda-vecinos-0.4.md).
+Decisión siguiente del jugador: árbol **por gobernante** (soberano ▸ sus vasallos con
+frontera ▸ los vasallos de estos con frontera), tierras propias como entradas, «por mar» en
+cada entrada, dos pestañas (con algo que desplegar / sueltos), **Intro abre la ficha,
+Derecha despliega, Izquierda pliega**. Segunda sonda (146 casillas: R, A, C, H y tercer
+nivel) antes del menú; pendiente de prueba física, también con un vasallo.
+Run f6452d57: **«Sin vecinos» para todos** (Harold y el earl de Leinster): en `ordered_`,
+`max` es el final sin incluir («Max of 0 or less»); con `min = max = N` el rango estaba
+vacío. Ahora `min = N-1 max = N`. Las casillas de condados recorrían con un gobernante sin
+fijar (~50 000 errores de script); ahora solo con él fijado. Pendiente de repetir.
+Run a7047ac5: **el árbol funciona** (Harold: soberanos, duques y condes de frontera y
+tierras propias, con «por mar»; 0,06–0,1 s; sin errores del mod). C coincide con H por
+tierra y añade el mar. Corregidos: el paso del productor corría dos veces (ahora
+`aac_rv_go`) y la primera sonda tras otra partida se descartaba como repetida (la
+compañera solo descarta el mensaje entero repetido). Ossory es independiente en 1066: el
+vasallo (R0) sigue sin probar.
+Run b3d5da06: **el vasallo funciona** (Eadwin de Mercia: R0 Inglaterra con Northumbria,
+Dorset, Northamptonshire, Devon y Cornualles y las tierras propias de Harold; sin Mercia;
+ningún extranjero, coherente con un ducado interior). Instalación anterior a `aac_rv_go`:
+esas dos correcciones siguen sin probar. La sonda ha respondido a todo lo del diseño.
+**Menú de vecinos** (`neighbors_sheet.py`, AACNB1, sustituye a la sonda, que se retira):
+Ctrl+Mayús+G en F1 abre una hoja de la capa de diálogos sin ventana del juego (la abre la
+tecla y la mantiene un latido en la ficha, `aac_nb_on`; F1 cede Escape y Retroceso con
+`enabled` en sus blockoverride). Árbol por gobernantes: raíces pedidas a la ficha
+(`Custom`) e hijos de cualquier gobernante pedidos a él con la ficha como segundo alcance
+(`Custom2`, `scope:second`); el nodo es la clave de su título principal y su gobernante
+`GetTitleByKey(clave).GetHolder` (Intro abre su ficha). 102 entradas. Cursor por ruta en
+variables; lo caro al abrir y al desplegar. Derecha despliega, Izquierda pliega o sube,
+Intro ficha, Mayús+Intro menú, Re/Av Pág entre «con vasallos» y «sin vasallos». La
+compañera da el texto con rumbo (`neighbors_map.centers`). Ver docs/vecinos-0.4.md.
+Run f8564bb1: el menú funciona con Harold; **un vasallo no veía a los soberanos
+extranjeros** (`character_is_realm_neighbor` no sirve entre el vasallo de un reino y el
+soberano de otro). Ahora la frontera es la lista de condados vecinos del señorío del
+personaje (también por mar); las raíces salen de los vecinos del reino de su soberano que
+tocan su señorío. Corregidos además el «Sin datos» al abrir otra ficha (identidad = apertura;
+se cierra si la ficha cambia de personaje), la reapertura tras Escape y los restos de una
+apertura anterior. Pendiente de repetir la prueba.
+Run 5e5a6b8d: **los vasallos ya ven a los soberanos extranjeros** (Penllyn: Inglaterra;
+Suðrland: Escocia; Malcolm: Inglaterra con Northumbria), sin retraso ni errores. Corregido el
+anuncio tras Intro (hoja con `valid` = menú pedido para la ficha) y el mensaje sin categoría.
+Run df801379: **sin fallos** (Intro abre la ficha sin anuncio previo; Morgannwg ve Inglaterra,
+Deheubarth, Devon y Cornualles por mar; sin errores del mod ni `console.cpp:1245`; los de
+error.log son del juego: escenas de corte y una interacción de depuración). Commit autorizado.
 ## Estado: 0.3.10 experimental, avisos del juego y Registro de mensajes (tecla M)
 
 Evaluación en docs/evaluacion-notificaciones-2026-10-12.md. Decisiones del jugador (12 de

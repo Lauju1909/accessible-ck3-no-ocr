@@ -233,6 +233,12 @@ SHEETS = (
     SheetSpec('messages', 'messages_sheet', 'aac_ms_', 'AACMS1', 'aac_messages_outbox',
               "GetVariableSystem.HasValue('aac_ms_open', 'yes')", 'dialog', 'messages_sheet', 'messages_sheet',
               'native-messages-window/', yields=True, side='any', classes=CLASSES),
+    # 0.4: vecinos del señorío (Ctrl+Mayús+G en F1). Menú propio sin ventana del juego: lo abre la
+    # tecla y lo mantiene un latido dentro de la ficha (aac_nb_on); va encima de F1 y cede ante
+    # ventanas del juego sin lectura.
+    SheetSpec('neighbors', 'neighbors_sheet', 'aac_nb_', 'AACNB1', 'aac_neighbors_outbox',
+              "GetVariableSystem.HasValue('aac_nb_open', 'yes')", 'dialog', 'neighbors_sheet', 'neighbors_sheet',
+              'aac-neighbors-menu/', yields=True, side='any'),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),

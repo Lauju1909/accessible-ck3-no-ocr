@@ -9,7 +9,7 @@ DIRECTIONS = {'n': 'norte', 'ne': 'noreste', 'e': 'este', 'se': 'sureste',
 KINDS = ('query', 'neighbor', 'select', 'view')
 SOURCES = ('capital', 'view')
 SLOTS = ('-', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0')
-SECTIONS = ('AAC_NAME', 'AAC_CULTURE', 'AAC_FAITH', 'AAC_HOLDER', 'AAC_NEIGHBOR')
+SECTIONS = ('AAC_NAME', 'AAC_CULTURE', 'AAC_FAITH', 'AAC_HOLDER', 'AAC_NEIGHBOR', 'AAC_NEIGHBOR_HOLDER')
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,7 @@ class ProvinceMessage:
     faith: str
     holder: str
     neighbor_name: str
+    neighbor_holder: str = ''   # 0.4: gobernante del condado vecino
 
     @property
     def speech(self) -> str:
@@ -43,7 +44,9 @@ class ProvinceMessage:
                 # La selección válida abre la vista y no publica: aquí solo llega lo no seleccionable.
                 return f'{self.neighbor_name} no se puede seleccionar.'
             sea = ', por mar' if self.passage == 'mar' else ''
-            return f'{self.neighbor_name}, {DIRECTIONS[self.direction]}{sea}.'
+            # 0.4: el gobernante de la vecina, como en Alt+X («tú» si es tuya).
+            holder = f' Gobernante: {self.neighbor_holder}.' if self.neighbor_holder else ''
+            return f'{self.neighbor_name}, {DIRECTIONS[self.direction]}{sea}.{holder}'
         holder = self.holder or 'sin gobernante'
         return f'{self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
 
@@ -80,8 +83,64 @@ def parse_province(payload: bytes, session: str) -> ProvinceMessage | None:
             valid = re.fullmatch(r'c_[\w-]+', neighbor) and re.fullmatch(r'b_[\w-]+', barony)
         if not valid:
             raise ValueError('Vecina AACP1 inválida.')
-    name, culture, faith, holder, neighbor_name = (_clean_description(t).strip() for t in texts)
-    if not name or len(name) > 256 or any('|' in t for t in (name, culture, faith, holder, neighbor_name)):
+    name, culture, faith, holder, neighbor_name, neighbor_holder = (_clean_description(t).strip() for t in texts)
+    if not name or len(name) > 256 or any('|' in t for t in (name, culture, faith, holder, neighbor_name, neighbor_holder)):
         raise ValueError('Texto AACP1 inválido.')
+    # El mar y la casilla vacía llevan el gobernante del propio condado (respaldo de la GUI).
+    if direction == 'none' or passage == 'sea':
+        neighbor_holder = ''
     return ProvinceMessage(sid, len(gen), len(rev), kind, source, int(province), county, slot, neighbor,
-                           barony, direction, passage, name, culture, faith, holder, neighbor_name)
+                           barony, direction, passage, name, culture, faith, holder, neighbor_name, neighbor_holder)
+
+
+# --- 0.4: vecinos del señorío (menú AACNB1, Ctrl+Mayús+G en F1) ---------------------------
+import math
+
+
+def bearing(centers: dict[str, list[float]], origin: str, target: str) -> str:
+    """Rumbo de 45° entre los centros de dos condados (la imagen crece hacia el sur)."""
+    if origin not in centers or target not in centers or origin == target:
+        return ''
+    (x0, y0), (x, y) = centers[origin], centers[target]
+    angle = math.degrees(math.atan2(x - x0, y0 - y)) % 360
+    return DIRECTIONS[('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')[int(((angle + 22.5) % 360) // 45)]]
+
+
+def _count(value: str, one: str, many: str) -> str:
+    if value.endswith('+'):
+        return f'más de {value[:-1]} {many}'
+    return f'{value} {one if value == "1" else many}'
+
+
+def neighbor_text(text: str, centers: dict[str, list[float]]) -> str:
+    """Nodo del menú de vecinos: «AACNB~capital~nivel~tipo~estado~vasallos~condados~título~gobernante~capital~paso».
+
+    Persona: «Rey Malcolm III de Escocia, norte, 3 vasallos y 2 condados propios, plegado.»
+    Condado propio: «Condado de Gowrie, norte, por mar.» El rumbo va de la capital del
+    personaje de la ficha a la capital del nodo (o al condado). Un texto que no encaja se
+    devuelve sin la cabecera técnica.
+    """
+    fields = text.split('~')
+    if len(fields) >= 8 and fields[7] in ('-', ''):
+        return 'Sin datos de este vecino.'
+    if len(fields) != 11 or fields[0] != 'AACNB':
+        return text.removeprefix('AACNB~')
+    _, origin, _, kind, state, vassals, counties, title, ruler, capital, passage = fields
+    if title == '-' or not title:
+        return 'Sin datos de este vecino.'
+    parts = [title if kind == 'c' else ruler]
+    direction = bearing(centers, origin, capital)
+    if direction:
+        parts.append(direction)
+    if passage == 'mar':
+        parts.append('por mar')
+    elif passage == 'senor' and kind != 'c':
+        parts.append('su señor')
+    if state in ('des', 'ple'):
+        found = [_count(vassals, 'vasallo', 'vasallos') if vassals not in ('0', '-') else '',
+                 _count(counties, 'condado propio', 'condados propios') if counties not in ('0', '-') else '']
+        found = [f for f in found if f]
+        if found:
+            parts.append(' y '.join(found))
+        parts.append('desplegado' if state == 'des' else 'plegado')
+    return ', '.join(parts) + '.'

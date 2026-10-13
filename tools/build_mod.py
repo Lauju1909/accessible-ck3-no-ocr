@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.3.10-experimental'
+VERSION = '0.4-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -467,6 +467,10 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['campaign_summary'] = summary_contract() if details else {'enabled': False}
     from notifications import contract as notifications_contract
     manifest['notifications'] = notifications_contract() if details else {'enabled': False}
+    # 0.4: centros de los condados (provinces.png) para el rumbo de los vecinos del señorío (Ctrl+Mayús+G).
+    manifest['neighbors_map'] = ({'enabled': True, 'centers': {county: [round(x), round(y)] for county, (x, y)
+                                                              in sorted(province_map.centers.items())}}
+                                 if details else {'enabled': False})
     manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}
     manifest['game_version'] = GAME_VERSION
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}

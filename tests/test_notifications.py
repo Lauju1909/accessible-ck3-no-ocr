@@ -306,7 +306,8 @@ class MessagesSheetTests(unittest.TestCase):
 
     def test_registered_as_the_last_dialog(self):
         spec = ms.SPEC
-        self.assertEqual(campaign_sheets.layer('dialog')[-1], spec)
+        # 0.4: el menú de vecinos (sin ventana del juego) va detrás: los mensajes ganan si se abren encima.
+        self.assertEqual(campaign_sheets.layer('dialog')[-2:], (spec, campaign_sheets.spec('neighbors')))
         entry = campaign_sheets.manifest_entry(spec, ms.contract())
         self.assertEqual(entry['protocol'], 'AACMS1')
         for name in ms.VARIABLES:
