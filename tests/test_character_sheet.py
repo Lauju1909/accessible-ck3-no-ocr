@@ -104,7 +104,10 @@ class SheetTests(unittest.TestCase):
             GetLegitimacyLevel=Obj(GetIndex=3), GetLegitimacyType=Obj(GetLevels=[0] * 6), ShouldShowLegitimacy=True,
             HasBarterGoods=False, GetCurrency=lambda key: 0, GetBarterGoodsTooltipWithBalance='',
             GetDomainSize=5, GetDomainLimit=6, GetDomainLimitTooltip='', GetMaxSpouses=1, GetMaxConsorts=0,
-            CalcUnusedSecondarySpouseSlots=0, IsAdult=True, GetLiege=INVALID)
+            CalcUnusedSecondarySpouseSlots=0, IsAdult=True, GetLiege=INVALID,
+            # 0.4.3: enfoque del elemento «Estilo de vida» de Identidad.
+            GetFocus=Obj(IsValid=True, GetNameNoTooltip='Asuntos exteriores'), PlayerCanManageFocus=True,
+            GetTotalPerkPoints=1)
 
     def make_window(self):
         sheet = self
@@ -120,7 +123,8 @@ class SheetTests(unittest.TestCase):
                    GetParents=sheet.lists['CharacterWindow.GetParents'], GetGrandparents=[],
                    GetSecondarySpouses=[], GetConcubines=[], GetChildren=sheet.children, GetSiblings=[],
                    GetRelationsOfType=lambda relation: [], CalcUnusedRelationSlots=lambda relation, n: 2,
-                   GetCourt=Obj(GetList=[]), GetVassals=Obj(GetList=[]), GetReligiousSubordinates=Obj(GetList=[]))
+                   GetCourt=Obj(GetList=[]), GetVassals=Obj(GetList=[]), GetReligiousSubordinates=Obj(GetList=[]),
+                   CanClickFocusButton=True, GetFocusButtonTooltip='Clic para ver el estilo de vida')
 
     # --- utilidades del simulador ---
     def blocks(self, source):
@@ -254,6 +258,31 @@ class SheetTests(unittest.TestCase):
         item = self.publish()
         self.assertTrue(item.detail)
         self.assertEqual(item.speech, 'Nació en 1015')
+
+    def test_lifestyle_element_and_ctrl_shift_l(self):
+        """0.4.3: «Estilo de vida» en Identidad y Ctrl+Mayús+L hacen el clic del botón nativo."""
+        self.claim()
+        self.publish()
+        self.e.values['aac_cs_cursor'] = 'focus'
+        self.assertEqual(self.publish().speech, 'Estilo de vida: Asuntos exteriores, 1 don por desbloquear. Intro para abrir.')
+        clicks = []
+        window = self.e.environment['CharacterWindow']
+
+        class Window(Obj):
+            @property
+            def OnClickFocusButton(self):
+                clicks.append('focus')
+        self.e.environment['CharacterWindow'] = Window(**window.__dict__)
+        self.press('aac_cs_focus_key', IsCtrlDown=True, IsShiftDown=True)
+        self.assertEqual(clicks, ['focus'])
+        # Ctrl+L a secas es del modo de mapa de leyendas: la tecla de la hoja no actúa.
+        context = {'IsAltDown': False, 'IsCtrlDown': True, 'IsShiftDown': False}
+        self.assertFalse(self.evaluate(self.window['aac_cs_focus_key'].get('enabled'), **context))
+        # Con el botón nativo deshabilitado se dice su motivo.
+        self.e.environment['CharacterWindow'] = Window(**{**window.__dict__, 'CanClickFocusButton': False})
+        self.press('aac_cs_focus_key_refused', IsCtrlDown=True, IsShiftDown=True)
+        self.assertEqual(clicks, ['focus'])
+        self.assertEqual(self.e.values['aac_cs_said'], 'Clic para ver el estilo de vida')
 
     def test_page_down_enters_rows_and_rows_cross_segments(self):
         self.claim()
@@ -532,11 +561,11 @@ class SheetGenerationTests(unittest.TestCase):
         native = [(p.key, p.value) for b in before.descendants() for p in b.properties if p.key in relevant]
         # 0.4: Escape y Retroceso nativos ceden mientras el menú de vecinos está abierto (enabled añadido).
         import neighbors_sheet
-        cede = neighbors_sheet.CEDE.split(' = ', 1)[1]
+        cedes = {c.split(' = ', 1)[1].strip('"') for c in (neighbors_sheet.CEDE, neighbors_sheet.CEDE_BACK)}
         own = [(p.key, p.value) for b in after.descendants()
                # 0.4: el menú de vecinos del señorío (Ctrl+Mayús+G) también es del mod.
                if not any((a.get('name') or '').startswith(('aac_c', 'aac_neighbors_menu', 'aac_nb_')) for a in self._ancestors(b))
-               for p in b.properties if p.key in relevant and not (p.key == 'enabled' and p.value == cede.strip('"'))]
+               for p in b.properties if p.key in relevant and not (p.key == 'enabled' and p.value in cedes)]
         self.assertEqual(own, native)
         root = next(b for b in after.children if b.get('name') == 'character_window')
         states = {s.get('name'): s for s in root.children if s.kind == 'state'}

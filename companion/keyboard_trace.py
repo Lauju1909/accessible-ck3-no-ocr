@@ -15,7 +15,9 @@ KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x
         # 0.4.1: W (Alt+W abre Ver guerra; Ctrl+Mayús+W, la lista de guerras). El run 81c11cf2 no las registró.
         0x57: 'w',
         # 0.4.1: F1 (run 1db2f766: tras declarar guerra no se sabía si el juego seguía respondiendo).
-        0x70: 'f1'}
+        0x70: 'f1',
+        # 0.4.3: L (Ctrl+Mayús+L abre el estilo de vida; el run fbd78cb3 no la registró).
+        0x4C: 'l'}
 DOWN = (0x100, 0x104)
 UP = (0x101, 0x105)
 

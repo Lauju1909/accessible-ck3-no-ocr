@@ -1,10 +1,11 @@
 # Ventanas del juego aún sin lectura — inventario del 12 de octubre de 2026
 
-Estado tras 0.4.1 (commit `bbe77a3`; actualizado el 14 de octubre de 2026, el inventario
+Estado tras 0.4.2 (commit `36ad961`; actualizado el 14 de octubre de 2026, el inventario
 original era de 0.3.8, commit `3545082`). CK3 1.20.0.3. Sirve para elegir las próximas
-entregas. En curso: **llamar a la guerra e intervenir en una guerra** (0.4.2, implementada e
-instalada, sin probar en partida por falta de un aliado al que llamar;
-docs/llamar-intervenir-guerra-0.4.2.md, «Sin probar en partida»).
+entregas. **Llamar a la guerra e intervenir en una guerra** están hechas en 0.4.2 (sin
+probar en partida por falta de un aliado al que llamar; docs/llamar-intervenir-guerra-0.4.2.md,
+«Sin probar en partida»). **Estilo de vida y enfoque de educación**, hechos en 0.4.3
+(docs/estilo-de-vida-0.4.3.md; probados en partida en parte).
 
 ## Cómo leer las cifras
 
@@ -35,6 +36,8 @@ docs/llamar-intervenir-guerra-0.4.2.md, «Sin probar en partida»).
 | Avisos del juego (toasts y feed) y Registro de mensajes (M, Ctrl+2) | `hud.gui`, `window_message_settings.gui` | 0.3.10 |
 | Vecinos del señorío (Ctrl+Mayús+G en F1, menú propio) | — | 0.4 |
 | Declarar guerra, Ver guerra / Ofrecer paz (Alt+W) y lista de guerras (Ctrl+Mayús+W, menú propio) | `interaction_declare_war.gui`, `window_war_overview.gui`, `hud.gui` (`bottom_bar`) | 0.4.1 |
+| Llamar a la guerra (6 interacciones) e intervenir en una guerra (6), también desde Pistas | `interaction_call_ally.gui`, `interaction_interfere_in_war.gui` | 0.4.2 |
+| Estilo de vida y enfoque de educación (Ctrl+Mayús+L en F1, elemento de Identidad) | `window_character_lifestyle.gui`, `window_character_focus.gui` | 0.4.3 |
 | Eventos | `event_windows/*` | 0.2.x |
 | Pistas y alertas (Tab), reloj, resumen (Alt+Z) | `hud.gui` | 0.2.5–0.3.1 |
 
@@ -52,16 +55,14 @@ docs/guerra-0.4.1.md, «Sin probar en partida».
 ## 1. Ventanas especiales de interacción
 
 Las que el menú de interacciones (0.3.8) abre y hoy se anuncian como «Ventana del
-juego sin lectura». Quedan **41 interacciones** de las 558 (declarar guerra y Ver
-guerra ya se leen, 0.4.1). Todas comparten con la genérica el contexto
+juego sin lectura». Quedan **29 interacciones** de las 558 (declarar guerra y Ver
+guerra se leen desde 0.4.1; llamar a la guerra e intervenir, desde 0.4.2). Todas comparten con la genérica el contexto
 `CharacterInteractionConfirmationWindow` (quién y a quién, respuesta, coste, enviar),
 así que cada una solo necesita sus piezas propias.
 
 | Ventana | Archivo | Interacciones | Acciones | Listas | Qué tiene de propio |
 |---|---|---:|---:|---:|---|
 | **Modificar pacto de vasallaje** | `interaction_modify_vassal_window.gui` | 8 | 6 | 12 | Las obligaciones del pacto (impuestos, levas, derechos…), cada una con sus niveles; la mayor en listas |
-| **Llamar a la guerra** (0.4.2, sin probar en partida) | `interaction_call_ally.gui` | 6 | 3 | 1 | Elegir la guerra. También la abren cuatro alertas de Pistas (Tab): llamar a un aliado, a un miembro de la dinastía, de la casa o a un tributario |
-| **Unirse o intervenir en una guerra** (0.4.2, sin probar en partida) | `interaction_interfere_in_war.gui` | 6 | 3 | 1 | Elegir la guerra (con el icono del casus belli). La abre también la alerta de Pistas de la gran campaña (`join_war_interaction`) |
 | Revocar título | `interaction_revoke_title.gui` | 3 | 2 | 0 | Elegir el título |
 | Otorgar o retraer vasallo | `interaction_transfer_vassal.gui` | 3 | 2 | 0 | Elegir el vasallo |
 | Conceder títulos | `interaction_grant_titles.gui` | 2 | 5 | 1 | Lista de títulos que se pueden conceder |
@@ -78,12 +79,6 @@ Interacciones de cada ventana:
   Modificar pacto de vasallaje (nómadas, como señor), Solicitar un cambio de pacto
   (nómadas, como vasallo), Imponer cambio de pacto (a un tributario), Solicitar un
   cambio de pacto (como tributario).
-- **Llamar a la guerra** (6): Llamar a la guerra, Llamar a seguidor a la guerra,
-  Llamar a miembro de la dinastía, Llamar a miembro de la casa, Pedir asistencia
-  militar y `bargain_fealty_interaction` (sin nombre propio en la localización española).
-- **Intervenir en una guerra** (6): Ofrecer unirse a la guerra, Proteger vasallo,
-  Detener guerra de vasallos, Exigir la rendición en guerra de vasallos, Ofrecer
-  asistencia militar, Imponer tregua.
 - **Revocar título** (3): Revocar título, Revocar título como diarca, Exigir tierra de
   pastos.
 - **Otorgar o retraer vasallo** (3): Otorgar vasallo, Retraer vasallo, Retraer
@@ -117,7 +112,6 @@ lectura».
 | Leyendas | `window_legends.gui` | 16 | 10 | Situaciones (Ctrl+2); L |
 | Epidemias | `window_epidemics.gui` | 16 | 8 | Situaciones (Ctrl+3); P |
 | Añadir miembros a una facción | `window_intrigue_potential_faction_member.gui` | 1 | 0 | F7 («Añadir miembros», `FactionItem.ShowPotentialMembers`) |
-| Estilo de vida y foco | `window_character_lifestyle.gui`, `window_character_focus.gui` | 7 + 7 | 6 + 0 | Botones de F1 (sin tecla en el mod) |
 | Dinastía y casa | `window_dynasty_house.gui` | 22 | 16 | Casa en F1 (sin tecla en el mod) |
 | Artefactos | `window_inventory.gui`, `window_artifact_details.gui` | 26 + 10 | 6 + 2 | F1 (sin tecla en el mod) |
 
@@ -155,13 +149,14 @@ ya declarada.
 | Resultado de la guerra | `window_war_results.gui` | 2 | 0 | Al terminar la guerra |
 | Guerra declarada | `window_war_declared_overview.gui` | 1 | 1 | Por comprobar (resumen al empezar una guerra) |
 
-## Prioridades sugeridas (actualizadas tras 0.4.1)
+## Prioridades sugeridas (actualizadas tras 0.4.3)
 
-Hechas: propuestas recibidas y memorias (0.3.9), declarar guerra y Ver guerra (0.4.1).
+Hechas: propuestas recibidas y memorias (0.3.9), declarar guerra y Ver guerra (0.4.1),
+llamar a la guerra e intervenir en una guerra (0.4.2), estilo de vida y enfoque de
+educación (0.4.3).
 
-1. **Llamar a la guerra e intervenir en una guerra** (0.4.2, implementada): 12
-   interacciones y cinco alertas de Pistas; cierran el ciclo de 0.4.1 (declarada la
-   guerra, el juego propone llamar a los aliados y hoy no se puede).
+1. **Calcular la cesión ante ventanas nativas una vez por pulso** (mejora del motor):
+   `NATIVE_BLOCKER` (≈7 KB) se repite 151 veces en `hud.gui` (≈1,07 MB de 3,12 MB).
 2. **Ejército** (barra lateral): sin él una guerra declarada no se puede librar.
    Mover tropas por el mapa sin ratón necesitará un estudio propio.
 3. **Modificar pacto de vasallaje**: la que más interacciones abre (8) y más listas tiene.
@@ -174,12 +169,14 @@ Hechas: propuestas recibidas y memorias (0.3.9), declarar guerra y Ver guerra (0
 
 ## Apéndice: todas las ventanas sin lectura
 
-Estado tras 0.4.1: 135 archivos `window_*.gui` e `interaction_*.gui` sin lectura (eran
-142 tras 0.3.8; se retiran declarar guerra, Ver guerra, memorias y las cuatro
-propuestas; Configuración de mensajes sigue, marcada como parcial), sin contar los ya
-leídos, los parciales y los de depuración o edición (`window_situation_debug.gui`,
-`window_situation_participation_debug.gui`, `window_court_scene_editor.gui`,
-`window_royal_court_screenshot.gui`). Suman unas 1259 acciones distintas (eran 1311).
+Estado tras 0.4.3: 131 archivos `window_*.gui` e `interaction_*.gui` sin lectura (135 tras
+0.4.1, al retirar declarar guerra, Ver guerra, memorias y las cuatro propuestas; 142 tras
+0.3.8; 0.4.2 retira llamar a la guerra e intervenir y 0.4.3 el estilo de vida y el enfoque de
+educación; Configuración de mensajes sigue, marcada
+como parcial), sin contar los ya leídos, los parciales y los de depuración o edición
+(`window_situation_debug.gui`, `window_situation_participation_debug.gui`,
+`window_court_scene_editor.gui`, `window_royal_court_screenshot.gui`). Suman unas 1239
+acciones distintas (1253 tras 0.4.2, 1259 tras 0.4.1, 1311 tras 0.3.8).
 Ordenados por acciones.
 
 | Archivo | Acciones | Listas | Líneas |
@@ -233,8 +230,6 @@ Ordenados por acciones.
 | `window_legend_creation.gui` | 8 | 0 | 323 |
 | `window_task_contract.gui` | 8 | 0 | 985 |
 | `window_activity_intent_selection.gui` | 7 | 2 | 466 |
-| `window_character_focus.gui` | 7 | 0 | 309 |
-| `window_character_lifestyle.gui` | 7 | 6 | 1620 |
 | `window_court_positions.gui` | 7 | 4 | 1142 |
 | `window_manage_tax_slots.gui` | 7 | 1 | 787 |
 | `window_struggle_involvement.gui` | 7 | 3 | 635 |
@@ -264,10 +259,8 @@ Ordenados por acciones.
 | `window_situation_participation.gui` | 4 | 2 | 357 |
 | `window_tax_slot_assign_vassal.gui` | 4 | 1 | 629 |
 | `interaction_blackmail.gui` | 3 | 1 | 177 |
-| `interaction_call_ally.gui` | 3 | 1 | 163 |
 | `interaction_council_task.gui` | 3 | 1 | 316 |
 | `interaction_court_task.gui` | 3 | 1 | 345 |
-| `interaction_interfere_in_war.gui` | 3 | 1 | 159 |
 | `window_accolade_attribute_selection.gui` | 3 | 1 | 160 |
 | `window_activity_guest_list.gui` | 3 | 5 | 621 |
 | `window_army_select_commander.gui` | 3 | 2 | 330 |

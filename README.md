@@ -1,4 +1,15 @@
-# Alfred's Accessible CK3 — 0.4.2 experimental
+# Alfred's Accessible CK3 — 0.4.3 experimental
+
+**0.4.3: estilo de vida y enfoque de educación; probado en parte con lector.**
+En la ficha (F1), **Ctrl+Mayús+L** abre el estilo de vida del personaje (o, si es un niño, su
+enfoque de educación); Identidad dice además «Estilo de vida: Asuntos exteriores, 1 don por
+desbloquear» y lo abre con Intro. En la ventana se leen los estilos de vida (Intro abre uno),
+la experiencia y el tiempo hasta el siguiente don (Mayús+V), los enfoques y los tres árboles
+de dones de cada estilo, don a don («disponible», «bloqueado», con el motivo del juego en
+Mayús+V). **Ctrl+Intro** elige un enfoque, desbloquea un don o reinicia los dones, y la
+confirmación del juego se lee. En la educación de un niño, Intro selecciona uno de los cinco
+enfoques y Ctrl+Intro lo elige. Ctrl+L sigue siendo el modo de mapa de leyendas del juego.
+[Diseño](docs/estilo-de-vida-0.4.3.md).
 
 **0.4.2: llamar a la guerra e intervenir en una guerra; pendiente de prueba con lector.**
 «Llamar a la guerra» (y llamar a la dinastía, a la casa, pedir asistencia militar…) y

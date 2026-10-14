@@ -7,6 +7,13 @@ interacciones se abren con el clic secundario sobre un retrato y que van por
 categorías, pero no describe el menú ni la barra lateral; lo técnico sale de los
 archivos del juego).
 
+> **Actualización (14 de octubre de 2026):** esta evaluación es anterior a 0.3.8.
+> Lo que aquí figura como pendiente ya está hecho: el menú de interacciones y la
+> barra lateral (0.3.8), memorias (0.3.9), **declarar guerra** y Ver guerra /
+> Ofrecer paz (0.4.1, docs/guerra-0.4.1.md) y **llamar a la guerra e intervenir en
+> una guerra** (0.4.2, docs/llamar-intervenir-guerra-0.4.2.md). El estado vigente de
+> las ventanas pendientes está en docs/ventanas-sin-accesibilidad-2026-10-12.md.
+
 ## Punto de partida
 
 0.3.7 ya lee la **ventana** de una interacción (genérica, AACB1) y el matrimonio
@@ -97,7 +104,8 @@ Ventanas de destino:
   `concubine_list`, `council_task_interaction`, `court_task_interaction`,
   `create_claimant_faction_against`, `grant_titles`, `offer_peace` (2 cada una),
   **`declare_war`** (1) y `migration` (1). Se anuncian como «lectura pendiente» y
-  la hoja cede, como hoy.
+  la hoja cede, como hoy. (Actualización: `declare_war` y `offer_peace` se leen
+  desde 0.4.1; `call_ally` e `interfere_in_war`, desde 0.4.2.)
 - **Declarar guerra** (`interaction_declare_war.gui`, `DeclareWarInteractionWindow`):
   fuerzas y oro comparados, posible intervención del señor superior, casus belli
   (`GetCasusBelliItems`, `CasusBelliItem.OnClick`), títulos objetivo
@@ -219,3 +227,5 @@ Ventanas de destino:
 2. **0.3.8**: menú de interacciones (con títeres) y barra lateral.
 3. **0.3.9**: declarar guerra y memorias.
 4. Después: el resto de ventanas propias de interacción.
+
+Hecho: el menú y la barra en 0.3.8, memorias en 0.3.9, declarar guerra en 0.4.1, llamar a la guerra e intervenir en 0.4.2.

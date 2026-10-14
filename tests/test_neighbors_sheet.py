@@ -272,7 +272,8 @@ class MenuTests(unittest.TestCase):
         source = (GAME / 'game/gui/window_character.gui').read_text(encoding='utf-8-sig')
         from gui_source import apply_edits
         adapted = apply_edits(source, nb.native_edits(source))
-        self.assertEqual(adapted.count(nb.CEDE), 2)
+        self.assertEqual(adapted.count(nb.CEDE), 1)
+        self.assertEqual(adapted.count(nb.CEDE_BACK), 1)
         self.e.values['aac_campaign_focus'] = 'campaign'
         self.e.environment.update(IsCtrlDown=True, IsShiftDown=True)
         self.assertFalse(self.enabled(f'{P}open_key'))
@@ -342,7 +343,8 @@ class GenerationTests(unittest.TestCase):
             character = (output / 'gui/window_character.gui').read_text(encoding='utf-8-sig')
             self.assertIn(f'{P}open_key', character)
             self.assertIn(f'help help AACNB1|{session}|', character)
-            self.assertEqual(character.count(nb.CEDE), 2)
+            self.assertEqual(character.count(nb.CEDE), 1)
+            self.assertEqual(character.count(nb.CEDE_BACK), 1)
             custom = (output / provinces.CUSTOM_FILE).read_text(encoding='utf-8-sig')
             self.assertIn('AAC_PROVINCE_TARGET_1 = {', custom)
             self.assertIn('AAC_NB_kv12 = {', custom)
@@ -351,7 +353,7 @@ class GenerationTests(unittest.TestCase):
             manifest = json.loads((output / 'aac-manifest.json').read_text(encoding='utf-8-sig'))
             self.assertIn('neighbors_sheet', manifest['sheets'])
             self.assertIn('c_middlesex', manifest['neighbors_map']['centers'])
-            self.assertEqual(manifest['version'], '0.4.2-experimental')
+            self.assertEqual(manifest['version'], '0.4.3-experimental')
 
 
 if __name__ == '__main__':

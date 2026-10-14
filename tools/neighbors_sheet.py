@@ -52,6 +52,13 @@ P1, P2K, P2I, P3K, P3I = (f'{P}{n}' for n in ('p1', 'p2k', 'p2i', 'p3k', 'p3i'))
 TEXT, PK, DIRTY = f'{P}text', f'{P}pk', f'{P}dirty'
 CATEGORIES_KEYS = ('tree', 'loose')
 CEDE = f'enabled = "[Not(GetVariableSystem.HasValue(\'{ON}\', \'yes\'))]"'
+# 0.4.3 (run 4c4eb782): con el enfoque de educación abierto encima de F1 (la ventana no tiene
+# retroceso), Retroceso llegó al botón nativo de F1: la ficha volvió al personaje anterior sin
+# anunciarse y el Escape siguiente cerró F1 en vez de la ventana de educación. Retroceso de F1
+# cede también mientras una hoja de la capa de diálogos tiene el foco.
+OVER_F1 = any_of([f"GetVariableSystem.HasValue('aac_campaign_focus', '{s.focus}')"
+                  for s in campaign_sheets.layer('dialog') if s.focus != SPEC.focus])
+CEDE_BACK = f'enabled = "[Not(Or(GetVariableSystem.HasValue(\'{ON}\', \'yes\'), {OVER_F1}))]"'
 
 # --- localización personalizable -------------------------------------------------------
 ORDER = 'order_by = { value = highest_held_title_tier multiply = 100000 add = sub_realm_size }'
@@ -619,11 +626,12 @@ def native_edits(source: str) -> list[tuple[int, int, str]]:
     """
     root = next(b for b in parse(source).children if b.kind == 'window' and b.get('name') == 'character_window')
     edits = []
-    for name, marker in (('"button_close"', '[CharacterWindow.Close]'), ('"button_back"', '[OpenFromViewHistory]')):
+    for name, marker, cede in (('"button_close"', '[CharacterWindow.Close]', CEDE),
+                               ('"button_back"', '[OpenFromViewHistory]', CEDE_BACK)):
         blocks = [b for b in root.descendants() if b.kind == name and marker in source[b.opening:b.closing]]
         if len(blocks) != 1:
             raise ValueError(f'Bloque nativo {name} de character_window no reconocido.')
-        edits.append((blocks[0].closing, blocks[0].closing, f'\n{CEDE}\n'))
+        edits.append((blocks[0].closing, blocks[0].closing, f'\n{cede}\n'))
     return edits
 
 

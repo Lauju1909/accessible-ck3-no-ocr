@@ -139,13 +139,19 @@ class CharacterSheetMessage:
         if self.notice == 'tab' and self.tab_label:
             parts.append(f'Pestaña {capitalized(self.tab_label)}')
         # Poca verbosidad: la categoría que se llama como su pestaña («Dominio») no se repite.
-        if self.notice in ('category', 'tab') and self.category_label and not (
+        # 0.4.3 (run fbd78cb3): la categoría que se llama como su primer elemento (el título de una
+        # confirmación o del enfoque de educación) se oía dos veces: «Elegir enfoque de educación.
+        # Elegir enfoque de educación».
+        same = self.category_label.rstrip('.').casefold() == self.text.rstrip('.').casefold()
+        if self.notice in ('category', 'tab') and self.category_label and not same and not (
                 self.notice == 'tab' and self.category_label.casefold() == self.tab_label.casefold()):
             parts.append(capitalized(self.category_label))
         parts.append(self.text)
         if self.kind == 'row' and self.notice in ('open', 'category', 'tab'):
             parts.append(f'{self.index + 1} de {self.count}')
-        return '. '.join(part.rstrip('.') for part in parts if part) + '.'
+        # Run fbd78cb3: una descripción del juego acabada en punto y seguida de otra («…guerras..
+        # Gracias a tu educación…»).
+        return DOUBLE_STOP.sub('.', '. '.join(part.rstrip('.') for part in parts if part) + '.')
 
 
     @property

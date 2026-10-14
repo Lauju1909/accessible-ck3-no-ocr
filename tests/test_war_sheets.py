@@ -569,7 +569,9 @@ class RegistryTests(unittest.TestCase):
                 self.assertFalse(shown(block.get('visible'), **{flag: 'yes'}), block.get('name'))
         self.assertTrue(all(shown(b.get('visible'), mode=True) for b in natives))
         # 0.4.2: llamar a la guerra e intervenir lo declaran desde el principio (decisión del jugador).
-        self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.gui_mode], ['declare_war', 'war_choice', 'war_overview'])
+        # 0.4.3: el estilo de vida y el enfoque de educación también.
+        self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.gui_mode],
+                         ['lifestyle', 'education_focus', 'declare_war', 'war_choice', 'war_overview'])
 
     def test_windows_are_already_event_outputs(self):
         """Las dos ventanas ya las adapta la capa de eventos: no cambia el inventario del instalador."""

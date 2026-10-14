@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.4.2-experimental'
+VERSION = '0.4.3-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -424,15 +424,16 @@ def generate(game: Path, output: Path, session: str, test: bool,
         hud = keep_meta_info(adapt_hud_probe(hud, session))
     # El instalador gestiona un inventario fijo (dev-common.ps1): sin hojas (sondas), el
     # detalle de decisión, el nombramiento de consejero (0.3.6), el matrimonio y dos ventanas de
-    # situación (0.3.7), las propuestas y las memorias (0.3.9) y llamar a la guerra e intervenir
-    # (0.4.2) salen sin adaptar, como
+    # situación (0.3.7), las propuestas y las memorias (0.3.9), llamar a la guerra e intervenir
+    # (0.4.2) y el enfoque de educación (0.4.3) salen sin adaptar, como
     # las salidas de eventos desactivadas.
     if not details:
         for name in ('window_decisions_detail.gui', 'window_council_potential_councillor.gui', 'interaction_marriage.gui',
                      'window_situation.gui', 'window_tgp_natural_disaster.gui', 'interaction_notification_window.gui',
                      'interaction_interfere_in_war_notification.gui', 'interaction_marriage_notification_window.gui',
                      'interaction_call_ally_notification_window.gui', 'window_memories.gui',
-                     'interaction_call_ally.gui', 'interaction_interfere_in_war.gui'):
+                     'interaction_call_ally.gui', 'interaction_interfere_in_war.gui',
+                     'window_character_focus.gui'):
             (output/'gui'/name).write_text((game/'game/gui'/name).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,

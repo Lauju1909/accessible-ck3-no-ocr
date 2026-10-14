@@ -19,7 +19,7 @@ from pathlib import Path
 
 import campaign_sheets
 import neighbors_sheet
-from gui_expr import years
+from gui_expr import ONE, ZERO, years
 from gui_source import apply_edits, parse
 from sheet_engine import (ACTIVE, PLAIN, YES, Act, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
                           signed, window_output)
@@ -137,6 +137,20 @@ PERSONS = (
 PERSONS = tuple(replace(s, detail=f'{s.person}.GetRelationToStringExtended(GetPlayer)') for s in PERSONS)
 INFLUENCE = f"{W}.GetGovernment.HasGovernmentFlag('government_has_influence')"
 WARD_SLOTS = "CharacterWindow.CalcUnusedRelationSlots(GetRelation('ward'), '(int32)2')"
+# 0.4.3: botón de estilo de vida de la cabecera (open_focus_button). El juego decide qué abre:
+# el estilo de vida de un adulto o el enfoque de educación de un niño (lifestyle_sheet y
+# education_focus_sheet). Decisión del jugador: elemento de Identidad y Ctrl+Mayús+L.
+FOCUS_SHOWN = f'Or({W}.GetFocus.IsValid, {W}.PlayerCanManageFocus)'
+FOCUS_OPEN = f'And({FOCUS_SHOWN}, CharacterWindow.CanClickFocusButton)'
+FOCUS_REFUSAL = ("Select_CString(" + FOCUS_SHOWN + ", CharacterWindow.GetFocusButtonTooltip, "
+                 "'Este personaje no tiene estilo de vida ni enfoque.')")
+OPEN_FOCUS = Act('CharacterWindow.OnClickFocusButton', enabled='CharacterWindow.CanClickFocusButton',
+                 reason='CharacterWindow.GetFocusButtonTooltip', reread=False)
+PERK_POINTS = f'{W}.GetTotalPerkPoints'
+UNSPENT = (f"Select_CString(And({W}.IsLocalPlayer, GreaterThan_int32({PERK_POINTS}, {ZERO})), Concatenate(', ', "
+           f"Concatenate(IntToString({PERK_POINTS}), Select_CString(EqualTo_int32({PERK_POINTS}, {ONE}), "
+           f"' don por desbloquear', ' dones por desbloquear'))), '')")
+FOCUS_LABEL = f"Select_CString({W}.IsAdult, 'Estilo de vida', 'Educación')"
 TRAIT_TEXT = 'Trait.GetNameNoTooltipWithDefault(Character.Self)'
 TRAIT_DETAIL = join([TRAIT_TEXT, "'. '", 'Trait.GetFullDescription(Character.Self, Character.GetRite.Self)'])
 
@@ -159,6 +173,13 @@ FIXED = (
         # retrato). Decisión del jugador: un elemento de F1; la ventana tiene su hoja (memories_sheet).
         Scalar('memories', "'Memorias: Intro para abrir'", detail="Localize('OPEN_MEMORIES_TOOLTIP')",
                action=Act(f"ToggleGameViewData('memories', {W}.GetID)", reread=False)),
+        # 0.4.3: «Estilo de vida: Asuntos exteriores, 1 don por desbloquear»; sin enfoque, otro elemento
+        # (Select_CString no cortocircuita: el nombre de un enfoque inexistente daría errores de script).
+        Scalar('focus', join([FOCUS_LABEL, "': '", f'{W}.GetFocus.GetNameNoTooltip', UNSPENT, "'. Intro para abrir'"]),
+               f'And({FOCUS_SHOWN}, {W}.GetFocus.IsValid)', 'CharacterWindow.GetFocusButtonTooltip', action=OPEN_FOCUS),
+        Scalar('no_focus', join([FOCUS_LABEL, "': sin enfoque'", UNSPENT, "'. Intro para abrir'"]),
+               f'And({FOCUS_SHOWN}, Not({W}.GetFocus.IsValid))', 'CharacterWindow.GetFocusButtonTooltip',
+               action=OPEN_FOCUS),
     )),
     Category('traits', "'Rasgos'", (
         Rows('traits_personality', 'CharacterWindow.GetTraitArrays.GetPersonalityTraits', TRAIT_TEXT, TRAIT_DETAIL, W),
@@ -250,7 +271,23 @@ class CharacterSheet(Sheet):
     def extra_keys(self) -> str:
         # Con historial, Retroceso pertenece al botón nativo button_back.
         return self.button('aac_cs_no_history', 'go_back_2', f'And({LIVE}, And({PLAIN}, Not(HasViewHistory)))',
-                           [('aac_cs_notice', "'nohistory'"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")])
+                           [('aac_cs_notice', "'nohistory'"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")]) + self.focus_key()
+
+    def focus_key(self) -> str:
+        """0.4.3: Ctrl+Mayús+L abre el estilo de vida (o el enfoque de educación) con el clic del botón nativo.
+
+        Decisión del jugador: Ctrl+L es el modo de mapa de leyendas del juego. Sin botón, o con el
+        botón deshabilitado, se dice el motivo.
+        """
+        keys = f'And({LIVE}, {neighbors_sheet.CTRL_SHIFT})'
+        return f'''button = {{ name = aac_cs_focus_key size = {{ 1 1 }} alpha = 0
+        shortcut = _ctrl_shift_l enabled = "[And({keys}, {FOCUS_OPEN})]"
+        onclick = "[CharacterWindow.OnClickFocusButton]"
+    }}
+    button = {{ name = aac_cs_focus_key_refused size = {{ 1 1 }} alpha = 0
+        shortcut = _ctrl_shift_l enabled = "[And({keys}, Not({FOCUS_OPEN}))]"
+        {set_value('aac_cs_said', FOCUS_REFUSAL, 'onclick')}
+    }}'''
 
 
 def _tab_label(tab: str, key: str) -> str:
@@ -321,7 +358,7 @@ def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple
 def contract() -> dict[str, object]:
     return dict(enabled=True, protocol='AACF1', window='character_window', focus='character',
                 categories={c.key: c.tab or 'fixed' for c in CATEGORIES}, notices=list(NOTICES),
-                shortcuts={'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
+                shortcuts={'lifestyle': 'Ctrl+Mayús+L (estilo de vida o enfoque de educación)', 'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
                            'open': 'Intro (retratos)', 'back': 'Retroceso (nativo)', 'repeat': 'Alt+V',
                            'detail': 'Shift+V', 'close': 'Escape (nativo)'},
                 native_back='button_back/OpenFromViewHistory', script_effects=False, human_validation=False)

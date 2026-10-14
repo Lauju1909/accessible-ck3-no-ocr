@@ -56,8 +56,8 @@ Test-Case 'actualizar la sonda 0.3.8 retira gui/aac.shortcuts sin tocar la confi
     $retired = Join-Path $paths.Target 'gui/aac.shortcuts'
     [IO.File]::WriteAllText($retired, "shortcutbindings = {`n}`n")
     $receipt = Read-DevReceipt $paths
-    # La sonda era anterior a las ventanas de 0.3.9 y 0.4.2.
-    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles)) {
+    # La sonda era anterior a las ventanas de 0.3.9, 0.4.2 y 0.4.3.
+    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles + $script:EducationFocusFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -76,7 +76,7 @@ Test-Case 'actualizar 0.3.8 añade las propuestas y las memorias' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles)) {
+    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles + $script:EducationFocusFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -94,13 +94,31 @@ Test-Case 'actualizar 0.4.1 añade llamar a la guerra e intervenir' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in $script:WarChoiceFiles) {
+    foreach ($relative in @($script:WarChoiceFiles + $script:EducationFocusFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     Install-Test $dir
     foreach ($relative in $script:WarChoiceFiles) {
+        Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
+        Assert-True ($null -ne (Read-DevReceipt $paths).files.PSObject.Properties[$relative]) "El inventario no tiene $relative."
+    }
+    Uninstall-DevPayload $dir | Out-Null
+    Assert-True (-not (Test-Path -LiteralPath $paths.Target)) 'Quedaron archivos gestionados.'
+}
+Test-Case 'actualizar 0.4.2 añade el enfoque de educación' {
+    $dir = Join-Path $testRoot 'desde-0.4.2'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    foreach ($relative in $script:EducationFocusFiles) {
+        Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
+        $receipt.files.PSObject.Properties.Remove($relative)
+    }
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    Install-Test $dir
+    foreach ($relative in $script:EducationFocusFiles) {
         Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
         Assert-True ($null -ne (Read-DevReceipt $paths).files.PSObject.Properties[$relative]) "El inventario no tiene $relative."
     }

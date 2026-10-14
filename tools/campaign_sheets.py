@@ -15,7 +15,8 @@ Capas, de abajo arriba:
 - sidebar: ficha lateral (F1), encima de las pestañas principales.
 - dialog (0.3.7): ventanas que el juego abre encima de F1 (confirmaciones,
   interacciones, matrimonio; 0.3.9: propuestas recibidas y memorias; 0.3.10: mensajes;
-  0.4.1: declarar guerra y Ver guerra; 0.4.2: llamar a la guerra e intervenir). Run
+  0.4.1: declarar guerra y Ver guerra; 0.4.2: llamar a la guerra e intervenir; 0.4.3: estilo
+  de vida y enfoque de educación). Run
   2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
@@ -38,6 +39,10 @@ CLASSES = ('IsCenterWindowOpen', 'IsInteractionConfirmationWindowOpen')
 # su propia ventana y la hoja no tomaba nunca el foco («Ventana del juego sin lectura»).
 MAP_CLASS = 'IsMapInteractionConfirmationWindowOpen'
 ALL_CLASSES = (*CLASSES, MAP_CLASS)
+# 0.4.3: el estilo de vida ocupa toda la pantalla (size = { 100% 100% }) y podría activar la clase de
+# pantalla completa, que contaba siempre: la hoja cedería ante su propia ventana (lección de 0.4.1).
+FULL_CLASS = 'IsFullScreenWindowOpen'
+DECLARABLE = (*ALL_CLASSES, FULL_CLASS)
 # Foco «native»: una hoja cedió a una ventana del juego sin lectura. No anuncia «Campaña»
 # (run 8fbe4763: lo decía encima del aviso) y las hojas pueden tomarlo como de Campaña.
 FREE_FOCUS = ("Or(GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'), "
@@ -96,7 +101,7 @@ class Registry:
             values = [getattr(s, name) for s in sheets]
             if len(values) != len(set(values)):
                 raise ValueError(f'Hojas con {name} repetido.')
-        if any(s.layer not in LAYERS or s.side not in ('left', 'right', 'any') or set(s.classes) - set(ALL_CLASSES)
+        if any(s.layer not in LAYERS or s.side not in ('left', 'right', 'any') or set(s.classes) - set(DECLARABLE)
                for s in sheets):
             raise ValueError('Capa, lado o clase de hoja desconocidos.')
         if [s.layer for s in sheets].count('panel') != 1:
@@ -133,7 +138,7 @@ class Registry:
             f"Or({own(MAP_CLASS)}, "
             f"Or({side('IsRightWindowOpen', right)}, Or({side('IsRightSubwindowOpen', unclassified)}, "
             f"Or({side('IsRightWindowNoSidebarOpen', unclassified)}, "
-            f"Or(IsFullScreenWindowOpen, And(IsLeftWindowOpen, Not({left})))))))))")
+            f"Or({own(FULL_CLASS)}, And(IsLeftWindowOpen, Not({left})))))))))")
 
     def spec(self, focus: str) -> SheetSpec:
         return next(s for s in self.sheets if s.focus == focus)
@@ -244,6 +249,17 @@ SHEETS = (
     SheetSpec('messages', 'messages_sheet', 'aac_ms_', 'AACMS1', 'aac_messages_outbox',
               "GetVariableSystem.HasValue('aac_ms_open', 'yes')", 'dialog', 'messages_sheet', 'messages_sheet',
               'native-messages-window/', yields=True, side='any', classes=CLASSES),
+    # 0.4.3: estilo de vida (Ctrl+Mayús+L o el elemento «Estilo de vida» de F1, el botón del HUD o una
+    # alerta de Pistas) y enfoque de educación de un niño (la misma tecla). Latido y _show/_hide; sus
+    # clases y el modo de la interfaz se declaran desde el principio (lección de 0.4.1): el estilo de
+    # vida ocupa toda la pantalla.
+    SheetSpec('lifestyle', 'lifestyle_sheet', 'aac_ls_', 'AACLS1', 'aac_lifestyle_outbox',
+              "GetVariableSystem.HasValue('aac_ls_open', 'yes')", 'dialog', 'lifestyle_sheet', 'lifestyle_sheet',
+              'native-lifestyle-window/', yields=True, side='any', gui_mode=True, classes=DECLARABLE),
+    SheetSpec('education_focus', 'education_focus_sheet', 'aac_ef_', 'AACEF1', 'aac_education_focus_outbox',
+              "GetVariableSystem.HasValue('aac_ef_open', 'yes')", 'dialog', 'education_focus_sheet',
+              'education_focus_sheet', 'native-education-focus-window/', yields=True, side='any', gui_mode=True,
+              classes=DECLARABLE),
     # 0.4: vecinos del señorío (Ctrl+Mayús+G en F1). Menú propio sin ventana del juego: lo abre la
     # tecla y lo mantiene un latido dentro de la ficha (aac_nb_on); va encima de F1 y cede ante
     # ventanas del juego sin lectura.

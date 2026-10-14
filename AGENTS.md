@@ -1,3 +1,45 @@
+## Estado: 0.4.3 experimental, estilo de vida y enfoque de educación
+
+Decisiones del jugador (14 de octubre de 2026): **Ctrl+Mayús+L** en F1 (Ctrl+L es el modo de
+mapa de leyendas, `map_mode_17`); elementos «Estilo de vida» / «Educación» en Identidad de F1
+(Intro, como «Memorias»); elegir enfoque, desbloquear un don y reiniciar los dones con
+**Ctrl+Intro**; el enfoque de educación de los niños en la misma entrega. Las dos se abren con
+el clic del botón nativo de F1 (`CharacterWindow.OnClickFocusButton`: el juego decide cuál).
+**Estilo de vida** (`lifestyle_sheet.py`, AACLS1, `aac_ls_`, latido y `_show`/`_hide`): los
+estilos (Intro abre uno, como la pestaña nativa), el abierto (descripción, experiencia, dones,
+reiniciar), sus enfoques y los tres árboles de dones en línea (`NestedRows`, `child_context`
+`PerkLineItem.GetItem`, variantes con y sin rasgo); de otro personaje, solo lectura. **Enfoque
+de educación** (`education_focus_sheet.py`, AACEF1, `aac_ef_`, latido): cinco enfoques por
+índice (Intro selecciona), el seleccionado, «Elegir enfoque: Ctrl+Intro» (`confirm`; el
+`button_primary` cede Intro). Las confirmaciones del juego las lee `game_dialog_sheet`. Clase
+nueva declarable `IsFullScreenWindowOpen` (`campaign_sheets.FULL_CLASS`): contaba siempre en la
+cesión y el estilo de vida ocupa toda la pantalla. `window_character_lifestyle.gui` ya era
+salida de eventos; `window_character_focus.gui` es archivo nuevo (`$script:EducationFocusFiles`,
+copia en `build_mod.py`, prueba desde 0.4.2). `hud.gui` de 2,82 a 3,12 MB: la cesión
+(`NATIVE_BLOCKER`, ≈7 KB) se repite 151 veces (≈1,07 MB); calcularla una vez por pulso es la
+mejora pendiente. Documentos actualizados: el inventario de ventanas (0.4.2 hecha) y la
+evaluación de interacciones (declarar guerra, llamar e intervenir ya no están pendientes).
+Suite de 615 pruebas con 15 errores de F1 (el simulador no tenía `GetFocus`), corregidos y repetido
+`test_character_sheet` (29 aprobadas, una nueva); 29 de instalación aprobadas; compilación de referencia en
+`out/dev-builds/final-0.4.3`. Comprobado técnicamente; **sin instalar ni probar en partida** (lista en
+docs/estilo-de-vida-0.4.3.md, «Sin probar en partida»: orden de los dones, clases AACZ1,
+confirmaciones, F1 debajo). Ver docs/estilo-de-vida-0.4.3.md.
+Run fbd78cb3: **estilo de vida y educación se leen**; Ctrl+Intro sobre un enfoque abrió la
+confirmación del juego, leída y aceptada. AACZ1: el estilo de vida activa **F1** y cierra la ficha
+(Escape vuelve a Campaña): la clase declarable era necesaria; la educación, **C1** con F1 debajo.
+Sin `console.cpp:1245` ni errores del mod. Corregido: Intro sobre enfoque o don dice cómo se elige;
+la compañera no repite la categoría que se llama como su elemento ni deja «..» entre textos del
+juego; el rastreador registra la L. Suite completa: 618 pruebas aprobadas.
+Run 4c4eb782: correcciones confirmadas (L registrada, aviso de Intro, sin «..» ni categoría
+repetida). **Fallo**: Retroceso con el enfoque de educación encima llegó al botón nativo de F1
+(cambió de ficha sin anunciarse y el Escape siguiente cerró F1, no la educación). Corregido: el
+Retroceso de F1 cede mientras una hoja de diálogo tiene el foco (`neighbors_sheet.CEDE_BACK`).
+Ctrl+Intro sobre un estilo de vida dice «Intro abre este estilo de vida.».
+Run 7ad4dd18: correcciones instaladas; estilo de vida, enfoque y educación sin fallos (Escape
+de la educación vuelve a la ficha de la niña). error.log: errores de la escena de la corte durante
+la carga, del juego. Suite: 619 pruebas aprobadas. **Commit autorizado.** Sin probar: elementos de Identidad, desbloquear y
+reiniciar dones, orden de los dones, elegir un enfoque de educación, apertura desde el HUD y Pistas.
+
 ## Estado: 0.4.2 experimental, llamar a la guerra e intervenir en una guerra
 
 Decisiones del jugador (14 de octubre de 2026): las dos ventanas juntas en 0.4.2; al elegir
