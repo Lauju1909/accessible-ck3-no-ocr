@@ -292,11 +292,12 @@ class RegistryTests(unittest.TestCase):
         # 0.3.9: las propuestas, antes que la interacción; las memorias. 0.3.10: los mensajes (M).
         # 0.4: el menú de vecinos del señorío, último diálogo.
         # 0.4.1: declarar guerra y Ver guerra, tras el menú de interacciones (que se abre encima); la lista
-        # de guerras, antes que la barra lateral.
+        # de guerras, antes que la barra lateral. 0.4.2: llamar a la guerra e intervenir, antes que Ver guerra.
         main_tabs = ['decision_detail', 'council_choice', 'court_appoint', 'situation', 'realm', 'military', 'council', 'court',
                      'intrigue', 'decisions', 'factions', 'situations', 'wars', 'outliner']
         dialogs = ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'interaction', 'marriage',
-                   'interaction_menu', 'memories', 'messages', 'neighbors', 'declare_war', 'war_overview']
+                   'interaction_menu', 'memories', 'messages', 'neighbors', 'declare_war', 'war_choice',
+                   'war_overview']
         self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
         self.assertEqual([s.focus for s in campaign_sheets.layer('dialog')], dialogs)
         peers = campaign_sheets.peers(campaign_sheets.spec('character'))
@@ -322,8 +323,8 @@ class RegistryTests(unittest.TestCase):
         unclassified = [s.raw for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel']
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel'],
                          ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'interaction', 'marriage',
-                          'interaction_menu', 'memories', 'messages', 'neighbors', 'declare_war', 'war_overview',
-                          'decision_detail', 'council_choice', 'court_appoint', 'situation', 'wars', 'outliner'])
+                          'interaction_menu', 'memories', 'messages', 'neighbors', 'declare_war', 'war_choice',
+                          'war_overview', 'decision_detail', 'council_choice', 'court_appoint', 'situation', 'wars', 'outliner'])
         from gui_expr import any_of
         self.assertIn(f"And(IsRightSubwindowOpen, Not({any_of(unclassified)}))", campaign_sheets.NATIVE_BLOCKER)
         self.assertIn('native', FREE_FOCUS)

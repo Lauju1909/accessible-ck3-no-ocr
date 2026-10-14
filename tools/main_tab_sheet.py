@@ -79,8 +79,18 @@ def beat(sheet: Sheet) -> str:
     }}'''
 
 
+MISSED = "'miss'"
+
+
 def watch(sheet: Sheet, fresh: bool = False) -> str:
-    """En el HUD: sin latido durante un pulso de 0,15 s, la ventana está cerrada.
+    """En el HUD: sin latido durante dos pulsos seguidos de 0,15 s, la ventana está cerrada.
+
+    0.4.2 (run 34c20461): con «Negociar alianza» abierta y sin ninguna ventana nueva se oyó
+    «Ventana del juego sin lectura todavía». Bastaba un pulso sin latido (un fotograma
+    atascado más de 0,15 s) para borrar la apertura; ese pulso la propia ventana contaba en
+    la cesión ante ventanas nativas y su aviso salía (el foco no se perdía: soltarlo exige
+    dos pulsos). Ahora el primer pulso sin latido solo lo anota (<prefijo>seen = 'miss') y el
+    segundo cierra. Cerrar tarda un pulso más.
 
     Con «fresh», cerrarla borra también su identidad: la próxima apertura empieza de nuevo
     aunque el foco venga de otra hoja. Run 12f7e8cf (0.3.8): el menú de interacciones cede
@@ -88,14 +98,15 @@ def watch(sheet: Sheet, fresh: bool = False) -> str:
     en el elemento de la vez anterior.
     """
     shown = f"GetVariableSystem.HasValue('{seen(sheet)}', 'yes')"
+    missed = f"GetVariableSystem.HasValue('{seen(sheet)}', {MISSED})"
     statements = ''
     if fresh:
-        # Dos pulsos seguidos sin latido (la apertura del pulso anterior ya estaba vacía): un
-        # latido perdido no devuelve el cursor al principio.
+        # Con la apertura del pulso anterior ya vacía: un latido perdido no devuelve el cursor
+        # al principio.
         was_open = f"GetVariableSystem.HasValue('{sheet.v('open')}', 'yes')"
         statements = set_value(sheet.v('char'), f"Select_CString(Or({shown}, {was_open}), {sheet.g('char')}, '')") + '\n'
-    statements += set_value(sheet.v('open'), f"Select_CString({shown}, 'yes', '')")
-    statements += '\n' + set_value(seen(sheet), "''")
+    statements += set_value(sheet.v('open'), f"Select_CString({shown}, 'yes', Select_CString({missed}, '', {sheet.g('open')}))")
+    statements += '\n' + set_value(seen(sheet), f"Select_CString({shown}, '', {MISSED})")
     return f'''widget = {{ name = {sheet.p}watch size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick(sheet.p + 'watch', statements, '0.15')}
@@ -125,6 +136,26 @@ def build(sheet: Sheet, source: str, adapt_window, game: Path, hud: str, session
           bindings: dict[str, str], beating: bool = False, fresh: bool = False) -> tuple[str, dict[str, str]]:
     """Generación para build_mod: HUD y ventana adaptada, auditada y con sus teclas nativas avisadas."""
     return adapt_hud(hud, sheet, session, beating, fresh), window_output(sheet, game, source, adapt_window, session, bindings)
+
+
+def build_windows(sheet: Sheet, windows: tuple[tuple[str, str, tuple[str, ...], Sheet], ...], game: Path, hud: str,
+                  session: str, bindings: dict[str, str], fresh: bool = False) -> tuple[str, dict[str, str]]:
+    """Una hoja para varias ventanas creadas en cada uso: el HUD una vez y cada ventana con su variante.
+
+    Cada ventana es (archivo, raíz, marcas, variante). La variante es la hoja con las expresiones
+    y los botones cedidos de esa ventana; todas deben tener las mismas claves, porque el HUD,
+    las variables y el contrato son los de «sheet». 0.3.9: propuestas recibidas (la misma hoja
+    con otros botones cedidos); 0.4.2: llamar a la guerra e intervenir (otro contexto propio).
+    """
+    output: dict[str, str] = {}
+    for relative, root, markers, variant in windows:
+        if variant.variables() != sheet.variables():
+            raise ValueError(f'La variante de {root} no tiene las claves de la hoja.')
+
+        def adapt(source: str, session_: str, variant=variant, root=root, markers=markers) -> str:
+            return adapt_beating(source, variant, root, markers, session_)
+        output.update(window_output(variant, game, relative, adapt, session, bindings))
+    return adapt_hud(hud, sheet, session, beating=True, fresh=fresh), output
 
 
 def contract(spec: campaign_sheets.SheetSpec, sheet: Sheet, **extra) -> dict[str, object]:

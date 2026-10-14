@@ -180,7 +180,12 @@ class DeclareWarTests(unittest.TestCase):
         self.assertEqual(h.e.values['aac_campaign_focus'], 'declare_war')
         self.assertEqual(h.speak(), 'Declarar guerra, a Bjorn.')
         # Otra ventana de mapa sin hoja (sin la de declarar guerra abierta) sigue cediendo.
-        self.assertIn(f"And(IsMapInteractionConfirmationWindowOpen, Not({dw.SPEC.raw}))", campaign_sheets.NATIVE_BLOCKER)
+        # 0.4.2: llamar a la guerra e intervenir también declaran la clase de mapa.
+        own = ' '.join(s.raw for s in campaign_sheets.SHEETS if campaign_sheets.MAP_CLASS in s.classes)
+        self.assertIn(dw.SPEC.raw, own)
+        self.assertIn(f"And(IsMapInteractionConfirmationWindowOpen, Not(", campaign_sheets.NATIVE_BLOCKER)
+        h.e.values.update(aac_dw_open='')
+        self.assertTrue(h.evaluate(campaign_sheets.NATIVE_BLOCKER))
 
     def test_first_creation_run_does_not_move_the_cursor(self):
         """Runs e1ac1d96, 1db2f766 y ba389d0a: la primera apertura dejaba el cursor en «options/0/b».
@@ -558,12 +563,13 @@ class RegistryTests(unittest.TestCase):
             return eval(expression[1:-1], {'__builtins__': {}}, {**env, 'IsDefaultGUIMode': values.pop('mode', False)})
         self.assertTrue(shown(root.get('visible'), mode=True))
         self.assertFalse(shown(root.get('visible')))
-        for flag in ('aac_wo_open', 'aac_dw_open'):
+        for flag in ('aac_wo_open', 'aac_dw_open', 'aac_cw_open'):
             self.assertTrue(shown(root.get('visible'), **{flag: 'yes'}), flag)
             for block in natives:
                 self.assertFalse(shown(block.get('visible'), **{flag: 'yes'}), block.get('name'))
         self.assertTrue(all(shown(b.get('visible'), mode=True) for b in natives))
-        self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.gui_mode], ['declare_war', 'war_overview'])
+        # 0.4.2: llamar a la guerra e intervenir lo declaran desde el principio (decisión del jugador).
+        self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.gui_mode], ['declare_war', 'war_choice', 'war_overview'])
 
     def test_windows_are_already_event_outputs(self):
         """Las dos ventanas ya las adapta la capa de eventos: no cambia el inventario del instalador."""

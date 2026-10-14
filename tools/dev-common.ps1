@@ -54,6 +54,11 @@ $script:BeforeProposalFiles = @($script:ManagedFiles)
 $script:ProposalFiles = @('gui/interaction_notification_window.gui', 'gui/interaction_interfere_in_war_notification.gui', 'gui/interaction_marriage_notification_window.gui', 'gui/interaction_call_ally_notification_window.gui', 'gui/window_memories.gui')
 $script:ManagedFiles += $script:ProposalFiles
 $script:EventFiles += $script:ProposalFiles
+# 0.4.2: llamar a la guerra e intervenir en una guerra (no eran salidas de eventos).
+$script:BeforeWarChoiceFiles = @($script:ManagedFiles)
+$script:WarChoiceFiles = @('gui/interaction_call_ally.gui', 'gui/interaction_interfere_in_war.gui')
+$script:ManagedFiles += $script:WarChoiceFiles
+$script:EventFiles += $script:WarChoiceFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -114,6 +119,7 @@ function Read-DevReceipt($Paths) {
     $beforeInteractionInventory = -not @(Compare-Object ($script:BeforeInteractionFiles | Sort-Object) ($names | Sort-Object)).Count
     $probeShortcutInventory = -not @(Compare-Object ($script:ProbeShortcutFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeProposalInventory = -not @(Compare-Object ($script:BeforeProposalFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeWarChoiceInventory = -not @(Compare-Object ($script:BeforeWarChoiceFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -129,7 +135,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

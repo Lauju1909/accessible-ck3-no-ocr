@@ -126,6 +126,8 @@ class InteractionMenuTests(unittest.TestCase):
         h.step(watch)
         self.assertEqual(h.e.values['aac_im_open'], 'yes')
         h.step(watch)
+        self.assertEqual(h.e.values['aac_im_open'], 'yes')   # 0.4.2 (run 34c20461): un pulso sin latido ya no cierra; el segundo, sí.
+        h.step(watch)
         self.assertEqual(h.e.values['aac_im_open'], '')
 
     def test_reopening_starts_from_the_top(self):
@@ -140,6 +142,9 @@ class InteractionMenuTests(unittest.TestCase):
         h.e.values.update(aac_campaign_focus='interaction', aac_im_seen='')
         h.step(watch)
         self.assertEqual(h.e.values['aac_im_char'], '7', 'un pulso sin latido no olvida la apertura')
+        h.step(watch)
+        self.assertEqual(h.e.values['aac_im_char'], '7', 'el segundo cierra la ventana; la identidad se borra después')
+        self.assertEqual(h.e.values['aac_im_open'], '')
         h.step(watch)
         self.assertEqual(h.e.values['aac_im_char'], '')
         # De vuelta en F1, Mayús+Intro otra vez.
@@ -323,7 +328,7 @@ class RegistryAndPayloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)
             manifest = generate(GAME, output, '00000000-0000-4000-8000-000000000038', False)
-            self.assertEqual(manifest['version'], '0.4.1-experimental')
+            self.assertEqual(manifest['version'], '0.4.2-experimental')
             self.assertIn('interaction_menu_sheet', manifest['sheets'])
             self.assertIn('outliner_sheet', manifest['sheets'])
             self.assertFalse((output / 'gui/aac.shortcuts').exists())

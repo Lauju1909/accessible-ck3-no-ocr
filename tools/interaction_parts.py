@@ -192,14 +192,19 @@ def cost(window: str = W) -> Scalar:
                   detail=f'{window}.GetCostTooltip')
 
 
-def send(label: str = f'{W}.GetSendName', shown: str = YES) -> Scalar:
-    """«Pedir alianza: Ctrl+Intro» o «… No disponible: motivo»."""
-    text = (f"Select_CString({W}.CanSend, {join([label, chr(39) + ': Ctrl+Intro' + chr(39)])}, "
-            f"{join([label, chr(39) + '. No disponible: ' + chr(39), f'{W}.GetCanSendDescription'])})")
-    return Scalar('send', text, shown, detail=f'{W}.GetCanSendDescription')
+def send(label: str = f'{W}.GetSendName', shown: str = YES, enabled: str = f'{W}.CanSend',
+         reason: str = f'{W}.GetCanSendDescription') -> Scalar:
+    """«Pedir alianza: Ctrl+Intro» o «… No disponible: motivo».
+
+    0.4.2: «enabled» y «reason» son los del botón nativo (llamar a la guerra e intervenir usan
+    CanSendOffer y GetSendOfferTooltip de su propia ventana).
+    """
+    text = (f"Select_CString({enabled}, {join([label, chr(39) + ': Ctrl+Intro' + chr(39)])}, "
+            f"{join([label, chr(39) + '. No disponible: ' + chr(39), reason])})")
+    return Scalar('send', text, shown, detail=reason)
 
 
-def send_act(action: str = f'{W}.Send', label: str = f'{W}.GetSendName') -> Act:
+def send_act(action: str = f'{W}.Send', label: str = f'{W}.GetSendName', enabled: str = f'{W}.CanSend',
+             reason: str = f'{W}.GetCanSendDescription') -> Act:
     """Ctrl+Intro desde cualquier elemento: en curso, porque el juego aún puede pedir confirmar."""
-    return Act(action, enabled=f'{W}.CanSend', reason=f'{W}.GetCanSendDescription',
-               said=join(["'Enviando: '", label]))
+    return Act(action, enabled=enabled, reason=reason, said=join(["'Enviando: '", label]))

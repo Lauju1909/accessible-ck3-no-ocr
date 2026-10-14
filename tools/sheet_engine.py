@@ -812,8 +812,14 @@ class Sheet:
             set_value(self.v('sig'), f"Select_CString({publish}, {signature}, {self.g('sig')})"),
             set_value(self.outbox, f"Select_CString({publish}, {self.wire(session, kind, index, count, value)}, {get(self.outbox)})"),
             set_value(self.v('notice'), f"Select_CString({publish}, '', {self.g('notice')})")))
+        # 0.4.2 (run 34c20461): el productor solo publica cuando cambia la firma, pero latía cada 0,05 s
+        # mientras su elemento estaba enfocado y Select_CString evaluaba el texto en cada pulso. Con
+        # Mayús+V sobre «Llamar a la guerra» (tooltip con una clave rota del juego) error.log recibió
+        # 27 líneas por segundo hasta mover el cursor. Ahora el productor solo se ve con una
+        # publicación pendiente: publica y se oculta; un cambio de firma lo vuelve a mostrar (_show).
+        pending = f'Not(EqualTo_string({self.g("sig")}, {signature}))'
         return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{condition}]"
+        visible = "[And({condition}, {pending})]"
         {tick(name, statements)}
     }}'''
 

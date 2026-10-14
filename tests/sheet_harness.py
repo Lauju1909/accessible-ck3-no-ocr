@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from gui_source import parse  # noqa: E402
 from protocol import Decoder  # noqa: E402
-from test_gui_diagnostics import GuiEvaluator  # noqa: E402
+from test_gui_diagnostics import GuiEvaluator, literal  # noqa: E402
 
 MARKERS = re.compile(r'_(forward|back|next|first|last|firstk|lastk|wait|skip)$')
 
@@ -75,7 +75,7 @@ class SheetHarness:
     # --- evaluación ---
     def evaluate(self, expression: str, **context):
         environment = {**self.e.environment, **context}
-        return eval(expression[1:-1] if expression.startswith('[') else expression, {'__builtins__': {}}, environment)
+        return eval(literal(expression[1:-1] if expression.startswith('[') else expression), {'__builtins__': {}}, environment)
 
     def execute(self, block, event: str = 'on_finish', **context) -> None:
         saved = dict(self.e.environment)

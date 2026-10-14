@@ -954,7 +954,9 @@ class GameDialogTests(unittest.TestCase):
         self.assertEqual(h.e.values['aac_gd_open'], 'yes')
         h.step(watch)
         self.assertEqual(h.e.values['aac_gd_open'], 'yes')
-        h.step(watch)                    # sin latido durante un pulso: cerrado
+        h.step(watch)                    # 0.4.2: un pulso sin latido no cierra (fotograma atascado)
+        self.assertEqual(h.e.values['aac_gd_open'], 'yes')
+        h.step(watch)                    # dos pulsos seguidos sin latido: cerrado
         self.assertEqual(h.e.values['aac_gd_open'], '')
 
     def test_generated_dialogs_mark_their_opening_and_cede_intro(self):

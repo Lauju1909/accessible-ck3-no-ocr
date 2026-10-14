@@ -15,7 +15,7 @@ Capas, de abajo arriba:
 - sidebar: ficha lateral (F1), encima de las pestañas principales.
 - dialog (0.3.7): ventanas que el juego abre encima de F1 (confirmaciones,
   interacciones, matrimonio; 0.3.9: propuestas recibidas y memorias; 0.3.10: mensajes;
-  0.4.1: declarar guerra y Ver guerra). Run
+  0.4.1: declarar guerra y Ver guerra; 0.4.2: llamar a la guerra e intervenir). Run
   2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
@@ -257,6 +257,13 @@ SHEETS = (
     SheetSpec('declare_war', 'declare_war_sheet', 'aac_dw_', 'AACDW1', 'aac_declare_war_outbox',
               "GetVariableSystem.HasValue('aac_dw_open', 'yes')", 'dialog', 'declare_war_sheet', 'declare_war_sheet',
               'native-declare-war-window/', yields=True, side='any', gui_mode=True, classes=ALL_CLASSES),
+    # 0.4.2: llamar a la guerra e intervenir en una guerra (dos ventanas de interacción, una hoja).
+    # Antes que Ver guerra: desde sus participantes, el menú de interacciones las abre encima. Clases
+    # y modo de la interfaz declarados desde el principio, como declarar guerra (decisión del jugador:
+    # en 0.4.1 se perdieron dos pruebas por no tenerlos); la sonda AACZ1 dirá cuáles activan.
+    SheetSpec('war_choice', 'war_choice_sheet', 'aac_cw_', 'AACCW1', 'aac_war_choice_outbox',
+              "GetVariableSystem.HasValue('aac_cw_open', 'yes')", 'dialog', 'war_choice_sheet', 'war_choice_sheet',
+              'native-war-choice-window/', yields=True, side='any', gui_mode=True, classes=ALL_CLASSES),
     SheetSpec('war_overview', 'war_overview_sheet', 'aac_wo_', 'AACWO1', 'aac_war_overview_outbox',
               "GetVariableSystem.HasValue('aac_wo_open', 'yes')", 'dialog', 'war_overview_sheet', 'war_overview_sheet',
               'native-war-overview-window/', yields=True, side='any', gui_mode=True, classes=CLASSES),

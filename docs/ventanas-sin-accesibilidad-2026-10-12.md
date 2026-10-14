@@ -1,7 +1,10 @@
 # Ventanas del juego aún sin lectura — inventario del 12 de octubre de 2026
 
-Estado tras 0.3.8 (commit `3545082`). CK3 1.20.0.3. Sirve para elegir las próximas
-entregas.
+Estado tras 0.4.1 (commit `bbe77a3`; actualizado el 14 de octubre de 2026, el inventario
+original era de 0.3.8, commit `3545082`). CK3 1.20.0.3. Sirve para elegir las próximas
+entregas. En curso: **llamar a la guerra e intervenir en una guerra** (0.4.2, implementada e
+instalada, sin probar en partida por falta de un aliado al que llamar;
+docs/llamar-intervenir-guerra-0.4.2.md, «Sin probar en partida»).
 
 ## Cómo leer las cifras
 
@@ -27,29 +30,38 @@ entregas.
 | Confirmaciones del juego | `shared/dialogs.gui` | 0.3.6 |
 | Interacción genérica (514 interacciones) y matrimonio (2) | `interaction_confirmation.gui`, `interaction_marriage.gui` | 0.3.7 |
 | Menú de interacciones y barra lateral | `interaction_menu_window.gui`, `hud_outliner.gui` | 0.3.8 |
+| Propuestas que te hace el juego: genérica, intervenir en una guerra, matrimonio y llamada a la guerra | `interaction_notification_window.gui`, `interaction_interfere_in_war_notification.gui`, `interaction_marriage_notification_window.gui`, `interaction_call_ally_notification_window.gui` | 0.3.9 |
+| Memorias (elemento de F1) | `window_memories.gui` | 0.3.9 |
+| Avisos del juego (toasts y feed) y Registro de mensajes (M, Ctrl+2) | `hud.gui`, `window_message_settings.gui` | 0.3.10 |
+| Vecinos del señorío (Ctrl+Mayús+G en F1, menú propio) | — | 0.4 |
+| Declarar guerra, Ver guerra / Ofrecer paz (Alt+W) y lista de guerras (Ctrl+Mayús+W, menú propio) | `interaction_declare_war.gui`, `window_war_overview.gui`, `hud.gui` (`bottom_bar`) | 0.4.1 |
 | Eventos | `event_windows/*` | 0.2.x |
 | Pistas y alertas (Tab), reloj, resumen (Alt+Z) | `hud.gui` | 0.2.5–0.3.1 |
 
 Lectura parcial: la ventana de cada situación (nombre, fase, regiones y
 participantes; lo propio de la Gran Estepa, la Iglesia cristiana, el ciclo dinástico y
 el desastre natural está pendiente), la vista del condado (solo la provincia
-seleccionada y sus vecinas, 0.2.6–0.2.7) y las actividades y la corte real (solo sus
-eventos).
+seleccionada y sus vecinas, 0.2.6–0.2.7), las actividades y la corte real (solo sus
+eventos) y Configuración de mensajes (solo la pestaña Registro; Ctrl+1 dice «Lectura
+pendiente»).
+
+0.4.1 está confirmada por el jugador en lo esencial; lo comprobado solo con el
+simulador (aliados, cautivos, envío de la paz, avisos, Ctrl+1…3 con F1 debajo) está en
+docs/guerra-0.4.1.md, «Sin probar en partida».
 
 ## 1. Ventanas especiales de interacción
 
 Las que el menú de interacciones (0.3.8) abre y hoy se anuncian como «Ventana del
-juego sin lectura». Juntas usan **44 interacciones** de las 558. Todas comparten con
-la genérica el contexto `CharacterInteractionConfirmationWindow` (quién y a quién,
-respuesta, coste, enviar), así que cada una solo necesita sus piezas propias.
+juego sin lectura». Quedan **41 interacciones** de las 558 (declarar guerra y Ver
+guerra ya se leen, 0.4.1). Todas comparten con la genérica el contexto
+`CharacterInteractionConfirmationWindow` (quién y a quién, respuesta, coste, enviar),
+así que cada una solo necesita sus piezas propias.
 
 | Ventana | Archivo | Interacciones | Acciones | Listas | Qué tiene de propio |
 |---|---|---:|---:|---:|---|
-| **Declarar guerra** | `interaction_declare_war.gui` | 1 | 12 | 4 | Comparación de fuerzas y oro; casus belli (lista, con motivo si no vale); títulos objetivo; pestañas de efectos (victoria, paz blanca, derrota); aliados del defensor; señor superior que puede intervenir; aliados que llamar |
 | **Modificar pacto de vasallaje** | `interaction_modify_vassal_window.gui` | 8 | 6 | 12 | Las obligaciones del pacto (impuestos, levas, derechos…), cada una con sus niveles; la mayor en listas |
-| Llamar a la guerra | `interaction_call_ally.gui` | 6 | 3 | 1 | Elegir la guerra |
-| Unirse o intervenir en una guerra | `interaction_interfere_in_war.gui` | 6 | 3 | 1 | Elegir la guerra |
-| Ver guerra / Ofrecer paz | `window_war_overview.gui` | 2 | 21 | 8 | Bandos, participantes, puntuación bélica, objetivos; Alt+W la abre desde el HUD |
+| **Llamar a la guerra** (0.4.2, sin probar en partida) | `interaction_call_ally.gui` | 6 | 3 | 1 | Elegir la guerra. También la abren cuatro alertas de Pistas (Tab): llamar a un aliado, a un miembro de la dinastía, de la casa o a un tributario |
+| **Unirse o intervenir en una guerra** (0.4.2, sin probar en partida) | `interaction_interfere_in_war.gui` | 6 | 3 | 1 | Elegir la guerra (con el icono del casus belli). La abre también la alerta de Pistas de la gran campaña (`join_war_interaction`) |
 | Revocar título | `interaction_revoke_title.gui` | 3 | 2 | 0 | Elegir el título |
 | Otorgar o retraer vasallo | `interaction_transfer_vassal.gui` | 3 | 2 | 0 | Elegir el vasallo |
 | Conceder títulos | `interaction_grant_titles.gui` | 2 | 5 | 1 | Lista de títulos que se pueden conceder |
@@ -61,7 +73,6 @@ respuesta, coste, enviar), así que cada una solo necesita sus piezas propias.
 | Migrar (nómadas, oculta en el menú) | `window_migration.gui` | 1 | 16 | 4 | Destino y condiciones de la migración |
 
 Interacciones de cada ventana:
-- **Declarar guerra**: Declarar guerra.
 - **Modificar pacto** (8): Modificar pacto de vasallaje (como señor y como vasallo),
   Modificar la administración de… (administración, como señor y como vasallo),
   Modificar pacto de vasallaje (nómadas, como señor), Solicitar un cambio de pacto
@@ -73,7 +84,6 @@ Interacciones de cada ventana:
 - **Intervenir en una guerra** (6): Ofrecer unirse a la guerra, Proteger vasallo,
   Detener guerra de vasallos, Exigir la rendición en guerra de vasallos, Ofrecer
   asistencia militar, Imponer tregua.
-- **Ver guerra**: Ver guerra, Ofrecer paz.
 - **Revocar título** (3): Revocar título, Revocar título como diarca, Exigir tierra de
   pastos.
 - **Otorgar o retraer vasallo** (3): Otorgar vasallo, Retraer vasallo, Retraer
@@ -89,18 +99,8 @@ Interacciones de cada ventana:
 
 ## 2. Propuestas que te hace el juego
 
-Ventanas que aparecen solas cuando otro personaje te envía una interacción. En la
-prueba del run 12f7e8cf aparecieron cuatro (clases centro e interacción, `C1 I1`)
-y F1 las anunció como «Ventana del juego sin lectura». Hay que aceptarlas o
-rechazarlas, así que son **las más urgentes**: hoy el jugador no sabe qué le
-proponen.
-
-| Ventana | Archivo | Acciones | Listas | Qué es |
-|---|---|---:|---:|---|
-| Propuesta genérica | `interaction_notification_window.gui` | 5 | 0 | Alianza, regalo, invitación…: texto, efectos, aceptar y rechazar |
-| Propuesta de matrimonio | `interaction_marriage_notification_window.gui` | 3 | 0 | La pareja propuesta y sus datos |
-| Llamada a la guerra | `interaction_call_ally_notification_window.gui` | 3 | 2 | La guerra y los bandos |
-| Petición de intervenir en una guerra | `interaction_interfere_in_war_notification.gui` | 3 | 0 | La guerra |
+**Hechas en 0.3.9** (las cuatro ventanas; ver «Ya se leen» y
+docs/propuestas-memorias-0.3.9.md).
 
 ## 3. Ventanas que se abren desde lo que ya se lee
 
@@ -117,7 +117,6 @@ lectura».
 | Leyendas | `window_legends.gui` | 16 | 10 | Situaciones (Ctrl+2); L |
 | Epidemias | `window_epidemics.gui` | 16 | 8 | Situaciones (Ctrl+3); P |
 | Añadir miembros a una facción | `window_intrigue_potential_faction_member.gui` | 1 | 0 | F7 («Añadir miembros», `FactionItem.ShowPotentialMembers`) |
-| **Memorias** | `window_memories.gui` | 5 | 1 | Botón de la cabecera de F1 (hoy sin tecla); ver docs/investigacion-memorias-2026-10-12.md |
 | Estilo de vida y foco | `window_character_lifestyle.gui`, `window_character_focus.gui` | 7 + 7 | 6 + 0 | Botones de F1 (sin tecla en el mod) |
 | Dinastía y casa | `window_dynasty_house.gui` | 22 | 16 | Casa en F1 (sin tecla en el mod) |
 | Artefactos | `window_inventory.gui`, `window_artifact_details.gui` | 26 + 10 | 6 + 2 | F1 (sin tecla en el mod) |
@@ -135,34 +134,53 @@ lectura».
 | Alt+T | Cultura | `window_culture.gui` | 17 | 5 |
 | Mayús+F1 | Libro de cuentas | `window_ledger.gui` | 97 | 77 |
 | Alt+S | Capital (vista de la posesión) | `window_county_view.gui` | 41 | 9 |
-| Alt+W | Guerra | `window_war_overview.gui` | 21 | 8 |
 | Alt+D | Residencia | `window_domicile.gui` | 42 | 17 |
 | C | Buscador de personajes | `window_character_finder.gui` | 1 | 1 |
 | V | Buscar título | `window_find_title.gui` | 2 | 1 |
 | L / P | Leyendas / Epidemias | `window_legends.gui`, `window_epidemics.gui` | 16 / 16 | 10 / 8 |
-| M | Ajustes de mensajes | `window_message_settings.gui` | 22 | 6 |
+| M (Ctrl+1) | Configuración de mensajes (parcial: el Registro ya se lee) | `window_message_settings.gui` | 22 | 6 |
 
-## Prioridades sugeridas
+Alt+W (Ver guerra) ya se lee desde 0.4.1.
 
-1. **Propuestas recibidas** (sección 2): aparecen solas y exigen respuesta. Cuatro
-   ventanas pequeñas con piezas ya leídas (efectos, respuesta).
-2. **Declarar guerra** (1 interacción, la más rica: casus belli, objetivos, efectos)
-   y **Ver guerra / Ofrecer paz** (Alt+W), que van juntas en la partida actual
-   (Inglaterra en guerra con Noruega).
-3. **Memorias**: pequeña (5 acciones, 1 lista) y ya investigada.
-4. Las ventanas de interacción pequeñas por familias: elegir título (revocar,
-   conceder), elegir vasallo, elegir guerra (llamar, intervenir), elegir puesto
-   (consejo, corte), chantaje, concubina/o.
-5. **Ejército** y **título**, las que más se abren desde lo ya leído.
+## 5. Ventanas de la guerra en curso (añadida tras 0.4.1)
+
+No estaban en el inventario original por secciones. Aparecen al librar una guerra
+ya declarada.
+
+| Ventana | Archivo | Acciones | Listas | Cuándo |
+|---|---|---:|---:|---|
+| Resumen de batalla | `window_battle_summary.gui` | 18 | 36 | Al terminar una batalla |
+| Combate en curso | `window_combat.gui` | 3 | 12 | Batalla en marcha |
+| Asedio | `window_siege.gui` | 5 | 1 | Asedio en marcha |
+| Resultado de la guerra | `window_war_results.gui` | 2 | 0 | Al terminar la guerra |
+| Guerra declarada | `window_war_declared_overview.gui` | 1 | 1 | Por comprobar (resumen al empezar una guerra) |
+
+## Prioridades sugeridas (actualizadas tras 0.4.1)
+
+Hechas: propuestas recibidas y memorias (0.3.9), declarar guerra y Ver guerra (0.4.1).
+
+1. **Llamar a la guerra e intervenir en una guerra** (0.4.2, implementada): 12
+   interacciones y cinco alertas de Pistas; cierran el ciclo de 0.4.1 (declarada la
+   guerra, el juego propone llamar a los aliados y hoy no se puede).
+2. **Ejército** (barra lateral): sin él una guerra declarada no se puede librar.
+   Mover tropas por el mapa sin ratón necesitará un estudio propio.
+3. **Modificar pacto de vasallaje**: la que más interacciones abre (8) y más listas tiene.
+4. Las demás ventanas de interacción pequeñas por familias: elegir título (revocar,
+   conceder), elegir vasallo, elegir puesto (consejo, corte), chantaje, concubina/o,
+   facción pretendiente.
+5. **Título**, **vista del condado** y **residencia**, las que más se abren desde lo
+   ya leído; las ventanas de la guerra en curso (sección 5).
 6. Las grandes vistas: fe, cultura, dinastía, administración, libro de cuentas.
 
 ## Apéndice: todas las ventanas sin lectura
 
-142 archivos `window_*.gui` e `interaction_*.gui` sin lectura, sin contar los ya
+Estado tras 0.4.1: 135 archivos `window_*.gui` e `interaction_*.gui` sin lectura (eran
+142 tras 0.3.8; se retiran declarar guerra, Ver guerra, memorias y las cuatro
+propuestas; Configuración de mensajes sigue, marcada como parcial), sin contar los ya
 leídos, los parciales y los de depuración o edición (`window_situation_debug.gui`,
 `window_situation_participation_debug.gui`, `window_court_scene_editor.gui`,
-`window_royal_court_screenshot.gui`). Suman unas 1311 acciones distintas. Ordenados
-por acciones.
+`window_royal_court_screenshot.gui`). Suman unas 1259 acciones distintas (eran 1311).
+Ordenados por acciones.
 
 | Archivo | Acciones | Listas | Líneas |
 |---|---:|---:|---:|
@@ -180,8 +198,7 @@ por acciones.
 | `window_inventory.gui` | 26 | 6 | 1726 |
 | `window_knights.gui` | 23 | 5 | 1249 |
 | `window_dynasty_house.gui` | 22 | 16 | 3081 |
-| `window_message_settings.gui` | 22 | 6 | 1116 |
-| `window_war_overview.gui` | 21 | 8 | 3776 |
+| `window_message_settings.gui` (parcial) | 22 | 6 | 1116 |
 | `window_rite_creation.gui` | 19 | 12 | 1863 |
 | `window_battle_summary.gui` | 18 | 36 | 2159 |
 | `window_culture.gui` | 17 | 5 | 2591 |
@@ -193,7 +210,6 @@ por acciones.
 | `window_admin_vassal_detail.gui` | 14 | 5 | 1290 |
 | `window_character_filter.gui` | 14 | 4 | 772 |
 | `window_army_automation_options.gui` | 13 | 0 | 275 |
-| `interaction_declare_war.gui` | 12 | 4 | 1232 |
 | `window_silk_road.gui` | 12 | 11 | 1107 |
 | `window_succession_event.gui` | 12 | 10 | 1725 |
 | `window_holy_site.gui` | 11 | 6 | 1279 |
@@ -231,10 +247,8 @@ por acciones.
 | `window_tutorial.gui` | 6 | 0 | 353 |
 | `interaction_create_claimant_faction.gui` | 5 | 6 | 625 |
 | `interaction_grant_titles.gui` | 5 | 1 | 220 |
-| `interaction_notification_window.gui` | 5 | 0 | 97 |
 | `window_great_project.gui` | 5 | 2 | 530 |
 | `window_house_aspiration.gui` | 5 | 7 | 611 |
-| `window_memories.gui` | 5 | 1 | 315 |
 | `window_menatarms.gui` | 5 | 0 | 675 |
 | `window_siege.gui` | 5 | 1 | 3781 |
 | `window_treasury_budget_change.gui` | 5 | 1 | 512 |
@@ -251,12 +265,9 @@ por acciones.
 | `window_tax_slot_assign_vassal.gui` | 4 | 1 | 629 |
 | `interaction_blackmail.gui` | 3 | 1 | 177 |
 | `interaction_call_ally.gui` | 3 | 1 | 163 |
-| `interaction_call_ally_notification_window.gui` | 3 | 2 | 199 |
 | `interaction_council_task.gui` | 3 | 1 | 316 |
 | `interaction_court_task.gui` | 3 | 1 | 345 |
 | `interaction_interfere_in_war.gui` | 3 | 1 | 159 |
-| `interaction_interfere_in_war_notification.gui` | 3 | 0 | 98 |
-| `interaction_marriage_notification_window.gui` | 3 | 0 | 180 |
 | `window_accolade_attribute_selection.gui` | 3 | 1 | 160 |
 | `window_activity_guest_list.gui` | 3 | 5 | 621 |
 | `window_army_select_commander.gui` | 3 | 2 | 330 |

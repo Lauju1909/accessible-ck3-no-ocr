@@ -223,6 +223,8 @@ class InteractionTests(unittest.TestCase):
         h.step(watch)
         self.assertEqual(h.e.values['aac_ia_open'], 'yes')
         h.step(watch)
+        self.assertEqual(h.e.values['aac_ia_open'], 'yes')   # 0.4.2 (run 34c20461): un pulso sin latido ya no cierra; el segundo, sí.
+        h.step(watch)
         self.assertEqual(h.e.values['aac_ia_open'], '')
 
 

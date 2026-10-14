@@ -1,3 +1,52 @@
+## Estado: 0.4.2 experimental, llamar a la guerra e intervenir en una guerra
+
+Decisiones del jugador (14 de octubre de 2026): las dos ventanas juntas en 0.4.2; al elegir
+una guerra el cursor se queda; Mayús+V sobre una guerra es solo el tooltip del juego; las
+clases de ventana (`ALL_CLASSES`) y el modo de la interfaz (`gui_mode`) se declaran desde
+el principio (lección de 0.4.1). **Una hoja para las dos ventanas** (`war_choice_sheet.py`,
+AACCW1, prefijo `aac_cw_`, capa de diálogos antes que Ver guerra, latido y `_show`/`_hide`):
+`interaction_call_ally.gui` (6 interacciones y cuatro alertas de Pistas) e
+`interaction_interfere_in_war.gui` (6 interacciones y la alerta de la gran campaña), con una
+variante por ventana con las mismas claves (`main_tab_sheet.build_windows`, que ahora usan
+también las propuestas de 0.3.9). Orden: la interacción y a quién, la descripción (la de
+intervenir, `INTERFERE_IN_WAR_DESCRIPTION`, tiene contexto Character: se rehace), las
+guerras («…, elegida», «…, no disponible»; Intro hace el clic y relee la guerra; en una no
+disponible dice el motivo), los efectos (Ctrl+1…3 nativos), las opciones (solo llamar a la
+guerra), la respuesta y «Llamar a la guerra: Ctrl+Intro» (`CanSendOffer`; el botón nativo
+cede Intro). `interaction_parts.send`/`send_act` aceptan la condición y el motivo del botón.
+Las dos ventanas **no eran salidas de eventos**: paso nuevo de inventario
+`$script:WarChoiceFiles` en `dev-common.ps1`, copia sin adaptar en `build_mod.py` y prueba
+de actualización desde 0.4.1. El simulador evalúa `'(bool)no'` como falso
+(`test_gui_diagnostics.literal`; antes era una cadena verdadera). `hud.gui` de 2,68 a
+2,81 MB: ≈54 KB la hoja y ≈58 KB su apertura repetida en la cesión de las demás hojas
+(**la mejora pendiente pesa más con cada hoja**: calcular la cesión una vez por pulso).
+599 pruebas y 28 de instalación aprobadas; compilación de referencia en
+`out/dev-builds/final-0.4.2`. Comprobado técnicamente;
+**pendiente de instalar y de prueba física**: toma del foco desde el menú y desde Pistas,
+clases y modo en AACZ1, guerra preelegida y clic sobre la elegida, tooltip de una guerra
+disponible, confirmación al enviar y error.log. Ver docs/llamar-intervenir-guerra-0.4.2.md.
+Run 34c20461 (sin modo depuración; aún sin guerra, las dos ventanas no se abrieron): alianzas,
+consejo, matrimonio, F1, vecinos y mensajes sin fallos; las tres alianzas son con vasallos y el
+juego no deja llamarlos («Llamar a la guerra, no disponible»). Dos fallos del motor, corregidos:
+**(1)** Mayús+V sobre «Llamar a la guerra» en el menú (tooltip `I_CANNOT_CALL_A_VASSAL_AS_ALLY`,
+clave rota del propio juego) llenó error.log con 23 440 líneas, unas 27 por segundo hasta cerrar:
+el productor del elemento enfocado latía cada 0,05 s y evaluaba su texto en cada pulso aunque
+solo publica al cambiar la firma. Ahora solo se ve con una publicación pendiente
+(`Sheet.producer`): publica y se oculta. **(2)** «Ventana del juego sin lectura todavía» con
+«Negociar alianza» abierta y sin ventana nueva (AACZ1 igual antes y después, el foco no cambió):
+un pulso del vigilante sin latido (fotograma atascado) borraba la apertura y la ventana se cedía
+a sí misma. `main_tab_sheet.watch` exige ahora dos pulsos seguidos sin latido (`seen = 'miss'`
+el primero); cerrar tarda un pulso más. La ficha «no respondió» a las 20:00:50 por F1 y Escape
+con 16 ms de diferencia: sin cambio. `hud.gui` +5,7 KB. 603 pruebas y 28 de instalación
+aprobadas; referencia regenerada en `out/dev-builds/final-0.4.2`. Pendiente de reinstalar y probar.
+Run ef0bbca9: correcciones instaladas; matrimonio, F1, vecinos, menú y barra sin fallos, sin
+avisos falsos ni avalancha del detalle en error.log. Observado sin corregir: `FRONTEND_CONTINUE_TT`
+unas 8 veces por segundo en el menú principal (capa del menú, no el motor de hojas).
+**Sin probar en partida** (lista en docs/llamar-intervenir-guerra-0.4.2.md): llamar a la guerra e
+intervenir enteras, sus clases y modo en AACZ1 y error.log al abrirlas; el jugador no puede
+conseguir un aliado que no sea vasallo estando en guerra. La corrección del vigilante necesita
+más sesiones para darse por confirmada.
+
 ## Estado: 0.4.1 experimental, declarar guerra, Ver guerra / Ofrecer paz y lista de guerras
 
 Decisiones del jugador (14 de octubre de 2026): **sin sonda** (reconocimiento con

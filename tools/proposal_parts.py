@@ -23,7 +23,7 @@ from pathlib import Path
 
 import interaction_parts as parts
 import main_tab_sheet
-from sheet_engine import Act, Scalar, Sheet, window_output
+from sheet_engine import Act, Scalar, Sheet
 from shortcut_diagnostics import join
 
 N = 'CharacterInteractionNotificationWindow'
@@ -83,25 +83,18 @@ def block() -> Scalar:
                   f'{N}.CanBeBlocked', f'{N}.GetCanBeBlockedTooltip', f'{N}.GetCanBeBlockedTooltip')
 
 
-def adapter(sheet: Sheet, root: str, markers: tuple[str, ...]):
-    """Latido y hoja al final de la raíz, más la marca de _show/_hide (como la interacción de 0.3.7)."""
-    def adapt(source: str, session: str) -> str:
-        return main_tab_sheet.adapt_beating(source, sheet, root, markers, session)
-    return adapt
-
-
 def build(sheet: Sheet, windows: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...], game: Path, hud: str,
           session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
     """HUD con el vigilante del latido y cada ventana adaptada y auditada.
 
     Cada ventana es (archivo, raíz, marcas, botones cedidos): no todas tienen «Enterado».
     """
-    output: dict[str, str] = {}
+    variants = []
     for relative, root, markers, ceded in windows:
         own = copy.copy(sheet)
         own.ceded = ceded
-        output.update(window_output(own, game, relative, adapter(own, root, markers), session, bindings))
-    return main_tab_sheet.adapt_hud(hud, sheet, session, beating=True, fresh=True), output
+        variants.append((relative, root, markers, own))
+    return main_tab_sheet.build_windows(sheet, tuple(variants), game, hud, session, bindings, fresh=True)
 
 
 SHORTCUTS = {'answer': 'Ctrl+Intro sobre Aceptar, Rechazar, Enterado o Bloquear (los botones nativos ceden Intro)',

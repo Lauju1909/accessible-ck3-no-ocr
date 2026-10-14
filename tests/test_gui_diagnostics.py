@@ -103,6 +103,11 @@ class DiagnosticProtocolTests(unittest.TestCase):
         self.assertFalse(voice.errors)
 
 
+def literal(expression: str) -> str:
+    """'(bool)no' es falso en la GUI del juego; como cadena de Python sería verdadero (0.4.2)."""
+    return expression.replace("'(bool)no'", 'False')
+
+
 class GuiEvaluator:
     """Evalúa expresiones emitidas; no simula registro ni despacho de atajos de CK3."""
     def __init__(self) -> None:
@@ -124,7 +129,7 @@ class GuiEvaluator:
     def run(self, block: Block, event: str = 'on_finish') -> None:
         for prop in block.properties:
             if prop.key == event:
-                eval(prop.value[1:-1], {'__builtins__': {}}, self.environment)
+                eval(literal(prop.value[1:-1]), {'__builtins__': {}}, self.environment)
 
 
 class DiagnosticGuiTests(unittest.TestCase):

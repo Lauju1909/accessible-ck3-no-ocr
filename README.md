@@ -1,4 +1,16 @@
-# Alfred's Accessible CK3 — 0.4.1 experimental
+# Alfred's Accessible CK3 — 0.4.2 experimental
+
+**0.4.2: llamar a la guerra e intervenir en una guerra; pendiente de prueba con lector.**
+«Llamar a la guerra» (y llamar a la dinastía, a la casa, pedir asistencia militar…) y
+«Ofrecer unirse a la guerra» (y proteger vasallo, detener una guerra de vasallos, imponer
+tregua…) ya se leen, desde el menú de interacciones (Mayús+Intro) o desde las alertas de
+Pistas: la interacción y a quién, la descripción, **las guerras** (Intro elige; Mayús+V
+dice el motivo del juego; las no disponibles lo dicen), los efectos (Ctrl+1…3), las
+opciones, la respuesta y «Llamar a la guerra: **Ctrl+Intro**». Corrige además dos fallos de
+todas las hojas: Mayús+V sobre un elemento con un tooltip roto del juego llenaba error.log
+mientras el cursor no se movía, y un fotograma lento podía hacer decir «Ventana del juego sin
+lectura todavía» con una ventana que sí se lee.
+[Diseño](docs/llamar-intervenir-guerra-0.4.2.md).
 
 **0.4.1: declarar guerra, Ver guerra / Ofrecer paz y la lista de guerras; pendiente de
 prueba con lector.**
