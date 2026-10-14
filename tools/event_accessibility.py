@@ -421,6 +421,8 @@ def campaign(source: str, session: str) -> str:
 # 0.3.10: los avisos del juego (toasts y feed) van detrás de la navegación y de los eventos.
 OUTBOXES = (('transition', 'aac_event_pending_transition'), ('clock', 'aac_clock_outbox'),
             ('province', 'aac_province_outbox'), ('summary', SUMMARY_OUTBOX), *campaign_sheets.outboxes(),
+            # 0.4.4: sonda de acantonamiento; el puntero espera su verificación (antes que los eventos).
+            ('station_probe', 'aac_sp_outbox'),
             ('event', 'aac_event_pending'), ('notification', notifications.OUTBOX),
             ('window_probe', campaign_sheets.PROBE_OUTBOX))
 

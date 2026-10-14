@@ -1,4 +1,8 @@
-"""Lector del transporte de desarrollo. No envía teclas ni órdenes al juego."""
+"""Lector del transporte de desarrollo. No envía teclas al juego.
+
+0.4.4: la sonda de acantonamiento (station_model) puede hacer un clic de mapa verificado,
+excepción a la regla del ratón autorizada por el jugador.
+"""
 from __future__ import annotations
 import argparse
 import ctypes
@@ -19,6 +23,7 @@ from collection_model import CollectionMessage, CollectionStore, CollectionView
 from control_model import ControlSnapshot
 from window_state import WindowStack, WindowTransition
 from identity_model import IdentityObservation, IdentityStore
+from station_model import Mouse, StationProbe
 
 
 def collection_item(view: CollectionView) -> Item:
@@ -159,6 +164,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     # Último aviso del juego por tipo (toast, feed): el emisor reenvía una vez el último mensaje.
     notifications: dict[str, NotificationMessage] = {}
     sheet_watch = SheetOpenWatch()
+    # 0.4.4: sonda de acantonamiento (AACSP1): voz del estado y clic de mapa verificado.
+    station = StationProbe(manifest['session'], Mouse(pid)) if manifest.get('station_probe', {}).get('enabled') else None
     dialog_surfaces = {surface for surface, entry in manifest.get('sheets', {}).items() if entry.get('layer') == 'dialog'}
     reported_icons: set[str] = set()
     last_spoken: tuple[object, ...] | None = None
@@ -227,6 +234,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     offset += len(chunk)
                 # Conservar todos los receptores sin mover el foco. Solo la sonda
                 # optativa puede producir un aviso, después de procesar ventanas.
+                if station is not None:
+                    for record, text in station.feed(chunk, time.monotonic()):
+                        recorder.write({**record, 'text': text, 'foreground': active})
+                        if text and speech and active:
+                            speech.say(text)
                 gui_records = gui_decoder.feed(chunk)
                 for record in gui_records:
                     recorder.write(record)
@@ -457,6 +469,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             recorder.write({'event': 'character_probe_observed', 'session': manifest['session'],
                                             'marker': probe_feedback.marker, 'count': record['callback_count'], 'text': notice})
                             probe_notice = notice
+            if station is not None:
+                for record, text in station.poll(time.monotonic()):
+                    recorder.write({**record, 'text': text, 'foreground': active})
+                    if text and speech and active:
+                        speech.say(text)
             # Tras Intro en una opción debe llegar otro evento o «Campaña».
             activation.observe(event_stamp())
             # Con un diálogo leído encima (interacción, matrimonio) la ficha está tapada, no muda.

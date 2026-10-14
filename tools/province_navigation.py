@@ -384,23 +384,26 @@ def localization_outputs() -> list[str]:
 
 def write_data(game: Path, output: Path) -> ProvinceMap:
     import neighbors_sheet as neighbors
+    import station_probe as station
     data = load_map(game)
     taken = game_localization_hashes(game)
     keys = assign_keys(data, taken)
     # 0.4: el menú de vecinos del señorío comparte archivos (sin cambiar el inventario del
     # instalador); sus claves tampoco pueden repetir el hash de otra del juego o del mod.
+    # 0.4.4: también la lista de baronías de la sonda de acantonamiento.
     used = taken | {murmur3(k) for k in keys.values()}
-    extra = [murmur3(k) for k in neighbors.TEXTS]
+    extra = [murmur3(k) for k in (*neighbors.TEXTS, *station.TEXTS)]
     if len(set(extra)) != len(extra) or set(extra) & used:
-        raise ValueError('Colisión de hash en las claves de la sonda de vecinos.')
+        raise ValueError('Colisión de hash en las claves de la sonda de vecinos o de acantonamiento.')
     target = output / CUSTOM_FILE
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(customizable_localization(data, keys) + '\n' + neighbors.customizable_localization(),
-                      encoding='utf-8-sig')
+    target.write_text(customizable_localization(data, keys) + '\n' + neighbors.customizable_localization() + '\n'
+                      + station.customizable_localization(), encoding='utf-8-sig')
     for relative, language in zip(localization_outputs(), LANGUAGES):
         path = output / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(localization(data, language, keys) + '\n'.join(neighbors.localization_lines()) + '\n',
+        path.write_text(localization(data, language, keys)
+                        + '\n'.join([*neighbors.localization_lines(), *station.localization_lines()]) + '\n',
                         encoding='utf-8-sig')
     return data
 

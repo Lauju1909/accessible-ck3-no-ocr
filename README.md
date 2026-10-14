@@ -1,4 +1,18 @@
-# Alfred's Accessible CK3 — 0.4.3 experimental
+# Alfred's Accessible CK3 — 0.4.4 experimental
+
+**0.4.4: sonda de acantonamiento; pendiente de prueba con lector.**
+El juego solo deja acantonar hombres de armas con un clic en el mapa. Esta versión prueba
+cómo hacerlo con el teclado. En **F3**, **Intro** sobre un regimiento abre su vista y
+«Reclutar ejércitos» pasa a **Ctrl+Intro**. En la vista, **Ctrl+Mayús+S** entra en el modo
+de acantonar: **Arriba/Abajo** recorren las baronías del dominio con lo que
+ganaría el regimiento en cada una (las posesiones cedidas, como los templos de una fe
+teocrática, dicen que no están en tu dominio) e **Intro** centra la cámara en la
+baronía, la compañera hace el clic en el centro y se anuncia si acantonó (excepción a la regla
+del ratón autorizada; mientras dura el modo el puntero se aparca en el centro de la pantalla).
+Escape cancela. [Diseño y recorrido](docs/sonda-acantonamiento-0.4.4.md).
+Las compañías mercenarias y las órdenes militares de F3 dicen su coste (o el tiempo que queda
+del contrato). **Intro** sobre una compañía abre su detalle: cultura y capital, capitán, coste
+del contrato, regimientos y, con **Ctrl+Intro**, Contratar, Reclutar o Prorrogar.
 
 **0.4.3: estilo de vida y enfoque de educación; probado en parte con lector.**
 En la ficha (F1), **Ctrl+Mayús+L** abre el estilo de vida del personaje (o, si es un niño, su

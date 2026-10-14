@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.4.3-experimental'
+VERSION = '0.4.4-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -420,12 +420,25 @@ def generate(game: Path, output: Path, session: str, test: bool,
                 (output/relative).parent.mkdir(parents=True, exist_ok=True)
                 (output/relative).write_text(text, encoding='utf-8-sig')
                 province_overlays += (relative,)
+        # 0.4.4: sonda de acantonamiento (AACSP1): modo de acantonar, vista del regimiento e icono del mapa.
+        import station_probe
+        hud = station_probe.adapt_hud(hud, session)
+        adapters = {'origin': lambda text: station_probe.adapt_origin(text, session),
+                    'maa': lambda text: station_probe.adapt_maa(text, session), 'icons': station_probe.adapt_icons}
+        for relative, part in station_probe.FILES.items():
+            target = output/relative
+            text = target.read_text(encoding='utf-8-sig') if relative in province_overlays else \
+                (game/'game'/relative).read_text(encoding='utf-8-sig')
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(adapters[part](text), encoding='utf-8-sig')
+            province_overlays += (relative,)
         from main_tab_sheet import adapt_hud_probe, keep_meta_info
         hud = keep_meta_info(adapt_hud_probe(hud, session))
     # El instalador gestiona un inventario fijo (dev-common.ps1): sin hojas (sondas), el
     # detalle de decisión, el nombramiento de consejero (0.3.6), el matrimonio y dos ventanas de
     # situación (0.3.7), las propuestas y las memorias (0.3.9), llamar a la guerra e intervenir
-    # (0.4.2) y el enfoque de educación (0.4.3) salen sin adaptar, como
+    # (0.4.2), el enfoque de educación (0.4.3) y la vista del regimiento y los iconos del mapa
+    # (0.4.4) salen sin adaptar, como
     # las salidas de eventos desactivadas.
     if not details:
         for name in ('window_decisions_detail.gui', 'window_council_potential_councillor.gui', 'interaction_marriage.gui',
@@ -433,7 +446,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
                      'interaction_interfere_in_war_notification.gui', 'interaction_marriage_notification_window.gui',
                      'interaction_call_ally_notification_window.gui', 'window_memories.gui',
                      'interaction_call_ally.gui', 'interaction_interfere_in_war.gui',
-                     'window_character_focus.gui'):
+                     'window_character_focus.gui', 'window_menatarms.gui', 'map_icon_layer.gui',
+                     'window_menatarms_type_view.gui', 'window_levy.gui', 'window_hired_troops_detail.gui'):
             (output/'gui'/name).write_text((game/'game/gui'/name).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
@@ -471,6 +485,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
     from notifications import contract as notifications_contract
     manifest['notifications'] = notifications_contract() if details else {'enabled': False}
     # 0.4: centros de los condados (provinces.png) para el rumbo de los vecinos del señorío (Ctrl+Mayús+G).
+    from station_probe import contract as station_contract
+    manifest['station_probe'] = station_contract() if details else {'enabled': False}
     manifest['neighbors_map'] = ({'enabled': True, 'centers': {county: [round(x), round(y)] for county, (x, y)
                                                               in sorted(province_map.centers.items())}}
                                  if details else {'enabled': False})

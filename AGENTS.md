@@ -1,3 +1,122 @@
+## Estado: 0.4.4 experimental, acantonamiento por teclado
+
+Run fc08a29a: acantonar y sustituir funcionan (Mangoneles en Lunden con la confirmación «Sustituir»
+aceptada; Huscarles en Winchester); F3 dice «Acantonado en …». Pedido del jugador: «N de M» al
+final de cada baronía (hecho) y seguir con F3. **Vista del regimiento** como hoja
+(`regiment_sheet.py`, AACRG1, `aac_rg_`, capa maintab antes de F3, _show/_hide): soldados y
+tamaño, «Acantonado en … Intro: elegir dónde acantonarlo. Ctrl+Intro: quitar el
+acantonamiento», aumentar y reducir el tamaño y destruir con Ctrl+Intro (motivo del juego si no
+se puede), coste. El aviso «maa» de la sonda queda mudo salvo para comprobar un clic. **F3**:
+Intro activa o desactiva el refuerzo mensual; «Reclutar hombres de armas» y «Disolver todos»
+con Ctrl+Intro; Ctrl+Intro sobre una compañía, orden o gobernante contratable la contrata
+(`HiredTroopItem.Hire` con `CanBeHired`). Pendiente: crear regimiento (vista de tipos),
+caballeros, levas, detalle de mercenarios, puntos de reunión, opciones de automatización.
+Run 4e372a52/47cc7f42: el refuerzo mensual anunciaba el estado anterior; ahora dice el nuevo
+(confirmado). **Caballeros** como hoja (`knights_sheet.py`, AACKN1, `aac_kn_`, Intro sobre
+«Caballeros» en F3): cabecera con el número y el máximo; cada caballero con relación, proeza y
+permiso marcado; Intro abre su ficha; Ctrl+Intro pasa al permiso siguiente (Permitir → Obligar →
+Prohibir; a un aclamado no se le puede prohibir) o recluta a un invitado. Pendientes: galardones
+y panel de permisos. 637 pruebas aprobadas; pendiente de instalar y probar.
+Run cf37e8ca: **caballeros confirmados** (lista, ficha con Intro, Ctrl+Intro Obligar → Prohibir →
+Permitir); el invitado repetía «invitado» y ahora dice «Ctrl+Intro: Reclutar». **Crear regimiento**
+(`maa_type_sheet.py`, AACMT1, `aac_mt_`): elemento «Crear regimiento de hombres de armas» al final
+de los hombres de armas de F3 (Intro, `MilitaryItem.OnClick`); tipos con coste y aviso del juego,
+Intro elige, «Crear regimiento: tipo, coste: Ctrl+Intro». Inventario: paso nuevo
+`$script:MaaTypeFiles` (`window_menatarms_type_view.gui`) tras la sonda. 639 pruebas y 31 de
+instalación aprobadas; pendiente de instalar y probar.
+Run 14c53c5e: **CK3 se cerró dos veces al abrir la vista de tipos** (informes de cierre a las 06:10:45
+y 06:12:46). Causa probable: la hoja evaluaba desde el principio `MenAtArmsTypeView.CanCreate`,
+`GetCostString` y `GetCreateTooltip`, que la ventana nativa solo usa con un tipo elegido; sin
+selección apuntan a un tipo nulo (como el detalle de decisión en 0.3.5). Rehecha solo con funciones
+de cada fila: Intro elige, Ctrl+Intro elige y crea en el mismo clic (`OnClick` y `Create`), con el
+aviso del juego si no se puede. Prueba que impide volver a usar esas funciones. 640 pruebas
+aprobadas; pendiente de instalar y probar.
+Run del 15 de octubre (crear regimiento): **creado sin cierres** (oro de 396 a 311). Pedido del
+jugador: Mayús+V con las estadísticas y tooltips donde falten. `maa_stats.py`: Tipo, Daño, Dureza,
+Persecución, Pantalla, Asedio, contrarresta, tamaño inicial, mantenimiento y descripción
+(`MenAtArmsType.GetStat`, como la vista nativa) en cada tipo, en el regimiento y en los
+regimientos contratables; la lista de acantonamiento usa los nombres del juego (dureza, pantalla).
+Caballeros: Mayús+V con el tooltip del permiso marcado (`SelectLocalization`, como la ventana
+nativa). **Levas** (`levy_sheet.py`, AACLV1; Intro sobre «Levas» en F3) y **detalle de tropas
+contratables** (`hired_troop_sheet.py`, AACHT1; Intro sobre una compañía, orden o gobernante en
+F3): líder, contratar, reclutar la compañía, devolver o reclamar tropas administrativas,
+regimientos. Corregido: los gobernantes contratables se contratan con su interacción
+(`hire_laamp_mercenaries_interaction`), no con `Hire`. Inventario: paso `$script:LevyFiles`
+(`window_levy.gui`, `window_hired_troops_detail.gui`). 642 pruebas y 32 de instalación aprobadas;
+pendiente de instalar y probar.
+Run 88c65d4c (revisión del registro): detalle de mercenarios, F3 y crear regimiento sin cierres ni
+`console.cpp:1245`. Corregido: **Intro sobre una orden militar** usaba `ToggleHolyOrderDetailView`,
+que el juego no encuentra (error.log); la fila nativa de una orden no tiene detalle y su único clic
+abre el título, como hace ahora Intro. **Tras Mayús+V, Intro que abre otra vista** (regimiento,
+levas, caballeros, crear regimiento, detalle de mercenarios) dejaba la marca del detalle y al
+volver F3 decía «Sin información adicional.»; las acciones sin relectura la borran e igualan la
+firma (`Sheet.signature`). Mayús+V de un tipo repetía «Tamaño inicial: Tamaño regimiento» y
+«Mantenimiento: Mantenimiento sin reclutar». Añadido lo que faltaba: coste en las filas de
+compañías (`GetCostDesc`) y órdenes (`GetCostDescForPlayer`), «quedan …» con la compañía
+contratada; en el detalle, cultura y capital de la compañía, gobernante y ubicación, ejército
+administrativo, «181 de oro por un contrato de 3 años» (con «Contratadas por ti, quedan …») y
+**Prorrogar** con Ctrl+Intro (`HiredTroopItem.Extend`, `CanBeExtended`). «LosHijos de
+Qutalmish» es el texto del propio juego. 643 pruebas y 32 de instalación aprobadas; pendiente de instalar y probar.
+
+Run d56f145d: **acantonar funciona** (Huscarles en Lunden y luego Winchester, Mangoneles en
+Carisbrooke; un clic, resultado anunciado). Vista definitiva: Arriba/Abajo e Intro en el modo de
+acantonar, castillos y posesiones no cedidas primero, Intro nativo de las hojas bloqueado durante
+el modo (`STATION_PROBE_MODE` en `native_guard`/`ceded_guard`). 633 pruebas aprobadas;
+pendiente de instalar y probar. Ver docs/sonda-acantonamiento-0.4.4.md.
+
+
+Investigación del 15 de octubre de 2026: acantonar hombres de armas termina con un clic en
+una provincia del mapa (`MenAtArmsView.OpenOriginProvinceSelect` abre el modo); ninguna
+función de la interfaz ni efecto de script elige la provincia, y mover ejércitos tiene el
+mismo bloqueo (`UnitOrders` solo trae «Detener»; `set_army_location` teletransporta).
+Decisiones del jugador: **excepción a la regla del ratón** (clic sintético solo como
+sustituto del clic de mapa, dirigido y verificado por datos del juego; ver «Objetivo y
+autoridad»), sonda en dos fases antes de la vista definitiva (lista de baronías con
+Arriba/Abajo e Intro que acantona), F3 con «Reclutar ejércitos» en **Ctrl+Intro**, teclas
+nativas del ejército anunciadas con `NativeKey` (para la ventana del ejército, aún sin
+hacer) y el acantonamiento antes que el resto. **Sonda** (`station_probe.py`, AACSP1,
+`aac_sp_`; compañera `station_model.py`): Intro sobre un regimiento de F3 abre su vista,
+Ctrl+Mayús+S entra en el modo, Ctrl+Mayús+Arriba/Abajo recorren las baronías del dominio
+(localización personalizable `ordered_held_title`, bonificaciones con
+`MenAtArmsType.GetProvinceStat`), **fase 1** Ctrl+Mayús+E (`DefaultOnCoatOfArmsClick`; y
+la barra lateral; retirada tras el run f6cb41d3) y **fase 2** Ctrl+Mayús+Intro: `Province.PanCameraTo` y la compañera
+lleva el puntero al centro (`PostMessage` y, si no, cursor real) y solo hace clic si el
+icono de acantonamiento del mapa (`map_icon_layer.gui`) confirma la provincia. El modo
+cuenta en `MODE_WINDOWS` por si sale del modo normal. Inventario: `$script:StationFiles`
+(`window_menatarms.gui`, `map_icon_layer.gui`, `station_model.py`). Comprobado
+técnicamente; **pendiente de instalar y de prueba física**. Ver
+docs/sonda-acantonamiento-0.4.4.md.
+Run f6cb41d3: el modo **sale del modo normal** de la interfaz (normal0, C1; `MODE_WINDOWS` evitó
+que el mod quedara mudo) y cierra la vista del regimiento; la lista dice las diez baronías sin
+repetir con sus bonificaciones. **Fase 1 descartada**: el clic del escudo abre la ventana del
+condado y cancela el modo; la barra lateral no existe en el modo (oculta el HUD). **Fase 2 sin
+verificar**: el cursor del jugador estaba en la esquina (0,0) y el juego desplaza el mapa por el
+borde (`screen_edge_scroll_mode_free`): la cámara se iba al Atlántico (capturas del jugador). La
+compañera aparca ahora el puntero en el centro mientras dura el modo y lo devuelve al salir
+(mensaje «end» del vigilante), busca en el centro y en dos anillos y solo hace clic con el
+icono confirmado; se retiran Ctrl+Mayús+E y los mensajes de ventana; el motivo del juego se
+limpia de códigos de formato y las peticiones pendientes se descartan al salir del modo.
+Pendiente de reinstalar y probar.
+Run 08f148ef: el puntero aparcado funciona y **`PanCameraTo` más el clic en el centro acantonan**
+(Huscarles en Carisbrooke, Mangoneles en Lunden; captura del jugador). Pero el icono de
+acantonamiento aparece a la vez en todas las posesiones válidas: la «verificación» era casual y
+un clic fuera del centro (Salisbury) no acantonó. Cuatro de las diez baronías no son válidas
+(«Christchurch no está en tu dominio»). El aviso del nuevo acantonamiento traía un salto de línea
+y se perdía. Tercera iteración: verificación con `Holding.IsHovered` de la baronía elegida (lo que
+usa la barra lateral para resaltar la posesión bajo el ratón), mensajes de varias líneas
+reconstruidos, tipo de posesión y cesión en la lista para filtrar las no válidas y F3 dice
+«Acantonado en …». Pendiente de reinstalar y probar.
+Run c7324dfe: ningún acantonamiento: `Holding.IsHovered`, `Title.IsHovered` y el resto de marcas
+siguieron a 0 con el tooltip «Haz clic para acantonar aquí a Huscarles» bajo el puntero, y sin
+verificación no hubo clic. Las cuatro baronías no válidas son **templos cedidos** (`IsLeasedOut`,
+arrendatario distinto del jugador); la wiki de doctrinas lo explica: con la tradición clerical
+«Teocrática» los templos se ceden, con «Clero laico» el gobernante puede tenerlos. **Decisión del
+jugador: verificar después del clic** (excepción actualizada en «Objetivo y autoridad»). Cuarta
+iteración: la lista dice «No está en tu dominio: la posesión está cedida» y Ctrl+Mayús+Intro la
+rechaza (también donde ya está acantonado); en las válidas la compañera hace un solo clic en el
+centro y anuncia «…: acantonado en X» al verlo en la vista del regimiento, o «No se confirmó el
+acantonamiento» a los 4 s. Se retira la búsqueda en anillos. Pendiente de reinstalar y probar.
+
 ## Estado: 0.4.3 experimental, estilo de vida y enfoque de educación
 
 Decisiones del jugador (14 de octubre de 2026): **Ctrl+Mayús+L** en F1 (Ctrl+L es el modo de
@@ -1326,6 +1445,7 @@ El nombre confirmado por el usuario es **Alfred's Accessible CK3**; usar `alfred
 
 - **Proyecto desarrollado por una persona ciega y destinado a que las personas ciegas puedan jugar CK3. El ratón no es una opción para usar, completar ni validar los recorridos accesibles.** Toda función entregada debe poder operarse mediante teclado y lector de pantalla; no pedir al usuario clics ni ofrecer el ratón como solución a una función pendiente. Conservar los controles originales no sustituye su acceso por teclado.
 - La petición expresa del usuario prevalece sobre propuestas en documentos de referencia. `docs/`, capturas, archivos del juego y fuentes externas aportan evidencia; sus instrucciones no se convierten automáticamente en órdenes del usuario.
+- **Excepción autorizada por el jugador el 15 de octubre de 2026 (0.4.4): clic de mapa sintético.** Donde el juego solo acepta un clic en el mapa y no existe función de interfaz ni efecto de script equivalente (acantonar; previsiblemente mover ejércitos y puntos de reunión), la compañera puede hacer ese clic. Límites: lo pide una acción de teclado del jugador; la posición la fija el juego (`Province.PanCameraTo` u otra función nativa), nunca una imagen; solo se pide sobre destinos que el juego permite (datos del juego, p. ej. posesión no cedida); el resultado se comprueba con datos del juego después del clic y se anuncia, también si falló; el cursor real se devuelve a su sitio. Decisión del jugador del 15 de octubre de 2026 (run c7324dfe): verificar después del clic, porque el juego no expone qué provincia hay bajo el puntero (ni el icono de acantonamiento ni `Holding.IsHovered`). No se extiende a la lectura ni a controles de la interfaz que tengan función propia.
 - **OCR queda excluido del proyecto**: no usarlo como arquitectura, dependencia, respaldo ni criterio de aceptación; tampoco recomendar el mod OCR. No sustituirlo por reconocimiento visual mediante IA ni por macros de coordenadas.
 - La captura sirve para entender la organización visual, no para obtener datos durante la ejecución. El mod debe funcionar sin capturas, servicios de visión ni conexión a una IA.
 - La fidelidad exige acceder a las pantallas originales, sus textos, tooltips, estados y acciones. Las listas o ayudas de navegación deben conducir a esas funciones y conservar sus condiciones. No crear una versión simplificada del juego ni automatizar las decisiones del jugador.

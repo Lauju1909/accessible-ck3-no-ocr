@@ -42,7 +42,7 @@ LOC = {
     'MV_KNIGHTS': 'Caballeros', 'game_concept_men_at_arms': 'Hombres de armas', 'RAISE_ALL': 'Reclutar ejércitos',
     'MONTHLY_MAINTENANCE_LABEL': 'Mantenimiento mensual:', 'MONTHLY_MAX_MAINTENANCE_LABEL': 'Máximo:',
     'COST_RESULT_NOTHING': 'Sin coste', 'MONTHLY_REINFORCEMENT_COST_LABEL': 'Refuerzo mensual', 'MAA_UNRAISED': 'No reclutados',
-    'MAA_UNSTATIONED': 'Desacantonado', 'MV_MERCENARIES_SELECTION_MERCENARIES': 'Mercenarios',
+    'MAA_UNSTATIONED': 'Desacantonado', 'game_concept_stationed': 'Acantonado', 'MV_MERCENARIES_SELECTION_MERCENARIES': 'Mercenarios',
     'MV_MERCENARIES_SELECTION_HIREABLE_RULERS': 'Mercenarios especiales', 'MV_HOLY_ORDERS': 'Órdenes militares',
     'MV_MERCENARIES_STATUS_COMMANDED': 'Bajo tu mando', 'MV_MERCENARIES_STATUS_AVAILABLE': 'Disponibles',
     'HIRED_TROOPS_VIEW_NOT_AVAILABLE': 'Ya contratadas', 'APPOINT_COURT_POSITION_VIEW_appoint_button': 'Nombrar', 'MILITARY_VIEW_HIRED_TROOPS': 'Mercenarios y órdenes militares',
@@ -545,13 +545,15 @@ def breakdown(value: float) -> Obj:
 
 def regiment(name: str, raised: bool = True, stationed: bool = True) -> Obj:
     return Obj(GetMAAType=Obj(GetNameNoTooltip=name), BuildCurrentRegimentCountString='500', IsRaised=raised,
-               GetMAAChunkCount=3, CalcMaxMAAChunkCount=5, GetTotalCostString='2,5', GetOriginProvince=Obj(IsValid=stationed),
+               GetMAAChunkCount=3, CalcMaxMAAChunkCount=5, GetTotalCostString='2,5', GetOriginProvince=Obj(IsValid=stationed, GetBaronyNameExplicitlyNoTooltip='Dover' if stationed else ''),
                GetMAATooltip=f'Tooltip de {name}')
 
 
 def hired(name: str, soldiers: int, by_player: bool = False, by_other: bool = False) -> Obj:
     return Obj(GetNameNoTooltip=name, GetCurrentSoldiers=soldiers, IsHiredByPlayer=by_player, IsHired=by_player or by_other,
-               GetHireTooltip=f'Contratar {name}', GetHireableRulerCost='120 de oro')
+               GetHireTooltip=f'Contratar {name}', GetHireableRulerCost='120 de oro',
+               GetMercenaryCompany=Obj(IsHiredByLocalPlayer=by_player, GetHiredTimeLeft='2 años', GetCostDesc='150 de oro'),
+               GetHolyOrder=Obj(GetCostDescForPlayer='300 de oro'))
 
 
 class MilitaryTests(unittest.TestCase):
@@ -583,7 +585,10 @@ class MilitaryTests(unittest.TestCase):
         env = environment(('military',), self.opened, GetPlayer=game_player)
         env.update(MilitaryView=self.view, PlayerCanRaiseAnyRallyPoint=False, GetPlayerRaiseAllTooltip='No estás en guerra',
                    GetKnightCount=lambda character: 3, GetKnightLimit=lambda character: 6,
-                   IsLandlessAdventurer=lambda character: False, IsNomad=lambda character: False)
+                   IsLandlessAdventurer=lambda character: False, IsNomad=lambda character: False,
+                   IsDataModelEmpty=lambda model: not model, PlayerCanRaiseAnyMenAtArmsRallyPoint=False,
+                   GetPlayerRaiseAllMenAtArmsTooltip='Sin hombres de armas', PlayerCanDisbandAll=False,
+                   GetDisbandAllTooltip='Nada que disolver')
         self.h = harness(self, mv, self.CONTEXTS, **env)
 
     def test_summary_opens_with_soldiers_and_reminds_the_raise_key(self):
@@ -596,15 +601,18 @@ class MilitaryTests(unittest.TestCase):
             'Mantenimiento mensual: 4,3 de oro, 0,5 de piedad. Máximo: 9,0 de oro.',
             'Refuerzo mensual: activado.', 'Reclutar ejércitos: no disponible ahora.'])
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'No estás en guerra')
+        # 0.4.4: reclutar solo hombres de armas y disolver todos (Ctrl+Intro).
+        self.assertEqual([h.speak('_down') for _ in range(2)], ['RAISE_ALL_MEN_AT_ARMS: no disponible ahora.',
+                                                                'DISBAND_ALL: no disponible ahora.'])
 
     def test_troops_tab_lists_men_at_arms_and_hired_companies(self):
         h = self.h
         h.claim()
         h.publish()
-        self.assertEqual(h.speak('zoom_in'), 'Hombres de armas. Lanceros: 500, tamaño 3 de 5. Coste mensual: 2,5. 1 de 2.')
+        self.assertEqual(h.speak('zoom_in'), 'Hombres de armas. Lanceros: 500, tamaño 3 de 5, Acantonado en Dover. Coste mensual: 2,5. 1 de 2.')
         self.assertEqual(h.speak('_down'), 'Arqueros: 500, tamaño 3 de 5, Desacantonado. Coste mensual: 2,5.')
         # Sin tropas especiales: Av Pág las salta.
-        self.assertEqual(h.speak('zoom_in'), 'Mercenarios y órdenes militares. Compañía Varega, 800 soldados, Bajo tu mando. 1 de 1.')
+        self.assertEqual(h.speak('zoom_in'), 'Mercenarios y órdenes militares. Compañía Varega, 800 soldados, quedan 2 años, Bajo tu mando. 1 de 1.')
 
     def test_mercenary_subtabs_are_tabs(self):
         h = self.h
@@ -612,19 +620,49 @@ class MilitaryTests(unittest.TestCase):
         h.publish()
         self.tab = 'mercenary'
         h.settle()
-        self.assertEqual(h.speak(), 'Pestaña Mercenarios. Compañía Varega, 800 soldados, Bajo tu mando. 1 de 2.')
-        self.assertEqual(h.speak('_down'), 'Banda Negra, 1200 soldados, Disponibles.')
+        self.assertEqual(h.speak(), 'Pestaña Mercenarios. Compañía Varega, 800 soldados, quedan 2 años, Bajo tu mando. 1 de 2.')
+        self.assertEqual(h.speak('_down'), 'Banda Negra, 1200 soldados, coste 150 de oro, Disponibles.')
         h.e.values['military_view_mercenaries'] = 'holy_orders'
         h.settle()
-        self.assertEqual(h.speak(), 'Pestaña Órdenes militares. Templarios, 3000 soldados, Ya contratadas. 1 de 1.')
+        self.assertEqual(h.speak(), 'Pestaña Órdenes militares. Templarios, 3000 soldados, coste 300 de oro, Ya contratadas. 1 de 1.')
 
-    def test_no_row_has_its_own_intro(self):
-        self.assertNotIn('confirm', mv.SHEET.own_shortcuts())
+    def test_raise_is_ctrl_enter_and_rows_open_the_regiment(self):
+        # 0.4.4 (decisión del jugador del 15 de octubre de 2026): reclutar con Ctrl+Intro sobre su fila;
+        # el botón nativo cede Intro y Alt+C, e Intro sobre un regimiento abre su vista.
+        h = self.h
+        opened = []
+
+        class Regiment(Obj):
+            @property
+            def ToggleMaaView(self):
+                opened.append(self.GetMAAType.GetNameNoTooltip)
+
+        self.view.GetMilitaryItem.GetOwnedMaa[0] = Regiment(**regiment('Lanceros').__dict__)
+        h.claim()
+        for _ in range(6):
+            h.speak('_down')
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(h.announce(), 'No estás en guerra.')
+        h.publish()
+        h.speak('zoom_in')
+        # Run 88c65d4c: tras Mayús+V, abrir la vista dejaba la marca del detalle y al volver se
+        # releía el tooltip en vez de la fila. Abrir no relee nada y borra la marca.
+        h.speak('_shift_v', IsShiftDown=True)
+        h.press('confirm')
+        self.assertEqual(opened, ['Lanceros'])
+        self.assertEqual(h.e.values.get('aac_mv_detail'), '')
+        self.assertIsNone(h.publish())
+        h.e.values['aac_mv_sig'] = ''                                  # al recuperar el foco
+        self.assertTrue(h.speak().startswith('Lanceros: 500'))
         source = mv.SHEET.announce_native((GAME / mv.SOURCE).read_text(encoding='utf-8-sig'), GUI, BINDINGS)
         raise_all = next(b for b in parse(source).descendants() if b.get('name') == 'tutorial_highlight_raise_troops_button')
-        self.assertTrue(raise_all.get('enabled').startswith('[And(PlayerCanRaiseAnyRallyPoint, '))
-        clicks = [p.value for p in raise_all.properties if p.key == 'onclick']
-        self.assertEqual(clicks[-1], '[PlayerRaiseAllRegiments]')
+        enabled = raise_all.get('enabled')
+        self.assertTrue(enabled.startswith('[And(PlayerCanRaiseAnyRallyPoint, '))
+        self.assertIn("HasValue('aac_campaign_focus', 'military')", enabled)
+        # 0.4.4: en el modo de acantonar, Intro es de su lista y no recluta.
+        self.assertIn("HasValue('aac_sp_mode', 'yes')", enabled)
+        self.assertEqual([p.value for p in raise_all.properties if p.key == 'onclick'], ['[PlayerRaiseAllRegiments]'])
+        self.assertIn('[PlayerRaiseAllRegiments]', mv.SHEET.window_widgets('audit'))
 
 
 # --- Puestos de la corte (F5, 0.3.6) ---

@@ -295,6 +295,27 @@ SHEETS = (
     SheetSpec('court_appoint', 'court_appoint_sheet', 'aac_ap_', 'AACX1', 'aac_court_appoint_outbox',
               "GetVariableSystem.HasValue('aac_ap_open', 'yes')", 'maintab', 'court_appoint_sheet', 'court_appoint_sheet',
               'native-court-appoint-window/', yields=True, side='any'),
+    # 0.4.4: vista de un regimiento de hombres de armas (Intro sobre un regimiento de F3), encima de F3.
+    # Apertura por sus _show/_hide (menatarms_open), como nombrar consejero.
+    # 0.4.4: caballeros (Intro sobre «Caballeros» en F3), encima de F3; _show/_hide.
+    # 0.4.4: crear un regimiento (Intro sobre «Crear regimiento» en F3), encima de F3; _show/_hide.
+    # 0.4.4: levas (Intro sobre «Levas» en F3), encima de F3; _show/_hide.
+    # 0.4.4: detalle de una compañía, orden o gobernante contratable (Intro sobre su fila en F3).
+    SheetSpec('hired_troop', 'hired_troop_sheet', 'aac_ht_', 'AACHT1', 'aac_hired_troop_outbox',
+              "GetVariableSystem.HasValue('aac_ht_open', 'yes')", 'maintab', 'hired_troop_sheet', 'hired_troop_sheet',
+              'native-hired-troop-window/', yields=True, side='any'),
+    SheetSpec('levy', 'levy_sheet', 'aac_lv_', 'AACLV1', 'aac_levy_outbox',
+              "GetVariableSystem.HasValue('aac_lv_open', 'yes')", 'maintab', 'levy_sheet', 'levy_sheet',
+              'native-levy-window/', yields=True, side='any'),
+    SheetSpec('maa_type', 'maa_type_sheet', 'aac_mt_', 'AACMT1', 'aac_maa_type_outbox',
+              "GetVariableSystem.HasValue('aac_mt_open', 'yes')", 'maintab', 'maa_type_sheet', 'maa_type_sheet',
+              'native-maa-type-window/', yields=True, side='any'),
+    SheetSpec('knights', 'knights_sheet', 'aac_kn_', 'AACKN1', 'aac_knights_outbox',
+              "GetVariableSystem.HasValue('aac_kn_open', 'yes')", 'maintab', 'knights_sheet', 'knights_sheet',
+              'native-knights-window/', yields=True, side='any'),
+    SheetSpec('regiment', 'regiment_sheet', 'aac_rg_', 'AACRG1', 'aac_regiment_outbox',
+              "GetVariableSystem.HasValue('aac_rg_open', 'yes')", 'maintab', 'regiment_sheet', 'regiment_sheet',
+              'native-regiment-window/', yields=True, side='any'),
     # 0.3.7: ventana de cada situación (cinco ventanas, la misma hoja), encima de la lista.
     SheetSpec('situation', 'situation_sheet', 'aac_st_', 'AACY1', 'aac_situation_outbox',
               "GetVariableSystem.HasValue('aac_st_open', 'yes')", 'maintab', 'situation_sheet', 'situation_sheet',
@@ -340,8 +361,12 @@ SHEETS = (
               'native-suggestions-panel/', yields=True, extra_outboxes=(('notify', 'aac_suggestions_notify'),)),
 )
 REGISTRY = Registry(SHEETS)
+# 0.4.4: modo de acantonar de la sonda (station_probe). No se sabe si saca la interfaz del modo
+# normal; si lo hiciera, meta_info (emisor único) se ocultaría y la sonda no publicaría nada.
+STATION_PROBE_FLAG = 'aac_sp_mode'
+STATION_PROBE_MODE = f"GetVariableSystem.HasValue('{STATION_PROBE_FLAG}', 'yes')"
 # Ventanas de hoja abiertas fuera del modo normal de la interfaz (SheetSpec.gui_mode).
-MODE_WINDOWS = any_of([s.raw for s in SHEETS if s.gui_mode])
+MODE_WINDOWS = any_of([s.raw for s in SHEETS if s.gui_mode] + [STATION_PROBE_MODE])
 PANEL = REGISTRY.panel
 PANEL_RAW = PANEL.raw
 PANEL_TOP = REGISTRY.panel_top
@@ -365,7 +390,8 @@ PROBE_VARIABLES = (PROBE_OUTBOX, 'aac_window_probe_now', 'aac_window_probe_sig',
 
 def variables() -> tuple[str, ...]:
     """Variables de todas las hojas, que se limpian al volver al menú principal."""
-    return tuple(name for s in SHEETS for name in s.load().VARIABLES) + PROBE_VARIABLES
+    return (tuple(name for s in SHEETS for name in s.load().VARIABLES) + PROBE_VARIABLES
+            + importlib.import_module('station_probe').VARIABLES)
 
 
 def manifest_entry(sheet: SheetSpec, contract: dict) -> dict[str, object]:

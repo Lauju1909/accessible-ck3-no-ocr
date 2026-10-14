@@ -800,8 +800,12 @@ class Sheet:
         value = f"Select_CString({detail_on}, Select_CString(EqualTo_string({detail}, ''), 'Sin información adicional.', {detail}), {text})"
         return self.producer(session, name, condition, kind, value, index, count)
 
+    def signature(self) -> str:
+        """Firma del elemento publicado: generación, cursor y detalle."""
+        return join([get('aac_generation'), "'/'", self.g('cursor'), "'/'", self.g('detail')])
+
     def producer(self, session: str, name: str, condition: str, kind: str, value: str, index: str, count: str) -> str:
-        signature = join([get('aac_generation'), "'/'", self.g('cursor'), "'/'", self.g('detail')])
+        signature = self.signature()
         # Mismo límite que los eventos (r{1,4096}); el centinela se guarda una vez al tomar el foco.
         rollover = f"EqualTo_string({get('aac_revision')}, {self.g('rollover')})"
         publish = f"GetVariableSystem.HasValue('{self.v('publish')}', 'yes')"
@@ -879,10 +883,14 @@ class Sheet:
             if earlier:
                 enabled = f'And({enabled}, Not({any_of(earlier)}))'
             earlier.append(act.enabled)
-            if act.said != "''":
-                after = set_value(self.v('said'), act.said, 'onclick')
-            elif not act.reread:
-                after = ''
+            if act.said != "''" or not act.reread:
+                # Run 88c65d4c (0.4.4): tras Mayús+V, Intro abrió el detalle de una compañía y al
+                # cerrarlo F3 releyó «Sin información adicional.» en vez de la fila: estas acciones
+                # no borraban la marca del detalle. Se borra y la firma se iguala para no releer ahora.
+                after = (set_value(self.v('detail'), "''", 'onclick') + '\n' +
+                         set_value(self.v('sig'), self.signature(), 'onclick'))
+                if act.said != "''":
+                    after += '\n' + set_value(self.v('said'), act.said, 'onclick')
             else:
                 after = set_value(self.v('sig'), "''", 'onclick') + '\n' + set_value(self.v('detail'), "''", 'onclick')
             following = ''.join(f'\n        onclick = "[{extra}]"' for extra in act.then)
@@ -1306,6 +1314,9 @@ class Sheet:
         """
         foreign = [f"GetVariableSystem.HasValue('aac_campaign_focus', '{focus}')" for focus, _ in self.peers]
         foreign.append("GetVariableSystem.HasValue('aac_campaign_focus', 'event')")
+        # 0.4.4: el modo de acantonar usa Intro para su lista sin que ninguna hoja tenga el foco
+        # (foco «native»); con F3 debajo, el Intro de «Reclutar ejércitos» no debe actuar.
+        foreign.append(campaign_sheets.STATION_PROBE_MODE)
         return f'Or(Not({ACTIVE}), Not({any_of(foreign)}))'
 
     def ceded_controls(self) -> list[tuple[str, tuple[str, str] | None]]:
@@ -1316,6 +1327,7 @@ class Sheet:
         """Un control nativo cedido solo actúa sin hoja ni evento con el foco (Campaña o «native»)."""
         foreign = [f"GetVariableSystem.HasValue('aac_campaign_focus', '{focus}')" for focus, _ in self.peers]
         foreign += [self.focus, "GetVariableSystem.HasValue('aac_campaign_focus', 'event')"]
+        foreign.append(campaign_sheets.STATION_PROBE_MODE)   # 0.4.4: ver native_guard
         return f'Or(Not({ACTIVE}), Not({any_of(foreign)}))'
 
     @staticmethod

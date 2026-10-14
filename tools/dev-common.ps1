@@ -64,6 +64,21 @@ $script:BeforeEducationFocusFiles = @($script:ManagedFiles)
 $script:EducationFocusFiles = @('gui/window_character_focus.gui')
 $script:ManagedFiles += $script:EducationFocusFiles
 $script:EventFiles += $script:EducationFocusFiles
+# 0.4.4: sonda de acantonamiento (vista del regimiento, iconos del mapa y su módulo de la compañera).
+$script:BeforeStationFiles = @($script:ManagedFiles)
+$script:StationFiles = @('gui/window_menatarms.gui', 'gui/map_icon_layer.gui', 'aac-runtime/companion/station_model.py')
+$script:ManagedFiles += $script:StationFiles
+$script:EventFiles += $script:StationFiles
+# 0.4.4: vista de tipos de hombres de armas (crear regimiento), tras la sonda de acantonamiento.
+$script:BeforeMaaTypeFiles = @($script:ManagedFiles)
+$script:MaaTypeFiles = @('gui/window_menatarms_type_view.gui')
+$script:ManagedFiles += $script:MaaTypeFiles
+$script:EventFiles += $script:MaaTypeFiles
+# 0.4.4: levas y detalle de mercenarios (vistas de F3).
+$script:BeforeLevyFiles = @($script:ManagedFiles)
+$script:LevyFiles = @('gui/window_levy.gui', 'gui/window_hired_troops_detail.gui')
+$script:ManagedFiles += $script:LevyFiles
+$script:EventFiles += $script:LevyFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -126,6 +141,9 @@ function Read-DevReceipt($Paths) {
     $beforeProposalInventory = -not @(Compare-Object ($script:BeforeProposalFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeWarChoiceInventory = -not @(Compare-Object ($script:BeforeWarChoiceFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeEducationFocusInventory = -not @(Compare-Object ($script:BeforeEducationFocusFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeStationInventory = -not @(Compare-Object ($script:BeforeStationFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeLevyInventory = -not @(Compare-Object ($script:BeforeLevyFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeMaaTypeInventory = -not @(Compare-Object ($script:BeforeMaaTypeFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
     $legacyInventory = -not @(Compare-Object ($legacyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -141,7 +159,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path
