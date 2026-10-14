@@ -249,8 +249,7 @@ no válidas son templos cedidos (c7324dfe). Para la cuarta iteración:
 
 ## Pendiente
 
-- La vista definitiva (lista con Arriba/Abajo e Intro que acantona, hoja del motor) y el
-  resto de F3 se diseñan con el resultado de la sonda.
+- Hecho: la vista definitiva y el resto de F3 (ver docs/ejercito-f3-0.4.4.md).
 - Colateral conocido sin corregir: la ventana del ejército fija `county_view_open` al
   abrirse y la navegación de provincias (Alt+X, Ctrl+Mayús+1…0) lo toma por la vista del
   condado (`province_navigation.py`, `capital = Not(VIEW_OPEN)`): con un ejército

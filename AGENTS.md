@@ -1,4 +1,9 @@
-## Estado: 0.4.4 experimental, acantonamiento por teclado
+## Estado: 0.4.4 experimental, acantonamiento por teclado y vista de ejército (F3) terminada
+
+**F3 terminada** (decisión del jugador del 15 de octubre de 2026, run 924181a9 sin errores;
+commit 62ec82c): resumen, pestañas, regimiento con acantonamiento, caballeros, crear
+regimiento, levas y detalle de mercenarios con coste, contrato y Prorrogar. Sin hacer: puntos
+de reunión y automatización. Ver docs/ejercito-f3-0.4.4.md.
 
 Run fc08a29a: acantonar y sustituir funcionan (Mangoneles en Lunden con la confirmación «Sustituir»
 aceptada; Huscarles en Winchester); F3 dice «Acantonado en …». Pedido del jugador: «N de M» al

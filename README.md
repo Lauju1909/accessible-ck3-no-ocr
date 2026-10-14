@@ -1,6 +1,8 @@
 # Alfred's Accessible CK3 — 0.4.4 experimental
 
-**0.4.4: sonda de acantonamiento; pendiente de prueba con lector.**
+**0.4.4: vista de ejército (F3) terminada y acantonamiento por teclado; probado con lector.**
+F3 lee y maneja tropas, regimientos, caballeros, levas y mercenarios.
+[Resumen de F3](docs/ejercito-f3-0.4.4.md).
 El juego solo deja acantonar hombres de armas con un clic en el mapa. Esta versión prueba
 cómo hacerlo con el teclado. En **F3**, **Intro** sobre un regimiento abre su vista y
 «Reclutar ejércitos» pasa a **Ctrl+Intro**. En la vista, **Ctrl+Mayús+S** entra en el modo
