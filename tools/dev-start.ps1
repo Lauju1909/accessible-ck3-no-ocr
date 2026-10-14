@@ -2,7 +2,9 @@
     [string]$GameRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
     [string]$UserDir,
     [switch]$CollectionProbe,
-    [switch]$CharacterProbe
+    [switch]$CharacterProbe,
+    # start.bat: sin -debug_mode (comprobar si el mod funciona sin el modo depuración).
+    [switch]$NoDebug
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-common.ps1"
@@ -51,10 +53,12 @@ try {
         Write-Output 'Arriba/Abajo recorre el menú. Intro sobre Nueva partida abre la pantalla; el inicio de campaña permanece protegido.'
         Write-Output 'Ficha: enfoca un personaje con las flechas. Alt+V lo selecciona y abre su ficha; Shift+V lo selecciona y lee su información. En destacados se lee su ficha de presentación; en geografía, la del gobernante del mapa. Arriba/Abajo lee campos; Re/Av Pág cambia de categoría; Escape vuelve.'
     }
-    $game = Start-Process -FilePath "$GameRoot/binaries/ck3.exe" -ArgumentList @('-debug_mode', ('-userdir="'+$paths.Root.Replace('\','/')+'"'), '-gdpr-compliant') -WorkingDirectory "$GameRoot/binaries" -PassThru
+    $gameArguments = @(('-userdir="'+$paths.Root.Replace('\','/')+'"'), '-gdpr-compliant')
+    if ($NoDebug) { Write-Output 'Sin modo depuración (-debug_mode).' } else { $gameArguments = @('-debug_mode') + $gameArguments }
+    $game = Start-Process -FilePath "$GameRoot/binaries/ck3.exe" -ArgumentList $gameArguments -WorkingDirectory "$GameRoot/binaries" -PassThru
     $arguments = @('-B', (Join-Path $paths.Target 'aac-runtime/companion/main.py'), '--log', $logs.DebugLog, '--manifest', (Join-Path $paths.Target 'aac-manifest.json'), '--pid', [string]$game.Id, '--audit', (Join-Path $auditDir 'reader.jsonl'))
     $quoted = ($arguments | ForEach-Object { '"'+$_+'"' }) -join ' '
     $reader = Start-Process -FilePath $pythonw -ArgumentList $quoted -WindowStyle Hidden -RedirectStandardError (Join-Path $auditDir 'reader.stderr.txt') -PassThru
-    [IO.File]::WriteAllText((Join-Path $auditDir 'session.json'), (@{game_pid=$game.Id; reader_pid=$reader.Id; user_dir=$paths.Root; session=$manifest.session; run_id=$runId; character_probe=[bool]$CharacterProbe} | ConvertTo-Json))
+    [IO.File]::WriteAllText((Join-Path $auditDir 'session.json'), (@{game_pid=$game.Id; reader_pid=$reader.Id; user_dir=$paths.Root; session=$manifest.session; run_id=$runId; character_probe=[bool]$CharacterProbe; debug_mode=(-not $NoDebug)} | ConvertTo-Json))
     Write-Output "Diagnóstico: $auditDir"
 } catch { Write-Error $_; exit 1 }

@@ -158,12 +158,16 @@ def effects_jump(effects: str = EFFECTS) -> tuple[str, str]:
 OPTION = 'OptionItem'
 
 
-def options(shown: str = YES) -> NestedRows:
-    """«Usar anzuelo, activada»; Intro la alterna (o elige, si son exclusivas) o dice el motivo."""
+def options(shown: str = YES, also: tuple[str, ...] = ()) -> NestedRows:
+    """«Usar anzuelo, activada»; Intro la alterna (o elige, si son exclusivas) o dice el motivo.
+
+    0.4.1: «also» son los onclick que la ventana añade a la casilla (declarar guerra:
+    ToggleHookCheckbox en el blockoverride checkbox_on_click).
+    """
     exclusive = f'{W}.HasExclusiveOptions'
     state = f"Select_CString({OPTION}.HasOption, Select_CString({exclusive}, ', elegida', ', activada'), " \
             f"Select_CString({exclusive}, '', ', desactivada'))"
-    toggle = Act(f'{OPTION}.OnClick',
+    toggle = Act(f'{OPTION}.OnClick', then=also,
                  enabled=f'And({OPTION}.IsValid, And({OPTION}.CanBeChanged, Or(Not({exclusive}), Not({OPTION}.HasOption))))',
                  reason=f'{OPTION}.GetTooltip',
                  said=join([f"Select_CString({exclusive}, 'Elegida: ', Select_CString({OPTION}.HasOption, 'Desactivada: ', 'Activada: '))",

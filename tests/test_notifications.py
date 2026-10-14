@@ -307,7 +307,9 @@ class MessagesSheetTests(unittest.TestCase):
     def test_registered_as_the_last_dialog(self):
         spec = ms.SPEC
         # 0.4: el menú de vecinos (sin ventana del juego) va detrás: los mensajes ganan si se abren encima.
-        self.assertEqual(campaign_sheets.layer('dialog')[-2:], (spec, campaign_sheets.spec('neighbors')))
+        # 0.4.1: declarar guerra y Ver guerra, después (los mensajes también ganan sobre ellas).
+        self.assertEqual(campaign_sheets.layer('dialog')[-4:], (spec, *(campaign_sheets.spec(f) for f in
+                                                                       ('neighbors', 'declare_war', 'war_overview'))))
         entry = campaign_sheets.manifest_entry(spec, ms.contract())
         self.assertEqual(entry['protocol'], 'AACMS1')
         for name in ms.VARIABLES:

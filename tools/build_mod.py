@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.4-experimental'
+VERSION = '0.4.1-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -420,8 +420,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
                 (output/relative).parent.mkdir(parents=True, exist_ok=True)
                 (output/relative).write_text(text, encoding='utf-8-sig')
                 province_overlays += (relative,)
-        from main_tab_sheet import adapt_hud_probe
-        hud = adapt_hud_probe(hud, session)
+        from main_tab_sheet import adapt_hud_probe, keep_meta_info
+        hud = keep_meta_info(adapt_hud_probe(hud, session))
     # El instalador gestiona un inventario fijo (dev-common.ps1): sin hojas (sondas), el
     # detalle de decisión, el nombramiento de consejero (0.3.6), el matrimonio y dos ventanas de
     # situación (0.3.7), las propuestas y las memorias (0.3.9) salen sin adaptar, como

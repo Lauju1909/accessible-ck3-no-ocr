@@ -1,3 +1,96 @@
+## Estado: 0.4.1 experimental, declarar guerra, Ver guerra / Ofrecer paz y lista de guerras
+
+Decisiones del jugador (14 de octubre de 2026): **sin sonda** (reconocimiento con
+`survey_window.py` y el volcado de 1.20; ningún mecanismo nuevo); para Ver guerra, la vía
+más completa (Alt+W, el menú de interacciones y una lista propia); efectos de declarar
+guerra con Ctrl+1…3; todo en una entrega, con lista de aliados y cautivos. Tres hojas:
+**declarar guerra** (`declare_war_sheet.py`, AACDW1, capa de diálogos, latido): fuerzas y
+oro, aliados de cada lado (Intro abre la lista del juego, leída en la misma hoja), soberano
+del defensor, casus belli (lista; elegido, «Intro: cambiar»), objetivos, efectos (Ctrl+1
+rendición, Ctrl+2 paz blanca, Ctrl+3 imponer exigencias, como Ver guerra; teclas de la
+hoja), pretendiente, opciones (el anzuelo hace los dos onclick nativos: `Act.then`, nuevo
+en el motor), avisos, defensores, coste y «Declarar guerra: Ctrl+Intro» (el botón nativo
+cede Intro). **Ver guerra** (`war_overview_sheet.py`, AACWO1, diálogos, latido; identidad =
+guerra; no usa `IsGameViewOpen('war_overview')`): la guerra (puntuación y sus partes con
+desglose, bajas, contribución, beneficiario), cada bando (líder con postura, soldados,
+participantes; Intro ficha, Mayús+Intro menú) y las condiciones de la paz si se muestran
+(Ctrl+1…3 nativas con salto, cautivos con la elección del juego leída en la misma
+categoría, respuesta, «Enviar: Ctrl+Intro»; ceden los dos botones primarios). **Lista de
+guerras** (`wars_sheet.py`, AACWL1, última pestaña principal antes de la barra):
+Ctrl+Mayús+W con Campaña, estandartes `InGameBottomBar.GetWarItems` (solo en la raíz
+`bottom_bar`: tecla, latido y hoja allí; patrón de vecinos), Intro = clic del estandarte;
+cede «Patrocinar inspiración» (botón primario de `bottom_bar`). Motor: un salto vigilado
+no se dispara desde un valor vacío (los estados abierta/cerrada tienen nombre). Sin cambio
+de inventario (las dos ventanas ya eran salidas de eventos). `hud.gui` de 2,17 a
+2,66 MB (≈51 KB por hoja y la cesión ante ventanas nativas repetida en cada hoja: vigilar
+la respuesta; mejora pendiente, calcularla una vez por pulso). 580 pruebas y 27 de instalación aprobadas; compilación de referencia en
+`out/dev-builds/final-0.4.1`. Comprobado técnicamente; **pendiente de instalar y de prueba
+física** (lista en docs/guerra-0.4.1.md: apertura y clase AACZ1, `ShowAlliesForCharacter`
+desde la raíz, Escape con subventanas, `IsPeaceTermsOpen` según la vía de apertura,
+Ctrl+1…3 con F1 debajo). Ver docs/guerra-0.4.1.md.
+Run 81c11cf2 (sin modo depuración): **ninguna de las dos ventanas se pudo usar.** Declarar
+guerra activa C1 y **M1** (confirmación de interacción en el mapa): la cesión ante ventanas
+nativas contaba M siempre, la hoja cedía ante su propia ventana y el menú dijo «Ventana del
+juego sin lectura». Ahora M es una clase declarable (`campaign_sheets.MAP_CLASS`) y declarar
+guerra la declara. Ver guerra sí tomó el foco, pero 4–8 s después de abrirse (error de
+localización de sus efectos en error.log a las 02:34:25 y 02:34:37) y siempre en los
+100 ms siguientes a una pulsación: la de Escape, que la cerraba. Mientras tanto ni la sonda
+AACZ1 ni el vigilante del menú avanzaron, sin `console.cpp:1245`. Hipótesis: la frecuencia
+de fotogramas adaptativa (`adaptive_framerate`, activada en pdx_settings.txt) deja la
+interfaz casi sin fotogramas con la partida en pausa y sin pulsaciones; la cadena de
+apertura (latido, vigilante, toma, observador, productor, emisor) necesita una docena y
+crear una ventana grande (440–530 KB) gasta el margen que deja la pulsación. Encaja con
+los retrasos de 7 y 15 s ya vistos (0.2.5, 0.1.x). **Pendiente: repetir con la opción
+desactivada.** La lista de guerras tomaba el foco al cargar cada partida (el latido corre al
+crearse `bottom_bar`): ahora solo marca con la lista pedida. El rastreador de teclado
+registra la W (Alt+W y Ctrl+Mayús+W no quedaban en reader.jsonl).
+Run 6c496b86 (frecuencia adaptativa desactivada): **igual**. Alt+W y 12 s de silencio, Abajo y
+Arriba sin efecto, y la lectura 125 ms después de Escape; declarar guerra, nada. La
+frecuencia adaptativa no era la causa. **Causa**: la raíz `meta_info` de hud.gui (`visible =
+IsDefaultGUIMode`) aloja el emisor único, la sonda AACZ1 y la toma y devolución del foco de
+todas las hojas, y estas dos ventanas sacan la interfaz del modo normal: todo el mod se
+detenía mientras estaban abiertas y se ponía al día al cerrarlas (en el run 81c11cf2 la sonda
+que salió tras Escape ya decía «foco=war_overview»). Ahora `meta_info` sigue visible con una
+hoja de `SheetSpec.gui_mode` abierta (`campaign_sheets.MODE_WINDOWS`) y sus cuatro piezas
+nativas llevan `IsDefaultGUIMode` en su propio visible (`main_tab_sheet.keep_meta_info`); la
+sonda AACZ1 dice `|modo=normal0/1`.
+Run e1ac1d96: **las dos vistas se leen** (modo `normal0` con ellas abiertas, confirmado por
+AACZ1): Ver guerra con Alt+W y desde la lista (Ctrl+Mayús+W, Intro abre la guerra elegida y
+Escape vuelve a la lista), declarar guerra hasta «Declarar guerra: Ctrl+Intro» (casus belli,
+objetivo, efectos y coste; no se envió). Corregidos «Aliados de tú» («Tus aliados») y el líder
+del bando («tú,» con la postura vacía: «Líder: tú»). Sin explicar: la primera apertura de
+declarar guerra tomó el foco (`foco=declare_war`) y leyó el encabezado, pero ninguna tecla
+llegó a la hoja hasta Escape; la segunda, por el mismo camino, funcionó. Frecuencia adaptativa
+restaurada. Pendiente: repetir declarar guerra y enviar, aliados, cautivos y paz.
+Run 1db2f766: **guerra declarada** a Malcolm III con Ctrl+Intro («Enviando: Declarar guerra»;
+el aviso «Guerra declarada» se leyó). Se repite el fallo de la **primera apertura** (foco
+tomado, encabezado leído, ninguna tecla publica hasta Escape; la segunda funciona): es
+reproducible. Tras declarar **no se abrió ninguna ventana** (AACZ1: modo normal, sin clases,
+foco Campaña); la captura del jugador es el mapa político en pausa con el tooltip del ratón
+sobre Normandía. El jugador cerró CK3 desde el administrador de tareas para evitar el
+autoguardado (debug.log sin «Quit»). Instrumentación: AACZ1 lleva `|cursor=` (cursor de la hoja
+enfocada: dirá si las teclas de la primera apertura llegan sin publicar) y el rastreador
+registra F1.
+Run ba389d0a: **causa de la primera apertura**: AACZ1 vio el cursor en `options/0/b` justo
+tras leer el encabezado. Los widgets de una hoja se crean la primera vez que su raíz se ve y su
+ciclo corre una vez aunque no sean visibles (como el latido de la lista de guerras): el
+resolutor de `options/last` escribía el cursor sin cumplirse su condición y la lista de
+opciones, oculta sin casus belli, no resolvía la marca; las flechas solo actúan sobre
+elementos. Ahora cada resolutor (`sheet_engine.resolver`, el salto de acciones ocultas y los
+resolutores del menú de vecinos) comprueba su condición antes de escribir (`<prefijo>resolve`).
+Prueba de regresión que corre todos los resolutores fuera de listas tras abrir. Ver guerra:
+segunda guerra declarada y leída; las condiciones de paz solo aparecen al elegir pestaña
+(Ctrl+1…3, siempre visibles): nuevo elemento «Condiciones de la paz: Ctrl+1…» con ellas
+cerradas y el salto de pestaña cambia también de categoría (tercer elemento de `jumps`). La
+primera categoría se llama «Guerra» (antes, el nombre de la guerra repetido). Cautivos,
+respuesta y «Imponer exigencias. No disponible: …» leídos.
+Run 79329546: **la primera apertura de declarar guerra responde a la primera** (Abajo leyó el
+oro, los aliados, los casus belli; Intro eligió y el objetivo quedó elegido); sin errores del
+mod en error.log ni `console.cpp:1245`. Observaciones menores: el rastreador anotó cada tecla
+dos veces (una sola compañera; el juego respondió una vez por tecla) y «Elegido: …» se perdió
+porque el productor del salto pisó el buzón antes de enviarlo (carrera conocida; el elemento
+siguiente dice el casus belli elegido). Nota de la causa en CLAUDE.md. Commit autorizado.
+
 ## Estado: 0.4 experimental, gobernante de las vecinas y sonda de vecinos del señorío
 
 Numeración del jugador (13 de octubre de 2026): esta entrega abre la serie **0.4**.
@@ -70,6 +163,11 @@ anuncio tras Intro (hoja con `valid` = menú pedido para la ficha) y el mensaje 
 Run df801379: **sin fallos** (Intro abre la ficha sin anuncio previo; Morgannwg ve Inglaterra,
 Deheubarth, Devon y Cornualles por mar; sin errores del mod ni `console.cpp:1245`; los de
 error.log son del juego: escenas de corte y una interacción de depuración). Commit autorizado.
+**`start.bat` (sin modo depuración)**: arranca como `dev_start.bat` pero sin `-debug_mode`
+(`dev-start.ps1 -NoDebug`; `session.json` anota `debug_mode`). Run 8ff6b27b: **el mod
+funciona sin el modo depuración** (64 mensajes AAC en debug.log, F1 y el menú de
+interacciones leídos, sin `console.cpp:1245`): el transporte por `ExecuteConsoleCommand` y
+debug.log no depende de `-debug_mode`. Los errores de error.log siguen siendo del juego.
 ## Estado: 0.3.10 experimental, avisos del juego y Registro de mensajes (tecla M)
 
 Evaluación en docs/evaluacion-notificaciones-2026-10-12.md. Decisiones del jugador (12 de

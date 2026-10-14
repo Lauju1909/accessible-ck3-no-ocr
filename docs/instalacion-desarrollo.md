@@ -42,6 +42,7 @@ Si el comprobador indica que el mod instalado no contiene la sonda, se ha instal
 Son acciones alternativas según lo que necesites, no una secuencia para ejecutar seguida:
 
 - `dev_install.bat`: verifica los hashes de la versión del juego, genera el mod desde la GUI local, copia la compañera y las dos DLL existentes y registra el descriptor en `dlc_load.json`. Repetirlo actualiza la instalación sin duplicar la entrada.
+- `start.bat`: igual que `dev_start.bat`, pero arranca CK3 sin `-debug_mode` (sin las interacciones de depuración ni el modo depuración del juego). Comprobado en el run 8ff6b27b: el mod funciona igual.
 - `dev_start.bat`: verifica la instalación existente y arranca CK3 directamente con `-debug_mode` y la compañera del lector. Usa el perfil habitual y sus partidas. NVDA debe estar abierto. No requiere pasar por el launcher.
 - `dev_uninstall.bat`: retira los archivos que instaló y revierte su cambio de activación. Repetirlo cuando no existe una instalación gestionada no modifica nada.
 

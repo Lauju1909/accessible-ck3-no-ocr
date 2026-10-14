@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import campaign_sheets
-from gui_expr import ACTIVE, PAD, tick
+from gui_expr import ACTIVE, PAD, chain, tick
 from gui_source import apply_edits, parse
 from sheet_engine import Sheet, window_output
 from shortcut_diagnostics import get, join, set_value
@@ -146,7 +146,7 @@ def window_probe(session: str) -> str:
     """Diagnóstico de la clasificación de ventanas (run 21999dba: F3…F8 nunca tomaron el foco).
 
     Cuando cambia alguna clase de ventana, la apertura de una hoja o el foco, deja en
-    su buzón «AACZ1|sesión|C0 I0 … L1|realm=1 military=0 …|foco=…|evento=…|avisos=…»; el emisor
+    su buzón «AACZ1|sesión|C0 I0 … L1|realm=1 military=0 …|foco=…|evento=…|avisos=…|modo=…|cursor=…»; el emisor
     único lo escribe en debug.log. No se anuncia.
     """
     bit = lambda condition: f"Select_CString({condition}, '1', '0')"
@@ -165,6 +165,13 @@ def window_probe(session: str) -> str:
     # 0.3.10: avisos del juego (notifications): variable de nombre dinámico escrita y calentamiento.
     parts += ["'|avisos=dinamica'", bit("GetVariableSystem.HasValue('aac_nt_dyn_ok', 'yes')"),
               "' calentado'", bit("GetVariableSystem.HasValue('aac_nt_warm', 'yes')")]
+    # 0.4.1 (run 6c496b86): modo de la interfaz; Ver guerra y declarar guerra salen del normal.
+    parts += ["'|modo=normal'", bit('IsDefaultGUIMode')]
+    # 0.4.1 (runs e1ac1d96 y 1db2f766): la primera apertura de declarar guerra lee el encabezado y no
+    # responde a ninguna tecla. El cursor de la hoja enfocada dice si las teclas llegan sin publicar.
+    focused_cursor = chain([(f"GetVariableSystem.HasValue('aac_campaign_focus', '{spec.focus}')", get(f'{spec.prefix}cursor'))
+                            for spec in campaign_sheets.SHEETS], "''")
+    parts += ["'|cursor='", focused_cursor]
     now, sig, go, box = 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go', campaign_sheets.PROBE_OUTBOX
     fire = f"And(Not(EqualTo_string({get(now)}, {get(sig)})), EqualTo_string({get(box)}, ''))"
     wire = join([f"'help help AACZ1|{session}|'", get(now), f"'|AAC_END| '", PAD])
@@ -182,3 +189,38 @@ def window_probe(session: str) -> str:
 def adapt_hud_probe(source: str, session: str) -> str:
     root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
     return apply_edits(source, [(root.closing, root.closing, '\n' + window_probe(session))])
+
+
+META_NATIVES = ('observer_status', 'build_version_text', 'beta_warning_text', None)
+
+
+def keep_meta_info(source: str) -> str:
+    """meta_info sigue visible con una ventana de hoja fuera del modo normal de la interfaz (0.4.1).
+
+    Run 6c496b86 (y 81c11cf2): con Ver guerra o declarar guerra abiertas no salía nada del mod
+    hasta pulsar Escape; entonces se oía lo que debía haberse leído al abrirlas. meta_info
+    (visible = IsDefaultGUIMode) aloja el emisor único, la sonda AACZ1 y la toma y devolución
+    del foco de todas las hojas: esas ventanas cambian el modo y todo se detenía hasta cerrarlas.
+    Ahora meta_info también se ve mientras una de ellas está abierta (campaign_sheets.MODE_WINDOWS)
+    y cada pieza nativa lleva IsDefaultGUIMode en su propio visible: el juego no muestra nada
+    distinto (sin el fundido de Animation_ShowHide_Standard al cambiar de modo).
+    """
+    root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
+    visible = [p for p in root.properties if p.key == 'visible']
+    if len(visible) != 1 or visible[0].value != '[IsDefaultGUIMode]':
+        raise ValueError('Visibilidad nativa de meta_info no reconocida.')
+    natives = [b for b in root.children if b.kind not in ('size', 'state') and not (b.get('name') or '').startswith('aac_')]
+    if [b.get('name') for b in natives] != list(META_NATIVES):
+        raise ValueError(f'Contenido nativo de meta_info no reconocido: {[b.get("name") for b in natives]}')
+    edits = [(visible[0].start, visible[0].end, f'visible = "[Or(IsDefaultGUIMode, {campaign_sheets.MODE_WINDOWS})]"')]
+    for block in natives:
+        own = [p for p in block.properties if p.key == 'visible']
+        if own:
+            value = own[0].value
+            if not (value.startswith('[') and value.endswith(']')):
+                raise ValueError(f'Visibilidad nativa no reconocida en meta_info: {block.get("name")}')
+            edits.append((own[0].start, own[0].end, f'visible = "[And({value[1:-1]}, IsDefaultGUIMode)]"'))
+        else:
+            edits.append((block.opening + 1, block.opening + 1, '\n\t\tvisible = "[IsDefaultGUIMode]"'))
+    return apply_edits(source, edits)
+

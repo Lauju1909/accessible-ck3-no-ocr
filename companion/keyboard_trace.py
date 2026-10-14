@@ -11,7 +11,11 @@ import time
 KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x1B: 'escape',
         0x24: 'home', 0x23: 'end', 0x21: 'page_up', 0x22: 'page_down', 0x20: 'space',
         # 0.3.8: Q (Ctrl+Mayús+Q enfoca la barra lateral), para cruzar la pulsación con lo que recibió el juego.
-        0x51: 'q'}
+        0x51: 'q',
+        # 0.4.1: W (Alt+W abre Ver guerra; Ctrl+Mayús+W, la lista de guerras). El run 81c11cf2 no las registró.
+        0x57: 'w',
+        # 0.4.1: F1 (run 1db2f766: tras declarar guerra no se sabía si el juego seguía respondiendo).
+        0x70: 'f1'}
 DOWN = (0x100, 0x104)
 UP = (0x101, 0x105)
 

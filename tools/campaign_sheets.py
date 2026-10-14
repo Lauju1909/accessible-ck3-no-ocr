@@ -14,7 +14,8 @@ Capas, de abajo arriba:
   va primero porque se abre encima de las demás).
 - sidebar: ficha lateral (F1), encima de las pestañas principales.
 - dialog (0.3.7): ventanas que el juego abre encima de F1 (confirmaciones,
-  interacciones, matrimonio; 0.3.9: propuestas recibidas y memorias; 0.3.10: mensajes). Run
+  interacciones, matrimonio; 0.3.9: propuestas recibidas y memorias; 0.3.10: mensajes;
+  0.4.1: declarar guerra y Ver guerra). Run
   2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
@@ -32,6 +33,11 @@ from gui_expr import any_of
 LAYERS = ('maintab', 'sidebar', 'dialog', 'panel')
 # Clases de ventana del motor que una hoja puede declarar como propias (SheetSpec.classes).
 CLASSES = ('IsCenterWindowOpen', 'IsInteractionConfirmationWindowOpen')
+# 0.4.1 (run 81c11cf2, sonda AACZ1: «C1 … M1» con declarar guerra abierta): declarar guerra es además
+# una confirmación de interacción en el mapa. Sin declararla, la cesión ante ventanas nativas contaba
+# su propia ventana y la hoja no tomaba nunca el foco («Ventana del juego sin lectura»).
+MAP_CLASS = 'IsMapInteractionConfirmationWindowOpen'
+ALL_CLASSES = (*CLASSES, MAP_CLASS)
 # Foco «native»: una hoja cedió a una ventana del juego sin lectura. No anuncia «Campaña»
 # (run 8fbe4763: lo decía encima del aviso) y las hojas pueden tomarlo como de Campaña.
 FREE_FOCUS = ("Or(GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'), "
@@ -62,6 +68,11 @@ class SheetSpec:
     # interacción y el matrimonio activan IsInteractionConfirmationWindowOpen). Mientras está
     # abierta no cuentan en NATIVE_BLOCKER: ni ella ni las hojas de debajo ceden por ella.
     classes: tuple[str, ...] = ()
+    # 0.4.1 (run 6c496b86): la ventana saca al juego del modo normal de la interfaz
+    # (IsDefaultGUIMode). meta_info, donde viven el emisor, la sonda y la toma del foco de
+    # todas las hojas, se oculta en los otros modos: mientras esta ventana está abierta se
+    # mantiene visible (main_tab_sheet.keep_meta_info).
+    gui_mode: bool = False
 
     @property
     def tag(self) -> str:
@@ -85,7 +96,7 @@ class Registry:
             values = [getattr(s, name) for s in sheets]
             if len(values) != len(set(values)):
                 raise ValueError(f'Hojas con {name} repetido.')
-        if any(s.layer not in LAYERS or s.side not in ('left', 'right', 'any') or set(s.classes) - set(CLASSES)
+        if any(s.layer not in LAYERS or s.side not in ('left', 'right', 'any') or set(s.classes) - set(ALL_CLASSES)
                for s in sheets):
             raise ValueError('Capa, lado o clase de hoja desconocidos.')
         if [s.layer for s in sheets].count('panel') != 1:
@@ -119,7 +130,7 @@ class Registry:
         # Las izquierdas cuentan salvo las hojas registradas, que tienen su propia lectura.
         self.native_blocker = (
             f"Or({own('IsCenterWindowOpen')}, Or({own('IsInteractionConfirmationWindowOpen')}, "
-            f"Or(IsMapInteractionConfirmationWindowOpen, "
+            f"Or({own(MAP_CLASS)}, "
             f"Or({side('IsRightWindowOpen', right)}, Or({side('IsRightSubwindowOpen', unclassified)}, "
             f"Or({side('IsRightWindowNoSidebarOpen', unclassified)}, "
             f"Or(IsFullScreenWindowOpen, And(IsLeftWindowOpen, Not({left})))))))))")
@@ -239,6 +250,16 @@ SHEETS = (
     SheetSpec('neighbors', 'neighbors_sheet', 'aac_nb_', 'AACNB1', 'aac_neighbors_outbox',
               "GetVariableSystem.HasValue('aac_nb_open', 'yes')", 'dialog', 'neighbors_sheet', 'neighbors_sheet',
               'aac-neighbors-menu/', yields=True, side='any'),
+    # 0.4.1: declarar guerra (interacción con ventana propia) y Ver guerra / Ofrecer paz (Alt+W, la
+    # lista de guerras o el menú de interacciones). Van tras el menú de interacciones: Mayús+Intro
+    # sobre un participante abre el menú encima y el menú se lee primero. Apertura por latido; su
+    # clase de ventana no se ha comprobado (la sonda AACZ1 la dirá): las centrales no las bloquean.
+    SheetSpec('declare_war', 'declare_war_sheet', 'aac_dw_', 'AACDW1', 'aac_declare_war_outbox',
+              "GetVariableSystem.HasValue('aac_dw_open', 'yes')", 'dialog', 'declare_war_sheet', 'declare_war_sheet',
+              'native-declare-war-window/', yields=True, side='any', gui_mode=True, classes=ALL_CLASSES),
+    SheetSpec('war_overview', 'war_overview_sheet', 'aac_wo_', 'AACWO1', 'aac_war_overview_outbox',
+              "GetVariableSystem.HasValue('aac_wo_open', 'yes')", 'dialog', 'war_overview_sheet', 'war_overview_sheet',
+              'native-war-overview-window/', yields=True, side='any', gui_mode=True, classes=CLASSES),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
@@ -280,6 +301,12 @@ SHEETS = (
     SheetSpec('situations', 'situations_sheet', 'aac_sl_', 'AACV1', 'aac_situations_outbox',
               "IsGameViewOpen('situations')", 'maintab', 'situations_sheet', 'situations_sheet',
               'native-situations-window/', yields=True, side=MAIN_TAB_SIDE),
+    # 0.4.1: lista de guerras del jugador (Ctrl+Mayús+W). Menú propio con los estandartes de guerra
+    # del HUD (InGameBottomBar.GetWarItems, solo en la raíz bottom_bar): lo abre la tecla y lo mantiene
+    # un latido en esa raíz. Intro abre Ver guerra encima; al cerrarla se vuelve a la lista.
+    SheetSpec('wars', 'wars_sheet', 'aac_wl_', 'AACWL1', 'aac_wars_outbox',
+              "GetVariableSystem.HasValue('aac_wl_open', 'yes')", 'maintab', 'wars_sheet', 'wars_sheet',
+              'aac-wars-menu/', yields=True, side='any'),
     # 0.3.8: barra lateral (outliner). Siempre visible salvo con Q o una ventana derecha; la
     # hoja solo se abre con Ctrl+Mayús+Q (aac_ol_open) y va la última de su capa: F2…F8 la ocultan.
     SheetSpec('outliner', 'outliner_sheet', 'aac_ol_', 'AACBL1', 'aac_outliner_outbox',
@@ -290,6 +317,8 @@ SHEETS = (
               'native-suggestions-panel/', yields=True, extra_outboxes=(('notify', 'aac_suggestions_notify'),)),
 )
 REGISTRY = Registry(SHEETS)
+# Ventanas de hoja abiertas fuera del modo normal de la interfaz (SheetSpec.gui_mode).
+MODE_WINDOWS = any_of([s.raw for s in SHEETS if s.gui_mode])
 PANEL = REGISTRY.panel
 PANEL_RAW = PANEL.raw
 PANEL_TOP = REGISTRY.panel_top

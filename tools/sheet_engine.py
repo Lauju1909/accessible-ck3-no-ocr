@@ -61,6 +61,9 @@ class Act:
     # Sin «said», la acción relee el elemento; las que abren otra ventana (que se anuncia
     # ella sola) no lo releen (run 8311c665: «Nombrar. Nombrar: Médico personal»).
     reread: bool = True
+    # 0.4.1: onclick nativos que siguen a la acción, en el mismo orden que el control original
+    # (la opción «Usar anzuelo» de declarar guerra también llama a ToggleHookCheckbox).
+    then: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -329,9 +332,12 @@ class NestedRows(Custom):
             if row.visible != YES:
                 # Run 7cfbfa4b (0.3.7): tras despedir al médico, «Despedir a» siguió enfocado sin
                 # titular y se leyó «Despedir a.». Una acción que deja de verse pasa a la siguiente.
+                # 0.4.1: el ciclo corre una vez al crearse aunque no sea visible (resolver).
+                skipping = f'And({afocused}, Not({row.visible}))'
+                skip = set_value(cursor, f"Select_CString({skipping}, {join([mark, q('/f')])}, {get(cursor)})")
                 fixed += f'''widget = {{ name = {s.p}{key}_a{n}_skip size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({afocused}, Not({row.visible}))]"
-        {tick(f'{s.p}{key}_a{n}_skip', set_value(cursor, join([mark, q('/f')])))}
+        visible = "[{skipping}]"
+        {tick(f'{s.p}{key}_a{n}_skip', skip)}
     }}'''
 
         # --- hijo (INDEX es el hijo; <clave>_g es su padre) ---
@@ -461,10 +467,20 @@ def pending(tab: Tab) -> Category:
 
 
 def resolver(s: 'Sheet', name: str, marker: str, changes: list[tuple[str, str]]) -> str:
-    """Resuelve una marca del cursor en el siguiente pulso, en el widget que tiene los datos."""
-    statements = '\n'.join(set_value(var, value) for var, value in changes)
+    """Resuelve una marca del cursor en el siguiente pulso, en el widget que tiene los datos.
+
+    Runs e1ac1d96, 1db2f766 y ba389d0a (0.4.1): la primera apertura de declarar guerra leía el
+    encabezado y no respondía a ninguna tecla; el cursor quedaba en «options/0/b». Los widgets de
+    la hoja se crean la primera vez que su raíz se hace visible y su ciclo corre una vez al
+    crearse aunque no sean visibles: el resolutor de «options/last» escribía el cursor sin
+    cumplirse su condición, y la lista de opciones (oculta sin casus belli) nunca resolvía la
+    marca. Cada resolutor comprueba ahora su propia condición antes de escribir.
+    """
+    condition = f'And({s.live}, {s.cursor_is(marker)})'
+    statements = (set_value(s.v('resolve'), f"Select_CString({condition}, 'yes', '')") + '\n' +
+                  s.guarded(changes, s.v('resolve')))
     return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({s.live}, {s.cursor_is(marker)})]"
+        visible = "[{condition}]"
         {tick(name, statements)}
     }}'''
 
@@ -482,7 +498,7 @@ class Sheet:
                  native_keys: tuple[NativeKey, ...] = (), shared_keys: tuple[str, ...] = (),
                  foreign_roots: tuple[str, ...] = (), valid: str | None = None,
                  confirm: tuple[Act, ...] = (), ceded: tuple[str | tuple[str, str, str], ...] = (),
-                 jumps: tuple[tuple[str, str], ...] = (), confirm_ready: tuple[str, str] | None = None,
+                 jumps: tuple[tuple[str, ...], ...] = (), confirm_ready: tuple[str, str] | None = None,
                  menu: str | None = None) -> None:
         self.yields = yields            # cede ante ventanas nativas sin lectura (campaign_sheets)
         # 0.3.8: Mayús+Intro abre el menú de interacciones de la persona enfocada; fuera de una
@@ -497,6 +513,9 @@ class Sheet:
         # 0.3.7: (expresión vigilada, destino del cursor). Si la ventana cambia de estado sin
         # que la hoja se mueva (elegir un candidato oculta la lista; Ctrl+3 muestra los efectos
         # al rechazar), el ciclo de 0,2 s lleva el cursor al destino y lo lee.
+        # 0.4.1 (run ba389d0a): un tercer elemento opcional es la categoría del destino (expresión);
+        # el salto cambia también de categoría y la anuncia (Ctrl+1 en Ver guerra abre las
+        # condiciones de paz).
         self.jumps = jumps
         # 0.3.7 (run 7cfbfa4b): (condición, aviso). Los receptores de Ctrl+Intro solo existen con
         # la condición: su enabled se evalúa en cada fotograma y CanSend del matrimonio sin pareja
@@ -590,7 +609,7 @@ class Sheet:
         names = tuple(self.v(n) for n in (
             'open', 'alive', 'missing', 'cursor', 'cat', 'cat_label', 'tab', 'tab_label', 'char', 'notice',
             'detail', 'sig', 'publish', 'allowed', 'claim', 'changed', 'tabbed', 'release', 'cat_next', 'blocked',
-            'need', 'closing', 'open_now')) + (self.outbox,)
+            'need', 'closing', 'open_now', 'resolve')) + (self.outbox,)
         names += tuple(dict.fromkeys(name for s in self.segments if isinstance(s, Custom) for name in s.variables(self)))
         if self.uses_toggle:
             names += (self.v('toggled'),)
@@ -860,10 +879,11 @@ class Sheet:
                 after = ''
             else:
                 after = set_value(self.v('sig'), "''", 'onclick') + '\n' + set_value(self.v('detail'), "''", 'onclick')
+            following = ''.join(f'\n        onclick = "[{extra}]"' for extra in act.then)
             result += f'''button = {{ name = {name}{n} size = {{ 1 1 }} alpha = 0
         {shortcut} enabled = "[{enabled}]"
         {after}
-        onclick = "[{act.action}]"
+        onclick = "[{act.action}]"{following}
     }}'''
         if acts[0].reason != "''":
             result += f'''button = {{ name = {name}_refused size = {{ 1 1 }} alpha = 0
@@ -1154,12 +1174,15 @@ class Sheet:
     def jump_statements(self) -> str:
         """Saltos del cursor al cambiar una expresión vigilada (no en la primera lectura)."""
         lines = []
-        for n, (watched, target) in enumerate(self.jumps):
+        for n, (watched, target, *category) in enumerate(self.jumps):
             was, go = self.v(f'jump{n}'), self.v(f'jump{n}_go')
             fire = f"And(Not(EqualTo_string({get(was)}, '')), Not(EqualTo_string({get(was)}, {watched})))"
             lines.append(set_value(go, f"Select_CString({fire}, 'yes', '')"))
-            lines.append(self.guarded([(self.v('cursor'), target), (self.v('notice'), "''"), (self.v('detail'), "''"),
-                                       (self.v('sig'), "''")], go))
+            if category:
+                lines.append(self.guarded(self.move(category[0], target, notice="'category'"), go))
+            else:
+                lines.append(self.guarded([(self.v('cursor'), target), (self.v('notice'), "''"), (self.v('detail'), "''"),
+                                           (self.v('sig'), "''")], go))
             lines.append(set_value(was, watched))
         return '\n'.join(lines)
 

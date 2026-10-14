@@ -1,4 +1,16 @@
-# Alfred's Accessible CK3 — 0.4 experimental
+# Alfred's Accessible CK3 — 0.4.1 experimental
+
+**0.4.1: declarar guerra, Ver guerra / Ofrecer paz y la lista de guerras; pendiente de
+prueba con lector.**
+«Declarar guerra» (desde Mayús+Intro) ya se lee: las fuerzas y el oro de los dos lados,
+sus aliados (Intro abre la lista), el soberano que puede intervenir, el casus belli y los
+objetivos (Intro elige), los efectos (**Ctrl+1** rendición, **Ctrl+2** paz blanca,
+**Ctrl+3** imponer exigencias), usar anzuelo, los avisos, los defensores que se unirán, el
+coste y «Declarar guerra: **Ctrl+Intro**». **Ver guerra** (Alt+W, o «Ver guerra» y «Ofrecer
+paz» del menú) lee la puntuación bélica y su desglose, las bajas, cada bando con sus
+participantes y, si se muestran, las condiciones de la paz con los cautivos y el envío
+(Ctrl+Intro). **Ctrl+Mayús+W** abre la lista de tus guerras: Intro abre la que elijas.
+[Diseño](docs/guerra-0.4.1.md).
 
 **0.4: el gobernante de las vecinas y el menú de vecinos del señorío; pendiente de
 prueba con lector.**

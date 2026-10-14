@@ -515,7 +515,11 @@ class Tree(Custom):
 
 
 def resolver(name: str, condition: str, changes: list[tuple[str, str]]) -> str:
-    statements = '\n'.join(set_value(var, value) for var, value in changes)
+    # 0.4.1: el ciclo corre una vez al crearse el widget aunque no sea visible (sheet_engine.resolver).
+    flag = f'{P}resolve'
+    allowed = f"GetVariableSystem.HasValue('{flag}', 'yes')"
+    statements = '\n'.join([set_value(flag, f"Select_CString({condition}, 'yes', '')"),
+                            *(set_value(var, f'Select_CString({allowed}, {value}, {get(var)})') for var, value in changes)])
     return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{condition}]"
         {tick(name, statements)}
