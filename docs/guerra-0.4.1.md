@@ -1,7 +1,7 @@
 # 0.4.1: declarar guerra, Ver guerra / Ofrecer paz y la lista de guerras
 
-Estado: **implementado y comprobado técnicamente**; pendiente de instalar y de la
-prueba física del jugador.
+Estado: **confirmado por el jugador** en lo esencial (runs e1ac1d96 a 79329546); lo no
+probado está en «Sin probar en partida», al final.
 
 Las dos ventanas llevaban aplazadas desde 0.3.9 (inventario en
 docs/ventanas-sin-accesibilidad-2026-10-12.md, prioridad 2). Hasta ahora, «Declarar
@@ -257,3 +257,27 @@ lista) se oculta; al cerrarla la lista vuelve a abrirse desde su primera guerra.
   condiciones de paz, los cautivos («Ofrecer: nadie. Intro: elegir»), la respuesta («No
   aceptará») e «Imponer exigencias. No disponible: Rey Malcolm III no aceptará esto».
 
+## Sin probar en partida
+
+Comprobado técnicamente (pruebas con el simulador) pero no visto en una partida real, por
+falta de la situación en el juego:
+
+- **Lista de aliados de declarar guerra** (Intro sobre «Tus aliados» o «Aliados de …»): que
+  `ShowAlliesForCharacter(…Self)` la abre desde la raíz, la lectura de los aliados y el
+  elemento «Cerrar la lista de aliados»; qué hace Escape con ella abierta.
+- **Defensores que se unirán**, el **soberano del defensor** que puede intervenir, el
+  **pretendiente** y la opción **Usar anzuelo** (con su segundo onclick, `ToggleHookCheckbox`).
+- **Avisos** de declarar guerra: guerras fronterizas, fe del atacante o del defensor, aviso
+  adicional y excomunión; «Con advertencias: Mayús+V» al romper una tregua o una alianza.
+- **Elección de cautivos** en Ver guerra (Intro sobre «Ofrecer» o «Exigir»): candidatos,
+  «Quitar la elección», «Confirmar: Ctrl+Intro», «Cerrar la elección de cautivos» y Escape.
+- **Enviar condiciones de paz** con Ctrl+Intro (solo se vio «No disponible»).
+- **Participantes de cada bando** (en las guerras probadas no había aliados), tu contribución
+  y el beneficiario de una gran guerra santa.
+- **Ver guerra desde el menú de interacciones** («Ver guerra» y «Ofrecer paz»).
+- **Pestañas de efectos de declarar guerra** con Ctrl+1…3, con F1 abierta debajo.
+- El salto a las condiciones de paz con cambio de categoría y el elemento «Condiciones de la
+  paz: Ctrl+1…» (añadidos en ba389d0a; en 79329546 no se abrió Ver guerra).
+
+Conocido y menor: «Elegido: …» puede perderse cuando un salto publica en el mismo instante
+(el productor pisa el buzón del aviso); el elemento siguiente dice lo elegido.

@@ -90,6 +90,10 @@ mod en error.log ni `console.cpp:1245`. Observaciones menores: el rastreador ano
 dos veces (una sola compañera; el juego respondió una vez por tecla) y «Elegido: …» se perdió
 porque el productor del salto pisó el buzón antes de enviarlo (carrera conocida; el elemento
 siguiente dice el casus belli elegido). Nota de la causa en CLAUDE.md. Commit autorizado.
+**Sin probar en partida** (lista completa en docs/guerra-0.4.1.md): lista de aliados,
+defensores, soberano del defensor, pretendiente, anzuelo y avisos de declarar guerra; cautivos,
+envío de la paz, participantes y beneficiario de Ver guerra; Ver guerra desde el menú; Ctrl+1…3
+de declarar guerra con F1 debajo; el salto a las condiciones de paz y su elemento nuevo.
 
 ## Estado: 0.4 experimental, gobernante de las vecinas y sonda de vecinos del señorío
 
