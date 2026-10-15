@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.4.4-experimental'
+VERSION = '0.5.0-experimental'
 GAME_VERSION = '1.20.0.3'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -447,7 +447,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
                      'interaction_call_ally_notification_window.gui', 'window_memories.gui',
                      'interaction_call_ally.gui', 'interaction_interfere_in_war.gui',
                      'window_character_focus.gui', 'window_menatarms.gui', 'map_icon_layer.gui',
-                     'window_menatarms_type_view.gui', 'window_levy.gui', 'window_hired_troops_detail.gui'):
+                     'window_menatarms_type_view.gui', 'window_levy.gui', 'window_hired_troops_detail.gui',
+                     'window_army_automation_options.gui'):
             (output/'gui'/name).write_text((game/'game/gui'/name).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,

@@ -310,6 +310,10 @@ SHEETS = (
     SheetSpec('maa_type', 'maa_type_sheet', 'aac_mt_', 'AACMT1', 'aac_maa_type_outbox',
               "GetVariableSystem.HasValue('aac_mt_open', 'yes')", 'maintab', 'maa_type_sheet', 'maa_type_sheet',
               'native-maa-type-window/', yields=True, side='any'),
+    # 0.5: ajustes de los ejércitos automáticos (Intro sobre «Ajustes…» en F3), encima de F3; _show/_hide.
+    SheetSpec('army_automation', 'army_automation_sheet', 'aac_au_', 'AACAU1', 'aac_army_automation_outbox',
+              "GetVariableSystem.HasValue('aac_au_open', 'yes')", 'maintab', 'army_automation_sheet', 'army_automation_sheet',
+              'native-army-automation-window/', yields=True, side='any'),
     SheetSpec('knights', 'knights_sheet', 'aac_kn_', 'AACKN1', 'aac_knights_outbox',
               "GetVariableSystem.HasValue('aac_kn_open', 'yes')", 'maintab', 'knights_sheet', 'knights_sheet',
               'native-knights-window/', yields=True, side='any'),

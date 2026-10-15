@@ -50,7 +50,7 @@ LOC = {
 
 
 def player(**values) -> Obj:
-    base = dict(GetID=1, MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), Custom=lambda key: key,
+    base = dict(GetID=1, HasCompanionAI=False, HasActiveCompanionAISetting=lambda key: False, MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), Custom=lambda key: key,
                 GetLiege=Obj(Custom=lambda key: 'Reino'), GetTopLiege=Obj(Custom=lambda key: 'Imperio'))
     return Obj(**{**base, **values})
 
@@ -589,17 +589,30 @@ class MilitaryTests(unittest.TestCase):
                    IsDataModelEmpty=lambda model: not model, PlayerCanRaiseAnyMenAtArmsRallyPoint=False,
                    GetPlayerRaiseAllMenAtArmsTooltip='Sin hombres de armas', PlayerCanDisbandAll=False,
                    GetDisbandAllTooltip='Nada que disolver')
+        self.game_player = game_player
         self.h = harness(self, mv, self.CONTEXTS, **env)
+
+    def test_raise_says_why_with_automation_on(self):
+        # 0.5: con los ejércitos automáticos el juego no deja reclutar; la fila usa su propio texto.
+        self.game_player.HasActiveCompanionAISetting = lambda key: key == 'raise_armies'
+        h = self.h
+        h.claim()
+        for _ in range(7):
+            h.speak('_down')
+        self.assertEqual(h.speak('_down'), 'Reclutar ejércitos: RP_ARMY_AUTOMATION_RAISES_INSTEAD.')
+        self.assertEqual(h.speak('_up'), 'AOV_HEADING. Intro: abrir.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'MV_AUTOMATION_SETTINGS_TT')
 
     def test_summary_opens_with_soldiers_and_reminds_the_raise_key(self):
         h = self.h
         h.claim()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'military')
         self.assertEqual(h.speak(), 'Soldados totales: 1.250.')
-        self.assertEqual([h.speak('_down') for _ in range(6)], [
+        self.assertEqual([h.speak('_down') for _ in range(8)], [
             'Levas: 900. Mantenimiento: 1,5 de oro.', 'Caballeros: 3 de 6.', 'Hombres de armas: 2/4.',
             'Mantenimiento mensual: 4,3 de oro, 0,5 de piedad. Máximo: 9,0 de oro.',
-            'Refuerzo mensual: activado.', 'Reclutar ejércitos: no disponible ahora.'])
+            'Refuerzo mensual: activado.', 'ARMY_AUTOMATION_FEATURE_NAME: desactivados.',
+            'AOV_HEADING. Intro: abrir.', 'Reclutar ejércitos: no disponible ahora.'])
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'No estás en guerra')
         # 0.4.4: reclutar solo hombres de armas y disolver todos (Ctrl+Intro).
         self.assertEqual([h.speak('_down') for _ in range(2)], ['RAISE_ALL_MEN_AT_ARMS: no disponible ahora.',
@@ -639,7 +652,7 @@ class MilitaryTests(unittest.TestCase):
 
         self.view.GetMilitaryItem.GetOwnedMaa[0] = Regiment(**regiment('Lanceros').__dict__)
         h.claim()
-        for _ in range(6):
+        for _ in range(8):
             h.speak('_down')
         h.press('_ctrl_return', IsCtrlDown=True)
         self.assertEqual(h.announce(), 'No estás en guerra.')

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import army_automation_sheet as automation
 import campaign_sheets
 import main_tab_sheet
 from gui_expr import any_of, decimal, has_items, listing, num
@@ -75,6 +76,10 @@ UNRAISED = (f"Select_CString(And({C}.HasRaisedSoldiers, GreaterThan_int32({C}.Ge
             f"{UNRAISED_TEXT}, '')")
 LANDED = "Not(Or(Or(IsLandlessAdventurer(GetPlayer), GetPlayer.IsLandlessRuler), IsNomad(GetPlayer)))"
 REFILL = "GetPlayer.GetGovernment.HasRule('conditional_maa_refill')"
+# 0.5: con los ejércitos automáticos activados el juego no deja reclutar y lo dice en el tooltip
+# (RP_ARMY_AUTOMATION_RAISES_INSTEAD); la fila lo dice con ese texto en vez de «no disponible ahora».
+UNAVAILABLE = (f"Select_CString(GetPlayer.HasActiveCompanionAISetting('raise_armies'), "
+               f"Concatenate(': ', Localize('RP_ARMY_AUTOMATION_RAISES_INSTEAD')), ': no disponible ahora')")
 SUMMARY = Category('summary', "'Resumen'", (
     Scalar('soldiers', join(["Localize('MV_TOTAL_SOLDIERS')", "': '", f'{C}.GetSoldierCountString', UNRAISED]),
            detail=f'{C}.GetArmyCompositionTooltip'),
@@ -96,14 +101,18 @@ SUMMARY = Category('summary', "'Resumen'", (
            action=Act(f'{M}.OnMilitaryReinforcementClick',
                       said=join(["Localize('MONTHLY_REINFORCEMENT_COST_LABEL')",
                                  f"Select_CString({M}.IsMilitaryReinforcementsEnabled, ': desactivado', ': activado')"]))),
+    # 0.5: ejércitos automáticos (la casilla y el botón de ajustes de la cabecera nativa).
+    Scalar('automation', automation.STATUS, detail=automation.STATUS_DETAIL, action=automation.TOGGLE),
+    Scalar('automation_options', "Concatenate(Localize('AOV_HEADING'), '. Intro: abrir')", detail="Localize('MV_AUTOMATION_SETTINGS_TT')",
+           action=Act(f'{M}.ShowArmyAutomationOptions', reread=False)),
     Scalar('refill', "Localize('ADVENTURER_MAINTENANCE_INFO')", REFILL),
     # Ctrl+Intro hace el clic del botón nativo; sin rally point disponible dice el motivo del juego.
     Scalar('raise', join(["Localize('RAISE_ALL')",
-                          "Select_CString(PlayerCanRaiseAnyRallyPoint, ': Ctrl+Intro', ': no disponible ahora')"]),
+                          f"Select_CString(PlayerCanRaiseAnyRallyPoint, ': Ctrl+Intro', {UNAVAILABLE})"]),
            detail='GetPlayerRaiseAllTooltip', ctrl=(RAISE,)),
     # 0.4.4: botones de la cabecera de hombres de armas y «Disolver todos».
     Scalar('raise_maa', join(["Localize('RAISE_ALL_MEN_AT_ARMS')",
-                              "Select_CString(PlayerCanRaiseAnyMenAtArmsRallyPoint, ': Ctrl+Intro', ': no disponible ahora')"]),
+                              f"Select_CString(PlayerCanRaiseAnyMenAtArmsRallyPoint, ': Ctrl+Intro', {UNAVAILABLE})"]),
            f'Not(IsDataModelEmpty({M}.GetMilitaryItem.GetOwnedMaa))', 'GetPlayerRaiseAllMenAtArmsTooltip',
            ctrl=(Act('PlayerRaiseAllMenAtArmsRegiments', enabled='PlayerCanRaiseAnyMenAtArmsRallyPoint',
                      reason='GetPlayerRaiseAllMenAtArmsTooltip', said="Localize('RAISE_ALL_MEN_AT_ARMS')"),)),

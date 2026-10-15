@@ -1,3 +1,11 @@
+## Estado: 0.5 experimental, ejércitos automáticos (F3)
+
+**Ejércitos automáticos** (docs/ejercitos-automaticos-0.5.md): F3 tiene «Ejércitos automáticos» (Intro
+activa o desactiva, `GetToggleCompanionAICommand`) y «Ajustes» (Intro abre la ventana nativa), que es
+la hoja `army_automation_sheet.py` (AACAU1, `aac_au_`): comandantes, asaltos, trueque y contratar
+tropas con Ctrl+Intro, Restablecer y Aplicar. Para poder hacer guerras mientras no hay control manual.
+Comprobado técnicamente (pruebas y auditoría de teclas nativas); **pendiente de instalar y probar**.
+
 ## Estado: 0.4.4 experimental, acantonamiento por teclado y vista de ejército (F3) terminada
 
 **F3 terminada** (decisión del jugador del 15 de octubre de 2026, run 924181a9 sin errores;

@@ -1,4 +1,9 @@
-# Alfred's Accessible CK3 — 0.4.4 experimental
+# Alfred's Accessible CK3 — 0.5 experimental
+
+**0.5: ejércitos automáticos.** En **F3**, «Ejércitos automáticos» (Intro activa o desactiva) y
+«Ajustes» (Intro, Ctrl+Intro cambia cada opción y «Aplicar» guarda). Así el jugador puede hacer
+guerras mientras llega el control manual del ejército. [Detalle](docs/ejercitos-automaticos-0.5.md).
+Pendiente de instalar y probar.
 
 **0.4.4: vista de ejército (F3) terminada y acantonamiento por teclado; probado con lector.**
 F3 lee y maneja tropas, regimientos, caballeros, levas y mercenarios.

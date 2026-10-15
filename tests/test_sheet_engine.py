@@ -294,7 +294,7 @@ class RegistryTests(unittest.TestCase):
         # 0.4.1: declarar guerra y Ver guerra, tras el menú de interacciones (que se abre encima); la lista
         # de guerras, antes que la barra lateral. 0.4.2: llamar a la guerra e intervenir, antes que Ver guerra.
         # 0.4.3: el estilo de vida y el enfoque de educación, tras los mensajes.
-        main_tabs = ['decision_detail', 'council_choice', 'court_appoint', 'hired_troop', 'levy', 'maa_type', 'knights', 'regiment', 'situation', 'realm', 'military', 'council', 'court',
+        main_tabs = ['decision_detail', 'council_choice', 'court_appoint', 'hired_troop', 'levy', 'maa_type', 'army_automation', 'knights', 'regiment', 'situation', 'realm', 'military', 'council', 'court',
                      'intrigue', 'decisions', 'factions', 'situations', 'wars', 'outliner']
         dialogs = ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'interaction', 'marriage',
                    'interaction_menu', 'memories', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
@@ -325,7 +325,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel'],
                          ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'interaction', 'marriage',
                           'interaction_menu', 'memories', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
-                          'war_choice', 'war_overview', 'decision_detail', 'council_choice', 'court_appoint', 'hired_troop', 'levy', 'maa_type', 'knights', 'regiment', 'situation', 'wars', 'outliner'])
+                          'war_choice', 'war_overview', 'decision_detail', 'council_choice', 'court_appoint', 'hired_troop', 'levy', 'maa_type', 'army_automation', 'knights', 'regiment', 'situation', 'wars', 'outliner'])
         from gui_expr import any_of
         self.assertIn(f"And(IsRightSubwindowOpen, Not({any_of(unclassified)}))", campaign_sheets.NATIVE_BLOCKER)
         self.assertIn('native', FREE_FOCUS)
