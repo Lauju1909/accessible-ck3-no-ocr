@@ -112,6 +112,30 @@ class ProvinceGuiTests(unittest.TestCase):
                          ('query', 'capital', '-', 'c_kaiserslautern'))
         self.assertEqual(item.speech, 'Condado de Kaiserslautern. Cultura: franconia. Rito: catolicismo. Gobernante: tú.')
 
+    def test_second_alt_x_opens_the_capital_view_and_releasing_alt_disarms(self):
+        """0.5.2 (run 9dd87e2f): con Alt mantenido, la segunda pulsación abre la vista de la capital."""
+        self.capital.Self = 'capital'
+        self.press('aac_province_query')
+        self.assertEqual(self.e.values['aac_province_request'], 'query')
+        self.assertEqual(self.run_producers().kind, 'query')
+        self.press('aac_province_query')
+        self.assertEqual(self.e.values['aac_province_request'], 'open_capital')
+        # run_producers ejecuta el único widget visible con ese prefijo: el abridor, no un productor de lectura.
+        self.assertIsNone(self.run_producers())
+        self.assertEqual(self.opened, [('holding_view', 'capital')])
+        self.assertEqual(self.e.values['aac_province_request'], '')
+        # Soltar Alt desarma: la siguiente pulsación vuelve a leer.
+        self.e.environment.update(IsAltDown=False)
+        self.e.run(self.state(self.hud, 'aac_province_navigation', 'aac_province_modifiers_step'))
+        self.press('aac_province_query')
+        self.assertEqual(self.e.values['aac_province_request'], 'query')
+
+    def test_second_alt_x_with_the_view_open_only_repeats_the_reading(self):
+        self.e.values['county_view_open'] = 'true'
+        self.press('aac_province_query')
+        self.press('aac_province_query')
+        self.assertEqual(self.e.values['aac_province_request'], 'query')
+
     def test_ten_ctrl_shift_receivers_only_in_campaign_without_alt(self):
         names = [f'aac_province_slot_{k}' for k in '1234567890']
         self.assertEqual([n for n in names if n in self.hud], names)

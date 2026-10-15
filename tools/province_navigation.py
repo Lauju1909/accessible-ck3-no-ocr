@@ -37,10 +37,14 @@ OUTBOX = 'aac_province_outbox'
 ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
 # Alt+1…0 y Alt+X solo existen en el foco Campaña; la vista de condado no lo cambia.
 CAMPAIGN = "GetVariableSystem.HasValue('aac_campaign_focus', 'campaign')"
+# 0.5.2: con la hoja de la vista de condado (county_sheet) el foco es «county»; las vecinas y Alt+X siguen
+# disponibles dentro de la vista (navegación encadenada confirmada en 0.2.7). El anuncio de la vista nueva
+# (view_widgets) sigue siendo solo de Campaña: con la hoja abierta la lee la hoja.
+READING = f"Or({CAMPAIGN}, GetVariableSystem.HasValue('aac_campaign_focus', 'county'))"
 ALT_ONLY = 'And(IsAltDown, Not(Or(IsCtrlDown, IsShiftDown)))'
 CTRL_SHIFT = 'And(IsCtrlDown, And(IsShiftDown, Not(IsAltDown)))'
-GATE = f'And({ACTIVE}, And({CAMPAIGN}, And(Not(IsPauseMenuShown), {ALT_ONLY})))'
-SLOT_GATE = f'And({ACTIVE}, And({CAMPAIGN}, And(Not(IsPauseMenuShown), {CTRL_SHIFT})))'
+GATE = f'And({ACTIVE}, And({READING}, And(Not(IsPauseMenuShown), {ALT_ONLY})))'
+SLOT_GATE = f'And({ACTIVE}, And({READING}, And(Not(IsPauseMenuShown), {CTRL_SHIFT})))'
 # Variable nativa de window_county_view.gui: _show la crea y _hide la borra.
 VIEW_OPEN = "GetVariableSystem.Exists('county_view_open')"
 CAPITAL = 'GetPlayer.GetCapitalLocation'
@@ -48,7 +52,7 @@ VIEW = 'HoldingView.GetProvince'
 CUSTOM_FILE = 'common/customizable_localization/aac_province_probe.txt'
 LANGUAGES = ('english', 'french', 'german', 'japanese', 'korean', 'polish', 'russian', 'simp_chinese', 'spanish')
 DIRECTIONS = ('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')
-VARIABLES = ('aac_province_request', 'aac_province_armed', 'aac_province_slot', 'aac_province_target',
+VARIABLES = ('aac_province_request', 'aac_province_armed', 'aac_province_armed_x', 'aac_province_slot', 'aac_province_target',
              'aac_province_open', 'aac_province_view_id', OUTBOX)
 
 MAP_HASHES = {
@@ -524,15 +528,27 @@ def slot_button(slot: int) -> str:
 
 def hud_widgets(session: str) -> str:
     target = get('aac_province_target')
+    # 0.5.2: Alt+X otra vez sin soltar Alt, con la vista cerrada, abre la vista de la capital (la hoja de
+    # condado la lee); con la vista abierta repite la lectura.
+    again = f"And(GetVariableSystem.HasValue('aac_province_armed_x', 'yes'), Not({VIEW_OPEN}))"
     query = '\n'.join((
-        set_value('aac_province_request', "'query'", 'onclick'),
+        set_value('aac_province_request', f"Select_CString({again}, 'open_capital', 'query')", 'onclick'),
+        set_value('aac_province_armed_x', "'yes'", 'onclick'),
         set_value('aac_province_armed', "''", 'onclick')))
     # Soltar Ctrl o Mayús desarma la casilla; cerrar la vista permite volver a anunciarla.
     released = '\n'.join((
         set_value('aac_province_armed', f"Select_CString(And(IsCtrlDown, IsShiftDown), {get('aac_province_armed')}, '')"),
+        set_value('aac_province_armed_x', f"Select_CString(IsAltDown, {get('aac_province_armed_x')}, '')"),
         set_value('aac_province_view_id', f"Select_CString({VIEW_OPEN}, {get('aac_province_view_id')}, '')")))
+    capital_opener = f'''widget = {{ name = aac_province_capital_opener size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[And({ACTIVE}, And({READING}, GetVariableSystem.HasValue('aac_province_request', 'open_capital')))]"
+            state = {{ name = _show duration = 0.01
+                on_finish = "[OpenGameViewData('holding_view', {CAPITAL}.Self)]"
+                {set_value('aac_province_request', "''")}
+            }}
+        }}'''
     opener = f'''widget = {{ name = aac_province_opener size = {{ 1 1 }} alwaystransparent = yes
-            visible = "[And({ACTIVE}, And({CAMPAIGN}, And(GetVariableSystem.HasValue('aac_province_open', 'yes'), Not(EqualTo_string({target}, '')))))]"
+            visible = "[And({ACTIVE}, And({READING}, And(GetVariableSystem.HasValue('aac_province_open', 'yes'), Not(EqualTo_string({target}, '')))))]"
             state = {{ name = _show duration = 0.01
                 on_finish = "[OpenGameViewData('holding_view', GetTitleByKey({target}).GetProvince.Self)]"
                 {set_value('aac_province_open', "''")}
@@ -550,12 +566,15 @@ def hud_widgets(session: str) -> str:
         {producer(session, 'aac_province_capital', 'capital', CAPITAL, capital)}
         {''.join(slot_producer(session, 'aac_province_capital_slot', 'capital', CAPITAL, capital, slot) for slot in SLOTS)}
         {opener}
+        {capital_opener}
     }}'''
 
 
 def view_widgets(session: str) -> str:
     current = f'UIntToString({VIEW}.GetID)'
-    changed = f"And({VIEW_OPEN}, And({CAMPAIGN}, Not(EqualTo_string({current}, {get('aac_province_view_id')}))))"
+    # 0.5.2: con la hoja de la vista de condado abierta (aac_co_open) la lee la hoja, no este anuncio.
+    changed = (f"And({VIEW_OPEN}, And({CAMPAIGN}, And(Not(GetVariableSystem.HasValue('aac_co_open', 'yes')), "
+               f"Not(EqualTo_string({current}, {get('aac_province_view_id')})))))")
     observe = '\n'.join((
         set_value('aac_province_view_changed', f"Select_CString({changed}, 'yes', '')"),
         set_value('aac_province_request', f"Select_CString(And(GetVariableSystem.HasValue('aac_province_view_changed', 'yes'), EqualTo_string({get('aac_province_request')}, '')), 'view', {get('aac_province_request')})"),
@@ -575,7 +594,8 @@ def adapt_hud(source: str, session: str) -> str:
     return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets(session))])
 
 
-def adapt_view(source: str, session: str) -> str:
+def view_edits(source: str, session: str) -> list[tuple[int, int, str]]:
+    """Ediciones de la lectura de provincias en la raíz holding_view (las aplica quien combina las adaptaciones)."""
     roots = [b for b in parse(source).children if b.kind == 'window' and b.get('name') == 'holding_view']
     if len(roots) != 1:
         raise ValueError('Ventana nativa holding_view no reconocida.')
@@ -583,7 +603,11 @@ def adapt_view(source: str, session: str) -> str:
     show = [b for b in root.children if b.kind == 'state' and b.get('name') == '_show']
     if len(show) != 1 or "GetVariableSystem.Set( 'county_view_open', 'true' )" not in source[show[0].opening:show[0].closing]:
         raise ValueError('Marcador nativo county_view_open no reconocido.')
-    return apply_edits(source, [(root.closing, root.closing, '\n' + view_widgets(session))])
+    return [(root.closing, root.closing, '\n' + view_widgets(session))]
+
+
+def adapt_view(source: str, session: str) -> str:
+    return apply_edits(source, view_edits(source, session))
 
 
 def contract(data: ProvinceMap | None = None) -> dict[str, object]:

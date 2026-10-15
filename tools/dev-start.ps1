@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-common.ps1"
 . "$PSScriptRoot/dev-logs.ps1"
 try {
-    if (Get-Process ck3 -ErrorAction SilentlyContinue) { throw 'Cierra CK3 antes de arrancar. No se cerrará automáticamente.' }
+    if (Get-RunningCk3) { throw 'Cierra CK3 antes de arrancar. No se cerrará automáticamente.' }
     if ($CollectionProbe -and $CharacterProbe) { throw 'Selecciona una sola sonda.' }
     $UserDir = Resolve-DevPreferredUserDir $UserDir
     $paths = Get-DevPaths $UserDir

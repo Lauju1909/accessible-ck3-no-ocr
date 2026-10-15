@@ -300,6 +300,21 @@ SHEETS = (
     SheetSpec('court_appoint', 'court_appoint_sheet', 'aac_ap_', 'AACX1', 'aac_court_appoint_outbox',
               "GetVariableSystem.HasValue('aac_ap_open', 'yes')", 'maintab', 'court_appoint_sheet', 'court_appoint_sheet',
               'native-court-appoint-window/', yields=True, side='any'),
+    # 0.5.2 (fase 2): construcción de edificios y elección del tipo de una posesión nueva, dos ventanas del archivo
+    # de la vista de condado que se abren encima de ella (antes que la vista: la que va antes gana el foco).
+    # Clase de ventana sin comprobar, como la vista: las centrales no las bloquean.
+    SheetSpec('county_building', 'county_building_sheet', 'aac_cb_', 'AACCB1', 'aac_county_building_outbox',
+              "GetVariableSystem.HasValue('aac_cb_open', 'yes')", 'maintab', 'county_building_sheet',
+              'county_building_sheet', 'native-county-building-window/', yields=True, side='any', classes=ALL_CLASSES),
+    SheetSpec('holding_type', 'holding_type_sheet', 'aac_hy_', 'AACHY1', 'aac_holding_type_outbox',
+              "GetVariableSystem.HasValue('aac_hy_open', 'yes')", 'maintab', 'holding_type_sheet', 'holding_type_sheet',
+              'native-holding-type-window/', yields=True, side='any', classes=ALL_CLASSES),
+    # 0.5.2: vista de condado (holding_view). Se abre desde F2, una pista, Alt+X o Ctrl+Mayús+1…0 y va encima de
+    # las pestañas principales (por eso antes que F2…F8) pero debajo de F1: Intro sobre un titular abre su ficha y
+    # F1 toma el foco. Clase de ventana sin comprobar: las centrales no la bloquean (la sonda AACZ1 lo dirá).
+    SheetSpec('county', 'county_sheet', 'aac_co_', 'AACCO1', 'aac_county_outbox',
+              "GetVariableSystem.HasValue('aac_co_open', 'yes')", 'maintab', 'county_sheet', 'county_sheet',
+              'native-county-window/', yields=True, side='any', classes=ALL_CLASSES),
     # 0.4.4: vista de un regimiento de hombres de armas (Intro sobre un regimiento de F3), encima de F3.
     # Apertura por sus _show/_hide (menatarms_open), como nombrar consejero.
     # 0.4.4: caballeros (Intro sobre «Caballeros» en F3), encima de F3; _show/_hide.

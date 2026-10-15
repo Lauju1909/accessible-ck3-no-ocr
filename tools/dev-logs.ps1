@@ -1,6 +1,6 @@
 ﻿# Requiere dev-common.ps1. Solo reinicia registros conocidos; no recorre subcarpetas.
 function Reset-DevLogs([string]$UserDir) {
-    if (Get-Process ck3 -ErrorAction SilentlyContinue) {
+    if (Get-RunningCk3) {
         throw 'Cierra CK3 antes de reiniciar sus registros. No se modifica un log en uso.'
     }
     $profileRoot = Resolve-DevUserDir $UserDir

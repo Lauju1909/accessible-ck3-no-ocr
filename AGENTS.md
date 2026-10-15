@@ -1,3 +1,29 @@
+## Estado: 0.5.2 experimental, vista de condado (fases 1 y 2)
+
+**Fase 2** (pedido del 16 de octubre de 2026): acciones con Intro/Ctrl+Intro y tooltips. `county_building_sheet.py` (AACCB1, `aac_cb_`,
+`holding_tracks_view`: lista de edificios y vista de niveles con costes, desgloses, construir, mejorar, cancelar, reemplazar),
+`holding_type_sheet.py` (AACHY1, `aac_hy_`, tipo de una posesión nueva, con latido) y acciones en `county_sheet.py` (abrir casillas,
+capitales, fijar, arriendo, arrasar, cancelar posesión, facción). `county_view.py` adapta el archivo entero de una vez y
+`breakdown_parts.py` reúne los desgloses. Comprobado con pruebas de los módulos afectados (no la suite completa);
+**pendiente de instalar y probar** con lector (docs/vista-condado-0.5.2.md, «Fase 2»).
+
+## Estado: 0.5.2 experimental, vista de condado (fase 1, solo lectura)
+
+Run 8e5c05d3 (probada por el jugador): categorías, Izquierda/Derecha, edificios y tooltips funcionan; el segundo Alt+X no abría la
+vista (el botón no llevaba el cambio) y se corrigió. Revisión del mismo día: Estadísticas y Modificadores en una categoría, desgloses
+(`ValueBreakdown`) que se despliegan con Intro, tooltips de todo lo que decía «Sin información adicional», baronías sin posesión,
+posesión fijada, capitales y «se puede mejorar». Ver docs/vista-condado-0.5.2.md («Revisión tras la prueba»); pendiente de probar.
+
+Pedido del jugador (16 de octubre de 2026): hacer accesible la vista de condado con todos sus elementos. `county_sheet.py`
+(AACCO1, `aac_co_`, foco `county`, capa `maintab` antes de F2…F8 y bajo F1): seis categorías (Resumen, Estadísticas,
+Modificadores, Baronías, Posesión seleccionada, Edificios); Izquierda/Derecha cambian de baronía (`GUICountyHolding.OnClick`
+de la vecina marcada, `aac_co_sel`); Alt+X dos veces abre la vista de la capital; las puertas de Alt+X y Ctrl+Mayús+1…0
+aceptan el foco `county` y el anuncio AACP1 de vista nueva se calla con la hoja abierta. Motor: `Rows.variants` (un
+productor por estado de la fila; las casillas sin edificio no leen su nombre). Fase 2 pendiente: acciones (construir,
+mejorar, posesión, capital, arrendamiento). docs/vista-condado-0.5.2.md. Comprobado técnicamente;
+**pendiente de instalar y probar** (incógnitas: si `OnClick` cambia la baronía sin repetir `_hide`/`_show`, la clase de
+ventana de la vista y los desgloses de control y opinión).
+
 ## Estado: 0.5.1 experimental, F1 con «Modificadores y muertes», lista de muertes y CK3 1.20.1.1
 
 Pedido del jugador (16 de octubre de 2026): F1 tiene una categoría nueva, segunda tras Identidad

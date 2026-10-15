@@ -106,6 +106,18 @@ class Scalar:
     action: str | Act | None = None  # Intro: acción nativa (p. ej. desplegar las tareas de un puesto)
     notice: str | None = None   # aviso tras Intro ("'activate'"); sin él se relee el dato
     ctrl: tuple[Act, ...] = ()  # Ctrl+Intro (0.3.6)
+    # 0.5.2 (crash al abrir la construcción de un edificio): los widgets de una hoja corren su ciclo una vez al crearse,
+    # aunque no sean visibles, y evalúan su texto con Select_CString (no cortocircuita). Un dato que depende de un objeto
+    # que solo existe en cierto estado (la obra en curso, el coste de prestigio, el edificio siguiente) se evaluaba con ese
+    # objeto nulo. Con «lazy» sus widgets cuelgan de un contenedor visible solo con la disponibilidad: se crean cuando
+    # el dato existe.
+    lazy: bool = False
+    # 0.5.2 (crash al pulsar Intro sobre el edificio principal): una acción llamada sobre el resultado temporal de una
+    # función (HoldingView.GetGUIHoldingBuilding.OnClick) cerró el juego; la ventana nativa la llama dentro de un
+    # datacontext con el nombre del tipo (GUIBuildingItem.OnClick). Con «context» (una expresión o varias, de fuera a dentro)
+    # todos los widgets del dato cuelgan de esos datacontext y su texto, detalle y acciones usan los nombres de tipo.
+    # La disponibilidad se sigue evaluando fuera, con la expresión completa.
+    context: 'str | tuple[str, ...] | None' = None
 
 
 @dataclass(frozen=True)
@@ -122,6 +134,13 @@ class Rows:
     # 0.5: onclick que siguen a la apertura de la ficha con Intro (p. ej. cerrar la ventana que la contenía,
     # si su hoja está por encima de F1 y se quedaría con el foco). Mayús+Intro (menú) no los ejecuta.
     person_then: tuple[str, ...] = ()
+    # 0.5.2: texto, detalle e Intro según la fila (como Variant en NestedRows): cada variante tiene su propio
+    # productor, visible solo con su condición. Una fila cuyo dato solo existe en un estado (el nombre de
+    # un edificio en una casilla ocupada) no puede evaluarlo en otro: Select_CString no cortocircuita.
+    variants: tuple[Variant, ...] = ()
+    # Con variantes: el productor de cada una cuelga de un contenedor visible solo con su condición (ver Scalar.lazy):
+    # un dato que solo existe en una variante (el coste de prestigio de un edificio) no se evalúa en las demás.
+    lazy: bool = False
 
 
 class Custom:
@@ -597,6 +616,8 @@ class Sheet:
                 found += s.acts
             elif isinstance(s, (Scalar, Rows)):
                 found += ([s.action] if isinstance(s.action, Act) else []) + list(s.ctrl)
+                if isinstance(s, Rows):
+                    found += [v.action for v in s.variants if isinstance(v.action, Act)]
         return tuple(found)
 
     @property
@@ -923,14 +944,35 @@ class Sheet:
         down = f"Select_CString(GreaterThan_int32({self.size(rows)}, Add_int32({INDEX}, '(int32)1')), {following}, {self.after(rows, row)})"
         up = f"Select_CString(EqualTo_int32({INDEX}, '(int32)0'), {self.before(rows, row)}, {previous})"
         same = self.quiet()
-        body = (self.button(f'{self.p}{rows.key}_up', '_up', nav, [(self.v('cursor'), up), *same]) +
-                self.button(f'{self.p}{rows.key}_down', '_down', nav, [(self.v('cursor'), down), *same]) +
-                (self.open_button(f'{self.p}{rows.key}_open', focused, 'Character', rows.person_then) if rows.person else '') +
-                (self.act_buttons(f'{self.p}{rows.key}_open', focused, (rows.action,)) if isinstance(rows.action, Act) else
-                 self.action_button(f'{self.p}{rows.key}_open', focused, rows.action) if rows.action else '') +
-                self.ctrl_buttons(f'{self.p}{rows.key}_ctrl', focused, rows.ctrl) +
-                self.publisher(session, f'{self.p}{rows.key}_publish', focused, 'row', rows.text, rows.detail,
-                               INDEX, self.size(rows)))
+        if rows.variants:
+            if rows.text != "''" or rows.detail != "''" or rows.action or rows.person:
+                raise ValueError(f'La fila {rows.key} mezcla variantes con texto, detalle o acción únicos.')
+            body = (self.button(f'{self.p}{rows.key}_up', '_up', nav, [(self.v('cursor'), up), *same]) +
+                    self.button(f'{self.p}{rows.key}_down', '_down', nav, [(self.v('cursor'), down), *same]) +
+                    self.ctrl_buttons(f'{self.p}{rows.key}_ctrl', focused, rows.ctrl))
+            for n, variant in enumerate(rows.variants):
+                inside = f'And({focused}, {variant.condition})'
+                if isinstance(variant.action, Act):
+                    body += self.act_buttons(f'{self.p}{rows.key}_v{n}_open', inside, (variant.action,))
+                elif variant.action:
+                    body += self.action_button(f'{self.p}{rows.key}_v{n}_open', inside, variant.action)
+                part = self.publisher(session, f'{self.p}{rows.key}_v{n}_publish', inside, 'row', variant.text,
+                                      variant.detail, INDEX, self.size(rows))
+                if rows.lazy:
+                    part = f'''widget = {{ name = {self.p}{rows.key}_v{n}_lazy size = {{ 1 1 }} alwaystransparent = yes
+                visible = "[{variant.condition}]"
+                {part}
+            }}'''
+                body += part
+        else:
+            body = (self.button(f'{self.p}{rows.key}_up', '_up', nav, [(self.v('cursor'), up), *same]) +
+                    self.button(f'{self.p}{rows.key}_down', '_down', nav, [(self.v('cursor'), down), *same]) +
+                    (self.open_button(f'{self.p}{rows.key}_open', focused, 'Character', rows.person_then) if rows.person else '') +
+                    (self.act_buttons(f'{self.p}{rows.key}_open', focused, (rows.action,)) if isinstance(rows.action, Act) else
+                     self.action_button(f'{self.p}{rows.key}_open', focused, rows.action) if rows.action else '') +
+                    self.ctrl_buttons(f'{self.p}{rows.key}_ctrl', focused, rows.ctrl) +
+                    self.publisher(session, f'{self.p}{rows.key}_publish', focused, 'row', rows.text, rows.detail,
+                                   INDEX, self.size(rows)))
         # Como en las listas nativas, el contexto de la persona va en un hijo de la fila.
         if rows.context:
             body = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{rows.context}]"
@@ -963,6 +1005,16 @@ class Sheet:
                 after += '\n' + set_value(self.v('notice'), scalar.notice, 'onclick')
             result += self.action_button(f'{self.p}{scalar.key}_open', focused, scalar.action, after)
         result += self.ctrl_buttons(f'{self.p}{scalar.key}_ctrl', focused, scalar.ctrl)
+        if scalar.context:
+            for expression in reversed((scalar.context,) if isinstance(scalar.context, str) else scalar.context):
+                result = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{expression}]"
+        {result}
+    }}'''
+        if scalar.lazy and scalar.available != YES:
+            result = f'''widget = {{ name = {self.p}{scalar.key}_lazy size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{scalar.available}]"
+        {result}
+    }}'''
         return result
 
     def empty_widgets(self, session: str, category: Category) -> str:

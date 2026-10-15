@@ -1,4 +1,13 @@
-# Alfred's Accessible CK3 — 0.5.1 experimental
+# Alfred's Accessible CK3 — 0.5.2 experimental
+
+**0.5.2: vista de condado (solo lectura).** Cuando se abre la vista de un condado (Intro sobre una posesión de F2, una pista,
+**Ctrl+Mayús+1…0** dos veces o **Alt+X** dos veces para el de tu capital), una hoja lee sus datos: **Re Pág/Av Pág** cambian de
+categoría (Resumen, Estadísticas, Modificadores, Baronías, Posesión seleccionada y Edificios), **Arriba/Abajo** recorren los
+elementos, **Izquierda/Derecha** pasan a la baronía anterior o siguiente y **Mayús+V** lee el tooltip del juego. Los edificios de
+otros personajes se leen igual. **Fase 2**: **Intro** sobre una casilla de edificio abre su construcción (lista de edificios con coste y
+tiempo, o los niveles del edificio con sus desgloses); **Ctrl+Intro** construye, mejora, cancela o reemplaza; también elegir el tipo de una
+posesión nueva, trasladar la capital, fijar la posesión, revocar el arriendo y arrasar.
+[Detalle](docs/vista-condado-0.5.2.md). Pendiente de instalar y probar.
 
 **0.5.1: F1 con «Modificadores y muertes», lista de muertes y CK3 1.20.1.1.** Nueva categoría de la ficha (segunda; Rasgos pasa a tercera)
 con los modificadores temporales y la cuenta de muertes; Intro abre su lista, que ahora se lee.

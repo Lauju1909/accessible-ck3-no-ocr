@@ -19,7 +19,7 @@ try {
         & python -B -X utf8 "$PSScriptRoot/check_character_probe.py" --user-dir $paths.Root
         exit $LASTEXITCODE
     }
-    if (Get-Process ck3 -ErrorAction SilentlyContinue) { throw 'Cierra CK3 antes de arrancar o retirar la sonda.' }
+    if (Get-RunningCk3) { throw 'Cierra CK3 antes de arrancar o retirar la sonda.' }
     if (-not (Read-DevReceipt $paths)) { throw 'No hay una instalación propia en este perfil. Indica el perfil habitual con -UserDir; no se crea uno aislado.' }
     if ($Action -eq 'Start') {
         & "$PSScriptRoot/dev-start.ps1" -GameRoot $GameRoot -UserDir $paths.Root -CharacterProbe

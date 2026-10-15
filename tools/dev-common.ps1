@@ -346,3 +346,10 @@ function Uninstall-DevPayload([string]$UserDir) {
     }
     Write-Output 'Instalación retirada. Los archivos ajenos, partidas y registros se conservan.'
 }
+
+# 0.5.2: un ck3.exe que Windows no termina de liberar (0 identificadores, sin ventana, unos 60 KB) no es un
+# juego abierto: taskkill /F lo rechaza con acceso denegado y no aparece en el Administrador de tareas. Las
+# comprobaciones de «CK3 abierto» solo cuentan procesos con identificadores abiertos.
+function Get-RunningCk3 {
+    @(Get-Process ck3 -ErrorAction SilentlyContinue | Where-Object { $_.HandleCount -gt 0 })
+}
