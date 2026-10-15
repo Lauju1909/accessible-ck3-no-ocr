@@ -11,23 +11,23 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.5.0-experimental'
-GAME_VERSION = '1.20.0.3'
+VERSION = '0.5.1-experimental'
+GAME_VERSION = '1.20.1.1'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
 HASHES = {
-    'game/gui/hud.gui': '77D0BEEDEFE23EEE22B24C1C0B160AE5EE8EC938868D3F4B7AE76296347A6AC6',
-    'game/gui/shared/portraits.gui': '100C69221B42E0953261BD43B88613FA08BCB7F04D1BBEF18BA3C7AECDAB9FD1',
-    'game/gui/shared/cooltip.gui': '6D698DC58C09386016042680DD171956AC8DA5DDD108E3D94A55C6B9EA22F7C9',
-    'game/gui/multiplayer_lobby.gui': '55704CF6AEC8DEAF01A0077AA19731FF7F1047F9491AA524B978DED7FC3F156F',
-    'game/gui/multiplayer_types.gui': '93912D008D2362955470E7F42029280C41E3E316E28D8D1055EE09DFBE8BC3A3',
+    'game/gui/hud.gui': 'B56F2A4D60D871DFBCBF4AB9A2A40B1837B4B31144B4BB33591A6D6BC89622E8',
+    'game/gui/shared/portraits.gui': '149F61C0168AEFA6409BD760821822DA62D4AB4ED04DD04B595C0F63FFB2146F',
+    'game/gui/shared/cooltip.gui': '630BCB50727A3B190A685E0404226432423B467420092352A5BAB628CF5C7EBF',
+    'game/gui/multiplayer_lobby.gui': '2CABC8B3D61C738E018460672AB77140203012FC52D7331769A9564AF66049BA',
+    'game/gui/multiplayer_types.gui': '6DA26D042B437AAD1AECEA75C5704E55B332C4CE5C1764796BF84EB23F24BC93',
     BOOKMARKS: BOOKMARKS_HASH,
-    'game/gui/shared/buttons.gui': '88403785A1ACDACC628730AAA101A04B2AE6293E74AA706A93E0E1695F3B1A0C',
-    'binaries/ck3.exe': '94B55397ABB687A3DCD436805A5D885E6BE90FA6C693FEB44A9E3BBEEADE02A6',
-    'game/gui/frontend_main.gui': '5D030375036C793F82F5CE59D085D4543A2E60D373E3C5B0999C0099827BA9D9',
-    'game/gui/shortcuts.shortcuts': 'D2AA3A6F3A9DE9729D778E240920E5A15F724D1F5B0ADEE5861EF6831797CD66',
+    'game/gui/shared/buttons.gui': '58FEBED5EA2A51B5FA824AC5F3C3A654D61CD83A745D57317E7DAF5217531524',
+    'binaries/ck3.exe': '12CBD0D6F7F8E045C67349B1D6552B06A1B618672508BD9224DBEB975A008939',
+    'game/gui/frontend_main.gui': '0DFA04EA2F9FD8BBC7D15EA79A9E967CDE9E8ECDCDEC44B850516559F67F7F58',
+    'game/gui/shortcuts.shortcuts': 'A2B401865646C994DA71B56B75429AABB8EA77891DD8A6F8C66BC8F1CFB7E36A',
     'game/gui/game_rules.gui': '150EF9166A4CAC8433643B99762604D05E674F495655FF520B77F739B43E8521',
     'game/gui/window_dlc_info.gui': 'CDA82922B2084F13C8CC1A0747032623DE37E8BBB2434B741894633B061E1D33',
     'game/common/game_rules/00_game_rules.txt': '83EB2D01936E11C82C02934C47BA20D41E92D341F59BB5DC33448833F6A8C171',
@@ -438,7 +438,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     # detalle de decisión, el nombramiento de consejero (0.3.6), el matrimonio y dos ventanas de
     # situación (0.3.7), las propuestas y las memorias (0.3.9), llamar a la guerra e intervenir
     # (0.4.2), el enfoque de educación (0.4.3) y la vista del regimiento y los iconos del mapa
-    # (0.4.4) salen sin adaptar, como
+    # (0.4.4) y la lista de muertes (0.5) salen sin adaptar, como
     # las salidas de eventos desactivadas.
     if not details:
         for name in ('window_decisions_detail.gui', 'window_council_potential_councillor.gui', 'interaction_marriage.gui',
@@ -448,7 +448,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
                      'interaction_call_ally.gui', 'interaction_interfere_in_war.gui',
                      'window_character_focus.gui', 'window_menatarms.gui', 'map_icon_layer.gui',
                      'window_menatarms_type_view.gui', 'window_levy.gui', 'window_hired_troops_detail.gui',
-                     'window_army_automation_options.gui'):
+                     'window_army_automation_options.gui', 'window_kill_list.gui'):
             (output/'gui'/name).write_text((game/'game/gui'/name).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,

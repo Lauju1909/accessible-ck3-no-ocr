@@ -119,6 +119,9 @@ class Rows:
     action: str | Act | None = None  # onclick de Intro sobre la fila (acción nativa)
     available: str = YES        # la lista solo existe con esta condición (p. ej. desplegada)
     ctrl: tuple[Act, ...] = ()  # Ctrl+Intro (0.3.6)
+    # 0.5: onclick que siguen a la apertura de la ficha con Intro (p. ej. cerrar la ventana que la contenía,
+    # si su hoja está por encima de F1 y se quedaría con el foco). Mayús+Intro (menú) no los ejecuta.
+    person_then: tuple[str, ...] = ()
 
 
 class Custom:
@@ -827,16 +830,17 @@ class Sheet:
         {tick(name, statements)}
     }}'''
 
-    def open_button(self, name: str, enabled: str, character: str) -> str:
+    def open_button(self, name: str, enabled: str, character: str, then: tuple[str, ...] = ()) -> str:
         """Intro abre la ficha y Mayús+Intro el menú de interacciones, como clic y clic secundario del retrato.
 
         0.3.8: la sonda (sesión 438c4dd5) comprobó que DefaultOnCharacterRightClick abre el
         menú. Con un personaje por defecto (menu), la persona enfocada deja su cursor en
         <prefijo>person_at para que el receptor por defecto no actúe a la vez.
         """
+        following = ''.join(f'\n        onclick = "[{extra}]"' for extra in then)
         result = f'''button = {{ name = {name} size = {{ 1 1 }} alpha = 0
         shortcut = confirm shortcut = confirm_2 enabled = "[And({enabled}, And({PLAIN}, {PORTRAITS}))]"
-        onclick = "[DefaultOnCharacterClick({character}.GetID)]"
+        onclick = "[DefaultOnCharacterClick({character}.GetID)]"{following}
     }}
     button = {{ name = {name}_menu size = {{ 1 1 }} alpha = 0
         shortcut = _shift_return enabled = "[And({enabled}, And({SHIFT_ONLY}, {PORTRAITS}))]"
@@ -921,7 +925,7 @@ class Sheet:
         same = self.quiet()
         body = (self.button(f'{self.p}{rows.key}_up', '_up', nav, [(self.v('cursor'), up), *same]) +
                 self.button(f'{self.p}{rows.key}_down', '_down', nav, [(self.v('cursor'), down), *same]) +
-                (self.open_button(f'{self.p}{rows.key}_open', focused, 'Character') if rows.person else '') +
+                (self.open_button(f'{self.p}{rows.key}_open', focused, 'Character', rows.person_then) if rows.person else '') +
                 (self.act_buttons(f'{self.p}{rows.key}_open', focused, (rows.action,)) if isinstance(rows.action, Act) else
                  self.action_button(f'{self.p}{rows.key}_open', focused, rows.action) if rows.action else '') +
                 self.ctrl_buttons(f'{self.p}{rows.key}_ctrl', focused, rows.ctrl) +

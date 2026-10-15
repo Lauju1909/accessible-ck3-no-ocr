@@ -1,3 +1,12 @@
+## Estado: 0.5.1 experimental, F1 con «Modificadores y muertes», lista de muertes y CK3 1.20.1.1
+
+Pedido del jugador (16 de octubre de 2026): F1 tiene una categoría nueva, segunda tras Identidad
+(Rasgos pasa a tercera), con los modificadores temporales del cuadro de la cabecera
+(`GetTimedModifiers`) y «Muertes: N». Run a2fd7666: Intro abría la lista sin que nada la leyera; ahora es la hoja
+`kill_list_sheet.py` (AACKL1, `aac_kl_`).
+docs/f1-modificadores-muertes-0.5.1.md. Contratos migrados a CK3 1.20.1.1 (docs/compatibilidad-1.20.1.1.md). Run 76855c86: la lista de muertes
+lee y Intro sobre un personaje abre su ficha y cierra la lista; sin errores. Pruebas afectadas aprobadas. Pruebas de F1 aprobadas; **pendiente de instalar y probar**.
+
 ## Estado: 0.5 experimental, ejércitos automáticos (F3)
 
 **Ejércitos automáticos** (docs/ejercitos-automaticos-0.5.md): F3 tiene «Ejércitos automáticos» (Intro

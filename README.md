@@ -1,4 +1,8 @@
-# Alfred's Accessible CK3 — 0.5 experimental
+# Alfred's Accessible CK3 — 0.5.1 experimental
+
+**0.5.1: F1 con «Modificadores y muertes», lista de muertes y CK3 1.20.1.1.** Nueva categoría de la ficha (segunda; Rasgos pasa a tercera)
+con los modificadores temporales y la cuenta de muertes; Intro abre su lista, que ahora se lee.
+[Detalle](docs/f1-modificadores-muertes-0.5.1.md) y [compatibilidad con 1.20.1.1](docs/compatibilidad-1.20.1.1.md). Probado con lector (run 76855c86).
 
 **0.5: ejércitos automáticos.** En **F3**, «Ejércitos automáticos» (Intro activa o desactiva) y
 «Ajustes» (Intro, Ctrl+Intro cambia cada opción y «Aplicar» guarda). Así el jugador puede hacer

@@ -69,7 +69,7 @@ def skill_of(name: str) -> str:
 
 def candidates(key: str, model: str, *, extra: str | None = None, more: str | None = None,
                action: str | Act | None = None, person: bool = False, ctrl: tuple[Act, ...] = (),
-               available: str = "'(bool)yes'") -> Rows:
+               available: str = "'(bool)yes'", person_then: tuple[str, ...] = ()) -> Rows:
     """Segmento de la lista de candidatos de una ventana (modelo CharacterSelectionList.GetList)."""
     return Rows(key, model, text(extra), detail(more), context=ROW_CONTEXT, person=person, action=action, ctrl=ctrl,
-                available=available)
+                available=available, person_then=person_then)

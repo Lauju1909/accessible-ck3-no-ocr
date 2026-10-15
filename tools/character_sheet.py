@@ -152,6 +152,7 @@ UNSPENT = (f"Select_CString(And({W}.IsLocalPlayer, GreaterThan_int32({PERK_POINT
            f"' don por desbloquear', ' dones por desbloquear'))), '')")
 FOCUS_LABEL = f"Select_CString({W}.IsAdult, 'Estilo de vida', 'Educación')"
 TRAIT_TEXT = 'Trait.GetNameNoTooltipWithDefault(Character.Self)'
+MODIFIER_DETAIL = 'ModifierItem.GetStaticModifier.GetDescWithEffects'
 TRAIT_DETAIL = join([TRAIT_TEXT, "'. '", 'Trait.GetFullDescription(Character.Self, Character.GetRite.Self)'])
 
 FIXED = (
@@ -181,6 +182,15 @@ FIXED = (
                f'And({FOCUS_SHOWN}, Not({W}.GetFocus.IsValid))', 'CharacterWindow.GetFocusButtonTooltip',
                action=OPEN_FOCUS),
     )),
+    # 0.5 (petición del jugador): los modificadores del cuadro de la cabecera (GetTimedModifiers) y el botón de la
+    # lista de muertes (open_kill_list, solo con muertes conocidas por el jugador) en una categoría propia, segunda
+    # tras Identidad. La ventana de la lista de muertes aún no tiene hoja: Intro la abre.
+    Category('modifiers', "'Modificadores y muertes'", (
+        Rows('modifiers_rows', 'CharacterWindow.GetTimedModifiers', 'ModifierItem.GetName', MODIFIER_DETAIL),
+        Scalar('kills', join(["'Muertes: '", num(f'{W}.GetNumberOfKillsKnownTo(GetPlayer)'), "'. Intro para abrir la lista'"]),
+               f'{W}.HasKillsKnownTo(GetPlayer)', detail="'Ver todos los personajes que este personaje ha matado y que tú conoces.'",
+               action=Act(f"ToggleGameViewData('kill_list', {W}.GetID)", reread=False)),
+    ), empty="'Sin modificadores ni muertes.'"),
     Category('traits', "'Rasgos'", (
         Rows('traits_personality', 'CharacterWindow.GetTraitArrays.GetPersonalityTraits', TRAIT_TEXT, TRAIT_DETAIL, W),
         Rows('traits_other', 'CharacterWindow.GetTraitArrays.GetTraits', TRAIT_TEXT, TRAIT_DETAIL, W),

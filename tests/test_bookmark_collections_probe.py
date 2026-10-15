@@ -50,7 +50,8 @@ class BookmarkInventoryTests(unittest.TestCase):
         self.assertNotIn("BookmarkCharacter.GetLandedTitleTemplate,", characters.value)
         evidence_path = Path(__file__).resolve().parents[1] / 'docs/evidencia/funcion-personajes-1.20.0.3.json'
         evidence = json.loads(evidence_path.read_text(encoding='utf-8'))
-        self.assertEqual(evidence['game_version'], GAME_VERSION)
+        # La evidencia es histórica (volcado de 1.20.0.3); no se reescribe al subir de versión.
+        self.assertEqual(evidence['game_version'], '1.20.0.3')
         declaration = next(d['text'] for d in evidence['declarations']
                            if 'Definition type: Global promote' in d['text'])
         getter = declaration.split('( Arg0 )', 1)[0]

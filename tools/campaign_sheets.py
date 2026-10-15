@@ -244,6 +244,11 @@ SHEETS = (
     SheetSpec('memories', 'memories_sheet', 'aac_me_', 'AACME1', 'aac_memories_outbox',
               "GetVariableSystem.HasValue('aac_me_open', 'yes')", 'dialog', 'memories_sheet', 'memories_sheet',
               'native-memories-window/', yields=True, side='any', classes=CLASSES),
+    # 0.5: lista de muertes (Intro sobre «Muertes» en F1). Latido, como memorias (la instancia no tiene
+    # _show/_hide); clase de ventana sin comprobar: las centrales no la bloquean.
+    SheetSpec('kill_list', 'kill_list_sheet', 'aac_kl_', 'AACKL1', 'aac_kill_list_outbox',
+              "GetVariableSystem.HasValue('aac_kl_open', 'yes')", 'dialog', 'kill_list_sheet', 'kill_list_sheet',
+              'native-kill-list-window/', yields=True, side='any', classes=CLASSES),
     # 0.3.10: Configuración de mensajes (tecla M), pestaña Registro de mensajes. Ventana centrada
     # que puede abrirse encima de F1 o de una pestaña; clase sin comprobar: las centrales no la bloquean.
     SheetSpec('messages', 'messages_sheet', 'aac_ms_', 'AACMS1', 'aac_messages_outbox',

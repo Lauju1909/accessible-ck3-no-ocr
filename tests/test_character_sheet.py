@@ -65,7 +65,7 @@ class SheetTests(unittest.TestCase):
                       'CharacterWindow.GetTraitArrays.GetPersonalityTraits': ['Valiente', 'Codicioso'],
                       'CharacterWindow.GetTraitArrays.GetTraits': ['Estratega'],
                       'CharacterWindow.GetTitles': [], 'CharacterWindow.GetClaims': ['c_x'],
-                      'CharacterWindow.GetDiplomacyItems': []}
+                      'CharacterWindow.GetDiplomacyItems': [], 'CharacterWindow.GetTimedModifiers': []}
         self.window_character = self.make_character(1066, 'Rey Haraldr IV «Hardrada» de Noruega')
         self.e.environment.update(
             HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False, IsPauseMenuShown=False,
@@ -107,7 +107,7 @@ class SheetTests(unittest.TestCase):
             CalcUnusedSecondarySpouseSlots=0, IsAdult=True, GetLiege=INVALID,
             # 0.4.3: enfoque del elemento «Estilo de vida» de Identidad.
             GetFocus=Obj(IsValid=True, GetNameNoTooltip='Asuntos exteriores'), PlayerCanManageFocus=True,
-            GetTotalPerkPoints=1)
+            GetTotalPerkPoints=1, HasKillsKnownTo=lambda other: False, GetNumberOfKillsKnownTo=lambda other: 0)
 
     def make_window(self):
         sheet = self
@@ -120,6 +120,7 @@ class SheetTests(unittest.TestCase):
                    GetSkills=[Obj(GetName='Diplomacia', GetValue=8, GetSkillBreakdownTooltip='base 8')],
                    GetTitles=sheet.lists['CharacterWindow.GetTitles'], GetClaims=sheet.lists['CharacterWindow.GetClaims'],
                    GetDiplomacyItems=sheet.lists['CharacterWindow.GetDiplomacyItems'],
+                   GetTimedModifiers=sheet.lists['CharacterWindow.GetTimedModifiers'],
                    GetParents=sheet.lists['CharacterWindow.GetParents'], GetGrandparents=[],
                    GetSecondarySpouses=[], GetConcubines=[], GetChildren=sheet.children, GetSiblings=[],
                    GetRelationsOfType=lambda relation: [], CalcUnusedRelationSlots=lambda relation, n: 2,
@@ -185,6 +186,8 @@ class SheetTests(unittest.TestCase):
                            Character=self.window_character)
         elif segment == 'skills_rows':
             context.update(SkillItem=item)
+        elif segment == 'modifiers_rows':
+            context.update(ModifierItem=Obj(GetName=item, GetStaticModifier=Obj(GetDescWithEffects=f'Efectos de {item}')))
         elif segment == 'claims_rows':
             context.update(Claim=Obj(GetTitle=Obj(GetNameNoTooltip='Condado de X', GetHolder=INVALID), GetTooltip='derecho'))
         else:
@@ -287,6 +290,10 @@ class SheetTests(unittest.TestCase):
     def test_page_down_enters_rows_and_rows_cross_segments(self):
         self.claim()
         self.publish()
+        # 0.5: «Modificadores y muertes» es la segunda categoría y siempre existe (vacía dice su aviso).
+        self.press('aac_cs_next')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'empty:modifiers')
+        self.assertEqual(self.publish().speech, 'Modificadores y muertes. Sin modificadores ni muertes.')
         self.press('aac_cs_next')
         self.assertEqual(self.e.values['aac_cs_cursor'], 'traits_personality/0')
         self.assertEqual(self.publish().speech, 'Rasgos. Valiente. 1 de 2.')
@@ -301,12 +308,28 @@ class SheetTests(unittest.TestCase):
         self.press_row('traits_personality', 1, 'up')
         self.assertEqual(self.e.values['aac_cs_cursor'], 'traits_personality/0')
 
+    def test_modifiers_and_kills_share_the_second_category(self):
+        """0.5: modificadores temporales y lista de muertes, entre Identidad y Rasgos."""
+        self.assertEqual([c.key for c in cs.CATEGORIES[:3]], ['identity', 'modifiers', 'traits'])
+        self.lists['CharacterWindow.GetTimedModifiers'].extend(['Resfriado', 'Bendecido'])
+        self.window_character.HasKillsKnownTo = lambda other: True
+        self.window_character.GetNumberOfKillsKnownTo = lambda other: 3
+        self.claim()
+        self.publish()
+        self.press('aac_cs_next')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'modifiers_rows/0')
+        self.assertEqual(self.publish().speech, 'Modificadores y muertes. Resfriado. 1 de 2.')
+        self.press_row('modifiers_rows', 0, 'down')
+        self.press_row('modifiers_rows', 1, 'down')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'kills')
+        self.assertEqual(self.publish().text, 'Muertes: 3. Intro para abrir la lista')
+
     def test_page_skips_empty_categories_and_stops_at_edges(self):
         self.claim()
         self.press('aac_cs_previous')
         self.assertEqual(self.e.values['aac_cs_cursor'], 'name')
         self.assertEqual(self.publish().speech, 'Identidad. Rey Haraldr IV «Hardrada» de Noruega. 51 años.')
-        for expected in ('traits', 'skills', 'persons', 'realm', 'claims'):
+        for expected in ('modifiers', 'traits', 'skills', 'persons', 'realm', 'claims'):
             self.press('aac_cs_next')
             self.observe()
             self.assertEqual(self.e.values['aac_cs_cat'], expected)
@@ -317,7 +340,7 @@ class SheetTests(unittest.TestCase):
 
     def test_persons_open_native_sheet_with_enter(self):
         self.claim()
-        for _ in range(3):
+        for _ in range(4):
             self.press('aac_cs_next')
             self.observe()
         self.assertEqual(self.e.values['aac_cs_cursor'], 'spouse')
@@ -620,7 +643,8 @@ class SheetGenerationTests(unittest.TestCase):
         self.assertIn("'Destreza: '", prowess.text)
         self.assertNotIn('Proeza', cs.window_widgets(SESSION))
         step = next(b for b in parse(cs.window_widgets(SESSION)).descendants() if b.get('name') == 'aac_cs_observe_step')
-        self.assertLess(step.closing - step.opening, 8192)
+        # 0.5: la categoría «Modificadores y muertes» suma sus variables al encadenado (8250 bytes); sigue lejos de los 49 KB del run 8ab339ae.
+        self.assertLess(step.closing - step.opening, 9216)
 
     def test_member_names_exist_in_engine_or_native_gui(self):
         """Cada función usada existe en data_types o en las GUI/localización nativas."""
