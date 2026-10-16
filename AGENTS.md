@@ -1,9 +1,12 @@
-## Estado: 0.5.2 experimental, foco de provincia (cámara, Alt+X persistente e Inicio)
+## Estado: 0.5.3 experimental, foco de provincia (cámara, Alt+X persistente e Inicio)
 
 Pedido del jugador (16 de octubre de 2026): Ctrl+Mayús+1…0 dos veces ahora también mueve la cámara (`Province.PanCameraTo`, sin anuncio);
 Alt+X y las vecinas parten de un foco (`aac_province_focus`) que sobrevive a Escape; **Inicio** lleva la cámara a la capital, lo anuncia
-y vuelve el foco a ella sin cerrar la vista (cede `go_to_capital`). Comprobado con las pruebas de los módulos afectados (no la suite
-completa); **pendiente de instalar y probar** con lector (docs/foco-provincia-0.5.2.md).
+y vuelve el foco a ella sin cerrar la vista (cede `go_to_capital`). **Confirmado en el registro de una sesión del jugador**
+(`reader.jsonl` de 10:20–10:30 UTC, sesión 405ccaad, y capturas de pantalla): cámara centrada al seleccionar desde la campaña y con la vista
+abierta, Alt+X tras Escape y tras Inicio dicen el foco esperado, Inicio no cierra la vista; sin `console.cpp:1245` ni errores nuevos.
+Una casilla se desarma si se suelta Ctrl+Mayús entre pulsaciones y no se anuncia (pendiente de decidir un aviso). Detalles en
+docs/foco-provincia-0.5.3.md. La versión del generador pasa a `0.5.3-experimental`.
 
 ## Estado: 0.5.2 experimental, vista de condado (fases 1 y 2)
 

@@ -11,7 +11,7 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.5.2-experimental'
+VERSION = '0.5.3-experimental'
 GAME_VERSION = '1.20.1.1'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
