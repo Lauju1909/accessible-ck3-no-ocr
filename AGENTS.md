@@ -1,3 +1,19 @@
+## Estado: 0.5.7 experimental, casa y dinastía accesibles (fase 1)
+
+Pedido del jugador (17 de octubre de 2026): hacer accesible la vista de casa y dinastía; Intro sobre «Casa» en F1 abre la ventana. Nueva hoja
+`house_sheet.py` (AACHO1, `aac_ho_`, foco `house`, capa de diálogos sobre F1) con cinco categorías (Casa, Dinastía, Casas de la dinastía, Unidad de la
+casa —solo gobiernos de clan— y Relaciones de casa), lectura directa de los modelos de `DynastyHouseView` sin cambiar la pestaña nativa, y la lista de
+miembros (`house_members_sheet.py`, AACHM1, `aac_hm_`). F1 gana la fila «Dinastía», Intro sobre «Casa» o «Dinastía» llama a
+`DefaultOnHouseCoatOfArmsClick` y la fila de casa dice «cabeza de la dinastía» y «no es miembro legítimo». Motor: `Scalar.person_then`. Instalador:
+la lista de miembros entra en el inventario gestionado (la ventana de casa ya estaba en el de eventos); se corrigió además la prueba de instalación
+«ejércitos automáticos», que ya fallaba desde 0.5.1. **Confirmado en el registro del jugador** (sesiones 89f4b260 y 305dd203, 17 de octubre de 2026):
+la hoja se abre desde F1, Casa, Dinastía, Casas y Relaciones se leen con Mayús+V, «Miembros vivos» abre la lista y Escape cierra; la sonda AACZ1 dio L1 en la
+casa y C1+L1 en los miembros, sin cambio de modo (se retiró `gui_mode`); sin `console.cpp:1245`. Tras la primera prueba se quitaron dos `Localize` con contexto
+(errores de datos en `error.log`) y «Av Pág» pasó a «Página abajo» en la fila de casas. Suite completa (691) y `test-dev-install.ps1` aprobados.
+**Sin probar:** abrir la ficha del jefe, heredero o dinasta, cambiar de casa con varias, una casa ajena (relación con tu casa), Unidad de la casa y filtros
+de miembros. Fase 2: aspiración, legados, árbol, historia de relaciones, personalización. Detalles en docs/casa-dinastia-0.5.7.md. La versión del
+generador pasa a `0.5.7-experimental`.
+
 ## Estado: 0.5.6 experimental, aviso de pestañas del Consejo y puesto vacío con nombre
 
 Pedido del jugador (16 de octubre de 2026): con un señor, el consejo del señor (Ctrl+2) no se leía y un puesto sin nadie ni tarea (cónyuge)

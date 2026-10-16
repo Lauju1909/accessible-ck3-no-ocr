@@ -89,6 +89,12 @@ $script:BeforeKillListFiles = @($script:ManagedFiles)
 $script:KillListFiles = @('gui/window_kill_list.gui')
 $script:ManagedFiles += $script:KillListFiles
 $script:EventFiles += $script:KillListFiles
+# 0.5.7: lista de miembros de una casa o dinastía. La ventana de casa y dinastía (gui/window_dynasty_house.gui) ya está
+# en el inventario de la capa de eventos (event_contract.json): su hoja la adapta sobre ella.
+$script:BeforeDynastyHouseFiles = @($script:ManagedFiles)
+$script:DynastyHouseFiles = @('gui/window_dynasty_house_members.gui')
+$script:ManagedFiles += $script:DynastyHouseFiles
+$script:EventFiles += $script:DynastyHouseFiles
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -164,6 +170,7 @@ function Read-DevReceipt($Paths) {
     $beforeLevyInventory = -not @(Compare-Object ($script:BeforeLevyFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeAutomationInventory = -not @(Compare-Object ($script:BeforeAutomationFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeKillListInventory = -not @(Compare-Object ($script:BeforeKillListFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeDynastyHouseInventory = -not @(Compare-Object ($script:BeforeDynastyHouseFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeMaaTypeInventory = -not @(Compare-Object ($script:BeforeMaaTypeFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -180,7 +187,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

@@ -1,4 +1,12 @@
-# Alfred's Accessible CK3 — 0.5.6 experimental
+# Alfred's Accessible CK3 — 0.5.7 experimental
+
+## 0.5.7: casa y dinastía
+
+Con **Intro** sobre «Casa» o «Dinastía» en la categoría Identidad de F1 se abre la ventana de casa y dinastía, ahora con lectura completa: la casa (jefe,
+heredero, fuerza militar, miembros, modificadores), la dinastía (dinasta, esplendor, renombre, legados), las casas de la dinastía (Intro cambia a otra), la
+unidad de la casa (gobiernos de clan, con sus decisiones) y las relaciones entre casas. **Re Pág/Av Pág** cambian de categoría, **Arriba/Abajo** recorren
+los elementos y **Mayús+V** lee el tooltip del juego; Intro sobre una persona abre su ficha y sobre «miembros vivos» abre su lista. La fila de casa de F1 dice
+también «cabeza de la dinastía» y «no es miembro legítimo». Probado con lector (casa propia); quedan por probar casas ajenas y la unidad de la casa. Detalles en docs/casa-dinastia-0.5.7.md.
 
 ## 0.5.6: pestañas del Consejo y puesto vacío
 

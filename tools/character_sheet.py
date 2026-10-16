@@ -151,6 +151,11 @@ UNSPENT = (f"Select_CString(And({W}.IsLocalPlayer, GreaterThan_int32({PERK_POINT
            f"Concatenate(IntToString({PERK_POINTS}), Select_CString(EqualTo_int32({PERK_POINTS}, {ONE}), "
            f"' don por desbloquear', ' dones por desbloquear'))), '')")
 FOCUS_LABEL = f"Select_CString({W}.IsAdult, 'Estilo de vida', 'Educación')"
+OPEN_HOUSE = Act(f'DefaultOnHouseCoatOfArmsClick({W}.GetHouse.GetID)', reread=False)
+# Relación entre la casa del personaje y la del jugador (el icono bajo el escudo); sin casa propia o de otra casa, nada.
+HOUSE_DETAIL = (f"Select_CString(And({W}.GetHouse.IsPlayerMember, {W}.IsLocalPlayer), 'Es tu casa.', "
+                f"Select_CString(And(GetPlayer.GetHouse.IsValid, {W}.GetHouse.HasHouseRelationWith(GetPlayer.GetHouse)), "
+                f"Concatenate('Relación con tu casa: ', {W}.GetHouse.GetHouseRelationWith(GetPlayer.GetHouse).GetLevel.GetName), ''))")
 TRAIT_TEXT = 'Trait.GetNameNoTooltipWithDefault(Character.Self)'
 MODIFIER_DETAIL = 'ModifierItem.GetStaticModifier.GetDescWithEffects'
 TRAIT_DETAIL = join([TRAIT_TEXT, "'. '", 'Trait.GetFullDescription(Character.Self, Character.GetRite.Self)'])
@@ -167,8 +172,17 @@ FIXED = (
                                  f"Select_CString(Not({W}.IsPlayer), Concatenate('. Personalidad: ', {W}.GetAIPersonalityNoTooltip), '')"]),
                detail=f'{W}.GetRelationToStringExtended(GetPlayer)'),
         Scalar('sexuality', join(["'Orientación sexual: '", f'{W}.GetSexuality', "'. Género: '", GENDER])),
+        # 0.5.7: Intro abre la ventana de casa y dinastía (el clic del escudo nativo, hoja house_sheet). La fila gana lo que
+        # el juego solo muestra con iconos junto al escudo: bastardo (CV_TT_BASTARD) y cabeza de la dinastía
+        # (GetDynastyHeadTooltip); Mayús+V da la relación entre la casa del personaje y la tuya.
         Scalar('house', join(["'Casa: '", f'{W}.GetHouse.GetBaseNameNoTooltip',
-                              f"Select_CString({W}.IsHouseHead, ', cabeza de la casa', '')"]), f'{W}.HasDynasty'),
+                              f"Select_CString({W}.IsHouseHead, ', cabeza de la casa', '')",
+                              f"Select_CString({W}.IsDynast, ', cabeza de la dinastía', '')",
+                              f"Select_CString({W}.IsLegitimateMemberOfHouse, '', ', no es miembro legítimo')",
+                              "'. Intro para abrir'"]), f'{W}.HasDynasty', HOUSE_DETAIL, lazy=True,
+               action=OPEN_HOUSE),
+        Scalar('dynasty', join(["'Dinastía: '", f'{W}.GetDynasty.GetBaseNameNoTooltip', "'. Intro para abrir'"]),
+               f'{W}.HasDynasty', f'{W}.GetDynasty.GetPrestigeLevelProgressTooltip', lazy=True, action=OPEN_HOUSE),
         Scalar('location', LOCATION, f'{W}.IsAlive'),
         # 0.3.9: el botón de memorias de la cabecera (open_memories, solo con el ratón sobre el
         # retrato). Decisión del jugador: un elemento de F1; la ventana tiene su hoja (memories_sheet).

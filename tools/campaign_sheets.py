@@ -249,6 +249,16 @@ SHEETS = (
     SheetSpec('kill_list', 'kill_list_sheet', 'aac_kl_', 'AACKL1', 'aac_kill_list_outbox',
               "GetVariableSystem.HasValue('aac_kl_open', 'yes')", 'dialog', 'kill_list_sheet', 'kill_list_sheet',
               'native-kill-list-window/', yields=True, side='any', classes=CLASSES),
+    # 0.5.7: casa y dinastía (Intro sobre «Casa» o «Dinastía» en F1, el botón de casa del HUD o la lista de casas) y la lista
+    # de miembros que abre desde ella (va antes: encima de la casa, la que va antes gana el foco). Sonda AACZ1 (sesión
+    # del 17 de octubre de 2026): la casa activa solo IsLeftWindowOpen y la lista de miembros además IsCenterWindowOpen;
+    # ninguna cambia el modo de la interfaz.
+    SheetSpec('house_members', 'house_members_sheet', 'aac_hm_', 'AACHM1', 'aac_house_members_outbox',
+              "GetVariableSystem.HasValue('aac_hm_open', 'yes')", 'dialog', 'house_members_sheet', 'house_members_sheet',
+              'native-house-members-window/', yields=True, side='any', classes=CLASSES),
+    SheetSpec('house', 'house_sheet', 'aac_ho_', 'AACHO1', 'aac_house_outbox',
+              "GetVariableSystem.HasValue('aac_ho_open', 'yes')", 'dialog', 'house_sheet', 'house_sheet',
+              'native-house-window/', yields=True, side='any'),
     # 0.3.10: Configuración de mensajes (tecla M), pestaña Registro de mensajes. Ventana centrada
     # que puede abrirse encima de F1 o de una pestaña; clase sin comprobar: las centrales no la bloquean.
     SheetSpec('messages', 'messages_sheet', 'aac_ms_', 'AACMS1', 'aac_messages_outbox',

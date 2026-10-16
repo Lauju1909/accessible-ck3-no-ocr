@@ -103,6 +103,9 @@ class Scalar:
     available: str = YES
     detail: str = "''"
     person: str | None = None   # Character que abre Intro (DefaultOnCharacterClick)
+    # 0.5.7: onclick que siguen a la apertura de la ficha (como Rows.person_then): una hoja de la capa de diálogos,
+    # sobre F1, conserva el foco si su ventana sigue abierta (casa y dinastía cierran su ventana).
+    person_then: tuple[str, ...] = ()
     action: str | Act | None = None  # Intro: acción nativa (p. ej. desplegar las tareas de un puesto)
     notice: str | None = None   # aviso tras Intro ("'activate'"); sin él se relee el dato
     ctrl: tuple[Act, ...] = ()  # Ctrl+Intro (0.3.6)
@@ -995,7 +998,8 @@ class Sheet:
         if scalar.person and scalar.action:
             raise ValueError(f'Intro tendría dos acciones sobre {scalar.key}.')
         if scalar.person:
-            result += self.open_button(f'{self.p}{scalar.key}_open', f'And({focused}, {scalar.person}.IsValid)', scalar.person)
+            result += self.open_button(f'{self.p}{scalar.key}_open', f'And({focused}, {scalar.person}.IsValid)', scalar.person,
+                                       scalar.person_then)
         if isinstance(scalar.action, Act):
             result += self.act_buttons(f'{self.p}{scalar.key}_open', focused, (scalar.action,))
         elif scalar.action:

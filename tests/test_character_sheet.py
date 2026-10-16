@@ -90,7 +90,10 @@ class SheetTests(unittest.TestCase):
         return character(identifier, name, 51, IsLocalPlayer=True, IsPlayer=True, IsDeadAndValid=False,
             GetDeathOrBirthDateInfo='Nació en 1015', GetHealthInfo='Salud: buena', GetHumanName='Alfred',
             GetAIPersonalityNoTooltip='', GetSexuality='heterosexual', HasDynasty=True,
-            GetHouse=Obj(GetBaseNameNoTooltip='Yngling'), IsHouseHead=True, IsImprisoned=False,
+            GetHouse=Obj(GetBaseNameNoTooltip='Yngling', GetID=77, IsPlayerMember=True,
+                         HasHouseRelationWith=lambda other: False),
+            IsHouseHead=True, IsDynast=True, IsLegitimateMemberOfHouse=True,
+            GetDynasty=Obj(GetBaseNameNoTooltip='Yngling', GetPrestigeLevelProgressTooltip='Faltan 500'), IsImprisoned=False,
             GetImprisonedBy=INVALID, GetCurrentLocation=Obj(GetName='Niðaróss'), GetProwess=23,
             GetProwessBreakdown='desglose', GetDread=0, HasLandedTitles=True, GetDreadBreakdown='temor',
             GetPlayerHeir=character(30, 'Magnús', 18, opinion=100),
@@ -253,6 +256,24 @@ class SheetTests(unittest.TestCase):
         self.assertIsNone(self.publish())
         self.press('aac_cs_repeat', IsAltDown=True)
         self.assertEqual(self.publish().speech, 'Sin relación contigo.')
+
+    def test_house_and_dynasty_open_the_house_window_with_enter(self):
+        # 0.5.7: Intro sobre «Casa» o «Dinastía» abre la ventana de casa y dinastía (el clic del escudo nativo).
+        self.claim()
+        self.publish()
+        seen = {}
+        while self.e.values['aac_cs_cursor'] != 'dynasty':
+            self.press('aac_cs_down')
+            item = self.publish()
+            if item:
+                seen[self.e.values['aac_cs_cursor']] = item.text
+        self.assertEqual(seen['house'], 'Casa: Yngling, cabeza de la casa, cabeza de la dinastía. Intro para abrir')
+        self.assertEqual(seen['dynasty'], 'Dinastía: Yngling. Intro para abrir')
+        self.assertEqual(self.e.values['aac_cs_cursor'], 'dynasty')
+        clicked = []
+        self.e.environment['DefaultOnHouseCoatOfArmsClick'] = clicked.append
+        self.press('aac_cs_dynasty_open0')
+        self.assertEqual(clicked, [77])
 
     def test_shift_v_reads_detail(self):
         self.claim()
