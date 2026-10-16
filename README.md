@@ -1,4 +1,9 @@
-# Alfred's Accessible CK3 — 0.5.5 experimental
+# Alfred's Accessible CK3 — 0.5.6 experimental
+
+## 0.5.6: pestañas del Consejo y puesto vacío
+
+Al abrir F4 se avisa de que el consejo del señor es otra pestaña (**Ctrl+2**; **Ctrl+3** el del señor principal). Un puesto sin consejero ni
+tarea, como el cónyuge, dice el nombre del puesto en vez de «: sin nombrar». Detalles en docs/consejo-pestanas-0.5.6.md.
 
 ## 0.5.5: información de los consejeros en F4
 

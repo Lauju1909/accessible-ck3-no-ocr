@@ -142,7 +142,7 @@ class CouncilTests(unittest.TestCase):
             'councillor_steward': post(task('Mayordomo', 'Sin tarea')),
         }
         self.window = Obj(GetCouncillor=lambda key: self.posts.get(key) or post(task(names.get(key, key), 'Sin tarea')),
-                          IsPlayerCouncilShown=True,
+                          IsPlayerCouncilShown=True, CanShowTopLiegeTab=False,
                           IsLiegeCouncilShown=False, IsTopLiegeCouncilShown=False, GetPositionAtLiege='Consejero',
                           GetPositionAtTopLiege='Súbdito',
                           GetCharacter=Obj(GetGovernment=Obj(HasGovernmentFlag=lambda flag: False)))
@@ -152,7 +152,7 @@ class CouncilTests(unittest.TestCase):
         self.valid = {}
         focus = Obj(GetCounty=Obj(GetCapital='capital_oriel', GetTitle=Obj(GetNameNoTooltip='Condado de Oriel')))
         council_player = player(
-            GetCapitalLocation=Obj(GetTitle=Obj(GetKey='c_ulster')),
+            GetCapitalLocation=Obj(GetTitle=Obj(GetKey='c_ulster')), IsIndependentRuler=False,
             IsCouncilTaskValid=lambda key, province: self.valid.get(key, True),
             GetStartCouncilTaskInTooltip=lambda key, province: 'No es posible aquí',
             StartCouncilTaskIn=lambda key, province: log.append(('county', key, province)))
@@ -180,7 +180,7 @@ class CouncilTests(unittest.TestCase):
         h = self.h
         h.claim()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'council')
-        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Cónyuge: Ylva, opinión +5. Tarea: Ayudar al gobernante.')
+        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Ctrl+2: consejo del señor. Cónyuge: Ylva, opinión +5. Tarea: Ayudar al gobernante.')
         self.assertEqual(h.speak('_down'), 'Capellán: sin nombrar.')
         self.assertEqual(h.speak('_down'), 'Canciller: Ragnar, Diplomacia 12, opinión +5. Tarea: Gestionar asuntos exteriores, '
                                            'Reino de Noruega, 3 meses.')
@@ -284,6 +284,13 @@ class CouncilTests(unittest.TestCase):
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'El obispo respalda a su señor')
         self.assertEqual(h.speak('_down'), 'Habilidad: Diplomacia 12.')
 
+    def test_vacant_spouse_post_reads_the_game_name_of_the_position(self):
+        """Run 4fefe219: sin cónyuge el puesto no trae nombre de tarea y se leía «: sin nombrar»."""
+        h = self.h
+        self.posts['councillor_spouse'] = post(task('', 'Sin tarea'))
+        h.claim()
+        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Ctrl+2: consejo del señor. councillor_spouse: sin nombrar.')
+
     def test_empty_post_offers_appointment_and_refusal_reads_the_reason(self):
         h = self.h
         steward = post(task('Mayordomo', 'Sin tarea'), log=self.log, selectable=False)
@@ -320,7 +327,7 @@ class CouncilTests(unittest.TestCase):
         h.step(*work[0])
         self.assertIsNone(h.publish())
         h.settle()
-        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Cónyuge: Ylva, opinión +5. Tarea: Ayudar al gobernante.')
+        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Ctrl+2: consejo del señor. Cónyuge: Ylva, opinión +5. Tarea: Ayudar al gobernante.')
         for _ in range(3):
             h.step(*h.named('aac_cn_work')[0])
             self.assertIsNone(h.publish())
@@ -333,7 +340,7 @@ class CouncilTests(unittest.TestCase):
         h = self.h
         self.posts['councillor_vizier'] = post(task('Visir', 'Gobernar', person('Halfdan', 9)))
         h.claim()
-        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Visir: Halfdan, Diplomacia 12, opinión hacia su señor +5. Tarea: Gobernar.')
+        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Ctrl+2: consejo del señor. Visir: Halfdan, Diplomacia 12, opinión hacia su señor +5. Tarea: Gobernar.')
         self.window.IsPlayerCouncilShown, self.window.IsLiegeCouncilShown = False, True
         h.settle()
         self.assertEqual(h.speak(), 'Pestaña Consejero de Reino del señor. Visir: Halfdan, Diplomacia 12, opinión hacia su señor +5. Tarea: Gobernar.')

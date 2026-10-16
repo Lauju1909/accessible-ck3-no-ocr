@@ -69,7 +69,11 @@ POSITIONS = (
 COUNCIL_TAB = "And(CouncilWindow.Is{}CouncilShown, Not(GetVariableSystem.Exists('diarchy_tab')))"
 # COUNCIL_WINDOW_LIEGE_COUNCIL y _TOP_LIEGE_COUNCIL usan CouncilWindow: se arman con sus getters.
 TABS = (
-    Tab('player', COUNCIL_TAB.format('Player'), "Localize('COUNCIL_WINDOW_PLAYER_COUNCIL')"),
+    # Run 4fefe219: el jugador no sabía que el consejo del señor es otra pestaña (Ctrl+2); se avisa al abrir si existe.
+    Tab('player', COUNCIL_TAB.format('Player'), join([
+        "Localize('COUNCIL_WINDOW_PLAYER_COUNCIL')",
+        "Select_CString(GetPlayer.IsIndependentRuler, '', '. Ctrl+2: consejo del señor')",
+        "Select_CString(CouncilWindow.CanShowTopLiegeTab, '. Ctrl+3: consejo del señor principal', '')"])),
     Tab('liege', COUNCIL_TAB.format('Liege'), join([
         'CouncilWindow.GetPositionAtLiege', "' de '", "GetPlayer.GetLiege.Custom('GetCouncilWindowTitle')", "' del señor'"])),
     Tab('top', COUNCIL_TAB.format('TopLiege'), join([
@@ -118,8 +122,9 @@ def flags(who: str) -> str:
     """«, opinión +51, familiar, con tierras»: lo que la tarjeta nativa muestra al lado del retrato."""
     opinion = f"Select_CString({has_opinion(who)}, Concatenate(Select_CString({to_player(who)}, ', opinión ', ', opinión hacia su señor '), {opinion_value(who)}), '')"
     # Run 90592b7a: el juego da relación a todo consejero («Tu Administrador»), así que «pariente» no puede ser su alternativa.
-    kinship = (f"Concatenate(Select_CString({who}.HasRelationTo(GetPlayer), Concatenate(', ', {who}.GetRelationToString(GetPlayer)), ''), "
-               f"Select_CString({kin(who)}, ', pariente', ''))")
+    # Run 2b0c4830: en el consejo del señor tú mismo salías como «tú, …, Eres tú., pariente»; sin relación ni parentesco contigo.
+    kinship = (f"Select_CString({who}.IsLocalPlayer, '', Concatenate(Select_CString({who}.HasRelationTo(GetPlayer), "
+               f"Concatenate(', ', {who}.GetRelationToString(GetPlayer)), ''), Select_CString({kin(who)}, ', pariente', '')))")
     church = f"Select_CString({bishop(who)}, Select_CString({approves(who)}, ', aprueba a su señor', ', desaprueba a su señor'), '')"
     landed = f"Select_CString(And({who}.IsValid, {who}.HasLandedTitles), ', con tierras', '')"
     return join([opinion, kinship, church, landed])
@@ -134,14 +139,18 @@ def skill_detail(pos: str) -> str:
     return f'{pos}.GetMainSkillItem.GetSkillBreakdownTooltip'
 
 
-def post_text(pos: str) -> tuple[str, str, str]:
+def post_text(pos: str, fallback: str | None = None) -> tuple[str, str, str]:
     """Texto, detalle y consejero de un puesto como en widget_councillor_item."""
     task = f'{pos}.GetActiveCouncilTask'
     who = f'{task}.GetCouncillor'
     skill = (f"Select_CString({task}.HasMainSkill, {join([chr(39) + ', ' + chr(39), f'{pos}.GetMainSkillItem.GetName', chr(39) + ' ' + chr(39), num(f'{pos}.GetMainSkillItem.GetValue')])}, '')")
     job = join(["'. Tarea: '", f'{task}.GetTaskTypeOrDefault.GetName', optional(f'{task}.GetTaskTarget'),
                 optional(f'{task}.GetETA')])
-    text = join([f'{task}.GetPositionName', "': '",
+    # Run 4fefe219: sin cónyuge ni tarea el puesto no tiene nombre y se leía «: sin nombrar»; se usa el nombre del juego del puesto.
+    name = f'{task}.GetPositionName'
+    if fallback:
+        name = f"Select_CString(EqualTo_string({name}, ''), {fallback}, {name})"
+    text = join([name, "': '",
                  f"Select_CString({who}.IsValid, {join([f'{who}.GetUINameNoTooltip', skill, flags(who), job])}, 'sin nombrar')"])
     effect = f'{task}.GetTaskTypeOrDefault.GetEffectDesc({task}.GetScopes)'
     # Mayús+V: efecto de la tarea y, tras él, el desglose de la opinión y de la habilidad (solo con consejero).
@@ -152,7 +161,7 @@ def post_text(pos: str) -> tuple[str, str, str]:
 
 def position(tab: str, key: str, native: str, condition: str) -> Scalar:
     """Puesto del consejo de tu señor: solo lectura; Intro abre la ficha del consejero."""
-    text, detail, who = post_text(f"CouncilWindow.GetCouncillor('{native}')")
+    text, detail, who = post_text(f"CouncilWindow.GetCouncillor('{native}')", f"Localize('{native}')")
     return Scalar(f'{tab}_{key}', text, condition, detail, person=who)
 
 
@@ -220,6 +229,13 @@ TASK_VARIANTS = (
     Variant(ON_MAP_ONLY, MAP_TEXT, TASK_DETAIL, NO_MAP),
     Variant(f'Not({ON_MAP})', TASK_TEXT, TASK_DETAIL, CHOOSE_TASK))
 PLAYER_TEXT, PLAYER_DETAIL, PLAYER_WHO = post_text(POST)
+
+
+def group_text(group) -> str:
+    """Texto del puesto con el nombre del juego del puesto de cada fila del grupo si la tarea no lo trae."""
+    names = chain([(f"EqualTo_int32({INDEX}, '(int32){n}')", f"Localize('{native}')") for n, (_, native, _) in enumerate(group)],
+                  f"Localize('{group[0][1]}')")
+    return post_text(POST, names)[0]
 POST_ACTIONS = (
     RowAction('sheet', join(["'Ficha de '", f'{PLAYER_WHO}.GetUINameNoTooltip']), person=PLAYER_WHO,
               visible=f'{PLAYER_WHO}.IsValid'),
@@ -241,7 +257,7 @@ POST_ACTIONS = (
               visible=f'And({PLAYER_WHO}.IsValid, {POST}.GetActiveCouncilTask.HasMainSkill)', detail=skill_detail(POST)),
 )
 PLAYER_POSTS = tuple(NestedRows(
-    f'player_posts_{n}', f"GetNullCharacterDataModel('(int32){len(group)}')", PLAYER_TEXT, f'{POST}.GetPotentialCouncilTasks',
+    f'player_posts_{n}', f"GetNullCharacterDataModel('(int32){len(group)}')", group_text(group), f'{POST}.GetPotentialCouncilTasks',
     "''", detail=PLAYER_DETAIL, context=f'CouncilWindow.GetCouncillor({post_key(group)})',
     visible=post_shown(group), child_visible=f'{TASK}.IsVisible', expanded=f'GetVariableSystem.Exists({fold(n)})',
     toggle=f'GetVariableSystem.Toggle({fold(n)})', child_variants=TASK_VARIANTS, numbered=False, actions=POST_ACTIONS)

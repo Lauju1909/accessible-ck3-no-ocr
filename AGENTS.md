@@ -1,3 +1,9 @@
+## Estado: 0.5.6 experimental, aviso de pestañas del Consejo y puesto vacío con nombre
+
+Pedido del jugador (16 de octubre de 2026): con un señor, el consejo del señor (Ctrl+2) no se leía y un puesto sin nadie ni tarea (cónyuge)
+decía solo «: sin nombrar». La etiqueta de «Tu consejo» avisa ahora de Ctrl+2 (y Ctrl+3 con señor principal); el nombre vacío se sustituye
+por el del juego; la traza de teclado registra Ctrl+1…4 (`ctrl_1…ctrl_4`) para saber si el cambio de pestaña llega. **Confirmado en el registro del jugador** (sesión 2b0c4830, 16 de octubre de 2026): Ctrl+1/Ctrl+2 cambian de pestaña y el consejo del señor se lee; sin errores nuevos (docs/consejo-pestanas-0.5.6.md).
+
 ## Estado: 0.5.5 experimental, información de los consejeros en F4
 
 Pedido del jugador (16 de octubre de 2026): F4 no leía lo que la tarjeta del consejero muestra con iconos y cifras. Ahora la fila de cada

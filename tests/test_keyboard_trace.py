@@ -20,6 +20,15 @@ class KeyboardTraceTests(unittest.TestCase):
             self.assertFalse(edges.observe(code,0x100,True)['repeat'])
             edges.observe(code,0x101,True)
 
+    def test_ctrl_digits_are_traced_for_native_tabs_only_with_province_trace(self) -> None:
+        self.assertIsNone(KeyEdges().observe(0x32, 0x100, True, ctrl=True))
+        edges = KeyEdges(province=True)
+        self.assertEqual(edges.observe(0x32, 0x100, True, ctrl=True)['key'], 'ctrl_2')
+        self.assertTrue(edges.observe(0x32, 0x100, True, ctrl=True)['repeat'])
+        self.assertEqual(edges.observe(0x32, 0x101, True)['phase'], 'up')
+        self.assertIsNone(edges.observe(0x32, 0x100, True))
+        self.assertEqual(edges.observe(0x32, 0x100, True, ctrl=True, shift=True)['key'], 'ctrl_shift_2')
+
     def test_never_records_text_other_apps_or_unknown_messages(self) -> None:
         edges = KeyEdges()
         for code in range(256):

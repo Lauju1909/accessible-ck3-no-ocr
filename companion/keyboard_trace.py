@@ -30,6 +30,7 @@ class KeyEdges:
                  province: bool = False, summary: bool = False) -> None:
         self.held: set[int] = set()
         self.province_held: set[int] = set()
+        self.tab_held: set[int] = set()
         self.summary_held: set[int] = set()
         self.province = province
         self.summary = summary
@@ -44,6 +45,7 @@ class KeyEdges:
         if not foreground:
             self.held.clear()
             self.province_held.clear()
+            self.tab_held.clear()
             self.summary_held.clear()
             self.detail_labels.clear()
             return None
@@ -53,6 +55,9 @@ class KeyEdges:
                                           or (code == 0x58 and (alt or code in self.province_held)))
         if province_key:
             return self._province(code, message)
+        # 0.5.5: Ctrl+1…4 (pestañas nativas de F1, F4 y la corte): sin esta traza no se sabía si se pulsaban.
+        if self.province and 0x31 <= code <= 0x34 and ((ctrl and not shift and not alt) or code in self.tab_held):
+            return self._tab(code, message)
         # Alt+Z del resumen de campaña; antes que la Z de las opciones del lobby.
         if self.summary and code == 0x5A and (alt or code in self.summary_held):
             return self._summary(code, message)
@@ -89,6 +94,16 @@ class KeyEdges:
         return {'event': 'key_input', 'key': key, 'phase': 'down' if down else 'up',
                 'repeat': repeated, 'input_sequence': self.sequence}
 
+
+    def _tab(self, code: int, message: int) -> dict[str, object] | None:
+        if message not in (*DOWN, *UP):
+            return None
+        down = message in DOWN
+        repeated = down and code in self.tab_held
+        (self.tab_held.add if down else self.tab_held.discard)(code)
+        self.sequence += 1
+        return {'event': 'key_input', 'key': f'ctrl_{code - 0x30}', 'phase': 'down' if down else 'up',
+                'repeat': repeated, 'input_sequence': self.sequence}
 
     def _summary(self, code: int, message: int) -> dict[str, object] | None:
         if message not in (*DOWN, *UP):
@@ -246,7 +261,7 @@ class KeyboardTrace:
                           'keys': list(KEYS.values()) + (['alt_d'] if self.character_probe else [])
                                   + (['alt_v', 'shift_v'] if self.character_details else [])
                                   + (['g', 'backspace', 'alt_r', 'x', 'z'] if self.geography else [])
-                                  + ([f'ctrl_shift_{n}' for n in range(10)] + ['alt_x', 'ctrl_shift_g'] if self.province else [])
+                                  + ([f'ctrl_shift_{n}' for n in range(10)] + ['alt_x', 'ctrl_shift_g', 'ctrl_1', 'ctrl_2', 'ctrl_3', 'ctrl_4'] if self.province else [])
                                   + (['alt_z'] if self.summary else [])})
             self.ready.set()
             while not self.stopping.is_set():
