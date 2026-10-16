@@ -22,6 +22,16 @@ LOCALIZED = {'sea_dover': 'Estrecho de Dover'}
 HOLDERS = {'c_mainz': 'Arzobispo Siegfried de Maguncia', 'c_frankfurt': 'Conde Ludwig', 'c_kaiserslautern': 'tú'}
 
 
+PANNED = []
+
+
+class Located(SimpleNamespace):
+    """Provincia de prueba: leer PanCameraTo (una función de la GUI, sin paréntesis) registra el desplazamiento."""
+    @property
+    def PanCameraTo(self):
+        PANNED.append(self.Self)
+
+
 def province(identifier, county, name, culture, faith, holder, slots=()):
     """slots: lista de (destino, baronía, rumbo) por casilla desde la 1."""
     title = SimpleNamespace(GetKey=county, GetNameNoTooltip=name,
@@ -32,7 +42,9 @@ def province(identifier, county, name, culture, faith, holder, slots=()):
         custom[provinces.custom_name('target', slot)] = target
         custom[provinces.custom_name('barony', slot)] = barony
         custom[provinces.custom_name('direction', slot)] = direction
-    return SimpleNamespace(GetID=identifier, Custom=custom.__getitem__,
+    barony = 'b_' + county[2:]
+    return Located(GetID=identifier, Custom=custom.__getitem__, Self=f'provincia {barony}',
+        GetTitle=SimpleNamespace(GetKey=barony),
         GetCounty=SimpleNamespace(GetTitle=title, GetCulture=SimpleNamespace(GetNameNoTooltip=culture),
                                   GetFaith=SimpleNamespace(GetNameNoTooltip=faith)))
 
@@ -41,6 +53,7 @@ class ProvinceGuiTests(unittest.TestCase):
     def setUp(self):
         self.e = GuiEvaluator()
         self.opened = []
+        PANNED.clear()
         self.capital = province(2729, 'c_kaiserslautern', 'Condado de Kaiserslautern', 'franconia',
             'catolicismo', 'tú', [('c_mainz', 'b_mainz', 'n'), ('sea_dover', 'none', 'ne:sea'),
                                   ('c_frankfurt', 'b_frankfurt', 'e:mar')])
@@ -49,10 +62,11 @@ class ProvinceGuiTests(unittest.TestCase):
             self.assertNotIn(key, ('none', 'sea_dover'), 'GetTitleByKey recibió una clave no válida.')
             return SimpleNamespace(GetNameNoTooltip=NAMES.get(key, ''),
                                    GetHolder=SimpleNamespace(GetUINameNoTooltip=HOLDERS.get(key, '')),
-                                   GetProvince=SimpleNamespace(Self=f'provincia {key}'))
+                                   GetProvince=self.provinces.get(key) or Located(Self=f'provincia {key}'))
+        self.provinces = {'b_kaiserslautern': self.capital}
         self.e.environment.update(HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False,
             IsPauseMenuShown=False, IsAltDown=False, IsCtrlDown=True, IsShiftDown=True,
-            GetPlayer=SimpleNamespace(GetCapitalLocation=self.capital), UIntToString=str,
+            GetPlayer=SimpleNamespace(GetCapitalLocation=self.capital, IsValid=True), UIntToString=str,
             GetTitleByKey=title, Localize=lambda key: LOCALIZED.get(key, key),
             OpenGameViewData=lambda view, target: self.opened.append((view, target)),
             HoldingView=SimpleNamespace(GetProvince=self.capital))
@@ -79,7 +93,7 @@ class ProvinceGuiTests(unittest.TestCase):
         self.e.run(self.hud[button], 'onclick')
         self.e.environment.update(saved)
 
-    def run_producers(self, blocks=None, prefix='aac_province_capital'):
+    def run_producers(self, blocks=None, prefix='aac_province_focus'):
         """Ejecuta el único productor visible; devuelve el mensaje publicado o None."""
         blocks = blocks or self.hud
         live = [n for n in blocks if n.startswith(prefix) and blocks[n].kind == 'widget'
@@ -109,7 +123,7 @@ class ProvinceGuiTests(unittest.TestCase):
         item = self.run_producers()
         self.assertIsInstance(item, ProvinceMessage)
         self.assertEqual((item.kind, item.source, item.slot, item.county_key),
-                         ('query', 'capital', '-', 'c_kaiserslautern'))
+                         ('query', 'focus', '-', 'c_kaiserslautern'))
         self.assertEqual(item.speech, 'Condado de Kaiserslautern. Cultura: franconia. Rito: catolicismo. Gobernante: tú.')
 
     def test_second_alt_x_opens_the_capital_view_and_releasing_alt_disarms(self):
@@ -120,8 +134,9 @@ class ProvinceGuiTests(unittest.TestCase):
         self.assertEqual(self.run_producers().kind, 'query')
         self.press('aac_province_query')
         self.assertEqual(self.e.values['aac_province_request'], 'open_capital')
-        # run_producers ejecuta el único widget visible con ese prefijo: el abridor, no un productor de lectura.
+        # El abridor de la capital es un widget aparte de los productores de lectura (ninguno publica).
         self.assertIsNone(self.run_producers())
+        self.e.run(self.state(self.hud, 'aac_province_capital_opener', '_show'))
         self.assertEqual(self.opened, [('holding_view', 'capital')])
         self.assertEqual(self.e.values['aac_province_request'], '')
         # Soltar Alt desarma: la siguiente pulsación vuelve a leer.
@@ -203,21 +218,105 @@ class ProvinceGuiTests(unittest.TestCase):
         self.assertIsNone(self.run_producers())
         self.assertTrue(self.open())
 
-    def test_open_view_owns_requests_and_announces_changed_county(self):
-        self.e.values['county_view_open'] = 'true'
+    def mainz(self):
         mainz = province(2084, 'c_mainz', 'Condado de Maguncia', 'franconia', 'catolicismo', 'Arzobispo',
                          [('c_frankfurt', 'b_frankfurt', 'e')])
-        self.e.environment['HoldingView'] = SimpleNamespace(GetProvince=mainz)
-        step = self.state(self.view, 'aac_province_view', 'aac_province_view_step')
-        self.e.run(step)
+        self.provinces['b_mainz'] = mainz
+        return mainz
+
+    def view_step(self):
+        self.e.run(self.state(self.view, 'aac_province_view', 'aac_province_view_step'))
+
+    def test_open_view_announces_changed_county_once_and_slots_follow_the_focus(self):
+        self.e.values['county_view_open'] = 'true'
+        self.e.environment['HoldingView'] = SimpleNamespace(GetProvince=self.mainz())
+        self.view_step()
         self.assertIsNone(self.run_producers())
         item = self.run_producers(self.view, 'aac_province_view')
         self.assertEqual((item.kind, item.source, item.county_key), ('view', 'view', 'c_mainz'))
+        # El foco sigue a la vista: las vecinas se calculan desde Maguncia con un solo productor.
+        self.assertEqual(self.e.values['aac_province_focus'], 'b_mainz')
         self.press('aac_province_slot_1')
-        self.assertEqual(self.run_producers(self.view, 'aac_province_view').speech,
-                         'Condado de Fráncfort, este. Gobernante: Conde Ludwig.')
-        self.e.run(step)
+        self.assertEqual(self.run_producers().speech, 'Condado de Fráncfort, este. Gobernante: Conde Ludwig.')
+        self.view_step()
         self.assertEqual(self.e.values['aac_province_request'], '')
+
+    def test_selecting_a_neighbor_pans_the_camera_and_sets_the_focus(self):
+        self.mainz()
+        self.press('aac_province_slot_1')
+        self.run_producers()
+        self.press('aac_province_slot_1')
+        self.assertIsNone(self.run_producers())
+        self.assertTrue(self.open())
+        self.assertEqual(self.opened, [('holding_view', 'provincia b_mainz')])
+        self.assertEqual(PANNED, ['provincia b_mainz'])
+        self.assertEqual(self.e.values['aac_province_focus'], 'b_mainz')
+        self.assertEqual(self.e.values['aac_province_target'], '')
+
+    def test_alt_x_stays_on_the_selected_county_after_the_view_closes(self):
+        self.mainz()
+        self.press('aac_province_slot_1')
+        self.run_producers()
+        self.press('aac_province_slot_1')
+        self.run_producers()
+        self.open()
+        # La vista se abre, se latcha, se cierra con Escape y Alt+X sigue en Maguncia.
+        self.e.values['county_view_open'] = 'true'
+        self.e.environment['HoldingView'] = SimpleNamespace(GetProvince=self.provinces['b_mainz'])
+        self.view_step()
+        self.assertEqual(self.e.values['aac_province_latched'], '2084')
+        del self.e.values['county_view_open']
+        self.e.run(self.state(self.hud, 'aac_province_navigation', 'aac_province_modifiers_step'))
+        self.assertEqual(self.e.values['aac_province_latched'], '')
+        self.press('aac_province_query')
+        item = self.run_producers()
+        self.assertEqual((item.kind, item.source, item.county_key), ('query', 'focus', 'c_mainz'))
+        # Con la vista cerrada, la segunda pulsación abre la vista del condado enfocado.
+        self.press('aac_province_query')
+        self.run_producers()
+        self.e.run(self.state(self.hud, 'aac_province_capital_opener', '_show'))
+        self.assertEqual(self.opened[-1], ('holding_view', 'provincia b_mainz'))
+
+    def test_home_pans_to_the_capital_resets_the_focus_and_announces_without_closing_the_view(self):
+        self.capital.Self = 'capital'
+        self.e.values['aac_province_focus'] = 'b_mainz'
+        self.e.values['county_view_open'] = 'true'
+        self.e.environment['HoldingView'] = SimpleNamespace(GetProvince=self.mainz())
+        self.e.values['aac_province_latched'] = '2084'
+        self.e.environment.update(IsCtrlDown=False, IsShiftDown=False)
+        self.press('aac_province_home')
+        self.assertEqual(PANNED, ['capital'])
+        self.assertEqual(self.e.values['aac_province_focus'], '')
+        item = self.run_producers()
+        self.assertEqual((item.kind, item.county_key), ('home', 'c_kaiserslautern'))
+        self.assertEqual(item.speech, 'Cámara en tu capital. Condado de Kaiserslautern. Cultura: franconia. Rito: catolicismo. Gobernante: tú.')
+        # La vista sigue abierta en Maguncia y no recupera el foco mientras no cambie de provincia.
+        self.view_step()
+        self.assertEqual(self.e.values['aac_province_focus'], '')
+        self.assertIn('county_view_open', self.e.values)
+        self.press('aac_province_query')
+        self.assertEqual(self.run_producers().county_key, 'c_kaiserslautern')
+
+    def test_home_only_with_campaign_or_county_focus_and_no_modifiers(self):
+        self.e.environment.update(IsCtrlDown=False, IsShiftDown=False)
+        self.assertEqual(self.hud['aac_province_home'].get('shortcut'), '_home')
+        self.assertTrue(self.enabled('aac_province_home'))
+        self.e.values['aac_campaign_focus'] = 'county'
+        self.assertTrue(self.enabled('aac_province_home'))
+        for focus in ('event', 'realm', ''):
+            self.e.values['aac_campaign_focus'] = focus
+            self.assertFalse(self.enabled('aac_province_home'))
+        self.e.values['aac_campaign_focus'] = 'campaign'
+        self.e.environment.update(IsShiftDown=True)
+        self.assertFalse(self.enabled('aac_province_home'))
+
+    def test_native_go_to_capital_is_ceded_only_while_the_mod_listens(self):
+        source = (GAME / 'game/gui/hud.gui').read_text(encoding='utf-8-sig')
+        adapted = provinces.adapt_hud(source, SESSION)
+        block = next(b for b in parse(adapted).descendants()
+                     if any(p.key == 'shortcut' and p.value.strip('"') == 'go_to_capital' for p in b.properties))
+        self.assertIn('aac_campaign_focus', block.get('enabled'))
+        self.assertEqual(adapted.count('shortcut = _home'), 1)
 
     def test_view_opened_from_another_focus_is_announced_on_return(self):
         # Intro sobre una posesión de Mi señorío abre la vista con el foco «realm».
@@ -256,6 +355,9 @@ class ProvinceProtocolTests(unittest.TestCase):
         item = decoder.feed(self.wire(f'{SESSION}|g|rrr|neighbor|view|1|c_kent|4|c_calais|b_calais|se:mar',
                                       ('Kent', 'anglosajona', 'catolicismo', 'Conde', 'Calais', 'Conde Balduino')))[0]
         self.assertEqual(item.speech, 'Calais, sureste, por mar. Gobernante: Conde Balduino.')
+        item = decoder.feed(self.wire(f'{SESSION}|g|rrrr|home|focus|1|c_kent|-|none|none|none'))[0]
+        self.assertEqual((item.kind, item.source), ('home', 'focus'))
+        self.assertTrue(item.speech.startswith('Cámara en tu capital. Kent.'))
         decoder.feed(self.wire(f'{SESSION}|g|r|neighbor|view|1|c_kent|1|c_calais|b_calais|arriba'))
         decoder.feed(self.wire(f'{SESSION}|g|r|query|map|1|c_kent|-|none|none|none'))
         decoder.feed(self.wire(f'{SESSION}|g|r|query|view|1|c_kent|3|none|none|none'))

@@ -1,3 +1,10 @@
+## Estado: 0.5.2 experimental, foco de provincia (cámara, Alt+X persistente e Inicio)
+
+Pedido del jugador (16 de octubre de 2026): Ctrl+Mayús+1…0 dos veces ahora también mueve la cámara (`Province.PanCameraTo`, sin anuncio);
+Alt+X y las vecinas parten de un foco (`aac_province_focus`) que sobrevive a Escape; **Inicio** lleva la cámara a la capital, lo anuncia
+y vuelve el foco a ella sin cerrar la vista (cede `go_to_capital`). Comprobado con las pruebas de los módulos afectados (no la suite
+completa); **pendiente de instalar y probar** con lector (docs/foco-provincia-0.5.2.md).
+
 ## Estado: 0.5.2 experimental, vista de condado (fases 1 y 2)
 
 **Fase 2** (pedido del 16 de octubre de 2026): acciones con Intro/Ctrl+Intro y tooltips. `county_building_sheet.py` (AACCB1, `aac_cb_`,

@@ -34,6 +34,8 @@ from gui_source import apply_edits, parse
 from shortcut_diagnostics import boolean, get, join, set_value
 
 OUTBOX = 'aac_province_outbox'
+FOCUS_VAR = 'aac_province_focus'
+LATCH_VAR = 'aac_province_latched'
 ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
 # Alt+1…0 y Alt+X solo existen en el foco Campaña; la vista de condado no lo cambia.
 CAMPAIGN = "GetVariableSystem.HasValue('aac_campaign_focus', 'campaign')"
@@ -48,12 +50,21 @@ SLOT_GATE = f'And({ACTIVE}, And({READING}, And(Not(IsPauseMenuShown), {CTRL_SHIF
 # Variable nativa de window_county_view.gui: _show la crea y _hide la borra.
 VIEW_OPEN = "GetVariableSystem.Exists('county_view_open')"
 CAPITAL = 'GetPlayer.GetCapitalLocation'
+# 0.5.3: provincia enfocada de Alt+X y de las vecinas. La variable guarda la clave del título de la baronía
+# elegida o vista (vacía = la capital). Persiste al cerrar la vista; Inicio la vacía. Select_CString no
+# cortocircuita: la clave de respaldo es siempre válida (la de la capital) y la provincia sale de GetTitleByKey,
+# como en el abridor.
+FOCUS_KEY = (f"Select_CString(EqualTo_string(GetVariableSystem.Get('{FOCUS_VAR}'), ''), "
+             f"{CAPITAL}.GetTitle.GetKey, GetVariableSystem.Get('{FOCUS_VAR}'))")
+FOCUS = f'GetTitleByKey({FOCUS_KEY}).GetProvince'
+# Visible siempre que haya jugador: los productores de lectura ya no dependen de la vista abierta.
+ALWAYS = 'GetPlayer.IsValid'
 VIEW = 'HoldingView.GetProvince'
 CUSTOM_FILE = 'common/customizable_localization/aac_province_probe.txt'
 LANGUAGES = ('english', 'french', 'german', 'japanese', 'korean', 'polish', 'russian', 'simp_chinese', 'spanish')
 DIRECTIONS = ('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')
 VARIABLES = ('aac_province_request', 'aac_province_armed', 'aac_province_armed_x', 'aac_province_slot', 'aac_province_target',
-             'aac_province_open', 'aac_province_view_id', OUTBOX)
+             'aac_province_open', 'aac_province_view_id', FOCUS_VAR, LATCH_VAR, OUTBOX)
 
 MAP_HASHES = {
     'game/map_data/definition.csv': '28A6793B3560145770A2A93C75CEC8A7D7A82CF2BF7C9A877D076CA65FC65101',
@@ -463,13 +474,14 @@ def _stamp() -> str:
         set_value('aac_province_revision', f"Select_CString({rollover}, 'r', Concatenate({rev}, 'r'))")))
 
 
-def producer(session: str, name: str, source: str, province: str, visible: str) -> str:
-    """Condado enfocado (Alt+X o vista nueva); solo el emisor único llama a consola."""
+def producer(session: str, name: str, source: str, province: str, visible: str,
+             requests: tuple[str, str] = ('query', 'view')) -> str:
+    """Condado enfocado (Alt+X, Inicio o vista nueva); solo el emisor único llama a consola."""
     request = get('aac_province_request')
     statements = '\n'.join((_stamp(), set_value(OUTBOX, wire(session, source, province)),
                             set_value('aac_province_request', "''")))
     return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
-            visible = "[And({ACTIVE}, And({visible}, Or(EqualTo_string({request}, 'query'), EqualTo_string({request}, 'view'))))]"
+            visible = "[And({ACTIVE}, And({visible}, Or(EqualTo_string({request}, '{requests[0]}'), EqualTo_string({request}, '{requests[1]}'))))]"
             state = {{ name = _show duration = 0.01
                 {statements}
             }}
@@ -531,6 +543,13 @@ def hud_widgets(session: str) -> str:
     # 0.5.2: Alt+X otra vez sin soltar Alt, con la vista cerrada, abre la vista de la capital (la hoja de
     # condado la lee); con la vista abierta repite la lectura.
     again = f"And(GetVariableSystem.HasValue('aac_province_armed_x', 'yes'), Not({VIEW_OPEN}))"
+    home = '\n'.join((
+        # Inicio: la cámara va a la capital, el foco de Alt+X y de las vecinas vuelve a ella y se anuncia. La vista
+        # abierta no se cierra. Se cede el atajo nativo go_to_capital (adapt_native_home).
+        f'onclick = "[{CAPITAL}.PanCameraTo]"',
+        set_value(FOCUS_VAR, "''", 'onclick'),
+        set_value('aac_province_request', "'home'", 'onclick'),
+        set_value('aac_province_armed', "''", 'onclick')))
     query = '\n'.join((
         set_value('aac_province_request', f"Select_CString({again}, 'open_capital', 'query')", 'onclick'),
         set_value('aac_province_armed_x', "'yes'", 'onclick'),
@@ -539,11 +558,12 @@ def hud_widgets(session: str) -> str:
     released = '\n'.join((
         set_value('aac_province_armed', f"Select_CString(And(IsCtrlDown, IsShiftDown), {get('aac_province_armed')}, '')"),
         set_value('aac_province_armed_x', f"Select_CString(IsAltDown, {get('aac_province_armed_x')}, '')"),
-        set_value('aac_province_view_id', f"Select_CString({VIEW_OPEN}, {get('aac_province_view_id')}, '')")))
+        set_value('aac_province_view_id', f"Select_CString({VIEW_OPEN}, {get('aac_province_view_id')}, '')"),
+        set_value(LATCH_VAR, f"Select_CString({VIEW_OPEN}, {get(LATCH_VAR)}, '')")))
     capital_opener = f'''widget = {{ name = aac_province_capital_opener size = {{ 1 1 }} alwaystransparent = yes
             visible = "[And({ACTIVE}, And({READING}, GetVariableSystem.HasValue('aac_province_request', 'open_capital')))]"
             state = {{ name = _show duration = 0.01
-                on_finish = "[OpenGameViewData('holding_view', {CAPITAL}.Self)]"
+                on_finish = "[OpenGameViewData('holding_view', {FOCUS}.Self)]"
                 {set_value('aac_province_request', "''")}
             }}
         }}'''
@@ -551,20 +571,25 @@ def hud_widgets(session: str) -> str:
             visible = "[And({ACTIVE}, And({READING}, And(GetVariableSystem.HasValue('aac_province_open', 'yes'), Not(EqualTo_string({target}, '')))))]"
             state = {{ name = _show duration = 0.01
                 on_finish = "[OpenGameViewData('holding_view', GetTitleByKey({target}).GetProvince.Self)]"
+                on_finish = "[GetTitleByKey({target}).GetProvince.PanCameraTo]"
+                {set_value(FOCUS_VAR, target)}
                 {set_value('aac_province_open', "''")}
                 {set_value('aac_province_target', "''")}
             }}
         }}'''
-    capital = f'Not({VIEW_OPEN})'
+    focus_gate = f"And({READING}, And(Not(IsPauseMenuShown), Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))))"
     return f'''widget = {{ name = aac_province_navigation size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick('aac_province_modifiers', released)}
         button = {{ name = aac_province_query size = {{ 1 1 }} alpha = 0
             shortcut = _alt_x enabled = "[{GATE}]" {query}
         }}
+        button = {{ name = aac_province_home size = {{ 1 1 }} alpha = 0
+            shortcut = _home enabled = "[And({ACTIVE}, {focus_gate})]" {home}
+        }}
         {''.join(slot_button(slot) for slot in SLOTS)}
-        {producer(session, 'aac_province_capital', 'capital', CAPITAL, capital)}
-        {''.join(slot_producer(session, 'aac_province_capital_slot', 'capital', CAPITAL, capital, slot) for slot in SLOTS)}
+        {producer(session, 'aac_province_focus', 'focus', FOCUS, ALWAYS, ('query', 'home'))}
+        {''.join(slot_producer(session, 'aac_province_focus_slot', 'focus', FOCUS, ALWAYS, slot) for slot in SLOTS)}
         {opener}
         {capital_opener}
     }}'''
@@ -575,7 +600,13 @@ def view_widgets(session: str) -> str:
     # 0.5.2: con la hoja de la vista de condado abierta (aac_co_open) la lee la hoja, no este anuncio.
     changed = (f"And({VIEW_OPEN}, And({CAMPAIGN}, And(Not(GetVariableSystem.HasValue('aac_co_open', 'yes')), "
                f"Not(EqualTo_string({current}, {get('aac_province_view_id')})))))")
+    # 0.5.3: cuando la vista muestra otra provincia (selección, B/N nativos, Intro en F2…) el foco de Alt+X la sigue.
+    # Solo al cambiar: Inicio vacía el foco sin que la vista abierta lo recupere. Las condiciones van dentro de las
+    # sentencias porque el ciclo corre una vez al crearse el widget (0.4.1).
+    shown = f"And({VIEW_OPEN}, Not(EqualTo_string({current}, {get(LATCH_VAR)})))"
     observe = '\n'.join((
+        set_value(FOCUS_VAR, f"Select_CString({shown}, {VIEW}.GetTitle.GetKey, {get(FOCUS_VAR)})"),
+        set_value(LATCH_VAR, f"Select_CString({VIEW_OPEN}, {current}, {get(LATCH_VAR)})"),
         set_value('aac_province_view_changed', f"Select_CString({changed}, 'yes', '')"),
         set_value('aac_province_request', f"Select_CString(And(GetVariableSystem.HasValue('aac_province_view_changed', 'yes'), EqualTo_string({get('aac_province_request')}, '')), 'view', {get('aac_province_request')})"),
         # 0.3.0: solo se da por anunciada con foco Campaña. Intro sobre una posesión
@@ -584,14 +615,21 @@ def view_widgets(session: str) -> str:
     return f'''widget = {{ name = aac_province_view size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick('aac_province_view', observe)}
-        {producer(session, 'aac_province_view_publish', 'view', VIEW, VIEW_OPEN)}
-        {''.join(slot_producer(session, 'aac_province_view_slot', 'view', VIEW, VIEW_OPEN, slot) for slot in SLOTS)}
+        {producer(session, 'aac_province_view_publish', 'view', VIEW, VIEW_OPEN, ('view', 'view'))}
     }}'''
 
 
 def adapt_hud(source: str, session: str) -> str:
-    root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
-    return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets(session))])
+    tree = parse(source)
+    root = next(b for b in tree.children if b.get('name') == 'meta_info')
+    # 0.5.3: Inicio lo recibe el mod en campaña (cámara, anuncio y foco de Alt+X); se cede el receptor nativo
+    # go_to_capital (regla de cesión de atajos: se deshabilita el competidor con enabled).
+    native = [b for b in tree.descendants() if any(p.key == 'shortcut' and p.value.strip('"') == 'go_to_capital' for p in b.properties)]
+    if len(native) != 1 or native[0].get('enabled') is not None:
+        raise ValueError('Receptor nativo de go_to_capital no reconocido.')
+    ceded = [(p.start, p.start, f'enabled = "[Not(And({ACTIVE}, {READING}))]"\n\t\t\t\t')
+             for p in native[0].properties if p.key == 'shortcut']
+    return apply_edits(source, ceded + [(root.closing, root.closing, '\n' + hud_widgets(session))])
 
 
 def view_edits(source: str, session: str) -> list[tuple[int, int, str]]:
@@ -612,10 +650,11 @@ def adapt_view(source: str, session: str) -> str:
 
 def contract(data: ProvinceMap | None = None) -> dict[str, object]:
     result: dict[str, object] = dict(enabled=True, protocol='AACP1', level='county',
-        shortcuts={'query': 'Alt+X', 'slots': 'Ctrl+Mayús+1…9 y 0; dos veces sin soltar Ctrl+Mayús selecciona'},
+        shortcuts={'query': 'Alt+X', 'home': 'Inicio', 'slots': 'Ctrl+Mayús+1…9 y 0; dos veces sin soltar Ctrl+Mayús selecciona'},
         slots=len(SLOTS), focus='campaign', native_view='holding_view', fallback='GetPlayer.GetCapitalLocation',
         neighbors='generated-from-map-files', order='clockwise-from-north', seas='listed-not-selectable',
-        script_effects=False, localization_hash='murmur3-x86-32', neighbor_holder=True)
+        script_effects=False, localization_hash='murmur3-x86-32', neighbor_holder=True,
+        persistent_focus=True, camera_on_select=True)
     if data is not None:
         result.update(counties=len(data.neighbors),
                       beyond_slots=sum(len(n) > len(SLOTS) for n in data.neighbors.values()))

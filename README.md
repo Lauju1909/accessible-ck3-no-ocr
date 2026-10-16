@@ -1,5 +1,11 @@
 # Alfred's Accessible CK3 — 0.5.2 experimental
 
+## 0.5.2: cámara e Inicio en la navegación de condados
+
+Al seleccionar un condado adyacente (**Ctrl+Mayús+1…0** dos veces) la cámara se centra en él. **Alt+X** y las vecinas siguen en ese
+condado aunque cierres la vista con Escape. **Inicio** lleva la cámara a tu capital, lo anuncia y devuelve Alt+X a la capital.
+Detalles en docs/foco-provincia-0.5.2.md.
+
 **0.5.2: vista de condado (solo lectura).** Cuando se abre la vista de un condado (Intro sobre una posesión de F2, una pista,
 **Ctrl+Mayús+1…0** dos veces o **Alt+X** dos veces para el de tu capital), una hoja lee sus datos: **Re Pág/Av Pág** cambian de
 categoría (Resumen, Estadísticas, Modificadores, Baronías, Posesión seleccionada y Edificios), **Arriba/Abajo** recorren los

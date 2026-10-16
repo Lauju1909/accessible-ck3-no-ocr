@@ -491,6 +491,7 @@ def frontend(source: str) -> str:
                      'aac_campaign_owner', 'aac_timeline_alive',
                      'aac_province_request', 'aac_province_armed', 'aac_province_target',
                      'aac_province_open', 'aac_province_view_id', 'aac_province_outbox',
+                     'aac_province_focus', 'aac_province_latched',
                      'aac_province_slot', *SUMMARY_VARIABLES, *campaign_sheets.variables(),
                      *notifications.VARIABLES))))
     return apply_edits(source, edits)

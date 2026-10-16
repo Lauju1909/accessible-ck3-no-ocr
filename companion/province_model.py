@@ -6,8 +6,8 @@ import re
 
 DIRECTIONS = {'n': 'norte', 'ne': 'noreste', 'e': 'este', 'se': 'sureste',
               's': 'sur', 'so': 'suroeste', 'o': 'oeste', 'no': 'noroeste'}
-KINDS = ('query', 'neighbor', 'select', 'view')
-SOURCES = ('capital', 'view')
+KINDS = ('query', 'neighbor', 'select', 'view', 'home')
+SOURCES = ('capital', 'view', 'focus')
 SLOTS = ('-', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0')
 SECTIONS = ('AAC_NAME', 'AAC_CULTURE', 'AAC_FAITH', 'AAC_HOLDER', 'AAC_NEIGHBOR', 'AAC_NEIGHBOR_HOLDER')
 
@@ -48,6 +48,8 @@ class ProvinceMessage:
             holder = f' Gobernante: {self.neighbor_holder}.' if self.neighbor_holder else ''
             return f'{self.neighbor_name}, {DIRECTIONS[self.direction]}{sea}.{holder}'
         holder = self.holder or 'sin gobernante'
+        if self.kind == 'home':
+            return f'Cámara en tu capital. {self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
         return f'{self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
 
 
@@ -69,7 +71,7 @@ def parse_province(payload: bytes, session: str) -> ProvinceMessage | None:
         raise ValueError('Secuencia AACP1 inválida.')
     if kind not in KINDS or source not in SOURCES or not province.isdigit() or slot not in SLOTS:
         raise ValueError('Solicitud, origen o casilla AACP1 inválidos.')
-    if (slot == '-') != (kind in ('query', 'view')):
+    if (slot == '-') != (kind in ('query', 'view', 'home')):
         raise ValueError('Casilla AACP1 incoherente con la solicitud.')
     if not re.fullmatch(r'c_[\w-]+', county):
         raise ValueError('Condado AACP1 inválido.')
