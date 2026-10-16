@@ -95,6 +95,26 @@ $script:BeforeDynastyHouseFiles = @($script:ManagedFiles)
 $script:DynastyHouseFiles = @('gui/window_dynasty_house_members.gui')
 $script:ManagedFiles += $script:DynastyHouseFiles
 $script:EventFiles += $script:DynastyHouseFiles
+# 0.5.8: aspiración de casa e historia de una relación entre casas. El árbol de legados (gui/window_dynasty_legacy.gui) ya
+# está en el inventario de la capa de eventos.
+$script:BeforeHouseDetailFiles = @($script:ManagedFiles)
+$script:HouseDetailFiles = @('gui/window_house_aspiration.gui', 'gui/window_house_relation_history.gui')
+$script:ManagedFiles += $script:HouseDetailFiles
+$script:EventFiles += $script:HouseDetailFiles
+
+function Resolve-DevGameRoot([string]$GameRoot) {
+    $candidates = if ($GameRoot) { @($GameRoot) } else {
+        @('C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
+          'D:\SteamLibrary\steamapps\common\Crusader Kings III')
+    }
+    foreach ($candidate in $candidates) {
+        if ((Test-Path -LiteralPath (Join-Path $candidate 'binaries/ck3.exe') -PathType Leaf) -and
+            (Test-Path -LiteralPath (Join-Path $candidate 'launcher/launcher-settings.json') -PathType Leaf)) {
+            return [IO.Path]::GetFullPath($candidate).TrimEnd('\','/')
+        }
+    }
+    throw "No se encontró CK3 (binaries/ck3.exe y launcher/launcher-settings.json). Rutas comprobadas: $($candidates -join '; '). Puedes indicar otra carpeta con -GameRoot."
+}
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
@@ -171,6 +191,7 @@ function Read-DevReceipt($Paths) {
     $beforeAutomationInventory = -not @(Compare-Object ($script:BeforeAutomationFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeKillListInventory = -not @(Compare-Object ($script:BeforeKillListFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeDynastyHouseInventory = -not @(Compare-Object ($script:BeforeDynastyHouseFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeHouseDetailInventory = -not @(Compare-Object ($script:BeforeHouseDetailFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeMaaTypeInventory = -not @(Compare-Object ($script:BeforeMaaTypeFiles | Sort-Object) ($names | Sort-Object)).Count
     $currentInventory = -not @(Compare-Object ($script:ManagedFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeGeographyInventory = -not @(Compare-Object ($script:BeforeGeographyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -187,7 +208,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

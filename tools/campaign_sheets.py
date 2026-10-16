@@ -253,6 +253,20 @@ SHEETS = (
     # de miembros que abre desde ella (va antes: encima de la casa, la que va antes gana el foco). Sonda AACZ1 (sesión
     # del 17 de octubre de 2026): la casa activa solo IsLeftWindowOpen y la lista de miembros además IsCenterWindowOpen;
     # ninguna cambia el modo de la interfaz.
+    # 0.5.8: fase 2 de casa y dinastía. Legados, aspiración de casa e historia de una relación se abren encima de la casa
+    # (van antes que ella). Sonda AACZ1 (17 de octubre de 2026): los legados activan solo IsLeftWindowOpen y no cambian el
+    # modo, aunque ocupan toda la pantalla; la aspiración y la historia, sin comprobar (se declaran todas las clases). La
+    # historia de relación no tiene _show/_hide propios: latido.
+    SheetSpec('legacy', 'legacy_sheet', 'aac_lg_', 'AACLG1', 'aac_legacy_outbox',
+              "GetVariableSystem.HasValue('aac_lg_open', 'yes')", 'dialog', 'legacy_sheet', 'legacy_sheet',
+              'native-legacy-window/', yields=True, side='any'),
+    SheetSpec('house_aspiration', 'house_aspiration_sheet', 'aac_ha_', 'AACHA1', 'aac_house_aspiration_outbox',
+              "GetVariableSystem.HasValue('aac_ha_open', 'yes')", 'dialog', 'house_aspiration_sheet',
+              'house_aspiration_sheet', 'native-house-aspiration-window/', yields=True, side='any', classes=ALL_CLASSES),
+    SheetSpec('house_relation_history', 'house_relation_history_sheet', 'aac_hr_', 'AACHR1',
+              'aac_house_relation_history_outbox', "GetVariableSystem.HasValue('aac_hr_open', 'yes')", 'dialog',
+              'house_relation_history_sheet', 'house_relation_history_sheet', 'native-house-relation-history-window/',
+              yields=True, side='any', classes=ALL_CLASSES),
     SheetSpec('house_members', 'house_members_sheet', 'aac_hm_', 'AACHM1', 'aac_house_members_outbox',
               "GetVariableSystem.HasValue('aac_hm_open', 'yes')", 'dialog', 'house_members_sheet', 'house_members_sheet',
               'native-house-members-window/', yields=True, side='any', classes=CLASSES),

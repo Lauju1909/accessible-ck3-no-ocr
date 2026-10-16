@@ -12,8 +12,9 @@ del juego, Intro sobre una persona abre su ficha (y cierra la ventana: la hoja e
 foco, run 724e1864), Intro sobre «Miembros vivos» abre la lista de miembros (house_members_sheet) e Intro sobre
 una casa de la dinastía cambia a ella. Escape cierra (nativo) y vuelve a F1.
 
-Fase 2 (pendiente): aspiración de casa (cambio y mejora), compra de legados, árbol dinástico, historia de una
-relación, personalización, casa confederada y el domicilio del jefe.
+Fase 2 (0.5.8): Intro sobre «Aspiración de casa», «Coste del siguiente legado» o una relación abre su ventana
+(house_aspiration_sheet, legacy_sheet, house_relation_history_sheet). Pendiente: árbol dinástico, personalización,
+casa confederada, domicilio del jefe, orden de la lista de casas y filtros de miembros.
 
 Los widgets de la hoja cuelgan de la raíz, cuyo contexto es DynastyHouse (la casa mostrada) y Dynasty. Dentro de una
 fila, DynastyHouse es la casa de la fila.
@@ -92,8 +93,10 @@ HOUSE = (
     Rows('house_modifiers', f'{W}.GetHouseModifiers', join(["'Modificador de casa: '", 'ModifierItem.GetName']),
          MODIFIER_DETAIL),
     Scalar('aspiration', join(["'Aspiración de casa: '", f'{H}.GetHouseAspirationFlavorNameNoTooltip',
-                               "', nivel '", num(f'{H}.GetHouseAspirationLevelIndex')]),
-           f'{H}.UsesHouseAspirations', f'{H}.GetHouseAspirationBonusTooltip', lazy=True),
+                               "', nivel '", num(f'{H}.GetHouseAspirationLevelIndex'), "'. Intro: abrir'"]),
+           f'{H}.UsesHouseAspirations', f'{H}.GetHouseAspirationBonusTooltip', lazy=True,
+           action=Act(f"ToggleGameViewData('house_aspiration_window', {H}.Self)", enabled=f'ObjectsEqual({HEAD}, GetPlayer)',
+                      reason="'Solo el jefe de la casa puede cambiar su aspiración.'", reread=False)),
 )
 
 # --- Dinastía ---
@@ -127,8 +130,8 @@ DYNASTY = (
                                  "'. Página abajo: ver las casas'"])),
     Rows('dynasty_modifiers', f'{W}.GetDynastyModifiers', join(["'Modificador de dinastía: '", 'ModifierItem.GetName']),
          MODIFIER_DETAIL),
-    Scalar('perk_cost', join(["'Coste del siguiente legado: '", num(f'{D}.GetNextPerkCost'), "' de renombre'"]),
-           detail=LEGACY_NOTE),
+    Scalar('perk_cost', join(["'Coste del siguiente legado: '", num(f'{D}.GetNextPerkCost'), "' de renombre. Intro: abrir los legados'"]),
+           detail=LEGACY_NOTE, action=Act(f"OpenGameViewData('dynasty_legacy_window', {D}.GetID)", reread=False)),
     Rows('legacies', f'{W}.GetLegacies',
          join([f'{LEGACY}.GetLegacy.GetName', "': '", num(f'{LEGACY}.GetUnlockedPerksCount'), "' de '",
                num(f'{LEGACY}.GetTotalPerksCount'), "' legados'"]), f'{LEGACY}.GetTooltip'),
@@ -174,12 +177,16 @@ UNITY = (
 
 # --- Relaciones de casa ---
 ITEM = 'HouseRelationItem'
+R = 'HouseRelation'
+CTX = (f'{ITEM}.GetOppositeHouse', f'{ITEM}.GetRelation')
+# Prueba del 17 de octubre de 2026 (filas de diagnóstico): nivel, nombre de la casa, opinión y tooltip se leen; HouseRelation.
+# GetLatestChangeDescription no (con ella la fila entera quedaba muda en el juego): el último cambio se lee en la historia.
 RELATIONS = (
     Rows('house_relations', f'{W}.GetHouseRelations',
-         join([f'{ITEM}.GetRelation.GetLevel.GetName', "' con la casa '", f'{ITEM}.GetOppositeHouse.GetBaseNameNoTooltip',
-               "'. Opinión: '", f"IntToString({ITEM}.GetOpinion)",
-               after('. Último cambio: ', f'{ITEM}.GetRelation.GetLatestChangeDescription')]),
-         f'{ITEM}.GetRelation.GetTooltip'),
+         join([f'{R}.GetLevel.GetName', "' con la casa '", f'{H}.GetBaseNameNoTooltip',
+               "'. Opinión: '", f"IntToString({ITEM}.GetOpinion)", "'. Intro: ver la historia'"]),
+         f'{R}.GetTooltip', context=CTX,
+         action=Act(f"ToggleGameViewData('house_relation_history_window', {R}.Self)", reread=False)),
 )
 
 CATEGORIES = (

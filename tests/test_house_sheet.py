@@ -120,6 +120,22 @@ class HouseSheetTests(unittest.TestCase):
         self.assertFalse(any('Unidad de la casa' in name for name in names if name))
         self.assertEqual(names[-1], 'Relaciones de casa. La casa Briain no tiene relaciones con ninguna otra casa.')
 
+    def test_relations_are_read_with_the_native_contexts_and_open_their_history(self):
+        # 17 de octubre de 2026: con relaciones, la fila no publicaba nada en el juego (cadenas por HouseRelationItem).
+        relation = Obj(GetLevel=Obj(GetName='Aliadas'), GetLatestChangeDescription='Matrimonio', GetTooltip='Alianza',
+                       GetNameNoTooltip='Alianza Kimiko')
+        item = Obj(GetName='Aliadas con Normandie', GetOpinion=40, GetOppositeHouse=house('Normandie', 4, 9), GetRelation=relation)
+        self.view.__dict__['GetHouseRelations'] = [item]
+        self.h.datacontexts.update({'HouseRelationItem.GetOppositeHouse': 'DynastyHouse', 'HouseRelationItem.GetRelation': 'HouseRelation'})
+        self.h.e.environment['ToggleGameViewData'] = lambda view, what: self.log.append(('history', view))
+        h = self.h
+        h.claim()
+        for _ in range(3):
+            said = h.speak('zoom_in')
+        self.assertTrue(said, 'la fila de relaciones no publicó nada')
+        self.assertIn('Aliadas con la casa Normandie. Opinión: 40. Intro: ver la historia', said)
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Alianza')
+
     def test_f1_opens_this_window_from_house_and_dynasty(self):
         rows = {s.key: s for s in cs.SHEET.segments}
         for key in ('house', 'dynasty'):

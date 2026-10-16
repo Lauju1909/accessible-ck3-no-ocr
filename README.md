@@ -1,4 +1,10 @@
-# Alfred's Accessible CK3 — 0.5.7 experimental
+# Alfred's Accessible CK3 — 0.5.8 experimental
+
+## 0.5.8: casa y dinastía, legados, aspiración e historia de relaciones
+
+Desde la hoja de casa y dinastía, **Intro** abre tres ventanas más: los **legados** de la dinastía (cada legado con sus perks; Intro sobre uno desbloqueable lo
+desbloquea tras la confirmación del juego), la **aspiración de casa** (Intro elige aspiración y nivel; **Ctrl+Intro** cambia o mejora, y dice el motivo si no se puede)
+y la **historia de una relación** entre casas. Legados e historia de relaciones, probados con lector; la aspiración (solo gobiernos que la tienen) queda por probar. Detalles en docs/casa-dinastia-0.5.8.md.
 
 ## 0.5.7: casa y dinastía
 
@@ -712,6 +718,7 @@ Para continuar, usar el [diseño de DLC e Ironman](docs/nueva-partida.md#continu
 Con CK3 cerrado y NVDA abierto:
 
 - `dev_install.bat` instala o actualiza el mod.
+- La instalación y el arranque buscan CK3 primero en `C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III` y después en `D:\SteamLibrary\steamapps\common\Crusader Kings III`. Muestran la carpeta elegida; para otra ubicación, usa `-GameRoot "ruta completa de Crusader Kings III"`.
 - `dev_start.bat` verifica el mod ya instalado y arranca CK3 con la compañera del lector, usando el perfil habitual.
 - `dev_start_collection_probe.bat` arranca la sonda de identidades previamente instalada con `dev_install.bat -CollectionProbe`. Equivale a `dev_start.bat -CollectionProbe`. Al entrar en Nueva partida publica grupos, escenarios y personajes, cambia una vez de escenario y no inicia campaña.
 - `check_collection_probe.bat` valida después las dos generaciones publicadas y rechaza identidades desconocidas, ambiguas o arrastradas.

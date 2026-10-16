@@ -129,7 +129,9 @@ class Rows:
     datamodel: str
     text: str
     detail: str = "''"
-    context: str | None = None  # datacontext de la fila (Character en listas de selección)
+    # datacontext de la fila (Character en listas de selección). 0.5.8: varios, de fuera a dentro como los de la ventana
+    # nativa (una relación entre casas tiene DynastyHouse y HouseRelation), todos en el mismo widget.
+    context: 'str | tuple[str, ...] | None' = None
     person: bool = False
     action: str | Act | None = None  # onclick de Intro sobre la fila (acción nativa)
     available: str = YES        # la lista solo existe con esta condición (p. ej. desplegada)
@@ -978,7 +980,9 @@ class Sheet:
                                    INDEX, self.size(rows)))
         # Como en las listas nativas, el contexto de la persona va en un hijo de la fila.
         if rows.context:
-            body = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{rows.context}]"
+            contexts = (rows.context,) if isinstance(rows.context, str) else rows.context
+            bound = ' '.join(f'datacontext = "[{c}]"' for c in contexts)
+            body = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes {bound}
             {body}
         }}'''
         shown = f'And({self.live}, {self.cat_is(category)})'

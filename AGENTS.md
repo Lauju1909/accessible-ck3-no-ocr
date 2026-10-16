@@ -1,3 +1,16 @@
+## Estado: 0.5.8 experimental, casa y dinastía (fase 2: legados, aspiración e historia de relaciones)
+
+Pedido del jugador (17 de octubre de 2026): continuar la fase 2. Tres hojas nuevas que se abren con Intro desde la hoja de casa y dinastía: `legacy_sheet.py`
+(AACLG1, legados como lista de dos niveles con sus perks; Intro sobre un perk llama a `DynastyView.SelectPerk`), `house_aspiration_sheet.py` (AACHA1, elegir
+aspiración y nivel con Intro; cambiar o mejorar con Ctrl+Intro y el motivo si no es posible) y `house_relation_history_sheet.py` (AACHR1, solo lectura, apertura por latido).
+Motor: `Rows.context` admite varios datacontext. `build_mod.py` busca CK3 también en `D:\SteamLibrary` (el juego se movió de biblioteca). Instalador: aspiración e historia
+entran en el inventario gestionado. **Confirmado en el registro del jugador** (casas Kimiko, Godwin, Yngling, Normandie y Clare): los legados se leen y se recorren con
+Mayús+V (activan solo `IsLeftWindowOpen`, sin cambio de modo); las relaciones de casa y su historia se leen (Godwin: Dunkeld y Yngling). Fallo encontrado y corregido: la
+fila de relaciones quedaba muda porque `HouseRelation.GetLatestChangeDescription` falla en el juego (diagnóstico con una fila por expresión); el último cambio se lee en la
+historia. **Sin probar:** la aspiración de casa (ninguna casa probada la tiene; mandala y administrativo), desbloquear un perk con su confirmación y abrir la ficha del jefe,
+heredero o dinasta. Suite completa y pruebas de instalación aprobadas. Queda para la 0.5.9: árbol dinástico, personalización, casa confederada, domicilio, orden de casas y
+filtros de miembros. Detalles en docs/casa-dinastia-0.5.8.md.
+
 ## Estado: 0.5.7 experimental, casa y dinastía accesibles (fase 1)
 
 Pedido del jugador (17 de octubre de 2026): hacer accesible la vista de casa y dinastía; Intro sobre «Casa» en F1 abre la ventana. Nueva hoja

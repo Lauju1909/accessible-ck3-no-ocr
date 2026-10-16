@@ -11,12 +11,15 @@ from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.5.7-experimental'
+VERSION = '0.5.8-experimental'
 GAME_VERSION = '1.20.1.1'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III')
+# El juego puede estar en cualquiera de las bibliotecas de Steam (como Resolve-DevGameRoot de dev-common.ps1).
+GAME_CANDIDATES = (Path(r'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III'),
+                   Path(r'D:\SteamLibrary\steamapps\common\Crusader Kings III'))
+GAME = next((c for c in GAME_CANDIDATES if (c/'binaries/ck3.exe').is_file()), GAME_CANDIDATES[0])
 HASHES = {
     'game/gui/hud.gui': 'B56F2A4D60D871DFBCBF4AB9A2A40B1837B4B31144B4BB33591A6D6BC89622E8',
     'game/gui/shared/portraits.gui': '149F61C0168AEFA6409BD760821822DA62D4AB4ED04DD04B595C0F63FFB2146F',
@@ -449,7 +452,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
                      'window_character_focus.gui', 'window_menatarms.gui', 'map_icon_layer.gui',
                      'window_menatarms_type_view.gui', 'window_levy.gui', 'window_hired_troops_detail.gui',
                      'window_army_automation_options.gui', 'window_kill_list.gui',
-                     'window_dynasty_house_members.gui'):
+                     'window_dynasty_house_members.gui', 'window_house_aspiration.gui',
+                     'window_house_relation_history.gui'):
             (output/'gui'/name).write_text((game/'game/gui'/name).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
     (output/'gui/hud.gui').write_text(hud, encoding='utf-8-sig')
     (output/'gui/frontend_bookmarks.gui').write_text(instrument(adapted, 'bookmarks', session, experiment,
