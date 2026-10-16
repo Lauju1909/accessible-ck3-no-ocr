@@ -80,7 +80,13 @@ def with_toggle(h: SheetHarness) -> None:
 def person(name: str, ident: int, **values) -> Obj:
     base = dict(GetUINameNoTooltip=name, GetID=ident, IsValid=True, IsHostage=False, IsLocalPlayer=False,
                 GetOpinionOf=lambda other: 5, GetRelationToString=lambda other: 'Cortesano',
-                GetRelationToStringExtended=lambda other: 'Cortesano tuyo')
+                GetRelationToStringExtended=lambda other: 'Cortesano tuyo',
+                # 0.5.5: tarjeta del consejero (opinión, parentesco, obispo, tierras).
+                GetLiege=Obj(), HasRelationTo=lambda other: False, GetPlayerDynastyRelationFrame=9,
+                GetPlayerDynastyRelationTooltip='Miembro de tu dinastía', IsTheocraticLesseeOf=lambda other: False,
+                TheocraticLesseeHasApprovalStatus=True, TheocraticLesseeApprovesOfLiege=True,
+                GetTheocraticLesseeApprovalTooltip='El obispo respalda a su señor', HasLandedTitles=False,
+                GetOpinionHeadingText=lambda other: 'Opinión', GetOpinionBreakdownText=lambda other: '+5 Amistad')
     return Obj(**{**base, **values})
 
 
@@ -106,14 +112,16 @@ class Logged(Obj):
 
 def post(active: Obj, skill: tuple[str, int] = ('Diplomacia', 12), tasks=(), log=None, selectable=True,
          potential=True) -> Obj:
-    return Logged(GetActiveCouncilTask=active, GetMainSkillItem=Obj(GetName=skill[0], GetValue=skill[1]),
+    return Logged(GetActiveCouncilTask=active, GetMainSkillItem=Obj(GetName=skill[0], GetValue=skill[1], GetSkillBreakdownTooltip='Base 10, educación +2'),
+                  GetSkillItemForTask=lambda kind: Obj(GetName='Diplomacia'), GetSkillModifierForTask=lambda kind: kind.modifier,
                   GetPotentialCouncilTasks=list(tasks), CanSelectCouncillor=selectable,
                   CanPotentiallySelectCouncillor=potential, GetSelectCouncillorTooltip='No puedes cambiarlo ahora',
                   log=log if log is not None else [], actions={'SelectCouncillor': ('choose', active.GetPositionName)})
 
 
-def potential(name: str, log: list, active=False, selectable=True, county=False, visible=True) -> Obj:
-    kind = Obj(GetName=name, GetEffectDesc=lambda scopes: f'Efecto de {name}', IsCountyTask=county, IsCourtTask=False)
+def potential(name: str, log: list, active=False, selectable=True, county=False, visible=True, modifier=None) -> Obj:
+    kind = Obj(GetName=name, GetEffectDesc=lambda scopes: f'Efecto de {name}', IsCountyTask=county, IsCourtTask=False,
+               HasMainSkill=modifier is not None, modifier=modifier or 0)
     return Logged(GetCouncilTaskType=kind, IsActive=active, CanSelect=selectable, IsVisible=visible,
                   GetCannotSelectTooltip='Requisitos sin cumplir', log=log, actions={'SelectTaskType': ('task', name)})
 
@@ -129,7 +137,7 @@ class CouncilTests(unittest.TestCase):
             'councillor_chancellor': post(task('Canciller', 'Gestionar asuntos exteriores', person('Ragnar', 7),
                                                'Reino de Noruega', '3 meses'), log=log, tasks=(
                 potential('Gestionar asuntos exteriores', log, active=True), potential('Oculta', log, visible=False),
-                potential('Integrar título', log), potential('Fabricar derecho', log, selectable=False),
+                potential('Integrar título', log, modifier=3), potential('Fabricar derecho', log, selectable=False),
                 potential('Promover cultura', log, county=True))),
             'councillor_steward': post(task('Mayordomo', 'Sin tarea')),
         }
@@ -148,8 +156,10 @@ class CouncilTests(unittest.TestCase):
             IsCouncilTaskValid=lambda key, province: self.valid.get(key, True),
             GetStartCouncilTaskInTooltip=lambda key, province: 'No es posible aquí',
             StartCouncilTaskIn=lambda key, province: log.append(('county', key, province)))
+        for key in ('councillor_spouse', 'councillor_chancellor'):
+            self.posts[key].GetActiveCouncilTask.GetCouncillor.GetLiege = council_player
         self.h = harness(self, cn, contexts, datacontexts, CouncilWindow=self.window, GetTitleByKey=lambda key: Obj(GetProvince=focus),
-                         HasAccessToMinistry=lambda character: False,
+                         HasAccessToMinistry=lambda character: False, ObjectsEqual=lambda a, b: a is b,
                          # Run dd93601f: el modelo vacío del juego no da más de cinco elementos.
                          GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)),
                          **environment(('council_window',), self.opened, GetPlayer=council_player))
@@ -170,9 +180,9 @@ class CouncilTests(unittest.TestCase):
         h = self.h
         h.claim()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'council')
-        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Cónyuge: Ylva. Tarea: Ayudar al gobernante.')
+        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Cónyuge: Ylva, opinión +5. Tarea: Ayudar al gobernante.')
         self.assertEqual(h.speak('_down'), 'Capellán: sin nombrar.')
-        self.assertEqual(h.speak('_down'), 'Canciller: Ragnar, Diplomacia 12. Tarea: Gestionar asuntos exteriores, '
+        self.assertEqual(h.speak('_down'), 'Canciller: Ragnar, Diplomacia 12, opinión +5. Tarea: Gestionar asuntos exteriores, '
                                            'Reino de Noruega, 3 meses.')
         self.assertEqual(h.speak('_down'), 'Mayordomo: sin nombrar.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Efecto de Sin tarea')
@@ -198,6 +208,11 @@ class CouncilTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), 'Cambiar consejero.')
         h.press('confirm')
         self.assertEqual(self.log, [('choose', 'Canciller')])
+        # 0.5.5: datos de la tarjeta, solo lectura (parentesco y obispo se saltan si no aplican).
+        self.assertEqual(h.speak('_down'), 'Opinión de Ragnar hacia ti: +5.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Opinión +5 Amistad')
+        self.assertEqual(h.speak('_down'), 'Habilidad: Diplomacia 12.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Base 10, educación +2')
         self.assertEqual(h.speak('_down'), 'Gestionar asuntos exteriores, activa.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Efecto de Gestionar asuntos exteriores')
         h.press('confirm')
@@ -231,11 +246,43 @@ class CouncilTests(unittest.TestCase):
             h.speak('_up')
         # La tarea oculta también se salta hacia arriba.
         self.assertEqual(h.speak('_up'), 'Gestionar asuntos exteriores, activa.')
+        self.assertEqual(h.speak('_up'), 'Habilidad: Diplomacia 12.')
+        self.assertEqual(h.speak('_up'), 'Opinión de Ragnar hacia ti: +5.')
         self.assertEqual(h.speak('_up'), 'Cambiar consejero.')
         self.assertEqual(h.speak('_up'), 'Ficha de Ragnar.')
         self.assertTrue(h.speak('_up').startswith('Canciller: Ragnar'))
         self.assertEqual(h.speak('confirm'), 'Plegado.')
         self.assertEqual(h.speak('_down'), 'Mayordomo: sin nombrar.')
+
+    def test_councillor_card_reads_opinion_kinship_bishop_and_lands(self):
+        """0.5.5: opinión, parentesco, aprobación del obispo y tierras, que el juego solo muestra como iconos."""
+        h = self.h
+        ragnar = self.posts['councillor_chancellor'].GetActiveCouncilTask.GetCouncillor
+        ragnar.GetOpinionOf = lambda other: -9
+        ragnar.GetPlayerDynastyRelationFrame = 2
+        ragnar.GetPlayerDynastyRelationTooltip = 'Miembro de tu familia y dinastía'
+        ragnar.IsTheocraticLesseeOf = lambda other: True
+        ragnar.TheocraticLesseeApprovesOfLiege = False
+        ragnar.HasLandedTitles = True
+        ragnar.HasRelationTo = lambda other: True
+        h.claim()
+        h.publish()
+        h.speak('_down')
+        # Fila: solo cifra y marcas que aplican.
+        self.assertEqual(h.speak('_down'), 'Canciller: Ragnar, Diplomacia 12, opinión -9, Cortesano, pariente, desaprueba a su señor, '
+                                           'con tierras. Tarea: Gestionar asuntos exteriores, Reino de Noruega, 3 meses.')
+        self.assertEqual(h.speak('confirm'), 'Desplegado.')
+        h.speak('_down')
+        h.speak('_down')
+        self.assertEqual(h.speak('_down'), 'Opinión de Ragnar hacia ti: -9.')
+        self.assertEqual(h.speak('_down'), 'Parentesco: Miembro de tu familia y dinastía.')
+        self.assertEqual(h.speak('_down'), 'Aprobación del obispo: desaprueba a su señor.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'El obispo respalda a su señor')
+        ragnar.TheocraticLesseeApprovesOfLiege = True
+        self.assertEqual(h.speak('_down'), 'Habilidad: Diplomacia 12.')
+        h.speak('_up')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'El obispo respalda a su señor')
+        self.assertEqual(h.speak('_down'), 'Habilidad: Diplomacia 12.')
 
     def test_empty_post_offers_appointment_and_refusal_reads_the_reason(self):
         h = self.h
@@ -273,7 +320,7 @@ class CouncilTests(unittest.TestCase):
         h.step(*work[0])
         self.assertIsNone(h.publish())
         h.settle()
-        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Cónyuge: Ylva. Tarea: Ayudar al gobernante.')
+        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Cónyuge: Ylva, opinión +5. Tarea: Ayudar al gobernante.')
         for _ in range(3):
             h.step(*h.named('aac_cn_work')[0])
             self.assertIsNone(h.publish())
@@ -286,10 +333,10 @@ class CouncilTests(unittest.TestCase):
         h = self.h
         self.posts['councillor_vizier'] = post(task('Visir', 'Gobernar', person('Halfdan', 9)))
         h.claim()
-        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Visir: Halfdan, Diplomacia 12. Tarea: Gobernar.')
+        self.assertEqual(h.speak(), 'Pestaña Tu consejo. Visir: Halfdan, Diplomacia 12, opinión hacia su señor +5. Tarea: Gobernar.')
         self.window.IsPlayerCouncilShown, self.window.IsLiegeCouncilShown = False, True
         h.settle()
-        self.assertEqual(h.speak(), 'Pestaña Consejero de Reino del señor. Visir: Halfdan, Diplomacia 12. Tarea: Gobernar.')
+        self.assertEqual(h.speak(), 'Pestaña Consejero de Reino del señor. Visir: Halfdan, Diplomacia 12, opinión hacia su señor +5. Tarea: Gobernar.')
 
 
 # --- Corte (F5) ---

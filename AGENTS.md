@@ -1,3 +1,10 @@
+## Estado: 0.5.5 experimental, información de los consejeros en F4
+
+Pedido del jugador (16 de octubre de 2026): F4 no leía lo que la tarjeta del consejero muestra con iconos y cifras. Ahora la fila de cada
+puesto añade la opinión del consejero, el parentesco (iconos de dinastía y sangre), la aprobación del obispo y «con tierras»; el puesto
+desplegado gana los hijos de solo lectura Opinión, Parentesco, Aprobación del obispo y Habilidad (desglose en Mayús+V). El bonus de habilidad por tarea se probó y **dejó mudas las filas de tarea** (run 9eed0e4e: ninguna tarea se leía); se retiró. **Confirmado en el registro del jugador** (sesiones 90592b7a, 4d765205 y 4fefe219, 16 de octubre de 2026): filas, hijos y desgloses de Mayús+V (opinión, habilidad, aprobación del obispo) se leen, sin errores nuevos en `error.log` ni `console.cpp:1245`; pendientes las pestañas del consejo del señor (docs/consejo-informacion-0.5.5.md).
+Los demás iconos de estado del retrato siguen sin leerse.
+
 ## Estado: 0.5.4 experimental, tareas de condado del consejo sin mapa (F4)
 
 Pedido del jugador (16 de octubre de 2026): usar el condado enfocado con Alt+X como objetivo de las tareas que el juego pide elegir en el

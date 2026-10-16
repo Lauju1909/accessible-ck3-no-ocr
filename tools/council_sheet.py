@@ -17,6 +17,8 @@ Intro despliega el puesto («Desplegado») con sus acciones y tareas como elemen
 hijos: «Ficha de …» (F1), «Nombrar consejero» o «Cambiar consejero» (abre la
 lista de candidatos, council_choice_sheet) y cada tarea posible («…, activa»;
 Intro la elige). Las tareas de corte, que se eligen en el mapa (potential_task_location_window), se anuncian y quedan para más adelante;
+0.5.5: la fila y los hijos de solo lectura dicen opinión, parentesco, obispo, tierras y desglose de habilidad
+(docs/consejo-informacion-0.5.5.md; el bonus por tarea se retiró: dejó mudas las filas de tarea);
 las de condado (0.5.4) se empiezan con Intro sobre el condado del foco de Alt+X, con su validez y motivo en la fila. Los
 puestos son una lista fija de la disposición nativa recorrida con
 GetNullCharacterDataModel (como los huecos de galardones de la ventana de
@@ -29,7 +31,7 @@ from pathlib import Path
 
 import campaign_sheets
 import main_tab_sheet
-from gui_expr import INDEX, any_of, chain, num
+from gui_expr import INDEX, any_of, chain, num, signed
 from province_navigation import FOCUS
 from sheet_engine import Act, Category, NestedRows, RowAction, Scalar, Sheet, Tab, Variant, sheet_options
 from shortcut_diagnostics import join
@@ -80,6 +82,58 @@ def optional(value: str) -> str:
     return f"Select_CString(EqualTo_string({value}, ''), '', Concatenate(', ', {value}))"
 
 
+# 0.5.5: datos de la tarjeta del consejero que el juego solo muestra como números e iconos (portrait_opinion,
+# icono de aprobación del obispo, corona de tierras, relation.dds de portrait_status_icons). La fila dice solo la
+# cifra y las marcas que aplican; los desgloses van en hijos del puesto desplegado (info_rows) y en Mayús+V.
+def liege(who: str) -> str:
+    return f'{who}.GetLiege'
+
+
+def to_player(who: str) -> str:
+    return f'ObjectsEqual({liege(who)}.Self, GetPlayer.Self)'
+
+
+def opinion_value(who: str) -> str:
+    return signed(f'{who}.GetOpinionOf({liege(who)})')
+
+
+def has_opinion(who: str) -> str:
+    return f'And({who}.IsValid, Not({who}.IsLocalPlayer))'
+
+
+def kin(who: str) -> str:
+    """Icono de parentesco (relation.dds): árbol verde, gota verde o gota roja según el juego."""
+    return f"And({who}.IsValid, LessThan_int32({who}.GetPlayerDynastyRelationFrame, '(int32)9'))"
+
+
+def approves(who: str) -> str:
+    return f'And({who}.TheocraticLesseeHasApprovalStatus, {who}.TheocraticLesseeApprovesOfLiege)'
+
+
+def bishop(who: str) -> str:
+    return f'And({who}.IsValid, {who}.IsTheocraticLesseeOf(GetPlayer))'
+
+
+def flags(who: str) -> str:
+    """«, opinión +51, familiar, con tierras»: lo que la tarjeta nativa muestra al lado del retrato."""
+    opinion = f"Select_CString({has_opinion(who)}, Concatenate(Select_CString({to_player(who)}, ', opinión ', ', opinión hacia su señor '), {opinion_value(who)}), '')"
+    # Run 90592b7a: el juego da relación a todo consejero («Tu Administrador»), así que «pariente» no puede ser su alternativa.
+    kinship = (f"Concatenate(Select_CString({who}.HasRelationTo(GetPlayer), Concatenate(', ', {who}.GetRelationToString(GetPlayer)), ''), "
+               f"Select_CString({kin(who)}, ', pariente', ''))")
+    church = f"Select_CString({bishop(who)}, Select_CString({approves(who)}, ', aprueba a su señor', ', desaprueba a su señor'), '')"
+    landed = f"Select_CString(And({who}.IsValid, {who}.HasLandedTitles), ', con tierras', '')"
+    return join([opinion, kinship, church, landed])
+
+
+def opinion_detail(who: str) -> str:
+    # Run 4d765205: el encabezado del juego ya termina en «:» («Opinión de X sobre ti:»); con «. » se oía «:.».
+    return join([f'{who}.GetOpinionHeadingText({liege(who)})', "' '", f'{who}.GetOpinionBreakdownText({liege(who)})'])
+
+
+def skill_detail(pos: str) -> str:
+    return f'{pos}.GetMainSkillItem.GetSkillBreakdownTooltip'
+
+
 def post_text(pos: str) -> tuple[str, str, str]:
     """Texto, detalle y consejero de un puesto como en widget_councillor_item."""
     task = f'{pos}.GetActiveCouncilTask'
@@ -88,8 +142,12 @@ def post_text(pos: str) -> tuple[str, str, str]:
     job = join(["'. Tarea: '", f'{task}.GetTaskTypeOrDefault.GetName', optional(f'{task}.GetTaskTarget'),
                 optional(f'{task}.GetETA')])
     text = join([f'{task}.GetPositionName', "': '",
-                 f"Select_CString({who}.IsValid, {join([f'{who}.GetUINameNoTooltip', skill, job])}, 'sin nombrar')"])
-    return text, f'{task}.GetTaskTypeOrDefault.GetEffectDesc({task}.GetScopes)', who
+                 f"Select_CString({who}.IsValid, {join([f'{who}.GetUINameNoTooltip', skill, flags(who), job])}, 'sin nombrar')"])
+    effect = f'{task}.GetTaskTypeOrDefault.GetEffectDesc({task}.GetScopes)'
+    # Mayús+V: efecto de la tarea y, tras él, el desglose de la opinión y de la habilidad (solo con consejero).
+    detail = join([effect, f"Select_CString({has_opinion(who)}, Concatenate('. ', {opinion_detail(who)}), '')",
+                   f"Select_CString(And({who}.IsValid, {task}.HasMainSkill), Concatenate('. Habilidad: ', {skill_detail(pos)}), '')"])
+    return text, detail, who
 
 
 def position(tab: str, key: str, native: str, condition: str) -> Scalar:
@@ -170,6 +228,17 @@ POST_ACTIONS = (
               intro=Act(f'{POST}.SelectCouncillor', enabled=f'{POST}.CanSelectCouncillor',
                         reason=f'{POST}.GetSelectCouncillorTooltip', reread=False),
               visible=f'{POST}.CanPotentiallySelectCouncillor', detail=f'{POST}.GetSelectCouncillorTooltip'),
+    # 0.5.5: datos de solo lectura de la tarjeta (sin Intro); se saltan si no aplican.
+    RowAction('opinion', join([f"'Opinión de '", f'{PLAYER_WHO}.GetUINameNoTooltip',
+                               f"Select_CString({to_player(PLAYER_WHO)}, ' hacia ti: ', ' hacia su señor: ')",
+                               opinion_value(PLAYER_WHO)]),
+              visible=has_opinion(PLAYER_WHO), detail=opinion_detail(PLAYER_WHO)),
+    RowAction('kin', join(["'Parentesco: '", f'{PLAYER_WHO}.GetPlayerDynastyRelationTooltip']), visible=kin(PLAYER_WHO)),
+    RowAction('bishop', join([f"Select_CString({approves(PLAYER_WHO)}, 'Aprobación del obispo: aprueba a su señor', "
+                              "'Aprobación del obispo: desaprueba a su señor')"]),
+              visible=bishop(PLAYER_WHO), detail=f'{PLAYER_WHO}.GetTheocraticLesseeApprovalTooltip'),
+    RowAction('skill', join([f"'Habilidad: '", f'{POST}.GetMainSkillItem.GetName', "' '", num(f'{POST}.GetMainSkillItem.GetValue')]),
+              visible=f'And({PLAYER_WHO}.IsValid, {POST}.GetActiveCouncilTask.HasMainSkill)', detail=skill_detail(POST)),
 )
 PLAYER_POSTS = tuple(NestedRows(
     f'player_posts_{n}', f"GetNullCharacterDataModel('(int32){len(group)}')", PLAYER_TEXT, f'{POST}.GetPotentialCouncilTasks',

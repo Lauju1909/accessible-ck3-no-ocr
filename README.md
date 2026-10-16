@@ -1,4 +1,10 @@
-# Alfred's Accessible CK3 — 0.5.4 experimental
+# Alfred's Accessible CK3 — 0.5.5 experimental
+
+## 0.5.5: información de los consejeros en F4
+
+La fila de cada puesto del consejo dice ahora la **opinión** del consejero («, opinión +51»), su **parentesco** con tu familia o dinastía,
+si tu obispo **aprueba o desaprueba** a su señor y si el consejero **tiene tierras**. Al desplegar un puesto con Intro hay elementos de
+lectura para la opinión, el parentesco, la aprobación del obispo y la habilidad; **Mayús+V** da el desglose del juego. Detalles en docs/consejo-informacion-0.5.5.md.
 
 ## 0.5.4: tareas de condado del consejo sin mapa
 
