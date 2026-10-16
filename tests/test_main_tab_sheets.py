@@ -45,6 +45,7 @@ LOC = {
     'MAA_UNSTATIONED': 'Desacantonado', 'game_concept_stationed': 'Acantonado', 'MV_MERCENARIES_SELECTION_MERCENARIES': 'Mercenarios',
     'MV_MERCENARIES_SELECTION_HIREABLE_RULERS': 'Mercenarios especiales', 'MV_HOLY_ORDERS': 'Órdenes militares',
     'MV_MERCENARIES_STATUS_COMMANDED': 'Bajo tu mando', 'MV_MERCENARIES_STATUS_AVAILABLE': 'Disponibles',
+    'task_promote_culture': 'Promover cultura', 'task_fabricate_claim': 'Fabricar derecho',
     'HIRED_TROOPS_VIEW_NOT_AVAILABLE': 'Ya contratadas', 'APPOINT_COURT_POSITION_VIEW_appoint_button': 'Nombrar', 'MILITARY_VIEW_HIRED_TROOPS': 'Mercenarios y órdenes militares',
 }
 
@@ -140,12 +141,30 @@ class CouncilTests(unittest.TestCase):
         contexts = {**{posts.model: 'Character' for posts in cn.PLAYER_POSTS},
                     'GuiCouncilPosition.GetPotentialCouncilTasks': 'GuiPotentialCouncilTask'}
         datacontexts = {posts.context: 'GuiCouncilPosition' for posts in cn.PLAYER_POSTS}
-        self.h = harness(self, cn, contexts, datacontexts, CouncilWindow=self.window,
+        self.valid = {}
+        focus = Obj(GetCounty=Obj(GetCapital='capital_oriel', GetTitle=Obj(GetNameNoTooltip='Condado de Oriel')))
+        council_player = player(
+            GetCapitalLocation=Obj(GetTitle=Obj(GetKey='c_ulster')),
+            IsCouncilTaskValid=lambda key, province: self.valid.get(key, True),
+            GetStartCouncilTaskInTooltip=lambda key, province: 'No es posible aquí',
+            StartCouncilTaskIn=lambda key, province: log.append(('county', key, province)))
+        self.h = harness(self, cn, contexts, datacontexts, CouncilWindow=self.window, GetTitleByKey=lambda key: Obj(GetProvince=focus),
                          HasAccessToMinistry=lambda character: False,
                          # Run dd93601f: el modelo vacío del juego no da más de cinco elementos.
                          GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)),
-                         **environment(('council_window',), self.opened))
+                         **environment(('council_window',), self.opened, GetPlayer=council_player))
         with_toggle(self.h)
+
+    def test_county_task_keys_exist_in_the_game(self):
+        """0.5.4: las claves de tarea de condado deducidas por nombre existen en el juego y son de condado."""
+        import re
+        game = Path(GAME) / 'game'
+        tasks = ''.join(f.read_text(encoding='utf-8-sig') for f in (game / 'common/council_tasks').glob('0*.txt'))
+        names = (game / 'localization/spanish/council_tasks_l_spanish.yml').read_text(encoding='utf-8-sig')
+        for key in cn.COUNTY_TASKS:
+            body = re.search(rf'^{key} = \{{(.*?)(?=^task_\w+ = \{{|\Z)', tasks, re.S | re.M).group(1)
+            self.assertIn('task_type_county', body[:600], key)
+            self.assertRegex(names, rf'(?m)^ {key}: "')
 
     def test_opens_in_the_tab_and_reads_positions_in_native_order(self):
         h = self.h
@@ -191,13 +210,23 @@ class CouncilTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), 'Fabricar derecho, no disponible.')
         h.press('confirm')
         self.assertEqual(h.announce(), 'Requisitos sin cumplir.')
-        self.assertEqual(h.speak('_down'), 'Promover cultura, se elige en el mapa.')
+        self.assertEqual(h.speak('_down'), 'Promover cultura, en Condado de Oriel.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Efecto de Promover cultura')
         h.press('confirm')
-        self.assertEqual(h.announce(), 'Esta tarea se elige en el mapa; todavía no es accesible.')
-        self.assertEqual(self.log[-1], ('task', 'Integrar título'))
+        self.assertEqual(self.log[-1], ('county', 'task_promote_culture', 'capital_oriel'))
+        self.assertEqual(h.announce(), 'Tarea elegida: Promover cultura en Condado de Oriel.')
+        # Sin cumplir los requisitos: el motivo del juego, y la fila lo dice.
+        self.valid['task_promote_culture'] = False
+        self.assertEqual(h.speak('_up'), 'Fabricar derecho, no disponible.')
+        self.assertEqual(h.speak('_down'), 'Promover cultura, en Condado de Oriel, no disponible aquí.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Efecto de Promover cultura. No es posible aquí')
+        before = len(self.log)
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'No es posible aquí.')
+        self.assertEqual(len(self.log), before)
         # Tras la última tarea, el puesto siguiente; hacia arriba se vuelve por las tareas y las acciones.
         self.assertEqual(h.speak('_down'), 'Mayordomo: sin nombrar.')
-        self.assertEqual(h.speak('_up'), 'Promover cultura, se elige en el mapa.')
+        self.assertEqual(h.speak('_up'), 'Promover cultura, en Condado de Oriel, no disponible aquí.')
         for _ in range(2):
             h.speak('_up')
         # La tarea oculta también se salta hacia arriba.

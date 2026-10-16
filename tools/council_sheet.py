@@ -16,8 +16,8 @@ consejero.
 Intro despliega el puesto («Desplegado») con sus acciones y tareas como elementos
 hijos: «Ficha de …» (F1), «Nombrar consejero» o «Cambiar consejero» (abre la
 lista de candidatos, council_choice_sheet) y cada tarea posible («…, activa»;
-Intro la elige). Las tareas que se eligen en el mapa (de condado o de corte,
-potential_task_location_window) se anuncian y quedan para más adelante. Los
+Intro la elige). Las tareas de corte, que se eligen en el mapa (potential_task_location_window), se anuncian y quedan para más adelante;
+las de condado (0.5.4) se empiezan con Intro sobre el condado del foco de Alt+X, con su validez y motivo en la fila. Los
 puestos son una lista fija de la disposición nativa recorrida con
 GetNullCharacterDataModel (como los huecos de galardones de la ventana de
 caballeros), en grupos de cinco: cada fila toma su puesto con
@@ -30,7 +30,8 @@ from pathlib import Path
 import campaign_sheets
 import main_tab_sheet
 from gui_expr import INDEX, any_of, chain, num
-from sheet_engine import Act, Category, NestedRows, RowAction, Scalar, Sheet, Tab, sheet_options
+from province_navigation import FOCUS
+from sheet_engine import Act, Category, NestedRows, RowAction, Scalar, Sheet, Tab, Variant, sheet_options
 from shortcut_diagnostics import join
 
 SPEC = campaign_sheets.spec('council')
@@ -121,17 +122,45 @@ def fold(number: int) -> str:
     return f"Concatenate('aac_cn_fold_{number}_', IntToString({INDEX}))"
 TASK = 'GuiPotentialCouncilTask'
 TASK_TYPE = f'{TASK}.GetCouncilTaskType'
-# Tareas de condado o de corte: se elige el objetivo en el mapa (potential_task_location_window).
+# Tareas de condado o de corte: el juego pide el objetivo en el mapa (potential_task_location_window).
 ON_MAP = f'Or({TASK_TYPE}.IsCountyTask, {TASK_TYPE}.IsCourtTask)'
-TASK_TEXT = join([f'{TASK_TYPE}.GetName', f"Select_CString({TASK}.IsActive, ', activa', '')",
-                  f"Select_CString(Or({TASK}.IsActive, {TASK}.CanSelect), '', ', no disponible')",
-                  f"Select_CString({ON_MAP}, ', se elige en el mapa', '')"])
+# 0.5.4: las de condado se empiezan sin mapa con GetPlayer.StartCouncilTaskIn (la usa el botón nativo de inventar derecho,
+# gui/shared/misc_components.gui) sobre la capital del condado del foco de Alt+X (province_navigation.FOCUS). La función
+# pide la clave de la tarea y CouncilTaskType no la expone: se deduce comparando GetName con Localize de cada clave
+# (common/council_tasks, task_type_county). Los tipos del kurultái (clave por puesto, nombre compartido) quedan fuera.
+COUNTY_TASKS = ('task_integrate_title', 'task_conversion', 'task_fabricate_claim', 'task_increase_control',
+                'task_develop_county', 'task_promote_culture', 'task_accept_culture', 'task_convince_dejure')
+TASK_NAMED = [(f"EqualTo_string({TASK_TYPE}.GetName, Localize('{key}'))", f"'{key}'") for key in COUNTY_TASKS]
+TASK_KEY = chain(TASK_NAMED, f"'{COUNTY_TASKS[0]}'")
+KNOWN_TASK = any_of([condition for condition, _ in TASK_NAMED])
+COUNTY = f'{FOCUS}.GetCounty'
+TARGET = f'{COUNTY}.GetCapital'
+TARGET_NAME = f'{COUNTY}.GetTitle.GetNameNoTooltip'
+TASK_VALID = f'GetPlayer.IsCouncilTaskValid({TASK_KEY}, {TARGET})'
+TASK_WHY = f'GetPlayer.GetStartCouncilTaskInTooltip({TASK_KEY}, {TARGET})'
+COUNTY_KNOWN = f'And({TASK_TYPE}.IsCountyTask, {KNOWN_TASK})'
+ON_MAP_ONLY = f'And(Not({COUNTY_KNOWN}), {ON_MAP})'
+ACTIVE = f"Select_CString({TASK}.IsActive, ', activa', '')"
+TASK_TEXT = join([f'{TASK_TYPE}.GetName', ACTIVE,
+                  f"Select_CString(Or({TASK}.IsActive, {TASK}.CanSelect), '', ', no disponible')"])
+COUNTY_TEXT = join([f'{TASK_TYPE}.GetName', ACTIVE, "', en '", TARGET_NAME,
+                    f"Select_CString({TASK_VALID}, '', ', no disponible aquí')"])
+MAP_TEXT = join([TASK_TEXT, "', se elige en el mapa'"])
 TASK_DETAIL = join([f'{TASK_TYPE}.GetEffectDesc({POST}.GetActiveCouncilTask.GetScopes)',
                     f"Select_CString(Or({TASK}.IsActive, {TASK}.CanSelect), '', Concatenate('. ', {TASK}.GetCannotSelectTooltip))"])
-CHOOSE_TASK = Act(f'{TASK}.SelectTaskType', enabled=f'And({TASK}.CanSelect, And(Not({TASK}.IsActive), Not({ON_MAP})))',
-                  reason=chain([(ON_MAP, "'Esta tarea se elige en el mapa; todavía no es accesible.'"),
-                                (f'{TASK}.IsActive', "'Ya es la tarea activa.'")], f'{TASK}.GetCannotSelectTooltip'),
+COUNTY_DETAIL = join([f'{TASK_TYPE}.GetEffectDesc({POST}.GetActiveCouncilTask.GetScopes)',
+                      f"Select_CString({TASK_VALID}, '', Concatenate('. ', {TASK_WHY}))"])
+CHOOSE_TASK = Act(f'{TASK}.SelectTaskType', enabled=f'And({TASK}.CanSelect, Not({TASK}.IsActive))',
+                  reason=chain([(f'{TASK}.IsActive', "'Ya es la tarea activa.'")], f'{TASK}.GetCannotSelectTooltip'),
                   said=f"Concatenate('Tarea elegida: ', {TASK_TYPE}.GetName)")
+CHOOSE_COUNTY = Act(f'GetPlayer.StartCouncilTaskIn({TASK_KEY}, {TARGET})', enabled=TASK_VALID, reason=TASK_WHY,
+                    said=join([f"'Tarea elegida: '", f'{TASK_TYPE}.GetName', "' en '", TARGET_NAME]))
+NO_MAP = Act(f'{TASK}.SelectTaskType', enabled=f'Not({ON_MAP})',
+             reason="'Esta tarea se elige en el mapa; todavía no es accesible.'")
+TASK_VARIANTS = (
+    Variant(COUNTY_KNOWN, COUNTY_TEXT, COUNTY_DETAIL, CHOOSE_COUNTY),
+    Variant(ON_MAP_ONLY, MAP_TEXT, TASK_DETAIL, NO_MAP),
+    Variant(f'Not({ON_MAP})', TASK_TEXT, TASK_DETAIL, CHOOSE_TASK))
 PLAYER_TEXT, PLAYER_DETAIL, PLAYER_WHO = post_text(POST)
 POST_ACTIONS = (
     RowAction('sheet', join(["'Ficha de '", f'{PLAYER_WHO}.GetUINameNoTooltip']), person=PLAYER_WHO,
@@ -144,9 +173,9 @@ POST_ACTIONS = (
 )
 PLAYER_POSTS = tuple(NestedRows(
     f'player_posts_{n}', f"GetNullCharacterDataModel('(int32){len(group)}')", PLAYER_TEXT, f'{POST}.GetPotentialCouncilTasks',
-    TASK_TEXT, detail=PLAYER_DETAIL, child_detail=TASK_DETAIL, context=f'CouncilWindow.GetCouncillor({post_key(group)})',
+    "''", detail=PLAYER_DETAIL, context=f'CouncilWindow.GetCouncillor({post_key(group)})',
     visible=post_shown(group), child_visible=f'{TASK}.IsVisible', expanded=f'GetVariableSystem.Exists({fold(n)})',
-    toggle=f'GetVariableSystem.Toggle({fold(n)})', child_action=CHOOSE_TASK, numbered=False, actions=POST_ACTIONS)
+    toggle=f'GetVariableSystem.Toggle({fold(n)})', child_variants=TASK_VARIANTS, numbered=False, actions=POST_ACTIONS)
     for n, group in enumerate(GROUPS))
 CATEGORIES = (Category('player_council', TABS[0].label, PLAYER_POSTS, tab='player'),
               *(Category(f'{t.key}_council', t.label, tuple(position(t.key, *p) for p in POSITIONS), tab=t.key)

@@ -1,4 +1,10 @@
-# Alfred's Accessible CK3 — 0.5.3 experimental
+# Alfred's Accessible CK3 — 0.5.4 experimental
+
+## 0.5.4: tareas de condado del consejo sin mapa
+
+En **F4** (tu consejo), las tareas que el juego pide elegir en el mapa (Integrar título, Inventar derechos, Desarrollo…) se empiezan con
+**Intro** sobre el condado del foco de **Alt+X** (cámbialo con Alt+X, Ctrl+Mayús+1…0 o Inicio). La fila dice «…, en Condado de X» y, si
+no es posible, «no disponible aquí»; Mayús+V da el motivo del juego. Detalles en docs/tareas-condado-0.5.4.md.
 
 ## 0.5.3: cámara e Inicio en la navegación de condados
 

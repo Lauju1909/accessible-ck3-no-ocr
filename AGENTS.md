@@ -1,3 +1,12 @@
+## Estado: 0.5.4 experimental, tareas de condado del consejo sin mapa (F4)
+
+Pedido del jugador (16 de octubre de 2026): usar el condado enfocado con Alt+X como objetivo de las tareas que el juego pide elegir en el
+mapa. En F4 (tu consejo) Intro sobre una tarea de condado (`IsCountyTask`) llama a `GetPlayer.StartCouncilTaskIn(clave, capital del
+condado del foco)`, la misma llamada del botón nativo de inventar derechos; la fila dice el condado y si no es posible, con el motivo en
+Mayús+V. La clave se deduce comparando `GetName` con `Localize` (8 tareas; kurultái y tareas de corte siguen «en el mapa»). Comprobado
+con las pruebas y **confirmado en el registro y en capturas del jugador** para Inventar derechos (sesión del 16 de octubre de 2026); falta probar
+las demás tareas y el motivo en Mayús+V (docs/tareas-condado-0.5.4.md).
+
 ## Estado: 0.5.3 experimental, foco de provincia (cámara, Alt+X persistente e Inicio)
 
 Pedido del jugador (16 de octubre de 2026): Ctrl+Mayús+1…0 dos veces ahora también mueve la cámara (`Province.PanCameraTo`, sin anuncio);
