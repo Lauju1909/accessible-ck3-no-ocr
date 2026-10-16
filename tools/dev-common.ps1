@@ -130,6 +130,15 @@ function Get-HashOrNull([string]$Path) {
     if (Test-Path -LiteralPath $Path) { throw "Se esperaba un archivo: $Path" }
     return $null
 }
+# 0.5.3: el lanzador de Paradox reescribe el .mod del perfil (otro orden, CRLF, sin salto final) y el hash deja de
+# coincidir. Se acepta como propio si sigue siendo el nuestro: mismo nombre y ruta a nuestro directorio.
+function Test-DevDescriptorOwned($Paths) {
+    $text = [IO.File]::ReadAllText($Paths.Descriptor)
+    $path = $Paths.Target.Replace('\','/')
+    $pathMatches = [regex]::Matches($text, '(?m)^\s*path\s*=\s*"([^"]*)"\s*$')
+    $nameMatches = [regex]::Matches($text, '(?m)^\s*name\s*=\s*"([^"]*)"\s*$')
+    return ($pathMatches.Count -eq 1 -and $nameMatches.Count -eq 1 -and $pathMatches[0].Groups[1].Value -eq $path -and $nameMatches[0].Groups[1].Value -eq "Alfred's Accessible CK3")
+}
 function Read-DevReceipt($Paths) {
     Assert-NoLinks $Paths.Receipt
     if (-not (Test-Path -LiteralPath $Paths.Receipt)) { return $null }
@@ -180,7 +189,7 @@ function Read-DevReceipt($Paths) {
     }
     Assert-NoLinks $Paths.Descriptor
     $hash = Get-HashOrNull $Paths.Descriptor
-    if ($hash -and $hash -ne $receipt.descriptor_hash) { throw 'El descriptor instalado fue modificado; se conserva.' }
+    if ($hash -and $hash -ne $receipt.descriptor_hash -and -not (Test-DevDescriptorOwned $Paths)) { throw 'El descriptor instalado fue modificado; se conserva.' }
     return $receipt
 }
 function Read-DevConfig([string]$Path) {
