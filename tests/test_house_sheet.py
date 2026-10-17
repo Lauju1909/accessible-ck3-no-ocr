@@ -26,7 +26,7 @@ def house(name: str, ident: int, members: int, founded=True, head=None, **values
     base = dict(GetBaseNameNoTooltip=name, GetID=ident, IsFoundingHouse=ident == 1, IsPlayerMember=False,
                 HasBeenFounded=founded, GetFoundYear=1010, GetFounder=character('Brian Boru', 5),
                 GetNumberOfMembers=members, GetMotto='Fortis', HasHeadOfHouse=head is not None,
-                GetHeadOfHouse=head if head is not None else Obj(IsValid=False, GetUINameNoTooltip=''),
+                GetHeadOfHouse=head if head is not None else Obj(IsValid=False, GetUINameNoTooltip='', HasDomicile=False),
                 HasHeirOfHouse=False, GetHeirOfHouse=Obj(IsValid=False), IsPlayerMemberOf=False,
                 HasHouseRelationWith=lambda other: False, UsesHouseAspirations=False, GetHouseUnityValue=0, GetChangelog=[],
                 GetDynasty=Obj(), GetHouseAspirationFlavorNameNoTooltip='', GetHouseAspirationLevelIndex=0,
@@ -40,7 +40,7 @@ class HouseSheetTests(unittest.TestCase):
 
     def setUp(self):
         self.opened, self.log = [], []
-        self.head = character('Brian mac Murchad', 7, GetMaxMilitaryStrengthWithoutHires=430)
+        self.head = character('Brian mac Murchad', 7, GetMaxMilitaryStrengthWithoutHires=430, HasDomicile=False)
         self.heir = character('Murchaid', 8)
         log = self.log
         self.house = house('Briain', 1, 12, head=self.head, HasHeirOfHouse=True, GetHeirOfHouse=self.heir)
@@ -86,6 +86,23 @@ class HouseSheetTests(unittest.TestCase):
         self.assertIn(('members', 'house'), self.log)
         self.assertEqual(h.speak('zoom_in'), 'Dinastía Briain. Dinastía Briain, casa de Briain.')
         self.assertTrue(h.speak('_down').startswith('Dinasta: Brian mac Murchad, 45 años'))
+
+    def test_domicile_opens_the_displayed_house_heads_residence_with_native_tooltip(self):
+        residence = Obj(GetName='Kiyohara Mansión',
+                        GetLocation=Obj(GetBaronyNameExplicitly='Heiankyō'),
+                        GetMapPinTooltip=lambda player: 'Mansión de la casa, situada en Heiankyō')
+        self.head.__dict__.update(HasDomicile=True, GetDomicile=residence)
+        self.h.datacontexts[f'{hs.HEAD}.GetDomicile'] = 'Domicile'
+        self.h.e.environment['ToggleGameViewData'] = lambda view, target: self.log.append((view, target))
+        h = self.h
+        h.claim()
+        for _ in range(6):
+            said = h.speak('_down')
+        self.assertEqual(said, 'Residencia: Kiyohara Mansión. Ubicación: Heiankyō. Intro: abrir.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Mansión de la casa, situada en Heiankyō')
+        h.press('confirm')
+        self.assertIn(('domicile', residence), self.log)
+        self.assertNotIn(('close',), self.log)
 
     def test_dynasty_category_reads_the_dynast_splendor_and_renown(self):
         h = self.h

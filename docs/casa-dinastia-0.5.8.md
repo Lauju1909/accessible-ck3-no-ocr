@@ -59,3 +59,9 @@ casas Godwin y Yngling. Relación actual: Neutral» con su cambio fechado y su n
 3. `GetLevelName`/`GetLevelDesc` con el índice de la fila y `IsSelectedLevelIndex` en la aspiración.
 4. La elección del rasgo de la confirmación de un perk de legado y Intro sobre un perk desbloqueable.
 (Confirmado: `OpenGameViewData` de legados, `ToggleGameViewData` de la historia con `HouseRelation.Self` y la lectura de `GetChangeAmount` con signo.)
+
+## Acceso al domicilio del jefe (17 de octubre de 2026)
+
+A petición del jugador se añade primero solo la entrada, para abrir la mansión japonesa y obtener una captura de su ventana antes de adaptar el interior. En la categoría Casa, después de Miembros vivos, aparece «Residencia: [nombre]. Ubicación: [baronía]. Intro: abrir» si el jefe de la casa mostrada tiene domicilio. Mayús+V lee `Domicile.GetMapPinTooltip(GetPlayer.Self)` e Intro llama al callback original `ToggleGameViewData('domicile', Domicile.Self)`, con el domicilio del jefe como datacontext y creación lazy. No se cierra la casa desde este callback.
+
+Comprobación técnica: `python -B -m unittest discover -s tests -p test_house_sheet.py -v`, 10 pruebas aprobadas, incluida apertura del domicilio mostrado y tooltip. Por indicación expresa del jugador no se ejecuta la suite completa. El interior de la mansión y la apertura real con lector siguen pendientes de validación del jugador.

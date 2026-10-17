@@ -14,7 +14,7 @@ una casa de la dinastía cambia a ella. Escape cierra (nativo) y vuelve a F1.
 
 Fase 2 (0.5.8): Intro sobre «Aspiración de casa», «Coste del siguiente legado» o una relación abre su ventana
 (house_aspiration_sheet, legacy_sheet, house_relation_history_sheet). Pendiente: árbol dinástico, personalización,
-casa confederada, domicilio del jefe, orden de la lista de casas y filtros de miembros.
+casa confederada, orden de la lista de casas y filtros de miembros. La mansión tiene su hoja en 0.5.10 (domicile_sheet).
 
 Los widgets de la hoja cuelgan de la raíz, cuyo contexto es DynastyHouse (la casa mostrada) y Dynasty. Dentro de una
 fila, DynastyHouse es la casa de la fila.
@@ -90,6 +90,11 @@ HOUSE = (
     Scalar('members', join([num(MEMBERS), "' '", plural(MEMBERS, 'miembro vivo', 'miembros vivos'),
                             "'. Intro: ver la lista'"]), detail=join(["'Ver todos los miembros de la casa '", f'{H}.GetBaseNameNoTooltip']),
            action=Act(f"{W}.ToggleMembersWindow('house')", reread=False)),
+    Scalar('domicile', join(["'Residencia: '", 'Domicile.GetName', "'. Ubicación: '",
+                             'Domicile.GetLocation.GetBaronyNameExplicitly', "'. Intro: abrir'"]),
+           f'{HEAD}.HasDomicile', 'Domicile.GetMapPinTooltip(GetPlayer.Self)', lazy=True,
+           context=f'{HEAD}.GetDomicile',
+           action=Act("ToggleGameViewData('domicile', Domicile.Self)", reread=False)),
     Rows('house_modifiers', f'{W}.GetHouseModifiers', join(["'Modificador de casa: '", 'ModifierItem.GetName']),
          MODIFIER_DETAIL),
     Scalar('aspiration', join(["'Aspiración de casa: '", f'{H}.GetHouseAspirationFlavorNameNoTooltip',

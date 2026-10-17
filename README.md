@@ -1,4 +1,14 @@
-# Alfred's Accessible CK3 — 0.5.9 experimental
+# Alfred's Accessible CK3 — 0.5.10.1 experimental
+
+## 0.5.10.1: mansión (domicilio) accesible
+
+**Residencia** en la hoja de Casa (F-casa) abre la mansión con **Intro**. Se lee por zonas: cabecera con el nombre, pestaña lateral
+(resumen de edificios y recursos), controles superiores y edificios de la escena. **Intro** sobre un edificio abre su panel
+(casillas internas, árbol de mejoras, efectos y costes); **Ctrl+Intro** construye o mejora con las condiciones del juego,
+**Mayús+V** lee los tooltips, **Escape** o **Retroceso** vuelven un nivel y, desde la escena, cierran. Demoler y cancelar abren la
+confirmación original. Esta versión corrige el cierre inesperado del juego al abrir la mansión y dos anuncios repetidos al abrir y
+cerrar el resumen. Abrir y recorrer la mansión está confirmado con registro; los avisos de volver a la escena aún no.
+Detalles en [mansion-0.5.10.md](docs/mansion-0.5.10.md) y [correccion-mansion-0.5.10.1.md](docs/correccion-mansion-0.5.10.1.md).
 
 ## 0.5.9: transferir vasallo, elecciones y pacto de vasallaje
 

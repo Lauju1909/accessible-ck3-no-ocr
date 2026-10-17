@@ -571,7 +571,7 @@ class RegistryTests(unittest.TestCase):
         # 0.4.2: llamar a la guerra e intervenir lo declaran desde el principio (decisión del jugador).
         # 0.4.3: el estilo de vida y el enfoque de educación también.
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.gui_mode],
-                         ['transfer_vassal', 'vassal_contract', 'title_election', 'lifestyle', 'education_focus',
+                         ['transfer_vassal', 'vassal_contract', 'title_election', 'domicile', 'lifestyle', 'education_focus',
                           'declare_war', 'war_choice', 'war_overview'])
 
     def test_windows_are_already_event_outputs(self):

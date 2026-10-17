@@ -1275,12 +1275,17 @@ class Sheet:
         }}
     }}'''
 
+    # Condición que suprime los saltos (la acción que cambió el estado ya fijó categoría y cursor y lo anunció).
+    jump_unless = ''
+
     def jump_statements(self) -> str:
         """Saltos del cursor al cambiar una expresión vigilada (no en la primera lectura)."""
         lines = []
         for n, (watched, target, *category) in enumerate(self.jumps):
             was, go = self.v(f'jump{n}'), self.v(f'jump{n}_go')
             fire = f"And(Not(EqualTo_string({get(was)}, '')), Not(EqualTo_string({get(was)}, {watched})))"
+            if self.jump_unless:
+                fire = f'And({fire}, Not({self.jump_unless}))'
             lines.append(set_value(go, f"Select_CString({fire}, 'yes', '')"))
             if category:
                 lines.append(self.guarded(self.move(category[0], target, notice="'category'"), go))
