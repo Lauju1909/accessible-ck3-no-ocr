@@ -350,8 +350,10 @@ def adapt_window(source: str, session: str) -> str:
         if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
             value = "'yes'" if state.get('name') == '_show' else "''"
             # 0.4: abrir o cerrar F1 cierra el menú de vecinos que hubiera quedado pedido.
-            edits.append((state.closing, state.closing, '\n' + set_value('aac_cs_open', value, 'on_start') + '\n' +
-                          set_value(neighbors_sheet.ON, "''", 'on_start')))
+            lifecycle = '\n' + set_value('aac_cs_open', value, 'on_start') + '\n' + set_value(neighbors_sheet.ON, "''", 'on_start')
+            if state.get('name') == '_hide':
+                lifecycle += '\n' + set_value('aac_mg_inspecting', "''", 'on_start')
+            edits.append((state.closing, state.closing, lifecycle))
     if len(edits) != 2:
         raise ValueError('Ciclo de vida de character_window no reconocido.')
     back = [b for b in root.descendants() if b.kind == '"button_back"']

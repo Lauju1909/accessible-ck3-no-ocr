@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$GameRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
+    [string]$GameRoot,
     [string]$UserDir,
     [switch]$CollectionProbe,
     [switch]$CharacterProbe,
@@ -11,6 +11,8 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-logs.ps1"
 try {
     if (Get-RunningCk3) { throw 'Cierra CK3 antes de arrancar. No se cerrará automáticamente.' }
+    $GameRoot = Resolve-DevGameRoot $GameRoot
+    Write-Output "Carpeta de CK3: $GameRoot"
     if ($CollectionProbe -and $CharacterProbe) { throw 'Selecciona una sola sonda.' }
     $UserDir = Resolve-DevPreferredUserDir $UserDir
     $paths = Get-DevPaths $UserDir

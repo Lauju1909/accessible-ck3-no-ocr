@@ -1,0 +1,316 @@
+{
+  "session": {
+    "user_dir": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III",
+    "debug_mode": false,
+    "character_probe": false,
+    "game_pid": 7592,
+    "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+    "reader_pid": 26520,
+    "run_id": "da69368b-42f1-48c8-bd60-8a10825d24e0"
+  },
+  "source": "reader.jsonl del perfil habitual; muestras originales, sin inferir callbacks internos",
+  "round_trips": [
+    {
+      "same_index": true,
+      "events": [
+        {
+          "monotonic": 22137.656,
+          "utc": "2026-10-16T23:54:30Z",
+          "event": "marriage_sheet",
+          "message": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "generation": 6,
+            "revision": 19,
+            "notice": "",
+            "detail": true,
+            "category": "marriage",
+            "kind": "row",
+            "index": 2,
+            "count": 105,
+            "category_label": "Concertar matrimonio",
+            "tab_label": "",
+            "text": "Diplomacia 10, Marcial 4, Administración 8, Intriga 18, Aprendizaje 5, Destreza 2.. Fe: Catolicismo. Cultura: bávara. Fuerza militar: 0",
+            "surface": "marriage_sheet"
+          },
+          "text": "Diplomacia 10, Marcial 4, Administración 8, Intriga 18, Aprendizaje 5, Destreza 2. Fe: Catolicismo. Cultura: bávara. Fuerza militar: 0",
+          "foreground": true
+        },
+        {
+          "monotonic": 22146.828,
+          "utc": "2026-10-16T23:54:39Z",
+          "event": "key_input",
+          "key": "alt_v",
+          "phase": "down",
+          "repeat": false,
+          "input_sequence": 65,
+          "source": "windows_keyboard_hook",
+          "input_monotonic": 22146.812,
+          "windows_time_ms": 22146812,
+          "injected": false,
+          "modifiers": {
+            "shift": false,
+            "ctrl": false,
+            "alt": true
+          },
+          "last_snapshot": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "window": "marriage_sheet",
+            "focus": "b5cb4805-c91a-4148-9154-74e5791c8e49/marriage_sheet/6/marriage/row/2",
+            "generation": 6,
+            "revision": 19,
+            "expanded": false,
+            "can_activate": false
+          },
+          "blocked_event_repeat": false,
+          "blocked_event_background": false
+        },
+        {
+          "monotonic": 22147.484,
+          "utc": "2026-10-16T23:54:39Z",
+          "event": "character_sheet",
+          "message": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "generation": 8,
+            "revision": 2,
+            "notice": "open",
+            "detail": false,
+            "category": "identity",
+            "kind": "scalar",
+            "index": -1,
+            "count": 0,
+            "category_label": "Identidad",
+            "tab_label": "Familia 0",
+            "text": "Uta. 28 años",
+            "surface": "character_sheet"
+          },
+          "text": "Uta. 28 años.",
+          "foreground": true
+        },
+        {
+          "monotonic": 22236.203,
+          "utc": "2026-10-16T23:56:08Z",
+          "event": "key_input",
+          "key": "escape",
+          "phase": "down",
+          "repeat": false,
+          "input_sequence": 157,
+          "source": "windows_keyboard_hook",
+          "input_monotonic": 22236.187,
+          "windows_time_ms": 22236187,
+          "injected": false,
+          "modifiers": {
+            "shift": false,
+            "ctrl": false,
+            "alt": false
+          },
+          "last_snapshot": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "window": "character_sheet",
+            "focus": "b5cb4805-c91a-4148-9154-74e5791c8e49/character_sheet/8/fam_siblings/empty/-1",
+            "generation": 8,
+            "revision": 47,
+            "expanded": false,
+            "can_activate": false
+          },
+          "blocked_event_repeat": false,
+          "blocked_event_background": false
+        },
+        {
+          "monotonic": 22244.062,
+          "utc": "2026-10-16T23:56:16Z",
+          "event": "marriage_sheet",
+          "message": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "generation": 10,
+            "revision": 2,
+            "notice": "",
+            "detail": true,
+            "category": "marriage",
+            "kind": "row",
+            "index": 2,
+            "count": 105,
+            "category_label": "Concertar matrimonio",
+            "tab_label": "",
+            "text": "Diplomacia 10, Marcial 4, Administración 8, Intriga 18, Aprendizaje 5, Destreza 2.. Fe: Catolicismo. Cultura: bávara. Fuerza militar: 0",
+            "surface": "marriage_sheet"
+          },
+          "text": "Diplomacia 10, Marcial 4, Administración 8, Intriga 18, Aprendizaje 5, Destreza 2. Fe: Catolicismo. Cultura: bávara. Fuerza militar: 0",
+          "foreground": true
+        }
+      ]
+    },
+    {
+      "same_index": true,
+      "events": [
+        {
+          "monotonic": 22269.828,
+          "utc": "2026-10-16T23:56:42Z",
+          "event": "marriage_sheet",
+          "message": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "generation": 10,
+            "revision": 17,
+            "notice": "",
+            "detail": true,
+            "category": "marriage",
+            "kind": "row",
+            "index": 6,
+            "count": 105,
+            "category_label": "Concertar matrimonio",
+            "tab_label": "",
+            "text": "Diplomacia 14, Marcial 7, Administración 13, Intriga 14, Aprendizaje 13, Destreza 5.. Fe: Catolicismo. Cultura: escocesa. Fuerza militar: 0",
+            "surface": "marriage_sheet"
+          },
+          "text": "Diplomacia 14, Marcial 7, Administración 13, Intriga 14, Aprendizaje 13, Destreza 5. Fe: Catolicismo. Cultura: escocesa. Fuerza militar: 0",
+          "foreground": true
+        },
+        {
+          "monotonic": 22279.171,
+          "utc": "2026-10-16T23:56:51Z",
+          "event": "key_input",
+          "key": "alt_v",
+          "phase": "down",
+          "repeat": false,
+          "input_sequence": 193,
+          "source": "windows_keyboard_hook",
+          "input_monotonic": 22279.156,
+          "windows_time_ms": 22279156,
+          "injected": false,
+          "modifiers": {
+            "shift": false,
+            "ctrl": false,
+            "alt": true
+          },
+          "last_snapshot": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "window": "marriage_sheet",
+            "focus": "b5cb4805-c91a-4148-9154-74e5791c8e49/marriage_sheet/10/marriage/row/6",
+            "generation": 10,
+            "revision": 17,
+            "expanded": false,
+            "can_activate": false
+          },
+          "blocked_event_repeat": false,
+          "blocked_event_background": false
+        },
+        {
+          "monotonic": 22279.64,
+          "utc": "2026-10-16T23:56:52Z",
+          "event": "character_sheet",
+          "message": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "generation": 12,
+            "revision": 2,
+            "notice": "open",
+            "detail": false,
+            "category": "identity",
+            "kind": "scalar",
+            "index": -1,
+            "count": 0,
+            "category_label": "Identidad",
+            "tab_label": "Familia 0",
+            "text": "Stella Carrick. 21 años",
+            "surface": "character_sheet"
+          },
+          "text": "Stella Carrick. 21 años.",
+          "foreground": true
+        },
+        {
+          "monotonic": 22373.656,
+          "utc": "2026-10-16T23:58:26Z",
+          "event": "key_input",
+          "key": "escape",
+          "phase": "down",
+          "repeat": false,
+          "input_sequence": 277,
+          "source": "windows_keyboard_hook",
+          "input_monotonic": 22373.64,
+          "windows_time_ms": 22373640,
+          "injected": false,
+          "modifiers": {
+            "shift": false,
+            "ctrl": false,
+            "alt": false
+          },
+          "last_snapshot": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "window": "character_sheet",
+            "focus": "b5cb4805-c91a-4148-9154-74e5791c8e49/character_sheet/12/persons/scalar/-1",
+            "generation": 12,
+            "revision": 43,
+            "expanded": false,
+            "can_activate": false
+          },
+          "blocked_event_repeat": false,
+          "blocked_event_background": false
+        },
+        {
+          "monotonic": 22374.046,
+          "utc": "2026-10-16T23:58:26Z",
+          "event": "marriage_sheet",
+          "message": {
+            "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+            "generation": 13,
+            "revision": 2,
+            "notice": "",
+            "detail": true,
+            "category": "marriage",
+            "kind": "row",
+            "index": 6,
+            "count": 105,
+            "category_label": "Concertar matrimonio",
+            "tab_label": "",
+            "text": "Diplomacia 14, Marcial 7, Administración 13, Intriga 14, Aprendizaje 13, Destreza 5.. Fe: Catolicismo. Cultura: escocesa. Fuerza militar: 0",
+            "surface": "marriage_sheet"
+          },
+          "text": "Diplomacia 14, Marcial 7, Administración 13, Intriga 14, Aprendizaje 13, Destreza 5. Fe: Catolicismo. Cultura: escocesa. Fuerza militar: 0",
+          "foreground": true
+        }
+      ]
+    }
+  ],
+  "proposal_sent": [
+    {
+      "monotonic": 22420.156,
+      "utc": "2026-10-16T23:59:12Z",
+      "event": "marriage_sheet",
+      "message": {
+        "session": "b5cb4805-c91a-4148-9154-74e5791c8e49",
+        "generation": 14,
+        "revision": 14,
+        "notice": "nativekey",
+        "detail": false,
+        "category": "marriage",
+        "kind": "scalar",
+        "index": -1,
+        "count": 0,
+        "category_label": "Concertar matrimonio",
+        "tab_label": "",
+        "text": "Enviando: Concertar matrimonio",
+        "surface": "marriage_sheet"
+      },
+      "text": "Enviando: Concertar matrimonio.",
+      "foreground": true
+    }
+  ],
+  "protocol_errors": [
+    {
+      "monotonic": 22512.625,
+      "utc": "2026-10-17T00:00:45Z",
+      "event": "protocol_error",
+      "error": "AACE1: Descripción de colección con caracteres de control."
+    },
+    {
+      "monotonic": 22515.953,
+      "utc": "2026-10-17T00:00:48Z",
+      "event": "protocol_error",
+      "error": "AACE1: Descripción de colección con caracteres de control."
+    }
+  ],
+  "reader_stderr_bytes": 0,
+  "limits": [
+    "El registro acredita teclas y anuncios; no garantiza ausencia de otros fallos.",
+    "Los dos errores AACE1 pertenecen a la descripción de una carta con TOOLTIP:GLOSSARY,DOUGHTY_GLOSS.",
+    "Avisos CourtWindow y escenas de corte conservados como pendientes de otra vista."
+  ]
+}

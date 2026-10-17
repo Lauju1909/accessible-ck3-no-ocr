@@ -1,0 +1,25 @@
+{
+  "session": "511efc8e-f269-404d-9aec-8b9b464e6702",
+  "reported_by_player": [
+    "no se anuncian nombres",
+    "demasiadas subfilas",
+    "flechas con pasos mudos"
+  ],
+  "successful_subrows": [
+    {
+      "utc": "2026-10-16T22:31:38Z",
+      "text": "Ficha del personaje. Intro.",
+      "index": -1,
+      "kind": "scalar"
+    },
+    {
+      "utc": "2026-10-16T22:31:44Z",
+      "text": "Casa: Godwin.",
+      "index": -1,
+      "kind": "scalar"
+    }
+  ],
+  "invalid_filter_callback": "[07:28:19][E][pdx_data_factory.cpp:1425]: Function 'SetCurrentFilterFromIndex' expected 0 arguments, got 1 (in 'CharacterListFilter.SetCurrentFilterFromIndex(PdxGuiWidget.GetIndexInDataModel)')",
+  "native_score_type_evidence": "window_title_election.gui: NotEqualTo_uint32(SuccessionElectionWindowCandidate.GetScore, uint32 0)",
+  "fix_validation": "12 pruebas espec\u00edficas; pendiente nueva prueba real"
+}

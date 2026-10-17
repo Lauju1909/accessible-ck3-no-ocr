@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion'), str(ROOT / 'tests')]
 from build_mod import GAME  # noqa: E402
 import campaign_sheets  # noqa: E402
+import character_sheet as cs  # noqa: E402
 import factions_sheet as fa  # noqa: E402
 import interaction_sheet as ia  # noqa: E402
 import main_tab_sheet  # noqa: E402
@@ -14,7 +15,7 @@ import marriage_sheet as mg  # noqa: E402
 from gui_source import parse  # noqa: E402
 from protocol import Decoder  # noqa: E402
 from sheet_engine import key_bindings  # noqa: E402
-from sheet_harness import Obj  # noqa: E402
+from sheet_harness import Obj, number  # noqa: E402
 import situation_sheet as st  # noqa: E402
 import situations_sheet as sl  # noqa: E402
 from test_main_tab_sheets import BINDINGS, GUI, SESSION, Logged, candidate, environment, harness, with_toggle  # noqa: E402
@@ -27,6 +28,23 @@ def listed(character, log, selectable=True):
     return Logged(GetCharacter=character, IsSelectable=selectable, GetUnselectableReason='No cumple los requisitos.',
                   GetOtherCharacterItems=[], OnClick=lambda what: log.append(('pick', character.GetUINameNoTooltip)),
                   log=log, actions={})
+
+
+def list_filter(name: str, labels: tuple[str, ...], log: list) -> Obj:
+    owner = Obj(GetName=name, current=0)
+    class FilterOption(Obj):
+        @property
+        def IsSelected(self):
+            return owner.current == self.index
+
+        @property
+        def OnClick(self):
+            owner.current = self.index
+            log.append(('filter', name, self.index))
+            return None
+    owner.GetOptions = [FilterOption(GetName=label, GetDescription=f'Descripción de {label}', index=i)
+                        for i, label in enumerate(labels)]
+    return owner
 
 
 def option(name, log, on=False, valid=True, shown=True):
@@ -257,9 +275,23 @@ class MarriageTests(unittest.TestCase):
             def GetRecipientToMatch(self):
                 return ylva if test.picked else Obj(IsValid=False)
 
+        self.filters = {key: list_filter(label, ('Todos', 'Sí', 'No'), log) for key, label in
+                        (('religion_filter', 'Fe'), ('culture_filter', 'Cultura'), ('alliance_filter', 'Alianza militar'))}
+        class Selection(Logged):
+            @property
+            def OnResetFilters(self):
+                for item in test.filters.values():
+                    item.current = 0
+                log.append(('reset_filters',))
+                return None
+
+        self.selection = Selection(GetList=items, GetTotalNumber=1, IsBuildingList=False,
+                                IsSortingBySkill=lambda index: False,
+                                SortBySkill=lambda index: log.append(('sort', number(index))),
+                                GetFilter=self.filters.__getitem__, log=log, actions={'RevertSortOrder': ('reverse',)})
         self.matchmaker = Matchmaker(GetActorToMatch=son, CanChangeActorCharacter=False, CanRevertActorCharacter=False,
                                      CanChangeRecipientCharacter=True, CanRevertRecipientCharacter=False,
-                                     GetCharacterList=Obj(GetList=items), log=log,
+                                     GetCharacterList=self.selection, log=log,
                                      actions={'Send': ('propose',), 'OnChangeOrRevertRecipientCharacter': ('change',)})
         self.info = Logged(IsMatrilineal=False, IsGrandWeddingPromise=False, IsGrandWeddingPromiseValid=False,
                            GetGrandWeddingPromiseDesc='Necesitas un salón', GetMarriageOrBetrothal='Matrimonio',
@@ -268,7 +300,13 @@ class MarriageTests(unittest.TestCase):
                            log=log, actions={'ToggleMatrilineal': ('matrilineal',)})
         marriage = Obj(GetMarriageInfo=self.info, GetPrompt='Elige pareja para Énna')
         self.h = harness(self, mg, self.CONTEXTS, self.DATACONTEXTS, **{W: self.ciw, self.M: self.matchmaker},
-                         MarriageInteractionWindow=marriage, HasDlcFeature=lambda key: True, **environment((), []))
+                         MarriageInteractionWindow=marriage, HasDlcFeature=lambda key: True,
+                         GetNullCharacterDataModel=lambda count: [Obj(IsValid=False)] * number(count), **environment((), []))
+        self.h.datacontexts[mg.LIST] = 'CharacterSelectionList'
+        for key in mg.FILTER_KEYS:
+            self.h.datacontexts[f"CharacterSelectionList.GetFilter('{key}')"] = 'CharacterListFilter'
+        self.h.contexts["GetNullCharacterDataModel('(int32)1')"] = 'Character'
+        self.h.contexts['CharacterListFilter.GetOptions'] = 'CharacterListFilterOption'
         self.h.e.values.update(aac_mg_open='yes')
 
     def test_choose_a_spouse_and_send_the_proposal(self):
@@ -287,6 +325,9 @@ class MarriageTests(unittest.TestCase):
         h.press('_ctrl_return', IsCtrlDown=True)
         self.assertEqual(h.announce(), 'Elige antes con quién.')
         self.assertEqual(h.speak('_down'), 'Elige pareja para Énna.')
+        self.assertIn('Invertir orden', h.speak('_down'))
+        for _ in range(5):
+            self.assertIn('Ordenar por', h.speak('_down'))
         self.assertEqual(h.speak('_down'), 'Ylva, 28 años, Cortesano, opinión +5, alianza posible.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True).split('. Fe: ')[1],
                          'Católica. Cultura: Noruega. Fuerza militar: 1200')
@@ -294,7 +335,7 @@ class MarriageTests(unittest.TestCase):
         self.assertEqual(self.log[-1], ('pick', 'Ylva'))
         self.picked = True
         h.settle()
-        self.assertEqual(h.publish().speech, 'Concertar matrimonio, a Bjorn.')
+        self.assertTrue(h.publish().speech.endswith('Concertar matrimonio, a Bjorn.'))
         self.assertEqual(h.speak('_down'), 'Tu lado: Énna.')
         self.assertEqual(h.speak('_down'), 'Otro lado: Ylva. Intro: cambiar.')
         self.assertEqual(h.speak('_down'), 'Matrimonio.')
@@ -306,6 +347,112 @@ class MarriageTests(unittest.TestCase):
         h.press('_ctrl_return', IsCtrlDown=True)
         self.assertEqual(self.log[-1], ('propose',))
         self.assertEqual(h.announce(), 'Enviando: Concertar matrimonio.')
+
+    def test_skill_order_matches_the_image_and_uses_native_actions(self):
+        h = self.h
+        h.claim()
+        for i, key in enumerate(('diplomacy', 'martial', 'stewardship', 'intrigue', 'learning')):
+            h.e.values.update(aac_mg_cat='marriage', aac_mg_cursor='sort_' + key, aac_mg_sig='')
+            self.assertIn('Ordenar por', h.speak())
+            h.press('confirm')
+            self.assertIn(('sort', i), self.log)
+        h.e.values.update(aac_mg_cursor='sort_reverse')
+        h.press('confirm')
+        self.assertIn(('reverse',), self.log)
+
+    def test_faith_culture_and_alliance_options_select_in_native_model(self):
+        h = self.h
+        h.claim()
+        self.assertIn('Filtros de matrimonio', h.speak('zoom_in'))
+        self.assertEqual(h.speak('_down'), 'Fe.')
+        self.assertEqual(h.speak('_down'), 'Todos, seleccionado.')
+        self.assertEqual(h.speak('_down'), 'Sí.')
+        self.assertIn('Descripción de Sí', h.speak('_shift_v', IsShiftDown=True))
+        h.press('confirm')
+        self.assertEqual(self.filters['religion_filter'].current, 1)
+        self.assertEqual(h.announce(), 'Seleccionado: Sí.')
+        h.e.values.update(aac_mg_sig='', aac_mg_detail='')
+        self.assertEqual(h.speak(), 'Sí, seleccionado.')
+        for key in ('culture_filter', 'alliance_filter'):
+            h.e.values.update(aac_mg_cursor=f'filter_{key}/0/2', aac_mg_sig='')
+            h.e.values[f'aac_mg_filter_{key}_g'] = '0'
+            self.assertEqual(h.speak(), 'No.')
+            h.press('confirm')
+            self.assertEqual(self.filters[key].current, 2)
+            self.assertEqual(h.announce(), 'Seleccionado: No.')
+        self.assertFalse(self.picked)
+        self.assertNotIn(('propose',), self.log)
+        self.picked = True
+        h.settle()
+        self.assertEqual(h.e.values['aac_mg_cat'], 'marriage')
+
+    def test_reset_after_last_filter_uses_native_action_without_sending(self):
+        h = self.h
+        for item in self.filters.values():
+            item.current = 2
+        h.claim()
+        h.speak('zoom_in')
+        h.e.values.update(aac_mg_cursor='filter_alliance_filter/0/2', aac_mg_sig='',
+                          aac_mg_filter_alliance_filter_g='0')
+        self.assertEqual(h.speak(), 'No, seleccionado.')
+        self.assertIn('Restablecer filtros', h.speak('_down'))
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Restableciendo filtros.')
+        self.assertTrue(all(item.current == 0 for item in self.filters.values()))
+        self.assertEqual(self.log, [('reset_filters',)])
+        self.assertFalse(self.picked)
+        self.assertFalse(self.info.IsMatrilineal)
+        self.assertFalse(self.info.IsGrandWeddingPromise)
+        h.e.values.update(aac_mg_cursor='filter_religion_filter/0/0', aac_mg_sig='',
+                          aac_mg_filter_religion_filter_g='0')
+        self.assertEqual(h.speak(), 'Todos, seleccionado.')
+
+    def test_alt_v_inspects_second_candidate_and_escape_restores_same_row(self):
+        h = self.h
+        second = candidate('Agnès', 44)
+        self.selection.GetList.append(listed(second, self.log))
+        def open_character(ident):
+            self.log.append(('inspect', ident))
+            h.e.values['aac_cs_open'] = 'yes'
+        h.e.environment['DefaultOnCharacterClick'] = open_character
+        h.claim()
+        h.e.values.update(aac_mg_cursor='candidates/1', aac_mg_sig='')
+        h.settle()
+        self.assertIn('Agnès', h.speak())
+        h.press('_alt_v', IsAltDown=True)
+        self.assertEqual(self.log, [('inspect', 44)])
+        self.assertFalse(self.picked)
+        self.assertFalse(h.evaluate(mg.SHEET.opened))
+        self.assertTrue(h.evaluate(cs.SHEET.opened))
+        h.e.values.update(aac_campaign_focus='character', aac_cs_open_now='yes')
+        h.hud_pulse()
+        _, windows = mg.build(GAME, (GUI / 'hud.gui').read_text(encoding='utf-8-sig'), SESSION, BINDINGS)
+        close = next(b for b in parse(windows['gui/interaction_marriage.gui']).descendants()
+                     if b.get('onclick') == f'[{mg.M}.Close]')
+        self.assertFalse(h.evaluate(close.get('enabled')))
+        # Ejecutar el ciclo de cierre generado para la ficha, sin cerrar matrimonio.
+        native = cs.adapt_window((GUI / 'window_character.gui').read_text(encoding='utf-8-sig'), SESSION)
+        root = next(b for b in parse(native).children if b.get('name') == 'character_window')
+        hide = next(b for b in root.children if b.kind == 'state' and b.get('name') == '_hide')
+        h.execute(hide, 'on_start')
+        self.assertEqual(h.e.values['aac_cs_open'], '')
+        self.assertEqual(h.e.values['aac_mg_inspecting'], '')
+        h.e.values['aac_cs_open_now'] = ''
+        h.hud_pulse()
+        h.settle()
+        self.assertEqual(h.e.values['aac_campaign_focus'], 'marriage')
+        self.assertEqual(h.e.values['aac_mg_cursor'], 'candidates/1')
+        self.assertIn('Agnès', h.speak())
+        self.assertTrue(h.evaluate(close.get('enabled')))
+        h.press('confirm')
+        self.assertEqual(self.log[-1], ('pick', 'Agnès'))
+
+    def test_loading_does_not_allow_choosing_stale_candidates(self):
+        self.selection.IsBuildingList = True
+        self.h.claim()
+        self.h.e.values.update(aac_mg_cat='marriage', aac_mg_cursor='loading', aac_mg_sig='')
+        self.assertEqual(self.h.speak(), 'Cargando candidatos.')
+        self.assertFalse(any('candidates_open' in (b.get('name') or '') for b, ctx in self.h.live()))
 
     def test_send_button_in_the_template_cedes_intro(self):
         _, windows = mg.build(GAME, (GUI / 'hud.gui').read_text(encoding='utf-8-sig'), SESSION, BINDINGS)

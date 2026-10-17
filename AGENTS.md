@@ -1,3 +1,40 @@
+## Estado: 0.5.9 experimental, vistas de Pistas y candidatos de matrimonio
+
+Transferir vasallo (`transfer_vassal_sheet.py`, AACTV1), elecciones (`title_election_sheet.py`, AACTE1) y pacto de vasallaje
+(`vassal_contract_sheet.py`, AACVC1) reutilizan el motor de hojas. Transferencia usa TransferVassalWindow.Send;
+elecciones usa Title.OnPlayerNominatesSuccessor, y el pacto ModifySubjectContractInteractionWindow.Send, siempre
+con las condiciones del juego. Pacto: obligaciones/derechos en el orden de la columna izquierda y resultado a la derecha;
+Mayús+V da GetObligationLevelTooltipFor y los desgloses. Inventario del instalador admite actualizar desde 0.5.8.
+
+Correcciones probadas de elecciones: nombres/puntos GetScore son uint32 (UIntToString); una fila breve por personaje
+como corte y habilidades en Mayús+V. El jugador detectó la tercera sección muda: ahora tiene cabecera fija y el filtro
+se enlaza en el padre de sus opciones. CharacterListFilterOption.OnClick e IsSelected son los contratos correctos;
+GetCurrentFilterIndex es CVector2i y SetCurrentFilterFromIndex es un evento de desplegable sin argumentos: no usarlo con índice.
+La pieza compartida character_list_controls permite ordenar por habilidades, invertir, seleccionar filtros y Predeterminados.
+El desplegable general Relevancia sigue pendiente; no se inventa su callback. RowAction.lazy protege objetos opcionales.
+
+Matrimonio: participantes, Matrilineal, Gran boda, indicación, ordenación por cinco habilidades, candidatos breves y contador;
+Página abajo abre Fe, Cultura, Alianza militar y Predeterminados. El jugador confirma ordenación, filtros y restablecimiento.
+Mientras IsBuildingList no se puede elegir una fila vieja. Intro selecciona y Ctrl+Intro envía. Alt+V sobre candidato abre
+la ficha completa con Rows.inspect sin seleccionar; el receptor de repetición cede. SheetSpec.character_inspection deja
+que F1 tome el foco manteniendo matrimonio abierto, su identidad y cursor. El botón Cerrar de matrimonio cede Escape;
+_hide de F1 limpia aac_mg_inspecting y devuelve el foco a la misma fila. El ciclo de matrimonio también limpia esa marca.
+
+Validación viva, sesión b5cb4805-c91a-4148-9154-74e5791c8e49: Alt+V abre Uta (índice 2) y Stella Carrick (6);
+Escape regresa a esos índices. Después Intro selecciona Stella y Ctrl+Intro publica el envío de propuesta. Se revisó el
+registro y se conservan muestras en docs/evidencia/matrimonio-0.5.9-validacion-jugador.json. Instalado y arrancado con
+dev_install.bat/start.bat; GUI de matrimonio y personaje iguales al payload, reader.stderr vacío. El jugador autoriza ahora
+la suite completa y el commit (sustituye su instrucción anterior de no ejecutarla). Cierre: **718 pruebas Python y 61
+PowerShell aprobadas** (37 instalación, 11 arranque, 6 registros, 7 rutas Steam). Primera pasada Python: 717/718;
+se actualizó la expectativa del registro para las tres vistas nuevas y la pasada completa final pasó (581,622 s).
+Se corrigió además el proceso simulado de test-dev-logs con HandleCount=1. No se alteró el código probado por el jugador.
+
+Incidencias separadas observadas en esa sesión: dos rechazos AACE1 al leer una carta con TOOLTIP:GLOSSARY,DOUGHTY_GLOSS;
+avisos CourtWindow/COURT_WINDOW_NO_COURTIERS en otra vista; errores nativos de escenas de corte/culturas y red. No se declaran
+resueltos ni se afirma ausencia general de bugs. Transferencia/pacto: comentario favorable del jugador y pruebas específicas,
+sin evidencia de cada envío. Elecciones: nombres, puntos y Mayús+V acreditados; nominación/obligar voto no confirmados en vivo.
+Documentación de diseño e historia: docs/vistas-pistas-0.5.9.md y docs/matrimonio-filtros-0.5.9.md.
+
 ## Estado: 0.5.8 experimental, casa y dinastía (fase 2: legados, aspiración e historia de relaciones)
 
 Pedido del jugador (17 de octubre de 2026): continuar la fase 2. Tres hojas nuevas que se abren con Intro desde la hoja de casa y dinastía: `legacy_sheet.py`

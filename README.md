@@ -1,4 +1,24 @@
-# Alfred's Accessible CK3 — 0.5.8 experimental
+# Alfred's Accessible CK3 — 0.5.9 experimental
+
+## 0.5.9: transferir vasallo, elecciones y pacto de vasallaje
+
+**Matrimonio:** la barra anterior a los candidatos permite invertir el orden y ordenar por Diplomacia, Marcial, Administración,
+Intriga y Aprendizaje. **Página abajo** abre Fe, Cultura y Alianza militar; **Intro** selecciona una opción y anuncia cuál está
+marcada. «Predeterminados» restablece los filtros. **Alt+V** abre la ficha completa del candidato y **Escape** vuelve a la
+misma fila. Ordenación, filtros, restablecimiento y regreso desde la ficha probados con lector;
+detalles en [matrimonio-filtros-0.5.9.md](docs/matrimonio-filtros-0.5.9.md).
+
+Las tres ventanas abiertas desde **Pistas** tienen hoja propia. **Arriba/Abajo** recorre, **Re Pág/Av Pág** cambia de sección y
+**Mayús+V** lee los tooltips. Transferir reutiliza la selección y los efectos de las interacciones; **Ctrl+Intro** envía mediante
+la ventana de transferencia. En elecciones, **Ctrl+1/Ctrl+2** muestra Candidatos/Electores; **Ctrl+Intro** sobre una candidatura
+la nomina. El pacto conserva obligaciones y derechos a la izquierda y resultados a la derecha: **Intro** elige un nivel o alterna
+un derecho, y **Ctrl+Intro** modifica el pacto. Las condiciones originales siguen vigentes.
+Elecciones tiene evidencia de nombres, puntos y Mayús+V; transferencia y pacto conservan pruebas específicas y el comentario
+favorable del jugador, sin acreditar cada acción de envío. Alcance y límites en [vistas-pistas-0.5.9.md](docs/vistas-pistas-0.5.9.md).
+
+El registro también detectó una descripción de carta con enlace de glosario que el lector aún rechaza y avisos de la vista
+de corte. Son incidencias pendientes, documentadas junto a la evidencia de matrimonio.
+Suite completa: **718 pruebas Python y 61 PowerShell aprobadas** (instalación, arranque, registros y rutas de Steam).
 
 ## 0.5.8: casa y dinastía, legados, aspiración e historia de relaciones
 

@@ -18,12 +18,14 @@ interacción genérica.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import campaign_sheets
+import character_list_controls as controls
 import interaction_parts as parts
 import main_tab_sheet
-from gui_expr import size
+from gui_expr import num, size
 from gui_source import apply_edits, parse
 from sheet_engine import Act, Category, Scalar, Sheet, sheet_options
 from shortcut_diagnostics import join
@@ -40,6 +42,10 @@ OFFER = f'{INFO}.GetBaseOffer'
 PICKED = f'{M}.HasPickedCharacters'
 SEND = f'[{M}.Send]'
 LABEL = "Localize('send_marriage_proposal_button_name')"
+LIST = f'{M}.GetCharacterList'
+CHOOSING = f'Not({PICKED})'
+BUILDING = f'{LIST}.IsBuildingList'
+FILTER_KEYS = ('religion_filter', 'culture_filter', 'alliance_filter')
 
 
 def side(key: str, label: str, character: str, can_change: str, can_revert: str, change: str) -> Scalar:
@@ -61,6 +67,8 @@ ALLIANCE = f"Select_CString(GreaterThan_int32({size('CharacterListItem.GetOtherC
 CANDIDATE_DETAIL = join(["'Fe: '", 'Character.GetFaith.GetNameNoTooltip', "'. Cultura: '", 'Character.GetCulture.GetNameNoTooltip',
                          "'. Fuerza militar: '", 'Character.GetMilitaryStrengthText'])
 PROMPT, CANDIDATES = parts.candidates(f'{M}.GetCharacterList.GetList', PICKED, extra=ALLIANCE, more=CANDIDATE_DETAIL)
+CANDIDATES = replace(CANDIDATES, available=f'And({CHOOSING}, Not({BUILDING}))')
+CANDIDATES = replace(CANDIDATES, inspect=("GetVariableSystem.Set('aac_mg_inspecting', 'yes')",))
 PROMPT = Scalar('prompt', 'MarriageInteractionWindow.GetPrompt',
                 f"And(Not({PICKED}), Not(EqualTo_string(MarriageInteractionWindow.GetPrompt, '')))")
 MATRILINEAL_DESC = f'{INFO}.GetMatrilinealDesc'
@@ -82,7 +90,12 @@ CATEGORIES = (
                enabled=f'{INFO}.IsGrandWeddingPromiseValid', reason=f'{INFO}.GetGrandWeddingPromiseDesc',
                detail=f'{INFO}.GetGrandWeddingPromiseDesc'),
         PROMPT,
+        # Barra de ordenación de la captura: invertir y cinco habilidades, antes de la lista.
+        *(replace(row, available=CHOOSING) for row in controls.sorting(LIST)),
+        Scalar('loading', "'Cargando candidatos.'", f'And({CHOOSING}, {BUILDING})'),
         CANDIDATES,
+        Scalar('candidate_count', join([num(size(f'{LIST}.GetList')), "' de '", num(f'{LIST}.GetTotalNumber'), "' personas'" ]),
+               f'And({CHOOSING}, Not({BUILDING}))'),
         Scalar('info', f'{INFO}.GetMarriageOrBetrothal', PICKED, detail=INFO_DETAIL),
         # Sin pestañas de efectos: la ventana muestra vbox_character_interaction_effects_contents.
         *(s for s in parts.effects(PICKED) if s.key != 'effects_tab'),
@@ -91,14 +104,19 @@ CATEGORIES = (
         parts.cost(),
         parts.send(LABEL, PICKED),
     ), empty="Localize('NO_CHARACTERS_TO_SELECT')"),
+    Category('filters', "'Filtros de matrimonio'", (
+        Scalar('filter_heading', "'Filtros de matrimonio. Intro: seleccionar una opción.'"),
+        *controls.filters(LIST, FILTER_KEYS),
+        controls.reset_filters(LIST),
+    ), available=CHOOSING),
 )
-PICKED_JUMP = (f"Select_CString({PICKED}, 'elegido', 'eligiendo')", "'heading'")
+PICKED_JUMP = (f"Select_CString({PICKED}, 'elegido', 'eligiendo')", "'heading'", "'marriage'")
 SHEET = Sheet(
     **sheet_options(SPEC), root=M, root_widget='aac_marriage_sheet',
     identity=join([f'{W}.GetSendName', "'/'", f'UIntToString({W}.GetRecipient.GetID)']),
-    categories=CATEGORIES, tabs=(), fixed_count=1, notices=NOTICES, confirm=(parts.send_act(f'{M}.Send'),),
+    categories=CATEGORIES, tabs=(), fixed_count=len(CATEGORIES), notices=NOTICES, confirm=(parts.send_act(f'{M}.Send'),),
     jumps=(PICKED_JUMP,), confirm_ready=(PICKED, "'Elige antes con quién.'"))
-VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET),)
+VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET), 'aac_mg_inspecting')
 MARKERS = ('datacontext = "[MarriageInteractionWindow.GetBaseWindow]"',
            'datacontext = "[MatchmakerInteractionWindow.GetCharacterInteractionConfirmationWindow]"',
            'vbox_arrangement_interaction_send_offer = {', 'onclick = "[MarriageInfo.ToggleMatrilineal]"',
@@ -109,7 +127,18 @@ TEMPLATE_MARKERS = ('type vbox_arrangement_interaction_send_offer = ', f'onclick
 
 
 def adapt_window(source: str, session: str) -> str:
-    return main_tab_sheet.adapt_beating(source, SHEET, ROOT, MARKERS, session)
+    tree = parse(source)
+    # Durante la evaluación, Escape pertenece a la ficha lateral.
+    close = [b for b in tree.descendants() if b.get('onclick') == f'[{M}.Close]']
+    if len(close) != 1:
+        raise ValueError('Cierre nativo de matrimonio no reconocido.')
+    extra = [(close[0].closing, close[0].closing,
+              f'\n enabled = "[Not(And({SPEC.character_inspection}, {campaign_sheets.spec("character").raw}))]"\n')]
+    for state in tree.descendants():
+        if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
+            extra.append((state.closing, state.closing,
+                          '\n on_start = "[GetVariableSystem.Set(\'aac_mg_inspecting\', \'\')]"\n'))
+    return main_tab_sheet.adapt_beating(source, SHEET, ROOT, MARKERS, session, extra)
 
 
 def adapt_templates(source: str) -> str:
@@ -136,5 +165,8 @@ def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple
 def contract() -> dict[str, object]:
     return main_tab_sheet.contract(SPEC, SHEET, tab_source=None,
                                    shortcuts={'open': 'Intro (elegir candidato, alternar, cambiar un lado)',
+                                              'filters': 'Re/Av Pág: Filtros de matrimonio; Intro selecciona fe, cultura o alianza',
+                                              'sort': 'Intro: invertir orden u ordenar por Diplomacia, Marcial, Administración, Intriga, Aprendizaje',
+                                              'character': 'Alt+V: abrir ficha del candidato; Escape: volver a la misma fila',
                                               'confirm': 'Ctrl+Intro (enviar propuesta; el botón nativo cede Intro)',
                                               'close': 'Escape (nativo)'})

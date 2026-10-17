@@ -563,7 +563,7 @@ class RegistryTests(unittest.TestCase):
             return eval(expression[1:-1], {'__builtins__': {}}, {**env, 'IsDefaultGUIMode': values.pop('mode', False)})
         self.assertTrue(shown(root.get('visible'), mode=True))
         self.assertFalse(shown(root.get('visible')))
-        for flag in ('aac_wo_open', 'aac_dw_open', 'aac_cw_open'):
+        for flag in ('aac_wo_open', 'aac_dw_open', 'aac_cw_open', 'aac_tv_open', 'aac_vc_open', 'aac_te_open'):
             self.assertTrue(shown(root.get('visible'), **{flag: 'yes'}), flag)
             for block in natives:
                 self.assertFalse(shown(block.get('visible'), **{flag: 'yes'}), block.get('name'))
@@ -571,7 +571,8 @@ class RegistryTests(unittest.TestCase):
         # 0.4.2: llamar a la guerra e intervenir lo declaran desde el principio (decisión del jugador).
         # 0.4.3: el estilo de vida y el enfoque de educación también.
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.gui_mode],
-                         ['lifestyle', 'education_focus', 'declare_war', 'war_choice', 'war_overview'])
+                         ['transfer_vassal', 'vassal_contract', 'title_election', 'lifestyle', 'education_focus',
+                          'declare_war', 'war_choice', 'war_overview'])
 
     def test_windows_are_already_event_outputs(self):
         """Las dos ventanas ya las adapta la capa de eventos: no cambia el inventario del instalador."""

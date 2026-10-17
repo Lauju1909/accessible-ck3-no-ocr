@@ -1,0 +1,26 @@
+{
+  "session": "8c243686-61d2-4568-9fbd-4727b364ef18",
+  "candidate_names_observed": [
+    {
+      "utc": "2026-10-16T22:46:43Z",
+      "text": "Pr\u00edncipe Eadmund Haroldson de Inglaterra, 16 a\u00f1os, Tu hijo y Vasallo, opini\u00f3n -3. Puntos: 4. Tu candidatura."
+    },
+    {
+      "utc": "2026-10-16T22:46:48Z",
+      "text": "Pr\u00edncipe Godwine Haroldson de Inglaterra, 17 a\u00f1os, Tu heredero jugable, hijo y Jefe de esp\u00edas de Condesa Eadgifu, opini\u00f3n +60. Puntos: 0."
+    }
+  ],
+  "filter_cursors_observed": [
+    "filter_range_filter/0",
+    "filter_range_filter/1",
+    "filter_range_filter/2",
+    "filter_ruler_filter/0/f",
+    "filter_ruler_filter/0",
+    "filter_ruler_filter/1",
+    "filter_ruler_filter/2",
+    "filter_ruler_filter/3"
+  ],
+  "filter_messages": 0,
+  "player_report": "La tercera secci\u00f3n no anuncia nada al seleccionarla con P\u00e1gina abajo",
+  "new_fix": "Cabecera fija; contexto de filtro en padre y opciones en hijos; 13 pruebas espec\u00edficas, pendiente lector"
+}

@@ -80,6 +80,7 @@ class RowAction:
     person: str | None = None   # Intro abre la ficha F1 de este Character
     visible: str = YES
     detail: str = "''"
+    lazy: bool = False  # evita evaluar el texto de un hijo opcional sin su objeto (p. ej. elector sin candidato)
 
 
 @dataclass(frozen=True)
@@ -146,6 +147,8 @@ class Rows:
     # Con variantes: el productor de cada una cuelga de un contenedor visible solo con su condición (ver Scalar.lazy):
     # un dato que solo existe en una variante (el coste de prestigio de un edificio) no se evalúa en las demás.
     lazy: bool = False
+    # Alt+V abre la ficha sin ejecutar la selección de Intro; callbacks posteriores opcionales.
+    inspect: tuple[str, ...] | None = None
 
 
 class Custom:
@@ -345,6 +348,13 @@ class NestedRows(Custom):
             down = (marked(here, n + 1, 'f') if n + 1 < len(self.actions) else
                     f"Select_CString({has_children}, Concatenate({here}, '/0/f'), Concatenate({here}, '/next'))")
             up = marked(here, n - 1, 'b') if n else here
+            publication = s.publisher(session, f'{s.p}{key}_a{n}_publish', f'And({afocused}, {row.visible})',
+                                      'scalar', row.text, row.detail)
+            if row.lazy and row.visible != YES:
+                publication = f'''widget = {{ name = {s.p}{key}_a{n}_lazy size = {{ 1 1 }} alwaystransparent = yes
+                    visible = "[{row.visible}]"
+                    {publication}
+                }}'''
             fixed += (
                 s.button(f'{s.p}{key}_a{n}_up', '_up', nav(afocused), [(origin, mark), (cursor, up), *quiet]) +
                 s.button(f'{s.p}{key}_a{n}_down', '_down', nav(afocused), [(origin, mark), (cursor, down), *quiet]) +
@@ -354,8 +364,7 @@ class NestedRows(Custom):
                     (cursor, f'Select_CString({row.visible}, {mark}, {up})')]) +
                 intro(f'{s.p}{key}_a{n}_open', afocused, row.intro, row.person or False) +
                 s.ctrl_buttons(f'{s.p}{key}_a{n}_ctrl', afocused, row.ctrl) +
-                s.publisher(session, f'{s.p}{key}_a{n}_publish', f'And({afocused}, {row.visible})', 'scalar', row.text,
-                            row.detail))
+                publication)
             if row.visible != YES:
                 # Run 7cfbfa4b (0.3.7): tras despedir al médico, «Despedir a» siguió enfocado sin
                 # titular y se leyó «Despedir a.». Una acción que deja de verse pasa a la siguiente.
@@ -648,6 +657,8 @@ class Sheet:
             names += (self.v('said'), self.v('said_go'))
         if self.menu:
             names += (self.v('person_at'),)
+        if any(isinstance(s, Rows) and s.inspect is not None for s in self.segments):
+            names += (self.v('inspect_at'),)
         names += tuple(self.v(f'jump{n}') for n in range(len(self.jumps)))
         names += tuple(self.v(f'jump{n}_go') for n in range(len(self.jumps)))
         return names
@@ -979,6 +990,16 @@ class Sheet:
                     self.publisher(session, f'{self.p}{rows.key}_publish', focused, 'row', rows.text, rows.detail,
                                    INDEX, self.size(rows)))
         # Como en las listas nativas, el contexto de la persona va en un hijo de la fila.
+        if rows.inspect is not None:
+            following_actions = ''.join(f'\n onclick = "[{action}]"' for action in rows.inspect)
+            body += f'''button = {{ name = {self.p}{rows.key}_inspect size = {{ 1 1 }} alpha = 0
+                shortcut = _alt_v enabled = "[And({focused}, And({ALT_ONLY}, {PORTRAITS}))]"
+                onclick = "[DefaultOnCharacterClick(Character.GetID)]"{following_actions}
+            }}
+            widget = {{ name = {self.p}{rows.key}_inspect_person size = {{ 1 1 }} alwaystransparent = yes
+                visible = "[{focused}]"
+                {tick(self.p + rows.key + '_inspect_person', set_value(self.v('inspect_at'), self.g('cursor')))}
+            }}'''
         if rows.context:
             contexts = (rows.context,) if isinstance(rows.context, str) else rows.context
             bound = ' '.join(f'datacontext = "[{c}]"' for c in contexts)
@@ -1217,7 +1238,7 @@ class Sheet:
                         before=self.precompute('onclick')) +
             self.button(f'{self.p}next', 'zoom_in', f'And({self.live}, {PLAIN})', self.move(self.page('next'), notice="'category'"),
                         before=self.precompute('onclick')) +
-            self.button(f'{self.p}repeat', '_alt_v', f'And({self.live}, {ALT_ONLY})', moves) +
+            self.button(f'{self.p}repeat', '_alt_v', f'And({self.live}, And({ALT_ONLY}, {self.repeat_enabled()}))', moves) +
             self.button(f'{self.p}detail', '_shift_v', f'And({self.live}, {SHIFT_ONLY})',
                         [(self.v('notice'), "''"), (self.v('detail'), "'yes'"), (self.v('sig'), "''")]) +
             self.confirm_buttons() +
@@ -1231,6 +1252,11 @@ class Sheet:
         {keys}
         {self.segment_widgets(session)}
     }}'''
+
+    def repeat_enabled(self) -> str:
+        if any(isinstance(s, Rows) and s.inspect is not None for s in self.segments):
+            return f"Not(EqualTo_string({self.g('inspect_at')}, {self.g('cursor')}))"
+        return YES
 
     def confirm_buttons(self) -> str:
         buttons = self.ctrl_buttons(f'{self.p}confirm', self.live, self.confirm)

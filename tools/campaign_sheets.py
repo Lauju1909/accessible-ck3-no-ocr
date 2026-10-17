@@ -78,6 +78,8 @@ class SheetSpec:
     # todas las hojas, se oculta en los otros modos: mientras esta ventana está abierta se
     # mantiene visible (main_tab_sheet.keep_meta_info).
     gui_mode: bool = False
+    # Permite evaluar una ficha desde el diálogo sin cerrarlo ni olvidar su cursor.
+    character_inspection: str | None = None
 
     @property
     def tag(self) -> str:
@@ -154,8 +156,12 @@ class Registry:
         same = self.layer(sheet.layer)
         earlier = [s.raw for s in same[:same.index(sheet)]]
         # Las capas superiores (salvo el panel, que decide por aac_sg_top) la tapan.
-        above = [s.raw for s in self.sheets if s.layer != 'panel' and LAYERS.index(s.layer) > LAYERS.index(sheet.layer)]
+        above = [f'And({s.raw}, Not({s.character_inspection}))'
+                 if sheet.focus == 'character' and s.character_inspection else s.raw
+                 for s in self.sheets if s.layer != 'panel' and LAYERS.index(s.layer) > LAYERS.index(sheet.layer)]
         rest = f'Not({self.panel_top})'
+        if sheet.character_inspection:
+            rest = f'And(Not(And({sheet.character_inspection}, {self.spec("character").raw})), {rest})'
         if above:
             rest = f'And(Not({any_of(above)}), {rest})'
         if earlier:
@@ -228,12 +234,21 @@ SHEETS = (
     # 0.3.7: interacción genérica (514 de 558 interacciones, 87 pistas) y matrimonio. Se abren
     # con F1 o una pista debajo; su apertura es un latido (main_tab_sheet.beat) y su clase de
     # ventana, sin comprobar, no las bloquea.
+    SheetSpec('transfer_vassal', 'transfer_vassal_sheet', 'aac_tv_', 'AACTV1', 'aac_transfer_vassal_outbox',
+              "GetVariableSystem.HasValue('aac_tv_open', 'yes')", 'dialog', 'transfer_vassal_sheet',
+              'transfer_vassal_sheet', 'native-transfer-vassal-window/', yields=True, side='any', classes=ALL_CLASSES,
+              gui_mode=True),
+    SheetSpec('vassal_contract', 'vassal_contract_sheet', 'aac_vc_', 'AACVC1', 'aac_vassal_contract_outbox',
+              "GetVariableSystem.HasValue('aac_vc_open', 'yes')", 'dialog', 'vassal_contract_sheet',
+              'vassal_contract_sheet', 'native-vassal-contract-window/', yields=True, side='any', classes=ALL_CLASSES,
+              gui_mode=True),
     SheetSpec('interaction', 'interaction_sheet', 'aac_ia_', 'AACB1', 'aac_interaction_outbox',
               "GetVariableSystem.HasValue('aac_ia_open', 'yes')", 'dialog', 'interaction_sheet', 'interaction_sheet',
               'native-interaction-window/', yields=True, side='any', classes=CLASSES),
     SheetSpec('marriage', 'marriage_sheet', 'aac_mg_', 'AACH1', 'aac_marriage_outbox',
               "GetVariableSystem.HasValue('aac_mg_open', 'yes')", 'dialog', 'marriage_sheet', 'marriage_sheet',
-              'native-marriage-window/', yields=True, side='any', classes=CLASSES),
+              'native-marriage-window/', yields=True, side='any', classes=CLASSES,
+              character_inspection="GetVariableSystem.HasValue('aac_mg_inspecting', 'yes')"),
     # 0.3.8: menú de interacciones de un personaje (Mayús+Intro). Sonda de la sesión 438c4dd5:
     # no activa ninguna clase de ventana; su apertura es un latido en la raíz.
     SheetSpec('interaction_menu', 'interaction_menu_sheet', 'aac_im_', 'AACJ1', 'aac_interaction_menu_outbox',
@@ -257,6 +272,10 @@ SHEETS = (
     # (van antes que ella). Sonda AACZ1 (17 de octubre de 2026): los legados activan solo IsLeftWindowOpen y no cambian el
     # modo, aunque ocupan toda la pantalla; la aspiración y la historia, sin comprobar (se declaran todas las clases). La
     # historia de relación no tiene _show/_hide propios: latido.
+    SheetSpec('title_election', 'title_election_sheet', 'aac_te_', 'AACTE1', 'aac_title_election_outbox',
+              "GetVariableSystem.HasValue('aac_te_open', 'yes')", 'dialog', 'title_election_sheet',
+              'title_election_sheet', 'native-title-election-window/', yields=True, side='any', classes=ALL_CLASSES,
+              gui_mode=True),
     SheetSpec('legacy', 'legacy_sheet', 'aac_lg_', 'AACLG1', 'aac_legacy_outbox',
               "GetVariableSystem.HasValue('aac_lg_open', 'yes')", 'dialog', 'legacy_sheet', 'legacy_sheet',
               'native-legacy-window/', yields=True, side='any'),

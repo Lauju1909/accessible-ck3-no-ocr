@@ -7,14 +7,14 @@ $gameRoot = Join-Path $root 'game'
 [IO.Directory]::CreateDirectory($localTools) | Out-Null
 [IO.Directory]::CreateDirectory((Join-Path $gameRoot 'launcher')) | Out-Null
 [IO.Directory]::CreateDirectory((Join-Path $gameRoot 'binaries')) | Out-Null
-foreach ($name in @('dev-start.ps1','dev-common.ps1','dev-logs.ps1','launch_manifest.py')) {
+foreach ($name in @('dev-start.ps1','dev-common.ps1','dev-logs.ps1','launch_manifest.py','event_contract.json')) {
     Copy-Item -LiteralPath (Join-Path $ToolsRoot $name) -Destination $localTools
 }
 # Un instalador trampa demuestra que el arranque no intenta instalar.
 [IO.File]::WriteAllText((Join-Path $localTools 'dev-install.ps1'), 'throw "No debe instalar"')
 $env:AAC_LAUNCH_TEST_ROOT = $root
 $mocks = @'
-function Get-Process { if (Test-Path (Join-Path $env:AAC_LAUNCH_TEST_ROOT 'running')) { return @{Id=123} } }
+function Get-Process { if (Test-Path (Join-Path $env:AAC_LAUNCH_TEST_ROOT 'running')) { return @{Id=123;HandleCount=1} } }
 function Start-Process {
     param($FilePath,$ArgumentList,$WorkingDirectory,[switch]$PassThru,$WindowStyle,$RedirectStandardError)
     Add-Content -LiteralPath (Join-Path $env:AAC_LAUNCH_TEST_ROOT 'launches.txt') -Value $FilePath

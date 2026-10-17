@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$GameRoot = 'C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
+    [string]$GameRoot,
     [string]$UserDir,
     [switch]$CollectionProbe,
     [switch]$CharacterProbe
@@ -8,6 +8,8 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/dev-common.ps1"
 try {
     if (Get-RunningCk3) { throw 'Cierra CK3 antes de instalar o actualizar. No se cerrará automáticamente.' }
+    $GameRoot = Resolve-DevGameRoot $GameRoot
+    Write-Output "Carpeta de CK3: $GameRoot"
     $UserDir = Resolve-DevPreferredUserDir $UserDir
     $repo = Split-Path $PSScriptRoot -Parent
     $payload = Join-Path $repo ('out/dev-builds/' + [Guid]::NewGuid().ToString())

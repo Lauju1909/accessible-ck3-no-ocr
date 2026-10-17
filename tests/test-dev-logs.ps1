@@ -8,7 +8,7 @@ $script:gameRunning = $false
 # Solo se simula el guard de procesos; las operaciones de archivos son reales,
 # en un perfil desechable. No se cierra ni arranca un CK3 del usuario.
 function Get-Process([string]$Name, [string]$ErrorAction) {
-    if ($script:gameRunning) { return [pscustomobject]@{ Id=999; ProcessName='ck3' } }
+    if ($script:gameRunning) { return [pscustomobject]@{ Id=999; ProcessName='ck3'; HandleCount=1 } }
 }
 function Assert-True($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
 function Assert-Throws([scriptblock]$Action) {
