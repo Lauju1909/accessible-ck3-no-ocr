@@ -116,6 +116,13 @@ class InteractionTests(unittest.TestCase):
                 f'{W}.GetEffectsDescription.GetDisplayedEffects.GetMainEffect.GetOtherEffects': 'InteractionOtherEffect'}
     DATACONTEXTS = {'CharacterListItem.GetCharacter': 'Character'}
 
+    @staticmethod
+    def suitor(name, ident, **values):
+        base = dict(IsDeadAndValid=False, GetHealth=5, GetHealthInfo='Salud: Normal', HasDynasty=True, GetRite=Obj(Self='rito'),
+                    GetHouse=Obj(GetBaseNameNoTooltip='Carthaigh'), GetRelationToString=lambda other: 'Cortesano',
+                    GetFaith=Obj(GetNameNoTooltip='Católica'), GetCulture=Obj(GetNameNoTooltip='Noruega'))
+        return candidate(name, ident, **{**base, **values})
+
     def setUp(self):
         self.log = log = []
         self.picked, self.tab = False, 'accept'
@@ -249,8 +256,41 @@ class InteractionTests(unittest.TestCase):
 class MarriageTests(unittest.TestCase):
     M = 'MatchmakerInteractionWindow'
     CONTEXTS = {f'{M}.GetCharacterList.GetList': 'CharacterListItem', f'{W}.GetOptionItems': 'OptionItem',
-                f'{W}.GetEffectsDescription.GetDisplayedEffects.GetMainEffect.GetOtherEffects': 'InteractionOtherEffect'}
-    DATACONTEXTS = {'CharacterListItem.GetCharacter': 'Character'}
+                f'{W}.GetEffectsDescription.GetDisplayedEffects.GetMainEffect.GetOtherEffects': 'InteractionOtherEffect',
+                'MarriageInteractionWindow.GetMarriageInfo.GetBaseOffer.GetInheritableTraitItems': 'MatchmakerTraitInfo',
+                'MarriageInteractionWindow.GetMarriageInfo.GetAllianceItems': 'AllianceInfo',
+                'CharacterListItem.GetTraits': 'Trait', 'CharacterListItem.GetOtherCharacterItems': 'Character',
+                "GetNullCharacterDataModel('(int32)2')": 'Character'}
+    DATACONTEXTS = {'CharacterListItem.GetCharacter': 'Character', 'MatchmakerTraitInfo.GetTrait': 'Trait',
+                    'MatchmakerTraitInfo.GetCharacter': 'Character', 'AllianceInfo.GetCharacter': 'Character',
+                    'AllianceInfo.GetMilitaryInfo': 'GuiMilitaryStrength',
+                    'MarriageInteractionWindow.GetMarriageInfo': 'MarriageInfo'}
+
+    @staticmethod
+    def suitor(name, ident, **values):
+        base = dict(IsDeadAndValid=False, GetHealth=5, GetHealthInfo='Salud: Normal', HasDynasty=True, GetRite=Obj(Self='rito'),
+                    GetHouse=Obj(GetBaseNameNoTooltip='Carthaigh'), GetRelationToString=lambda other: 'Cortesano',
+                    GetFaith=Obj(GetNameNoTooltip='Católica'), GetCulture=Obj(GetNameNoTooltip='Noruega'))
+        return candidate(name, ident, **{**base, **values})
+
+    def read_lists(self):
+        """Un pase de los lectores de rasgos y aliados: reinicio, un elemento tras otro y cierre."""
+        for stage in ('_reset', '_row', '_complete'):
+            for block, context in self.h.live():
+                for state in block.children:
+                    if state.kind == 'state' and (state.get('name') or '') in {p + stage for p in ('aac_mg_t', 'aac_mg_a')}:
+                        self.h.execute(state, **context)
+
+    def speak_list(self, shortcut=None, **modifiers):
+        """Como speak, pero deja trabajar a los lectores de listas hasta que la fila se publica."""
+        if shortcut:
+            self.h.press(shortcut, **modifiers)
+        for _ in range(4):
+            item = self.h.publish()
+            if item:
+                return item.speech
+            self.read_lists()
+        return None
 
     def setUp(self):
         self.log = log = []
@@ -260,9 +300,13 @@ class MarriageTests(unittest.TestCase):
         other = candidate('Bjorn', 2, IsPlayer=False)
         self.chosen = Obj(IsValid=False)
         faith = Obj(GetNameNoTooltip='Católica')
-        ylva = candidate('Ylva', 3, GetFaith=faith, GetCulture=Obj(GetNameNoTooltip='Noruega'), GetMilitaryStrengthText='1200')
+        ylva = self.suitor('Ylva', 3, GetFaith=faith, GetCulture=Obj(GetNameNoTooltip='Noruega'), GetMilitaryStrengthText='1200')
         items = [listed(ylva, log)]
-        items[0].__dict__['GetOtherCharacterItems'] = [Obj()]
+        ally = candidate('Svend', 9, GetMilitaryStrengthText='1116', GetRelationToString=lambda other: '', GetOpinionOf=lambda other: 12)
+        trait = Obj(IsValid=True, GetNameNoTooltipWithDefault=lambda c: 'Valiente',
+                    GetFullDescription=lambda c, r: 'Pierde menos estrés al luchar')
+        items[0].__dict__['GetOtherCharacterItems'] = [ally]
+        items[0].__dict__['GetTraits'] = [trait]
         self.ciw = interaction_window(self, me, other, [], [], log, name='Concertar matrimonio')
         son = candidate('Énna', 5)
 
@@ -293,14 +337,27 @@ class MarriageTests(unittest.TestCase):
                                      CanChangeRecipientCharacter=True, CanRevertRecipientCharacter=False,
                                      GetCharacterList=self.selection, log=log,
                                      actions={'Send': ('propose',), 'OnChangeOrRevertRecipientCharacter': ('change',)})
+        ylva.__dict__['GetShortUINameNoTooltip'] = 'Ylva'
+        son.__dict__['GetShortUINameNoTooltip'] = 'Énna'
+        self.offer = Obj(GetChanceOfChildrenDesc='Hijos probables', GetChanceOfChildrenTooltip='Fertilidad media',
+                         HasInbreedingRisk=False, GetInbreedingDesc='Riesgo de consanguinidad', IsSameSex=False,
+                         GetChildrensHouse='Los hijos nacerán en la casa Carthaigh', GetActorPrestige=0,
+                         GetRecipientPrestige=300, GetActorPrestigeDesc='Sin prestigio', GetRecipientPrestigeDesc='Dote',
+                         HasInheritableTraits=True,
+                         GetInheritableTraitItems=[Obj(GetTrait=Obj(GetNameNoTooltipWithDefault=lambda c: 'Fuerte'),
+                                                       GetCharacter=ylva, IsGuaranteed=True, CanUpgrade=False,
+                                                       GetInheritanceInfo='Hereda de Ylva')])
         self.info = Logged(IsMatrilineal=False, IsGrandWeddingPromise=False, IsGrandWeddingPromiseValid=False,
                            GetGrandWeddingPromiseDesc='Necesitas un salón', GetMarriageOrBetrothal='Matrimonio',
-                           GetMatrilinealDesc='', GetBaseOffer=Obj(GetChanceOfChildrenDesc='Hijos probables',
-                                                                   HasInbreedingRisk=False, GetInbreedingDesc=''),
+                           GetMatrilinealDesc='', GetBaseOffer=self.offer, HasAlliances=True, HasHouseRelationChange=True,
+                           GetHouseRelationChange=0.1, GetSecondaryActorHouse=Obj(GetName='Carthaigh'),
+                           GetSecondaryRecipientHouse=Obj(GetName='Dál Fiatach'), GetNewHouseRelationLevel=Obj(GetName='Neutral'),
+                           GetAllianceItems=[Obj(GetCharacter=candidate('Svend', 9), GetMilitaryInfo=Obj(
+                               GetTargetTotal=655, GetRatioName='similar'))],
                            log=log, actions={'ToggleMatrilineal': ('matrilineal',)})
         marriage = Obj(GetMarriageInfo=self.info, GetPrompt='Elige pareja para Énna')
         self.h = harness(self, mg, self.CONTEXTS, self.DATACONTEXTS, **{W: self.ciw, self.M: self.matchmaker},
-                         MarriageInteractionWindow=marriage, HasDlcFeature=lambda key: True,
+                         MarriageInteractionWindow=marriage, HasDlcFeature=lambda key: True, ObjectsEqual=lambda a, b: a is b,
                          GetNullCharacterDataModel=lambda count: [Obj(IsValid=False)] * number(count), **environment((), []))
         self.h.datacontexts[mg.LIST] = 'CharacterSelectionList'
         for key in mg.FILTER_KEYS:
@@ -313,7 +370,9 @@ class MarriageTests(unittest.TestCase):
         h = self.h
         h.claim()
         self.assertEqual(h.speak(), 'Concertar matrimonio, a Bjorn.')
-        self.assertEqual(h.speak('_down'), 'Tu lado: Énna.')
+        self.assertEqual(h.speak('_down'), 'Remitente: Harold.')
+        self.assertEqual(h.speak('_down'), 'Receptor: Bjorn, opinión +5.')
+        self.assertEqual(h.speak('_down'), 'Tu lado: Énna, opinión +5.')
         self.assertEqual(h.speak('_down'), 'MARRIAGE_MATRILINEAL_TOGGLE, desactivado.')
         h.press('confirm')
         self.assertEqual(self.log, [('matrilineal',)])
@@ -328,18 +387,38 @@ class MarriageTests(unittest.TestCase):
         self.assertIn('Invertir orden', h.speak('_down'))
         for _ in range(5):
             self.assertIn('Ordenar por', h.speak('_down'))
-        self.assertEqual(h.speak('_down'), 'Ylva, 28 años, Cortesano, opinión +5, alianza posible.')
-        self.assertEqual(h.speak('_shift_v', IsShiftDown=True).split('. Fe: ')[1],
-                         'Católica. Cultura: Noruega. Fuerza militar: 1200')
+        self.assertEqual(h.speak('_down'), 'Ylva, 28 años, Cortesano, salud normal, opinión +5.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Cortesano tuyo. Salud 5,0: Salud: Normal')
+        # Fila 2: habilidades y rasgos (el lector de la lista espera a terminar); Mayús+V: la descripción de cada rasgo.
+        self.assertEqual(self.speak_list('_down'), 'game_concept_diplomacy 12, game_concept_martial 9, '
+                         'game_concept_stewardship 1, game_concept_intrigue 5, game_concept_learning 15, '
+                         'game_concept_prowess 3. Rasgos: Valiente.')
+        self.assertEqual(self.speak_list('_shift_v', IsShiftDown=True), 'Valiente. Pierde menos estrés al luchar')
+        # Fila 3: fe, cultura, casa y alianza posible; Mayús+V: cada aliado con su fuerza militar.
+        self.assertEqual(self.speak_list('_down'), 'Fe: Católica. Cultura: Noruega. Casa: Carthaigh. Alianza posible.')
+        self.assertEqual(self.speak_list('_shift_v', IsShiftDown=True), 'Aliados posibles: Svend, fuerza militar 1116, opinión +12')
         h.press('confirm')
         self.assertEqual(self.log[-1], ('pick', 'Ylva'))
         self.picked = True
         h.settle()
         self.assertTrue(h.publish().speech.endswith('Concertar matrimonio, a Bjorn.'))
-        self.assertEqual(h.speak('_down'), 'Tu lado: Énna.')
-        self.assertEqual(h.speak('_down'), 'Otro lado: Ylva. Intro: cambiar.')
+        self.assertEqual(h.speak('_down'), 'Remitente: Harold.')
+        self.assertEqual(h.speak('_down'), 'Receptor: Bjorn, opinión +5.')
+        self.assertEqual(h.speak('_down'), 'Tu lado: Énna, opinión +5.')
+        self.assertEqual(h.speak('_down'), 'Otro lado: Ylva, opinión +5. Intro: cambiar.')
+        self.assertEqual(h.speak('_down'), 'Énna consigue: 0 de prestigio.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Sin prestigio')
+        self.assertEqual(h.speak('_down'), 'Ylva consigue: +300 de prestigio.')
         self.assertEqual(h.speak('_down'), 'Matrimonio.')
-        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Hijos probables')
+        self.assertEqual(h.speak('_down'), 'Los hijos nacerán en la casa Carthaigh.')
+        self.assertEqual(h.speak('_down'), 'Hijos probables.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Fertilidad media')
+        self.assertEqual(h.speak('_down'), 'INHERITABLE_TRAITS.')
+        self.assertEqual(h.speak('_down'), 'Fuerte, garantizado.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Hereda de Ylva')
+        self.assertEqual(h.speak('_down'), 'Alianzas.')
+        self.assertEqual(h.speak('_down'), 'Svend, 655 similar.')
+        self.assertEqual(h.speak('_down'), 'La relación de casa Carthaigh-Dál Fiatach mejorará un +10% (Neutral).')
         self.assertEqual(h.speak('_down'), 'Sobre ti: +10 de prestigio.')
         for _ in range(4):
             h.speak('_down')
@@ -409,8 +488,10 @@ class MarriageTests(unittest.TestCase):
 
     def test_alt_v_inspects_second_candidate_and_escape_restores_same_row(self):
         h = self.h
-        second = candidate('Agnès', 44)
-        self.selection.GetList.append(listed(second, self.log))
+        second = self.suitor('Agnès', 44)
+        item = listed(second, self.log)
+        item.__dict__.update(GetOtherCharacterItems=[], GetTraits=[])
+        self.selection.GetList.append(item)
         def open_character(ident):
             self.log.append(('inspect', ident))
             h.e.values['aac_cs_open'] = 'yes'
@@ -446,6 +527,43 @@ class MarriageTests(unittest.TestCase):
         self.assertTrue(h.evaluate(close.get('enabled')))
         h.press('confirm')
         self.assertEqual(self.log[-1], ('pick', 'Agnès'))
+
+    def test_candidate_lines_choose_and_inspect_from_any_line(self):
+        h = self.h
+        second = self.suitor('Agnès', 44, HasDynasty=False)
+        item = listed(second, self.log)
+        item.__dict__.update(GetOtherCharacterItems=[], GetTraits=[])
+        self.selection.GetList.append(item)
+        def open_character(ident):
+            self.log.append(('inspect', ident))
+            h.e.values['aac_cs_open'] = 'yes'
+        h.e.environment['DefaultOnCharacterClick'] = open_character
+        h.claim()
+        # Sin casa ni aliados, la fila 3 solo dice fe y cultura.
+        h.e.values.update(aac_mg_cursor='candidates/1/1', aac_mg_candidates_g='1', aac_mg_sig='')
+        self.assertEqual(self.speak_list(), 'Fe: Católica. Cultura: Noruega.')
+        self.assertEqual(self.speak_list('_shift_v', IsShiftDown=True), 'Aliados posibles: ninguno')
+        h.press('confirm')
+        self.assertEqual(self.log[-1], ('pick', 'Agnès'))
+        self.assertEqual(h.announce(), 'Elegido: Agnès.')
+        # Sin rasgos, la fila 2 lo dice y Alt+V abre la ficha sin elegir.
+        h.e.values.update(aac_mg_cursor='candidates/1/0', aac_mg_sig='', aac_mg_detail='')
+        self.assertTrue(self.speak_list().endswith('Rasgos: ninguno.'))
+        self.log.clear()
+        h.settle()
+        h.press('_alt_v', IsAltDown=True)
+        self.assertEqual(self.log, [('inspect', 44)])
+        h.e.values['aac_cs_open'] = ''
+
+    def test_trait_reader_times_out_instead_of_staying_mute(self):
+        h = self.h
+        h.claim()
+        h.e.values.update(aac_mg_cursor='candidates/0/0', aac_mg_candidates_g='0', aac_mg_sig='')
+        h.settle()
+        self.assertIsNone(h.publish())
+        self.read_lists()
+        h.e.values['aac_mg_t_state'] = 'error'
+        self.assertTrue(h.publish().speech.endswith('Rasgos: no se pudieron leer.'))
 
     def test_loading_does_not_allow_choosing_stale_candidates(self):
         self.selection.IsBuildingList = True

@@ -1,3 +1,21 @@
+## Estado: 0.5.12 experimental, candidatos de matrimonio en tres filas
+
+Cada candidato de la lista de matrimonio se lee ahora en tres filas siempre desplegadas (`NestedRows`): nombre, edad, relación, salud y
+opinión; habilidades y rasgos; fe, cultura, casa y «alianza posible», con los aliados (nombre, fuerza militar, relación y opinión)
+en Mayús+V. Se corrige además la «Fuerza militar: 0»: la cifra de la ventana es la del aliado, no la del candidato. Intro elige y Alt+V
+abre la ficha desde cualquier línea. `list_text.py` recorre las listas (rasgos y aliados) solo para el candidato enfocado.
+Detalle y pendientes en [matrimonio-candidatos-0.5.12.md](docs/matrimonio-candidatos-0.5.12.md). **Confirmado por el registro** (sesión 7aabd3ea): filas, rasgos y aliados con la fuerza de la pantalla, sin errores de script. Corregidos
+sin repetir la prueba: salud corta (umbrales del juego sobre `GetHealth`) y relación entre casas (sin `Localize`). **Pendiente**: repetir.
+
+## Estado: 0.5.11 experimental, concertar matrimonio completo
+
+La hoja de concertar matrimonio (`marriage_sheet.py`) leía solo parte de la ventana. Con la pareja elegida añade, en el orden de la
+ventana: remitente y receptor con su opinión, opinión de cada cónyuge, prestigio de cada lado, la casa de los hijos, la descendencia
+y la consanguinidad como filas propias (antes en Mayús+V), rasgos congénitos, alianzas con su fuerza militar, «sin alianzas» y el
+cambio de relación entre casas. `prestige` pasa a `interaction_parts.py`. Detalle y tabla en
+[matrimonio-0.5.11.md](docs/matrimonio-0.5.11.md). **Comprobado técnicamente** (`MarriageTests`, `test_proposals_memories`);
+**pendiente del jugador**: abrir la ventana, elegir pareja y revisar `reader.jsonl` y `error.log` (textos de rasgos y de relación entre casas).
+
 ## Estado: 0.5.10.1 experimental, corrección del crash al abrir la mansión
 
 El crash al abrir Residencia (0.5.10: run a6ee61cf, 22:12; primer intento de 0.5.10.1: 22:28, ambos C0000005 sin ningún AACDM1) tenía una causa más profunda que la primera corrección. Un widget oculto **ejecuta igualmente su ciclo al crearse** (`trigger_on_create`, ver CLAUDE.md): los lectores de `domicile_guard.ScopedSheet` colgaban de contenedores con `visible`, pero su primer ciclo consultaba `GetSelectedBuildingSlot`, el árbol y la vista previa antes de que existieran. `guarded()` sustituye ahora `trigger_on_create` por `trigger_when = "[<primer predicado>]"` (solo variables de la GUI; `_show` reanuda el ciclo). Prueba estática `test_no_cycle_with_selection_queries_starts_on_creation` (falla sin el cambio).

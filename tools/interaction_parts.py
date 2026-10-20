@@ -16,7 +16,7 @@ opciones (usar anzuelo, gran boda…) se alternan con Intro.
 from __future__ import annotations
 
 import character_list
-from gui_expr import YES, signed
+from gui_expr import YES, signed, tenths, whole
 from sheet_engine import Act, NestedRows, Rows, Scalar
 from shortcut_diagnostics import join
 
@@ -31,6 +31,17 @@ def name(character: str) -> str:
 
 def optional(condition: str, text: str) -> str:
     return f"Select_CString({condition}, {text}, '')"
+
+
+def prestige(character: str, value: str) -> str:
+    """MARRIAGE_PRESTIGE_DESC_OUR y _THEIR («X consigue: +50 de prestigio»), montados con sus funciones.
+
+    El valor es CFixedPoint con el formato nativo |+0: entero redondeado con signo.
+    """
+    return join([f"Select_CString({character}.IsLocalPlayer, 'Tú', {character}.GetShortUINameNoTooltip)",
+                 f"Select_CString({character}.IsLocalPlayer, ' consigues: ', ' consigue: ')",
+                 f"Select_CString(GreaterThan_int32({tenths(value)}, '(int32)4'), '+', '')", whole(value),
+                 "' de prestigio'"])
 
 
 def heading(window: str = W) -> Scalar:

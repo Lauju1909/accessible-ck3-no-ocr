@@ -15,7 +15,6 @@ import campaign_sheets
 import interaction_parts as parts
 import main_tab_sheet
 import proposal_parts as pp
-from gui_expr import tenths, whole
 from sheet_engine import Category, Scalar, Sheet, sheet_options
 from shortcut_diagnostics import join
 
@@ -31,15 +30,7 @@ INFO_DETAIL = join([parts.optional(f"Not(EqualTo_string({MATRILINEAL_DESC}, ''))
                     parts.optional(f'{OFFER}.HasInbreedingRisk', join(["'. '", f'{OFFER}.GetInbreedingDesc']))])
 
 
-def prestige(character: str, value: str) -> str:
-    """MARRIAGE_PRESTIGE_DESC_OUR y _THEIR («X consigue: +50 de prestigio»), montados con sus funciones.
-
-    El valor es CFixedPoint con el formato nativo |+0: entero redondeado con signo.
-    """
-    return join([f"Select_CString({character}.IsLocalPlayer, 'Tú', {character}.GetShortUINameNoTooltip)",
-                 f"Select_CString({character}.IsLocalPlayer, ' consigues: ', ' consigue: ')",
-                 f"Select_CString(GreaterThan_int32({tenths(value)}, '(int32)4'), '+', '')", whole(value),
-                 "' de prestigio'"])
+prestige = parts.prestige
 
 
 CATEGORIES = (

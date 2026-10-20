@@ -1,4 +1,19 @@
-# Alfred's Accessible CK3 — 0.5.10.1 experimental
+# Alfred's Accessible CK3 — 0.5.12 experimental
+
+## 0.5.12: candidatos de matrimonio en tres filas
+
+En **concertar matrimonio**, cada candidato se lee en tres filas, como en la ventana: nombre, edad, salud y opinión; habilidades y
+rasgos; fe, cultura, casa y si hay alianza posible. **Mayús+V** en la tercera da los aliados con su fuerza militar (antes se decía
+«Fuerza militar: 0», que era la del candidato). **Intro** elige y **Alt+V** abre la ficha desde cualquier línea. Pendiente de
+confirmar en el juego. Detalles en [matrimonio-candidatos-0.5.12.md](docs/matrimonio-candidatos-0.5.12.md).
+
+## 0.5.11: concertar matrimonio, lectura completa
+
+Con la pareja elegida, la ventana de **concertar matrimonio** ahora se lee entera y en el orden de la pantalla: remitente y receptor,
+los dos cónyuges con su opinión, el prestigio que gana cada lado, la casa de los hijos, la descendencia, los rasgos congénitos,
+las alianzas con su fuerza militar (**Intro** abre la ficha del aliado) y el cambio de relación entre casas. **Mayús+V** da el
+desglose del prestigio, de la descendencia y de cada rasgo. Pendiente de confirmar en el juego.
+Detalles en [matrimonio-0.5.11.md](docs/matrimonio-0.5.11.md).
 
 ## 0.5.10.1: mansión (domicilio) accesible
 

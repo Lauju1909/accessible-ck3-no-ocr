@@ -14,6 +14,7 @@ HUD; el pulso rápido es ligero y el cálculo por categoría va en un ciclo de
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -202,7 +203,8 @@ class NestedRows(Custom):
                  child_action: str | Act | None = None, person: bool = False, child_person: bool = False,
                  notice: str | None = None, numbered: bool = True, actions: tuple[RowAction, ...] = (),
                  ctrl: tuple[Act, ...] = (), child_ctrl: tuple[Act, ...] = (),
-                 child_variants: tuple[Variant, ...] = (), available: str = YES) -> None:
+                 child_variants: tuple[Variant, ...] = (), available: str = YES,
+                 inspect: tuple[str, ...] | None = None, unfolded: 'str | Callable[[Sheet], str]' = '') -> None:
         if '/' in key or ':' in key:
             raise ValueError('Clave de lista con separadores.')
         if sum(map(bool, (toggle, action, person))) > 1 or (child_action and child_person):
@@ -221,6 +223,10 @@ class NestedRows(Custom):
         self.child_variants = child_variants
         # 0.3.7: la lista entera solo existe con esta condición (opciones del matrimonio sin pareja).
         self.available = available
+        # 0.5.12: Alt+V sobre el padre y sobre cada hijo (candidatos de matrimonio en tres filas).
+        self.inspect = inspect
+        # 0.5.12: widgets extra dentro del padre desplegado (los lectores de listas que solo existen con el padre enfocado).
+        self.unfolded = unfolded
         if child_variants and (child_action or child_person or child_text != "''"):
             raise ValueError('Variantes de hijo junto a un hijo único.')
         self.toggled_text = toggled_text or TOGGLED_STATE.format(expanded or YES)
@@ -338,6 +344,7 @@ class NestedRows(Custom):
                 (cursor, f'Select_CString({more(self.model)}, {following}, {onward})')]) +
             intro(f'{s.p}{key}_open', focused, self.action, self.person, self.toggle) +
             s.ctrl_buttons(f'{s.p}{key}_ctrl', focused, self.ctrl) +
+            (s.inspect_widgets(f'{s.p}{key}_inspect', focused, self.inspect) if self.inspect is not None else '') +
             s.publisher(session, f'{s.p}{key}_publish', focused, kind, text, self.detail, *ordinal(self.model)))
 
         # --- acciones fijas del padre desplegado (INDEX sigue siendo el padre) ---
@@ -415,14 +422,17 @@ class NestedRows(Custom):
                          s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl) +
                          s.publisher(session, f'{s.p}{key}_child_publish', cfocused, kind, self.child_text, self.child_detail,
                                      *ordinal(self.children)))
+        if self.inspect is not None:
+            children += s.inspect_widgets(f'{s.p}{key}_child_inspect', cfocused, self.inspect)
         if self.child_context:
             children = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{self.child_context}]"
                 {children}
             }}'''
+        extra = self.unfolded(s) if callable(self.unfolded) else self.unfolded
         # La poda va en un widget propio, sin datamodel: así INDEX es el del padre.
         parent += f'''widget = {{ name = {s.p}{key}_unfolded size = {{ 1 1 }} alwaystransparent = yes
             visible = "[And(EqualTo_string({get(g)}, {i}), {shown})]"
-            {fixed}widget = {{ name = {s.p}{key}_children size = {{ 1 1 }} alwaystransparent = yes
+            {fixed}{extra}widget = {{ name = {s.p}{key}_children size = {{ 1 1 }} alwaystransparent = yes
                 datamodel = "[{self.children}]"
                 item = {{ widget = {{ name = {s.p}{key}_child size = {{ 1 1 }} alwaystransparent = yes
                     {children}
@@ -657,7 +667,7 @@ class Sheet:
             names += (self.v('said'), self.v('said_go'))
         if self.menu:
             names += (self.v('person_at'),)
-        if any(isinstance(s, Rows) and s.inspect is not None for s in self.segments):
+        if self.has_inspect():
             names += (self.v('inspect_at'),)
         names += tuple(self.v(f'jump{n}') for n in range(len(self.jumps)))
         names += tuple(self.v(f'jump{n}_go') for n in range(len(self.jumps)))
@@ -950,6 +960,25 @@ class Sheet:
     def ctrl_buttons(self, name: str, focused: str, acts: tuple[Act, ...]) -> str:
         return self.act_buttons(name, focused, acts, ctrl=True)
 
+    def inspect_widgets(self, name: str, focused: str, actions: tuple[str, ...]) -> str:
+        """Alt+V abre la ficha del Character del contexto sin ejecutar la selección de Intro (0.5.9).
+
+        0.5.12: común a Rows y NestedRows. <name>_person anota el cursor donde se abrió, para que
+        la repetición (Alt+V) ceda mientras la ficha está abierta.
+        """
+        following_actions = ''.join(f'\n onclick = "[{action}]"' for action in actions)
+        return f'''button = {{ name = {name} size = {{ 1 1 }} alpha = 0
+                shortcut = _alt_v enabled = "[And({focused}, And({ALT_ONLY}, {PORTRAITS}))]"
+                onclick = "[DefaultOnCharacterClick(Character.GetID)]"{following_actions}
+            }}
+            widget = {{ name = {name}_person size = {{ 1 1 }} alwaystransparent = yes
+                visible = "[{focused}]"
+                {tick(name + '_person', set_value(self.v('inspect_at'), self.g('cursor')))}
+            }}'''
+
+    def has_inspect(self) -> bool:
+        return any(isinstance(s, (Rows, NestedRows)) and s.inspect is not None for s in self.segments)
+
     def row_widgets(self, session: str, rows: Rows) -> str:
         category = self.category_of(rows.key)
         row = f"Concatenate('{rows.key}/', IntToString({INDEX}))"
@@ -991,15 +1020,7 @@ class Sheet:
                                    INDEX, self.size(rows)))
         # Como en las listas nativas, el contexto de la persona va en un hijo de la fila.
         if rows.inspect is not None:
-            following_actions = ''.join(f'\n onclick = "[{action}]"' for action in rows.inspect)
-            body += f'''button = {{ name = {self.p}{rows.key}_inspect size = {{ 1 1 }} alpha = 0
-                shortcut = _alt_v enabled = "[And({focused}, And({ALT_ONLY}, {PORTRAITS}))]"
-                onclick = "[DefaultOnCharacterClick(Character.GetID)]"{following_actions}
-            }}
-            widget = {{ name = {self.p}{rows.key}_inspect_person size = {{ 1 1 }} alwaystransparent = yes
-                visible = "[{focused}]"
-                {tick(self.p + rows.key + '_inspect_person', set_value(self.v('inspect_at'), self.g('cursor')))}
-            }}'''
+            body += self.inspect_widgets(f'{self.p}{rows.key}_inspect', focused, rows.inspect)
         if rows.context:
             contexts = (rows.context,) if isinstance(rows.context, str) else rows.context
             bound = ' '.join(f'datacontext = "[{c}]"' for c in contexts)
@@ -1254,7 +1275,7 @@ class Sheet:
     }}'''
 
     def repeat_enabled(self) -> str:
-        if any(isinstance(s, Rows) and s.inspect is not None for s in self.segments):
+        if self.has_inspect():
             return f"Not(EqualTo_string({self.g('inspect_at')}, {self.g('cursor')}))"
         return YES
 
