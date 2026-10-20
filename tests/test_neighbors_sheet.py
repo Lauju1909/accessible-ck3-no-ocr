@@ -353,7 +353,7 @@ class GenerationTests(unittest.TestCase):
             manifest = json.loads((output / 'aac-manifest.json').read_text(encoding='utf-8-sig'))
             self.assertIn('neighbors_sheet', manifest['sheets'])
             self.assertIn('c_middlesex', manifest['neighbors_map']['centers'])
-            self.assertEqual(manifest['version'], '0.5.13-experimental')
+            self.assertEqual(manifest['version'], '0.5.14-experimental')
 
 
 if __name__ == '__main__':

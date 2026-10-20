@@ -1,3 +1,11 @@
+## Estado: 0.5.14 experimental, vista detallada de Diplomacia en F1 (Alt+D)
+
+El jugador pidió la vista detallada de Diplomacia (los aliados con sus detalles sin pasar el ratón por las banderas), fiel visualmente para poder retransmitir. **Alt+D** en F1
+reproduce el botón nativo «Diplomacia» con sus dos clics (`SetMapMode` y `ToggleExpandedDiplomacy`) y anuncia abrir o cerrar (`CharacterSheet.diplomacy_key`); sin elementos dice
+el motivo. Alt+D es nativo de `domicile`, `faith_details`, `holy_site_inventory` y `mass_directives`, ninguno en `window_character.gui`; solo `hud_camp_button` (nómadas y
+aventureros) cede con `enabled` desde `adapt_hud`. **Comprobado técnicamente** (dos pruebas nuevas); **pendiente del jugador**: abrir la vista y revisar `reader.jsonl` y
+`error.log`. Detalle en [diplomacia-detallada-0.5.14.md](docs/diplomacia-detallada-0.5.14.md).
+
 ## Estado: 0.5.13 experimental, la ficha F1 completa su información y sus tooltips
 
 El jugador comparó la ventana del personaje con F1 (capturas del 20 de octubre de 2026) y pidió lo que faltaba. Todo en `tools/character_sheet.py`

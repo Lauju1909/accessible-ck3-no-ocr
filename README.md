@@ -1,3 +1,9 @@
+## 0.5.14: vista detallada de Diplomacia en F1
+
+En F1, **Alt+D** abre y cierra la vista detallada de Diplomacia del juego: cada aliado, guerra o confederación con su texto y la puntuación de guerra a la vista, sin pasar
+el ratón, y el mapa en modo de relaciones diplomáticas. Es la misma pantalla que ve quien sigue la partida. El lector anuncia si se abre o se cierra y cuántos elementos hay.
+Pendiente de confirmar en el juego. Detalles en [diplomacia-detallada-0.5.14.md](docs/diplomacia-detallada-0.5.14.md).
+
 ## 0.5.13: la ficha F1 completa su información
 
 F1 lee ahora estrés, idiomas, «Encontrar cónyuge» y el tipo de heredero. Mayús+V da el detalle de aliados, legitimidad, cultura, fe, gobierno,

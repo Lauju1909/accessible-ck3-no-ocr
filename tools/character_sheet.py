@@ -19,7 +19,7 @@ from pathlib import Path
 
 import campaign_sheets
 import neighbors_sheet
-from gui_expr import ONE, ZERO, years
+from gui_expr import ALT_ONLY, ONE, ZERO, years
 from gui_source import apply_edits, parse
 from sheet_engine import (ACTIVE, PLAIN, YES, Act, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
                           signed, window_output)
@@ -221,6 +221,9 @@ TRAIT_DETAIL = join([TRAIT_TEXT, "'. '", 'Trait.GetFullDescription(Character.Sel
 # matrimonio entre …»; GetInfo repite ese texto y se quitó del detalle, registro 20 de octubre); Mayús+V añade quién es
 # el otro lado, su fuerza militar, su relación y la opinión de cada parte) e Intro abre su ficha, como el clic del
 # elemento. Los lucha por la hegemonía y las confederaciones no tienen personaje: Character.IsValid desactiva Intro.
+DIPLOMACY_MODEL = 'CharacterWindow.GetDiplomacyItems'
+# El botón «Diplomacia» nativo (vbox_diplomacy_box) solo se ve con elementos.
+DIPLOMACY_SHOWN = f"GreaterThan_int32(GetDataModelSize({DIPLOMACY_MODEL}), {ZERO})"
 ALLY = 'Character.IsValid'
 DIPLOMACY_DETAIL = join([
     f"Select_CString({ALLY}, Concatenate(Character.GetUINameNoTooltip, Concatenate(', ', {years('Character.GetAge')})), '')",
@@ -419,8 +422,33 @@ CATEGORIES = FIXED + TAB
 class CharacterSheet(Sheet):
     def extra_keys(self) -> str:
         # Con historial, Retroceso pertenece al botón nativo button_back.
-        return self.button('aac_cs_no_history', 'go_back_2', f'And({LIVE}, And({PLAIN}, Not(HasViewHistory)))',
-                           [('aac_cs_notice', "'nohistory'"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")]) + self.focus_key()
+        return (self.button('aac_cs_no_history', 'go_back_2', f'And({LIVE}, And({PLAIN}, Not(HasViewHistory)))',
+                            [('aac_cs_notice', "'nohistory'"), ('aac_cs_detail', "''"), ('aac_cs_sig', "''")])
+                + self.focus_key() + self.diplomacy_key())
+
+    def diplomacy_key(self) -> str:
+        """0.5.14: Alt+D abre y cierra la vista detallada de Diplomacia con los dos clics del botón nativo.
+
+        La vista (diplomacy_expanded) enseña cada elemento con su texto y la puntuación de guerra sin pasar el
+        ratón, y el modo de mapa cambia a relaciones diplomáticas: es lo que ve quien sigue la partida. El anuncio
+        se evalúa antes de los clics, con el estado previo. El botón nativo solo existe con elementos.
+        """
+        keys = f'And({LIVE}, {ALT_ONLY})'
+        count = num(f'GetDataModelSize({DIPLOMACY_MODEL})')
+        opened = join(["'Vista detallada de diplomacia abierta, '", count, "Select_CString(EqualTo_int32("
+                       f"GetDataModelSize({DIPLOMACY_MODEL}), {ONE}), ' elemento. Mapa de relaciones diplomáticas. Alt+D la cierra.', "
+                       "' elementos. Mapa de relaciones diplomáticas. Alt+D la cierra.')"])
+        said = f"Select_CString(CharacterWindow.AreDiplomacyExpanded, 'Vista detallada de diplomacia cerrada.', {opened})"
+        return f'''button = {{ name = aac_cs_diplomacy_key size = {{ 1 1 }} alpha = 0
+        shortcut = _alt_d enabled = "[And({keys}, {DIPLOMACY_SHOWN})]"
+        {set_value('aac_cs_said', said, 'onclick')}
+        onclick = "[SetMapMode( Select_CString( CharacterWindow.AreDiplomacyExpanded, 'realms', 'diplomatic_relations' ) )]"
+        onclick = "[CharacterWindow.ToggleExpandedDiplomacy]"
+    }}
+    button = {{ name = aac_cs_diplomacy_key_refused size = {{ 1 1 }} alpha = 0
+        shortcut = _alt_d enabled = "[And({keys}, Not({DIPLOMACY_SHOWN}))]"
+        {set_value('aac_cs_said', "'Este personaje no tiene elementos de diplomacia.'", 'onclick')}
+    }}'''
 
     def focus_key(self) -> str:
         """0.4.3: Ctrl+Mayús+L abre el estilo de vida (o el enfoque de educación) con el clic del botón nativo.
@@ -497,8 +525,16 @@ def adapt_window(source: str, session: str) -> str:
 
 
 def adapt_hud(source: str, session: str) -> str:
-    root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
-    return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets(session))])
+    tree = parse(source)
+    root = next(b for b in tree.children if b.get('name') == 'meta_info')
+    # 0.5.14: Alt+D es de la vista de Diplomacia de F1; el botón del campamento (nómadas y aventureros) cede ese atajo.
+    camp = [b for b in tree.descendants() if b.get('name') == 'hud_camp_button']
+    if len(camp) != 1 or [p.value.strip('"') for p in camp[0].properties if p.key == 'shortcut'] != ['domicile'] \
+            or any(p.key == 'enabled' for p in camp[0].properties):
+        raise ValueError('Botón nativo del campamento (Alt+D) no reconocido.')
+    cede = f'enabled = "[Not(And({FOCUS}, {ALT_ONLY}))]"'
+    return apply_edits(source, [(camp[0].closing, camp[0].closing, '\n' + cede + '\n'),
+                                (root.closing, root.closing, '\n' + hud_widgets(session))])
 
 
 def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
@@ -511,5 +547,6 @@ def contract() -> dict[str, object]:
                 categories={c.key: c.tab or 'fixed' for c in CATEGORIES}, notices=list(NOTICES),
                 shortcuts={'lifestyle': 'Ctrl+Mayús+L (estilo de vida o enfoque de educación)', 'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
                            'open': 'Intro (retratos)', 'back': 'Retroceso (nativo)', 'repeat': 'Alt+V',
-                           'detail': 'Shift+V', 'close': 'Escape (nativo)'},
+                           'detail': 'Shift+V', 'close': 'Escape (nativo)',
+                           'diplomacy': 'Alt+D (vista detallada de Diplomacia, el botón nativo)'},
                 native_back='button_back/OpenFromViewHistory', script_effects=False, human_validation=False)

@@ -327,6 +327,54 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(clicks, ['focus'])
         self.assertEqual(self.e.values['aac_cs_said'], 'Clic para ver el estilo de vida')
 
+    def test_alt_d_toggles_the_native_diplomacy_view(self):
+        """0.5.14: Alt+D hace los dos clics del botón «Diplomacia» y anuncia el estado previo; sin elementos dice el motivo."""
+        self.claim()
+        self.publish()
+        state = {'expanded': False, 'toggles': 0, 'modes': []}
+        window = self.e.environment['CharacterWindow']
+
+        class Window(Obj):
+            @property
+            def AreDiplomacyExpanded(self):
+                return state['expanded']
+
+            @property
+            def ToggleExpandedDiplomacy(self):
+                state['expanded'] = not state['expanded']
+                state['toggles'] += 1
+        self.e.environment['CharacterWindow'] = Window(**window.__dict__)
+        self.e.environment['SetMapMode'] = state['modes'].append
+        context = {'IsAltDown': True, 'IsCtrlDown': False, 'IsShiftDown': False}
+        # Sin elementos el botón nativo no existe: motivo, sin clics.
+        self.press('aac_cs_diplomacy_key_refused', IsAltDown=True)
+        self.assertEqual(self.e.values['aac_cs_said'], 'Este personaje no tiene elementos de diplomacia.')
+        self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_key'].get('enabled'), **context))
+        self.assertEqual(state['toggles'], 0)
+        self.lists['CharacterWindow.GetDiplomacyItems'].extend([object(), object()])
+        self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_key_refused'].get('enabled'), **context))
+        self.press('aac_cs_diplomacy_key', IsAltDown=True)
+        self.assertEqual((state['expanded'], state['modes']), (True, ['diplomatic_relations']))
+        self.assertEqual(self.e.values['aac_cs_said'],
+                         'Vista detallada de diplomacia abierta, 2 elementos. Mapa de relaciones diplomáticas. Alt+D la cierra.')
+        self.press('aac_cs_diplomacy_key', IsAltDown=True)
+        self.assertEqual((state['expanded'], state['modes']), (False, ['diplomatic_relations', 'realms']))
+        self.assertEqual(self.e.values['aac_cs_said'], 'Vista detallada de diplomacia cerrada.')
+        # Alt+D con otro modificador o sin el foco de F1 no actúa.
+        for extra in ({'IsCtrlDown': True}, {'IsShiftDown': True}):
+            self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_key'].get('enabled'), **{**context, **extra}))
+
+    def test_hud_camp_button_cedes_alt_d_to_the_sheet(self):
+        """0.5.14: el botón del campamento (atajo domicile, Alt+D) solo actúa fuera de F1."""
+        adapted = cs.adapt_hud((GAME / 'game/gui/hud.gui').read_text(encoding='utf-8-sig'), SESSION)
+        camp = next(b for b in parse(adapted).descendants() if b.get('name') == 'hud_camp_button')
+        enabled = camp.get('enabled')
+        self.assertEqual(camp.get('shortcut').strip('"'), 'domicile')
+        self.assertFalse(self.evaluate(enabled, IsAltDown=True, IsCtrlDown=False, IsShiftDown=False,
+                                       GetVariableSystem=Obj(HasValue=lambda key, value: True)))
+        self.assertTrue(self.evaluate(enabled, IsAltDown=True, IsCtrlDown=False, IsShiftDown=False,
+                                      GetVariableSystem=Obj(HasValue=lambda key, value: False)))
+
     def test_page_down_enters_rows_and_rows_cross_segments(self):
         self.claim()
         self.publish()
