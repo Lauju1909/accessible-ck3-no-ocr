@@ -1,3 +1,15 @@
+## Estado: 0.5.15 experimental, transporte de campaña más rápido
+
+El jugador pidió más fluidez. La compañera no frena (0,3 ms por sondeo, 0,05 ms por mensaje); el retraso de 46 a 515 ms (sesión c8ccdfbc) se
+iba antes de llegar a `debug.log`. Cambios: (1) `campaign_emitter` emite en cuanto hay mensaje si han pasado al menos 0,2 s desde el anterior
+(reloj libre de 0,05 s, `aac_console_age`/`ready`/`quiet`), en vez de esperar a un pulso fijo de 0,2 s; (2) el relleno de 8 KB (`CONSOLE_PAD`)
+lo añade solo el emisor: los productores de campaña ya no lo concatenan en cada latido (`Select_CString` no cortocircuita); (3) el reenvío
+sale tras 0,5 s de silencio y no ocupa el turno de la pulsación siguiente; (4) `reader.jsonl` lleva `perf`, `input_perf` y `log_chunk`, y
+`tools/latency_report.py` da la latencia del juego, de la compañera y total. El menú no cambia. OneDrive no se toca (decisión del jugador).
+**Comprobado técnicamente** (módulos afectados; suite completa no ejecutada por petición del jugador); **pendiente del jugador**: una sesión
+normal, `latency_report.py` y buscar `console.cpp:1245`. Sesión c3a2fd22: mediana del juego 260 ms, compañera 1 ms, 0 rechazos y sin errores de GUI; la sonda de ventanas AACZ1 (26 de 58 mensajes) salía antes que F1 en cada pulsación y la retrasaba 0,2 s. Corregido: `QUIET_OUTBOXES` la deja para tras 0,5 s de silencio; **confirmado por el registro** en la sesión 42901441: mediana 179 ms, 0 rechazos, sin errores de GUI. Queda un tramo de F1 a 320–385 ms que se va en la propia ficha, antes del buzón. Siguiente experimento: `CONSOLE_PAD` de 4.096. Detalle en
+[rendimiento-transporte-0.5.15.md](docs/rendimiento-transporte-0.5.15.md).
+
 ## Estado: 0.5.14 experimental, vista detallada de Diplomacia en F1 (Alt+D)
 
 El jugador pidió la vista detallada de Diplomacia (los aliados con sus detalles sin pasar el ratón por las banderas), fiel visualmente para poder retransmitir. **Alt+D** en F1

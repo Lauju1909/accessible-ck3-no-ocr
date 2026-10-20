@@ -45,7 +45,7 @@ y el modo publican su estado; la compañera lo dice (companion/station_model.py)
 from __future__ import annotations
 
 import campaign_sheets
-from gui_expr import ACTIVE, PAD, PLAIN, chain, decimal, q, tick
+from gui_expr import ACTIVE, PLAIN, chain, decimal, q, tick
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import get, join, set_value
 
@@ -162,8 +162,7 @@ def wire(kind: str, fields: list[str]) -> str:
     parts = [f"'help help {PROTOCOL}|{{session}}|{kind}|'", g('tok')]
     for field in fields:
         parts += ["'|'", field]
-    parts.append(f"'|AAC_END| '")
-    parts.append(PAD)
+    parts.append("'|AAC_END|'")
     return join(parts)
 
 

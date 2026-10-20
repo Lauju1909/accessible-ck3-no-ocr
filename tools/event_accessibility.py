@@ -155,7 +155,7 @@ def publish(session: str, surface: str, kind: str, name: str, description: str,
     wire = join([f"'help help AACE1|{session}|'", get('aac_generation'), "'|'", get('aac_revision'),
         f"'|{surface}|{kind}|'", f'IntToString({index})', "'|'", f'IntToString({count})',
         "'|'", boolean(expanded), "'|'", boolean(preview), "'|'", boolean(enabled),
-        "'|AAC_TEXT|'", name, "'|AAC_DESCRIPTION|'", description, "'|AAC_END| " + 'x'*8192 + "'"])
+        "'|AAC_TEXT|'", name, "'|AAC_DESCRIPTION|'", description, "'|AAC_END|'"])
     statements = '\n'.join((
         set_value('aac_event_publish', f"Select_CString({dirty}, 'yes', '')"),
         guarded_set('aac_generation', f"Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*4095}'), Concatenate({get('aac_generation')}, 'g'), {get('aac_generation')})",
@@ -214,7 +214,7 @@ def widgets(provider: Provider, session: str) -> str:
         ('aac_event_sig', "''"), ('aac_event_busy', "''"), ('aac_event_extra', "''"),
         ('aac_event_pending', "''"), ('aac_event_last', "'description'"), ('aac_event_alive', "'yes'")))
     transition = join([f"'help help AACW1|{session}|'", get('aac_generation'), "'|'",
-                       get('aac_revision'), "'|campaign>event|AAC_END| " + 'x'*8192 + "'"])
+                       get('aac_revision'), "'|campaign>event|AAC_END|'"])
     claim += '\n' + guarded_set('aac_event_pending_transition', transition,
                                  "GetVariableSystem.HasValue('aac_event_claim_allowed', 'yes')")
     transition_states = ''
@@ -427,44 +427,71 @@ OUTBOXES = (('transition', 'aac_event_pending_transition'), ('clock', 'aac_clock
             ('window_probe', campaign_sheets.PROBE_OUTBOX))
 
 
-def campaign_emitter() -> str:
-    """Emisor único de la partida: un comando por pulso, en on_finish y con un reenvío.
+CONSOLE_TICK = '0.05'
+# Pasos del reloj del emisor: 5 × 0,05 s garantizan al menos 0,2 s entre dos comandos
+# (el primer paso tras emitir llega entre 0 y 0,05 s después); 10 pasos, 0,5 s de silencio.
+CONSOLE_READY = 'c' * 5
+CONSOLE_QUIET = 'c' * 10
+# 0.5.15: el relleno que fuerza el volcado de debug.log se añade solo al emitir. Antes cada
+# productor lo concatenaba en cada latido (Select_CString no cortocircuita: unos 8 KB por
+# productor y pulso aunque no hubiera nada que enviar).
+CONSOLE_PAD = "' " + 'x' * 8192 + "'"
+# Buzones de diagnóstico que no se oyen: solo salen tras 0,5 s de silencio. Sesión c3a2fd22
+# (0.5.15): la sonda de ventanas veía el cursor nuevo antes que F1 y salía primero en casi
+# cada pulsación; F1 esperaba detrás los 0,2 s de enfriamiento (mediana de 260 ms).
+QUIET_OUTBOXES = ('window_probe',)
 
-    El juego no informa del rechazo de un comando de consola; el último mensaje se
-    reenvía una vez cuando no hay otro pendiente. La compañera descarta duplicados
-    por generación y revisión.
+
+def campaign_emitter() -> str:
+    """Emisor único de la partida: emite en cuanto hay mensaje, con enfriamiento y un reenvío.
+
+    0.5.15: antes emitía solo dentro de un pulso fijo de 0,2 s (de 0 a 200 ms de espera por
+    mensaje). Ahora un reloj libre de 0,05 s cuenta los pasos desde el último comando
+    (aac_console_age, saturado en 10): con 5 pasos el emisor queda listo (al menos 0,2 s entre
+    comandos, la separación que evita console.cpp:1245) y emite al instante. El juego no
+    informa del rechazo de un comando: el último mensaje se reenvía una vez, pero solo tras
+    0,5 s de silencio, para no ocupar el turno de la siguiente pulsación. La compañera
+    descarta duplicados por generación y revisión. El reloj nunca se detiene, así que
+    ningún estado del emisor puede quedarse bloqueado.
     """
+    quiet = "GetVariableSystem.HasValue('aac_console_quiet', 'yes')"
+
+    def waiting(name: str, box: str) -> str:
+        filled = f"Not(EqualTo_string({get(box)}, ''))"
+        return f'And({filled}, {quiet})' if name in QUIET_OUTBOXES else filled
+
     kind = "'retry'"
     for name, box in reversed(OUTBOXES):
-        kind = f"Select_CString(Not(EqualTo_string({get(box)}, '')), '{name}', {kind})"
+        kind = f"Select_CString({waiting(name, box)}, '{name}', {kind})"
     wire = get('aac_console_last')
     for name, box in reversed(OUTBOXES):
         wire = f"Select_CString(GetVariableSystem.HasValue('aac_console_kind', '{name}'), {get(box)}, {wire})"
-    retry = "GetVariableSystem.HasValue('aac_console_retry', 'yes')"
+    retry = f"And(GetVariableSystem.HasValue('aac_console_retry', 'yes'), {quiet})"
     dirty = retry
-    for _, box in reversed(OUTBOXES):
-        dirty = f"Or(Not(EqualTo_string({get(box)}, '')), {dirty})"
+    for name, box in reversed(OUTBOXES):
+        dirty = f"Or({waiting(name, box)}, {dirty})"
+    age = get('aac_console_age')
+    clock = '\n'.join((
+        set_value('aac_console_age', f"Select_CString(EqualTo_string({age}, '{CONSOLE_QUIET}'), {age}, Concatenate({age}, 'c'))"),
+        set_value('aac_console_ready', f"Select_CString(EqualTo_string({age}, '{CONSOLE_READY}'), 'yes', {get('aac_console_ready')})"),
+        set_value('aac_console_quiet', f"Select_CString(EqualTo_string({age}, '{CONSOLE_QUIET}'), 'yes', {get('aac_console_quiet')})")))
     statements = '\n'.join((
-        'on_finish = "[GetVariableSystem.Set(\'aac_console_emitting\', \'yes\')]"',
         set_value('aac_console_kind', kind), set_value('aac_console_wire', wire),
         *(set_value(box, f"Select_CString(GetVariableSystem.HasValue('aac_console_kind', '{name}'), '', {get(box)})")
           for name, box in OUTBOXES),
         set_value('aac_console_retry', "Select_CString(GetVariableSystem.HasValue('aac_console_kind', 'retry'), '', 'yes')"),
         set_value('aac_console_last', get('aac_console_wire')),
-        'on_finish = "[ExecuteConsoleCommand(GetVariableSystem.Get(\'aac_console_wire\'))]"'))
-    # Mismo patrón que el emisor validado del menú: pulso alterno y un hijo cuyo
-    # _show emite una sola vez; al menos 0,2 s entre dos comandos.
+        # El enfriamiento empieza con el comando: el emisor deja de verse hasta 5 pasos después.
+        set_value('aac_console_age', "''"), set_value('aac_console_ready', "''"), set_value('aac_console_quiet', "''"),
+        f'on_finish = "[ExecuteConsoleCommand(Concatenate(GetVariableSystem.Get(\'aac_console_wire\'), {CONSOLE_PAD}))]"'))
     return f'''widget = {{ name = aac_campaign_transport size = {{ 1 1 }} alwaystransparent = yes
         visible = "[And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))]"
-        state = {{ name = aac_campaign_transport_off trigger_on_create = yes duration = 0.1 next = aac_campaign_transport_on
-            on_finish = "[GetVariableSystem.Clear('aac_console_pulse')]"
-            on_finish = "[GetVariableSystem.Clear('aac_console_emitting')]"
-        }}
-        state = {{ name = aac_campaign_transport_on duration = 0.1 next = aac_campaign_transport_off
-            on_finish = "[GetVariableSystem.Set('aac_console_pulse', 'yes')]"
+        state = {{ name = aac_console_clock_wait trigger_on_create = yes duration = {float(CONSOLE_TICK) - 0.01:.2f} next = aac_console_clock_step on_finish = "[NOP]" }}
+        state = {{ name = aac_console_clock_step duration = 0.01 next = aac_console_clock_wait
+            {clock}
         }}
         widget = {{ name = aac_campaign_emitter size = {{ 1 1 }} alwaystransparent = yes
-            visible = "[And(Not(GetVariableSystem.Exists('aac_console_emitting')), And(GetVariableSystem.Exists('aac_console_pulse'), {dirty}))]"
+            visible = "[And(GetVariableSystem.HasValue('aac_console_ready', 'yes'), {dirty})]"
             state = {{ name = _show duration = 0.01
                 {statements}
             }}

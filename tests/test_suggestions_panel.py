@@ -399,7 +399,7 @@ class SuggestionsTests(unittest.TestCase):
     def test_new_tip_and_alert_are_announced_only_in_calm_campaign(self):
         self.e.values.update(aac_campaign_focus='campaign', aac_generation='g', aac_revision='r')
         self.hud_pulse()
-        self.assertEqual(self.e.values['aac_sg_npad'][:3], 'xxx')
+        self.assertEqual(self.e.values['aac_sg_nready'], 'yes')
         tips = self.named('aac_sg_tips_notifier', self.panel)[0][0]
         alerts = self.named('aac_sg_alerts_notifier', self.topbar)[0][0]
         # Al cargar, los contadores suben desde cero: los primeros 4 s solo fijan la base.

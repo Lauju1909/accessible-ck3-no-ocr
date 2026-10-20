@@ -424,18 +424,27 @@ class CampaignTransportTests(unittest.TestCase):
     def step(self, parent: str, state: str) -> None:
         self.run_block(next(b for b in self.blocks[parent].children if b.get('name') == state))
 
-    def emit(self) -> str | None:
-        """Un pulso completo: emisor visible solo si hay trabajo; luego se rearma."""
-        emitter = self.blocks['aac_campaign_emitter']
-        self.e.values['aac_console_pulse'] = 'yes'
-        if not self.evaluate(emitter.get('visible')[1:-1]):
+    def clock(self, steps: int) -> None:
+        for _ in range(steps):
+            self.step('aac_campaign_transport', 'aac_console_clock_step')
+
+    def emitter_visible(self) -> bool:
+        return bool(self.evaluate(self.blocks['aac_campaign_emitter'].get('visible')[1:-1]))
+
+    def emit(self, steps: int = 5) -> str | None:
+        """Pasos del reloj y, si el emisor se ve, su _show: un comando y nuevo enfriamiento."""
+        from event_accessibility import CONSOLE_PAD
+        self.clock(steps)
+        if not self.emitter_visible():
             return None
         before = len(self.e.commands)
-        self.run_block(next(b for b in emitter.children if b.get('name') == '_show'))
+        self.run_block(next(b for b in self.blocks['aac_campaign_emitter'].children if b.get('name') == '_show'))
         self.assertEqual(len(self.e.commands), before + 1)
-        self.assertFalse(self.evaluate(emitter.get('visible')[1:-1]))
-        self.e.values.pop('aac_console_emitting')
-        return self.e.commands[-1]
+        self.assertFalse(self.emitter_visible())
+        # 0.5.15: el relleno lo añade solo el emisor.
+        command = self.e.commands[-1]
+        self.assertTrue(command.endswith(CONSOLE_PAD[1:-1]))
+        return command[:-len(CONSOLE_PAD[1:-1])]
 
     def test_fresh_campaign_publishes_campaign_focus_through_single_emitter(self) -> None:
         self.e.values.update(aac_generation='ggggg', aac_revision='rr')
@@ -457,10 +466,11 @@ class CampaignTransportTests(unittest.TestCase):
         self.assertEqual(message.kind, 'campaign')
         reader = EventReader()
         self.assertEqual(reader.accept(message), 'Campaña.')
-        # El reenvío idéntico se descarta en la compañera.
+        # El reenvío idéntico (tras 0,5 s de silencio) se descarta en la compañera.
+        self.assertIsNone(self.emit())
         self.assertEqual(self.emit(), command)
         self.assertIsNone(reader.accept(decoder.feed(b'Running console command: ' + command.encode())[0]))
-        self.assertIsNone(self.emit())
+        self.assertIsNone(self.emit(steps=10))
 
     def test_closed_event_returns_to_campaign_when_timeline_is_back(self) -> None:
         # 021e45a9: tras Intro en «¡Asumir el destino!» nunca llegó «Campaña».
@@ -484,16 +494,51 @@ class CampaignTransportTests(unittest.TestCase):
             self.step('aac_campaign_focus_state', 'aac_campaign_focus_step')
         self.assertEqual(self.e.values['aac_campaign_focus'], 'event')
 
-    def test_priority_one_command_per_pulse_and_single_retry(self) -> None:
+    def test_priority_one_command_per_cooldown_and_single_retry(self) -> None:
         self.e.values.update(aac_event_pending='E', aac_clock_outbox='C', aac_event_pending_transition='T')
-        self.assertEqual([self.emit() for _ in range(5)], ['T', 'C', 'E', 'E', None])
+        # 0.5.15: el reenvío espera 0,5 s de silencio (10 pasos) y sale una sola vez.
+        self.assertEqual([self.emit() for _ in range(5)], ['T', 'C', 'E', None, 'E'])
         for name in ('aac_event_pending', 'aac_clock_outbox', 'aac_event_pending_transition'):
             self.assertEqual(self.e.values[name], '')
-        # Un mensaje nuevo durante el reenvío tiene prioridad y renueva el reenvío.
+        self.assertIsNone(self.emit(steps=10))
         self.e.values['aac_clock_outbox'] = 'C2'
-        self.assertEqual(self.emit(), 'C2')
+        self.assertEqual([self.emit(), self.emit(steps=10), self.emit(steps=10)], ['C2', 'C2', None])
+        # Un mensaje nuevo tras emitir no cede su turno al reenvío pendiente.
         self.e.values['aac_event_pending'] = 'E2'
-        self.assertEqual([self.emit() for _ in range(3)], ['E2', 'E2', None])
+        self.assertEqual(self.emit(), 'E2')
+        self.e.values['aac_event_pending'] = 'E3'
+        self.assertEqual([self.emit(), self.emit(steps=10)], ['E3', 'E3'])
+
+    def test_window_probe_waits_for_silence_and_never_takes_the_navigation_turn(self) -> None:
+        # Sesión c3a2fd22: AACZ1 (cursor nuevo) salía antes que F1 y F1 esperaba 0,2 s detrás.
+        from campaign_sheets import PROBE_OUTBOX
+        self.e.values[PROBE_OUTBOX] = 'Z'
+        self.assertIsNone(self.emit())
+        self.e.values['aac_character_outbox'] = 'F'
+        self.assertEqual(self.emit(steps=0), 'F')
+        self.assertEqual(self.e.values[PROBE_OUTBOX], 'Z')
+        # Tras 0,5 s de silencio sale la sonda, antes que el reenvío de F1.
+        self.assertIsNone(self.emit(steps=9))
+        self.assertEqual(self.emit(steps=1), 'Z')
+
+    def test_cooldown_keeps_two_tenths_between_commands_and_clock_saturates(self) -> None:
+        from event_accessibility import CONSOLE_READY, CONSOLE_QUIET, CONSOLE_TICK
+        self.assertGreaterEqual(len(CONSOLE_READY) * float(CONSOLE_TICK), 0.2)
+        self.assertEqual(self.emit(steps=0), None)
+        self.e.values['aac_clock_outbox'] = 'C'
+        self.clock(4)
+        self.assertFalse(self.emitter_visible())
+        self.assertEqual(self.emit(steps=1), 'C')
+        # Justo después de emitir, otro mensaje espera los 5 pasos completos.
+        self.e.values['aac_clock_outbox'] = 'C2'
+        self.clock(4)
+        self.assertFalse(self.emitter_visible())
+        self.clock(1)
+        self.assertTrue(self.emitter_visible())
+        # Con un mensaje esperando, el emisor sale en cuanto queda listo; el reloj sigue saturado.
+        self.clock(50)
+        self.assertEqual(self.e.values['aac_console_age'], CONSOLE_QUIET)
+        self.assertEqual(self.emit(steps=0), 'C2')
 
     def test_clock_reaches_console_only_through_emitter(self) -> None:
         clock = self.blocks['aac_clock_query']

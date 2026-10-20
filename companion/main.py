@@ -69,7 +69,10 @@ class Recorder:
         self.lock = threading.Lock()
 
     def write(self, record: dict[str, object]) -> None:
-        record = {'monotonic': time.monotonic(), 'utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), **record}
+        # 0.5.15: 'perf' (perf_counter, submilisegundo) para medir latencias; monotonic
+        # solo distingue 15,6 ms en Windows. tools/latency_report.py los cruza.
+        record = {'monotonic': time.monotonic(), 'perf': round(time.perf_counter(), 6),
+                  'utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), **record}
         with self.lock:
             self.file.write(json.dumps(record, ensure_ascii=False)+'\n')
 
@@ -232,6 +235,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     stream.seek(offset)
                     chunk = stream.read(1024*1024)
                     offset += len(chunk)
+                read_perf = time.perf_counter()
                 # Conservar todos los receptores sin mover el foco. Solo la sonda
                 # optativa puede producir un aviso, después de procesar ventanas.
                 if station is not None:
@@ -255,7 +259,14 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 for error in gui_decoder.errors:
                     recorder.write({'event': 'gui_diagnostic_error', 'error': error})
                 gui_decoder.errors.clear()
-                for item in decoder.feed(chunk):
+                decoded = decoder.feed(chunk)
+                if decoded:
+                    # 0.5.15: llegada de los mensajes del bloque; con la pulsación (input_perf) da
+                    # la latencia del juego y con tolk_output, la de la compañera.
+                    recorder.write({'event': 'log_chunk', 'read_perf': round(read_perf, 6), 'bytes': len(chunk),
+                                    'messages': len(decoded),
+                                    'decode_ms': round((time.perf_counter() - read_perf) * 1000, 3)})
+                for item in decoded:
                     if isinstance(item, EventMessage):
                         if (item.generation, item.revision) < stack.stamp:
                             recorder.write({'event': 'event_background_rejected', 'message': asdict(item)})

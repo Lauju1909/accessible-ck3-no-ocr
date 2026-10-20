@@ -30,7 +30,7 @@ import campaign_sheets
 from campaign_sheets import NATIVE_BLOCKER, PANEL_RAW
 from gui_expr import ONE, ZERO, has_items, minus, more, plus, q, size
 from gui_source import apply_edits, parse
-from sheet_engine import (ACTIVE, ALT_ONLY, INDEX, PAD, PLAIN, ROLLOVER, SHIFT_ONLY, Category, Custom, Sheet, any_of,
+from sheet_engine import (ACTIVE, ALT_ONLY, INDEX, PLAIN, ROLLOVER, SHIFT_ONLY, Category, Custom, Sheet, any_of,
                           resolver, sheet_options, tick)
 from shortcut_diagnostics import get, join, set_value
 
@@ -360,9 +360,12 @@ def native_widget() -> str:
 
 
 def constants_widget() -> str:
-    """Relleno y centinela de revisión para los avisos de Campaña, una sola vez."""
-    pad, rollover = 'aac_sg_npad', 'aac_sg_nrollover'
-    statements = set_value(pad, PAD) + '\n' + set_value(rollover, ROLLOVER)
+    """Centinela de revisión para los avisos de Campaña, una sola vez.
+
+    0.5.15: el relleno lo añade el emisor; aac_sg_nready solo marca las constantes listas.
+    """
+    pad, rollover = 'aac_sg_nready', 'aac_sg_nrollover'
+    statements = set_value(pad, "'yes'") + '\n' + set_value(rollover, ROLLOVER)
     return f'''widget = {{ name = aac_sg_constants size = {{ 1 1 }} alwaystransparent = yes
         visible = "[And({ACTIVE}, Not(GetVariableSystem.Exists('{pad}')))]"
         {tick('aac_sg_constants', statements)}
@@ -384,7 +387,7 @@ def notifier(session: str, name: str, count: str, notice: str, category: str, te
     publish = f"GetVariableSystem.HasValue('{go}', 'yes')"
     rollover = f"EqualTo_string({get('aac_revision')}, {get('aac_sg_nrollover')})"
     wire = join([f"'help help {PROTOCOL}|{session}|'", get('aac_generation'), "'|'", get('aac_revision'),
-                 f"'|{notice}|0|{category}|scalar|-1|0|AAC_CATEGORY||AAC_TAB||AAC_TEXT|{text}|AAC_END| '", get('aac_sg_npad')])
+                 f"'|{notice}|0|{category}|scalar|-1|0|AAC_CATEGORY||AAC_TAB||AAC_TEXT|{text}|AAC_END|'"])
     statements = '\n'.join((
         set_value(go, f"Select_CString(And({warmed}, And({up}, And({CAMPAIGN}, And(GetVariableSystem.HasValue('{calm}', 'yes'), "
                       f"EqualTo_string({get(NOTIFY)}, ''))))), 'yes', '')"),
@@ -395,7 +398,7 @@ def notifier(session: str, name: str, count: str, notice: str, category: str, te
         set_value(calm, f"Select_CString({CAMPAIGN}, 'yes', '')"),
         set_value(warm, f"Select_CString({warmed}, {get(warm)}, Concatenate({get(warm)}, 'w'))")))
     return f'''widget = {{ name = aac_sg_{name}_notifier size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({ACTIVE}, And(Not(IsPauseMenuShown), GetVariableSystem.Exists('aac_sg_npad')))]"
+        visible = "[And({ACTIVE}, And(Not(IsPauseMenuShown), GetVariableSystem.Exists('aac_sg_nready')))]"
         {tick(f'aac_sg_{name}_notifier', statements, '0.5')}
     }}'''
 

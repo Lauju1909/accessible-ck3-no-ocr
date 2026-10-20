@@ -21,7 +21,7 @@ import re
 
 import campaign_sheets
 from campaign_sheets import FREE_FOCUS, NATIVE_BLOCKER, PANEL_RAW, PANEL_TOP, SheetSpec
-from gui_expr import (ACTIVE, ALT_ONLY, CTRL_ONLY, INDEX, ONE, PAD, PLAIN, ROLLOVER, SHIFT_ONLY, YES, ZERO, any_of, chain, fixed,
+from gui_expr import (ACTIVE, ALT_ONLY, CTRL_ONLY, INDEX, ONE, PLAIN, ROLLOVER, SHIFT_ONLY, YES, ZERO, any_of, chain, fixed,
                       has_items, labelled, more, num, q, signed, size, tick)
 from shortcut_diagnostics import boolean, get, join, set_value
 
@@ -835,7 +835,7 @@ class Sheet:
                      self.g('notice'), "'|'", boolean(f"GetVariableSystem.HasValue('{self.v('detail')}', 'yes')"), "'|'",
                      self.g('cat'), f"'|{kind}|'", f'IntToString({index})', "'|'", f'IntToString({count})',
                      "'|AAC_CATEGORY|'", self.g('cat_label'), "'|AAC_TAB|'", self.g('tab_label'),
-                     "'|AAC_TEXT|'", text, "'|AAC_END| '", self.g('pad')])
+                     "'|AAC_TEXT|'", text, "'|AAC_END|'"])
 
     def publisher(self, session: str, name: str, condition: str, kind: str, text: str, detail: str,
                   index: str = "'(int32)-1'", count: str = "'(int32)0'") -> str:
@@ -1108,7 +1108,7 @@ class Sheet:
                 ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                 ('aac_campaign_focus', f"'{self.focus_value}'"), ('aac_window', f"'{self.window}'"),
                 ('aac_stack', f"'campaign>{self.window}'"), (self.v('alive'), "'yes'"), (self.v('missing'), "''"),
-                (self.v('sig'), "''"), (self.v('pad'), PAD), (self.v('rollover'), ROLLOVER)]
+                (self.v('sig'), "''"), (self.v('rollover'), ROLLOVER)]
 
     def release_changes(self) -> list[tuple[str, str]]:
         """Devolución del foco a Campaña desde el HUD; <prefijo>char vacío hace nueva la próxima apertura.
@@ -1177,7 +1177,7 @@ class Sheet:
         rollover = f"EqualTo_string({get('aac_revision')}, {self.g('rollover')})"
         wire = join([f"'help help {self.protocol}|{session}|'", get('aac_generation'), "'|'", get('aac_revision'),
                      "'|nativekey|0|'", self.g('cat'), "'|scalar|-1|0|AAC_CATEGORY|'", self.g('cat_label'), "'|AAC_TAB|'",
-                     self.g('tab_label'), "'|AAC_TEXT|'", label, "'|AAC_END| '", self.g('pad')])
+                     self.g('tab_label'), "'|AAC_TEXT|'", label, "'|AAC_END|'"])
         statements = '\n'.join((
             set_value(self.v('said_go'), f"Select_CString(And(Not(EqualTo_string({said}, '')), EqualTo_string({get(self.outbox)}, '')), 'yes', '')"),
             set_value('aac_generation', f"Select_CString(And({go}, {rollover}), Concatenate({get('aac_generation')}, 'g'), {get('aac_generation')})"),

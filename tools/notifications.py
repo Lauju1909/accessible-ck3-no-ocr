@@ -32,7 +32,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from gui_expr import ACTIVE, PAD, tick
+from gui_expr import ACTIVE, tick
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import get, join, set_value
 
@@ -62,7 +62,7 @@ TEMPLATE_MARKERS = (
 def wire(session: str, kind: str) -> str:
     """AACNT1|sesión|tipo|secuencia|AAC_TITLE|título|AAC_TEXT|descripción, evaluado en el mensaje."""
     return join([f"'help help {PROTOCOL}|{session}|{kind}|'", get(SEQ), "'|AAC_TITLE|'", f'{MESSAGE}.GetTitle',
-                 "'|AAC_TEXT|'", f'{MESSAGE}.GetDescription', "'|AAC_END| '", PAD])
+                 "'|AAC_TEXT|'", f'{MESSAGE}.GetDescription', "'|AAC_END|'"])
 
 
 def advance(go: str) -> str:

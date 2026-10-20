@@ -253,7 +253,8 @@ class SummaryHudTests(unittest.TestCase):
         names = lambda root: {b.get('name') for b in roots[root].descendants()}
         self.assertIn('aac_summary_toggle', names('ingame_topbar'))
         self.assertIn('aac_summary_publish_gold', names('ingame_topbar'))
-        self.assertEqual(self.adapted.count('x' * 8192), self.clock.count('x' * 8192) + 1)
+        # 0.5.15: el relleno solo lo añade el emisor; el resumen no guarda ninguno.
+        self.assertEqual(self.adapted.count('x' * 8192), self.clock.count('x' * 8192))
         self.assertIn('aac_campaign_summary_watch', names('meta_info'))
         self.assertNotIn('aac_summary_toggle', names('meta_info'))
 

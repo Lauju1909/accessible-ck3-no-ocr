@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import campaign_sheets
-from gui_expr import ACTIVE, PAD, chain, tick
+from gui_expr import ACTIVE, chain, tick
 from gui_source import apply_edits, parse
 from sheet_engine import Sheet, window_output
 from shortcut_diagnostics import get, join, set_value
@@ -205,7 +205,7 @@ def window_probe(session: str) -> str:
     parts += ["'|cursor='", focused_cursor]
     now, sig, go, box = 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go', campaign_sheets.PROBE_OUTBOX
     fire = f"And(Not(EqualTo_string({get(now)}, {get(sig)})), EqualTo_string({get(box)}, ''))"
-    wire = join([f"'help help AACZ1|{session}|'", get(now), f"'|AAC_END| '", PAD])
+    wire = join([f"'help help AACZ1|{session}|'", get(now), "'|AAC_END|'"])
     statements = '\n'.join((
         set_value(now, join(parts)),
         set_value(go, f"Select_CString({fire}, 'yes', '')"),

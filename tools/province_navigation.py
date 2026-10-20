@@ -463,7 +463,7 @@ def wire(session: str, source: str, province: str, slot: int | None = None) -> s
         "'|AAC_HOLDER|'", f'{county}.GetTitle.GetHolder.GetUINameNoTooltip',
         "'|AAC_NEIGHBOR|'", name,
         "'|AAC_NEIGHBOR_HOLDER|'", holder,
-        "'|AAC_END| " + 'x' * 8192 + "'"])
+        "'|AAC_END|'"])
 
 
 def _stamp() -> str:

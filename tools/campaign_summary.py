@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from gui_expr import ACTIVE, ALT_ONLY, PAD, PLAIN, SHIFT_ONLY, balance, chain, tenths, whole
+from gui_expr import ACTIVE, ALT_ONLY, PLAIN, SHIFT_ONLY, balance, chain, tenths, whole
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import get, join, set_value
 from campaign_clock import SPEED
@@ -33,7 +33,7 @@ NO_DETAIL = "'Sin información adicional.'"
 P = 'GetPlayer'
 KINDS = ('open', 'move', 'detail', 'close')
 VARIABLES = ('aac_summary_open', 'aac_summary_cursor', 'aac_summary_request', 'aac_summary_generation',
-             'aac_summary_revision', 'aac_summary_alive', 'aac_summary_missing', 'aac_summary_pad', OUTBOX)
+             'aac_summary_revision', 'aac_summary_alive', 'aac_summary_missing', OUTBOX)
 
 
 def resource(label: str, value: str, monthly: str, level: tuple[str, str] | None = None) -> str:
@@ -129,7 +129,7 @@ def wire(session: str, body: str) -> str:
     request = get('aac_summary_request')
     return join([f"'help help AACS1|{session}|'", get('aac_summary_generation'), "'|'",
                  get('aac_summary_revision'), "'|'", request, "'|'", get('aac_summary_cursor'),
-                 "'|AAC_TEXT|'", body, "'|AAC_END| '", get('aac_summary_pad')])
+                 "'|AAC_TEXT|'", body, "'|AAC_END|'"])
 
 
 def _stamp() -> str:
@@ -153,8 +153,7 @@ def topbar_widgets(session: str) -> str:
     # Alt+Z decide con el estado previo: abrir en el primer valor o cerrar.
     toggle = [('aac_summary_request', f"Select_CString({OPEN}, 'close', 'open')"),
               ('aac_summary_cursor', f"Select_CString({OPEN}, {get('aac_summary_cursor')}, '{FIRST}')"),
-              ('aac_summary_open', "Select_CString(GetVariableSystem.HasValue('aac_summary_request', 'open'), 'yes', '')"),
-              ('aac_summary_pad', PAD)]
+              ('aac_summary_open', "Select_CString(GetVariableSystem.HasValue('aac_summary_request', 'open'), 'yes', '')")]
     def producer(name: str, condition: str, body: str) -> str:
         # Un productor por valor: Select_CString evalúa todas sus ramas y así solo se
         # evalúa el valor enfocado (GetDomicile no existe fuera de nómadas y aventureros).

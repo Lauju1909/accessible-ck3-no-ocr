@@ -1,3 +1,10 @@
+## 0.5.15: respuestas más rápidas en la partida
+
+Los mensajes de la partida salen hacia el lector en cuanto están listos, sin esperar a un pulso fijo de 0,2 s, y el juego trabaja menos en
+cada fotograma porque el relleno de 8 KB que obliga a escribir el registro se añade solo al enviar. El reenvío de seguridad ya no retrasa
+la tecla siguiente. La compañera mide además cuánto tarda cada pulsación en hablar (`tools/latency_report.py`). Pendiente de confirmar en
+el juego. Detalles en [rendimiento-transporte-0.5.15.md](docs/rendimiento-transporte-0.5.15.md).
+
 ## 0.5.14: vista detallada de Diplomacia en F1
 
 En F1, **Alt+D** abre y cierra la vista detallada de Diplomacia del juego: cada aliado, guerra o confederación con su texto y la puntuación de guerra a la vista, sin pasar

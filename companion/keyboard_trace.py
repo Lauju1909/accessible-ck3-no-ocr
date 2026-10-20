@@ -235,6 +235,7 @@ class KeyboardTrace:
                                               ctrl=bool(user.GetAsyncKeyState(0x11) & 0x8000))
                         if event is not None:
                             event.update({'source': 'windows_keyboard_hook', 'input_monotonic': time.monotonic(),
+                                          'input_perf': round(time.perf_counter(), 6),
                                           'windows_time_ms': data.time, 'injected': bool(data.flags & 0x10),
                                           'modifiers': {name: bool(user.GetAsyncKeyState(key) & 0x8000)
                                                         for name, key in (('shift', 0x10), ('ctrl', 0x11), ('alt', 0x12))},

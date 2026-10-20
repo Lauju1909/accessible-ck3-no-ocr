@@ -69,7 +69,7 @@ def widgets(session: str) -> str:
         get('aac_clock_pending'), "'|'", 'GetCurrentDate.GetStringLong', "'|'",
         SPEED, "'|'", boolean('IsManuallyPaused'), "'|'",
         boolean('IsPausedByEvent'), "'|'", boolean('IsPausedBySuccession'),
-        "'|AAC_REASON|'", 'GetPausedByEventReason', "'|AAC_END| " + 'x'*8192 + "'"])
+        "'|AAC_REASON|'", 'GetPausedByEventReason', "'|AAC_END|'"])
     publish = "GetVariableSystem.HasValue('aac_clock_ready', 'yes')"
     def when(name: str, value: str) -> str:
         return set_value(name, f'Select_CString({publish}, {value}, {get(name)})')
