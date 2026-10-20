@@ -44,9 +44,36 @@ def opinion(text: str, value: str, condition: str) -> str:
 ROW_RELATION = 'Character.GetRelationToStringExtended(GetPlayer)'
 
 
+def breakdown(who: str, about: str, condition: str, after: str | None = None) -> str:
+    """0.5.13: «Opinión de X sobre ti: +75» con sus causas, el tooltip de opinión de cada retrato (GetOpinionBreakdownText).
+
+    El encabezado del juego ya termina en «:» (run 4d765205 del Consejo).
+    """
+    # «after» es el texto que lo precede: vacío, no hay «. » inicial (run del 20 de octubre: «. Opinión de William…»).
+    lead = f"Select_CString(EqualTo_string({after}, ''), '', '. ')" if after else "'. '"
+    return (f"Select_CString({condition}, Concatenate({lead}, Concatenate({who}.GetOpinionHeadingText({about}), "
+            f"Concatenate(' ', {who}.GetOpinionBreakdownText({about})))), '')")
+
+
+def alive_other(character: str) -> str:
+    return f'And({character}.IsAlive, Not({character}.IsLocalPlayer))'
+
+
+def dread_effect(about: str) -> str:
+    """Efecto del temor del señor sobre el personaje (el icono del retrato del señor y del anfitrión)."""
+    return (f"Select_CString({W}.ShouldShowDreadEffectIconFor({about}), Concatenate('. ', {W}.GetDreadEffectTooltipFor({about})), '')")
+
+
+ROW_DETAIL = join([ROW_RELATION, breakdown('Character', 'GetPlayer', alive_other('Character'), ROW_RELATION)])
+
+
 def dead(character: str) -> str:
     """« (muerto)» o « (muerta)» tras la edad de un personaje fallecido (petición del jugador)."""
     return f"Select_CString({character}.IsAlive, '', Select_CString({character}.IsFemale, ' (muerta)', ' (muerto)'))"
+
+
+def Select(condition: str, yes: str, no: str) -> str:
+    return f'Select_CString({condition}, {yes}, {no})'
 
 
 def person(label: str, character: str, extra: str = "''") -> str:
@@ -69,7 +96,7 @@ def relation(key: str, label: str, available: str = YES, empty: str = "'Ninguno.
     model = f"CharacterWindow.GetRelationsOfType(GetRelation('{key}'))"
     heading = counted(COUNTED[label], model) if label in COUNTED else f"Localize('{label}')"
     return Category('rel_' + key, heading,
-                    (Rows('rel_' + key + '_rows', model, row_person(), ROW_RELATION, person=True),),
+                    (Rows('rel_' + key + '_rows', model, row_person(), ROW_DETAIL, person=True),),
                     available, empty, 'relations')
 
 
@@ -88,7 +115,7 @@ def counted(label: str, model: str) -> str:
 def family(key: str, label: str, model: str, available: str = YES, empty: str = "'Ninguno.'") -> Category:
     heading = counted(COUNTED[label], model) if label in COUNTED else f"Localize('{label}')"
     return Category('fam_' + key, heading,
-                    (Rows('fam_' + key + '_rows', model, row_person(), ROW_RELATION, person=True),),
+                    (Rows('fam_' + key + '_rows', model, row_person(), ROW_DETAIL, person=True),),
                     available, empty, 'family')
 
 
@@ -97,7 +124,7 @@ def subject_rows(key: str, model: str) -> Rows:
     powerful = "Select_CString(Character.IsPowerfulVassal, '. Vasallo poderoso', '')"
     size = f"Select_CString(NotEqualTo_int32(Character.GetPrimaryTitle.GetTierFrame, '(int32)2'), Concatenate('. Tamaño del señorío: ', {num('Character.RealmSize')}), '')"
     return Rows(key, model, row_person([relation_text, powerful, size]),
-                'Character.GetRelationToStringExtended(GetPlayer)', 'CharacterListItem.GetCharacter', True)
+                ROW_DETAIL, 'CharacterListItem.GetCharacter', True)
 
 
 GENDER = f"Select_CString({W}.IsFemale, 'femenino', 'masculino')"
@@ -105,9 +132,21 @@ LOCATION = (f"Select_CString({W}.IsImprisoned, Concatenate('Encarcelamiento por 
             f"Concatenate('Ubicación: ', {W}.GetCurrentLocation.GetName))")
 RELATION = f'{W}.GetRelationToString(GetPlayer)'
 LIEGE_OPINION = f'And({W}.GetLiege.IsValid, And({W}.IsAlive, Not({W}.IsLocalPlayer)))'
+# El botón «Encontrar cónyuge» de la ventana (button_marry_off, oculto con hide_ui_spouse o ya con cónyuge).
+FIND_SPOUSE = 'marry_off_interaction'
+FIND_SPOUSE_SHOWN = (f"And(CharacterWindow.ShouldShowSecondary, And(Not(CharacterWindow.GetSecondaryCharater.IsValid), "
+                     f"And(Not({W}.IsConcubine), Not(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('hide_ui_spouse').GetValue, "
+                     f"'(CFixedPoint)0')))))")
+
 PERSONS = (
     Scalar('spouse', person('CharacterWindow.GetSecondaryText', 'CharacterWindow.GetSecondaryCharater'),
            'CharacterWindow.GetSecondaryCharater.IsValid', person='CharacterWindow.GetSecondaryCharater'),
+    # 0.5.13: «Encontrar cónyuge» (el botón del retrato vacío): Intro abre la interacción de concertar matrimonio.
+    Scalar('find_spouse', Select(f'{W}.IsLocalPlayer', "'Encontrar cónyuge. Intro para buscar uno'",
+                                 "'Buscar cónyuge para esta persona. Intro para concertar su matrimonio'"),
+           FIND_SPOUSE_SHOWN, f"{W}.GetPlayerInteractionTooltip('{FIND_SPOUSE}')",
+           action=Act(f"{W}.OpenPlayerInteraction('{FIND_SPOUSE}')", enabled=f"{W}.IsPlayerInteractionValid('{FIND_SPOUSE}')",
+                      reason=f"{W}.GetPlayerInteractionTooltip('{FIND_SPOUSE}')", reread=False)),
     Scalar('player_heir', person("'Heredero jugable'", f'{W}.GetPlayerHeir'),
            f'And({W}.GetPlayerHeir.IsValid, {W}.IsLocalPlayer)', person=f'{W}.GetPlayerHeir'),
     Scalar('primary_heir', person("'Heredero principal'", f'{W}.GetPrimaryTitle.GetHeir'),
@@ -134,7 +173,25 @@ PERSONS = (
            person=f'{W}.GetHomeCourt'),
 )
 # Mayús+V sobre una persona: su relación detallada contigo (tooltip EXTENDED_RELATIONS_TOOLTIP).
-PERSONS = tuple(replace(s, detail=f'{s.person}.GetRelationToStringExtended(GetPlayer)') for s in PERSONS)
+# 0.5.13: «Encontrar cónyuge» no tiene persona: conserva su propio detalle (se sobrescribía con «None.…»).
+# 0.5.13: y el desglose de la opinión (la del personaje hacia el señor, el soberano o el anfitrión cuando es la que muestra la
+# fila; si no, la de la persona hacia ti), el efecto del temor del señor y del anfitrión, y el tipo de matrimonio del cónyuge.
+OPINION_OF = {
+    'liege': (W, f'{W}.GetLiege', LIEGE_OPINION),
+    'suzerain': (W, f'{W}.GetSuzerain', f'And({W}.GetSuzerain.IsValid, And({W}.IsAlive, Not({W}.IsLocalPlayer)))'),
+    'host': (W, 'CharacterWindow.GetCourtOwner', f'And({W}.IsAlive, Not({W}.IsLocalPlayer))')}
+EXTRA_DETAIL = {'liege': dread_effect(f'{W}.GetLiege'), 'host': dread_effect('CharacterWindow.GetCourtOwner'),
+                'spouse': "Select_CString(CharacterWindow.ShowMarriageIcon, Concatenate('. ', CharacterWindow.GetMarriageIconTooltip), '')"}
+
+
+def person_detail(scalar: Scalar) -> str:
+    who, about, condition = OPINION_OF.get(scalar.key, (scalar.person, 'GetPlayer', alive_other(scalar.person)))
+    relation = f'{scalar.person}.GetRelationToStringExtended(GetPlayer)'
+    return join([relation, breakdown(who, about, condition, relation),
+                 EXTRA_DETAIL.get(scalar.key, "''")])
+
+
+PERSONS = tuple(replace(s, detail=person_detail(s)) if s.person else s for s in PERSONS)
 INFLUENCE = f"{W}.GetGovernment.HasGovernmentFlag('government_has_influence')"
 WARD_SLOTS = "CharacterWindow.CalcUnusedRelationSlots(GetRelation('ward'), '(int32)2')"
 # 0.4.3: botón de estilo de vida de la cabecera (open_focus_button). El juego decide qué abre:
@@ -160,6 +217,59 @@ TRAIT_TEXT = 'Trait.GetNameNoTooltipWithDefault(Character.Self)'
 MODIFIER_DETAIL = 'ModifierItem.GetStaticModifier.GetDescWithEffects'
 TRAIT_DETAIL = join([TRAIT_TEXT, "'. '", 'Trait.GetFullDescription(Character.Self, Character.GetRite.Self)'])
 
+# 0.5.13: aliados, guerras y demás elementos de Diplomacia. El texto es el tooltip del juego («Aliado con …, mediante
+# matrimonio entre …»; GetInfo repite ese texto y se quitó del detalle, registro 20 de octubre); Mayús+V añade quién es
+# el otro lado, su fuerza militar, su relación y la opinión de cada parte) e Intro abre su ficha, como el clic del
+# elemento. Los lucha por la hegemonía y las confederaciones no tienen personaje: Character.IsValid desactiva Intro.
+ALLY = 'Character.IsValid'
+DIPLOMACY_DETAIL = join([
+    f"Select_CString({ALLY}, Concatenate(Character.GetUINameNoTooltip, Concatenate(', ', {years('Character.GetAge')})), '')",
+    f"Select_CString(And({ALLY}, Character.HasLandedTitles), Concatenate('. Título principal: ', Character.GetPrimaryTitle.GetNameNoTooltip), '')",
+    f"Select_CString({ALLY}, Concatenate('. Fuerza militar: ', Character.GetMilitaryStrengthText), '')",
+    f"Select_CString(And({ALLY}, Not(EqualTo_string({ROW_RELATION}, ''))), Concatenate('. Relación contigo: ', {ROW_RELATION}), '')",
+    opinion('Opinión hacia ti', 'Character.GetOpinionOf(GetPlayer)', ALLY),
+    breakdown('Character', 'GetPlayer', alive_other('Character')),
+    opinion('Tu opinión de esa persona', 'GetPlayer.GetOpinionOf(Character.Self)', ALLY),
+    f"Select_CString({ALLY}, Concatenate('. Fe: ', Concatenate(Character.GetRite.GetAdjectiveNoTooltip, Concatenate('. Cultura: ', Character.GetCulture.GetNameNoTooltip))), '')",
+    f"Select_CString(And({ALLY}, Character.HasDynasty), Concatenate('. Casa: ', Character.GetHouse.GetBaseNameNoTooltip), '')",
+    "Select_CString(Character.IsValid, '. Intro para abrir su ficha', '')"])
+DIPLOMACY_ROWS = Rows('diplomacy_rows', 'CharacterWindow.GetDiplomacyItems', 'DiplomacyItem.GetTooltip', DIPLOMACY_DETAIL,
+                      context='DiplomacyItem.GetTargetCharacter', person=True, person_when=ALLY)
+
+# «Heredero de reserva» del tooltip de sucesión (succession_result_type_tooltip_fallback): un título o un personaje.
+FALLBACK_HEIR = (f"Select_CString({W}.HasCustomFallbackSuccession, Concatenate('. Heredero de reserva: ', "
+                 f"Select_CString({W}.GetFallbackSuccessionTitle.IsValid, {W}.GetFallbackSuccessionTitle.GetName, "
+                 f"{W}.GetFallbackSuccessionCharacter.GetShortUIName)), '')")
+# 0.5.13: Fe (rite_tooltip_click), gobierno y título del señorío (tooltip del escudo) y filas de Títulos.
+RITE = f'{W}.GetRite'
+FAITH_DETAIL = join([
+    f'{RITE}.GetNameNoTooltip', f"Select_CString({RITE}.IsMain, '. Rito principal de fe ', '. Rito de fe ')",
+    f'{RITE}.GetFaith.GetAdjective',
+    f"Select_CString(ObjectsEqual(GetPlayer.GetRite.Self, {RITE}.Self), '. Es tu rito', '')",
+    f"Select_CString({RITE}.GetHeadOfRite.IsValid, Concatenate('. Cabeza del rito: ', {RITE}.GetHeadOfRite.GetUINameNoTooltip), '. Cabeza del rito: nadie')",
+    f"Select_CString(EqualTo_string({RITE}.GetDescription, ''), '', Concatenate('. ', {RITE}.GetDescription))"])
+# La ventana del título aún no tiene hoja (run 30ab5222: Intro la abrió muda y las flechas no leían nada): se avisa.
+TITLE_SAID = "'Abriendo el título. Su ventana aún no tiene lectura; Escape la cierra.'"
+OPEN_TITLE = Act('DefaultOnCoatOfArmsClick(Title.GetID)', reread=False, said=TITLE_SAID)
+TITLES_ROWS = Rows('titles_rows', 'CharacterWindow.GetTitles', 'TitleItem.GetTitle.GetNameNoTooltip', 'Title.GetCOADefaultTooltip',
+                   context='TitleItem.GetTitle', action=OPEN_TITLE)
+STRESS_DETAIL = join([
+    "Select_CString(EqualTo_string(GetPlayer.StressLevelEffect, ''), '', Concatenate('Efectos: ', Concatenate(GetPlayer.StressLevelEffect, '. ')))",
+    'GetPlayer.StressProgressDesc'])
+LANGUAGES_DETAIL = join([
+    "'Idiomas conocidos: '", f'{W}.GetKnownLanguagesString', "'. Límite de idiomas actual: '",
+    fixed(f"{W}.MakeScope.ScriptValue('current_extra_languages')"), "' de '",
+    fixed(f"{W}.MakeScope.ScriptValue('language_soft_cap')"), "'.'"])
+# Legitimidad: el tooltip del juego (legitimacy_hud_tt) dice el nombre del nivel para el tipo de gobierno.
+LEGITIMACY_DETAIL = join([
+    f'{W}.GetLegitimacyType.GetFlavorName({W}.GetLegitimacyLevel.Self)', "' gobernante. Legitimidad: '",
+    fixed(f'{W}.GetLegitimacy'), "'.'"])
+# Cultura: etos, herencia, idioma y tradición marcial, los pilares que el tooltip del juego lista primero.
+CULTURE_DETAIL = join([
+    "'Etos: '", f'{W}.GetCulture.GetEthos.GetNameNoTooltip', "'. Herencia: '", f'{W}.GetCulture.GetHeritage.GetNameNoTooltip',
+    "'. Idioma: '", f'{W}.GetCulture.GetLanguage.GetNameNoTooltip', "'. Tradición marcial: '",
+    f'{W}.GetCulture.GetMartial.GetNameNoTooltip', "'. Personajes de esta cultura: '", num(f'{W}.GetCulture.GetNumberOfCharacters'),
+    "'.'"])
 FIXED = (
     Category('identity', "'Identidad'", (
         # El jugador pidió nombre y edad juntos al abrir: «Rey Haraldr IV «Hardrada» de Noruega. 51 años».
@@ -172,6 +282,13 @@ FIXED = (
                                  f"Select_CString(Not({W}.IsPlayer), Concatenate('. Personalidad: ', {W}.GetAIPersonalityNoTooltip), '')"]),
                detail=f'{W}.GetRelationToStringExtended(GetPlayer)'),
         Scalar('sexuality', join(["'Orientación sexual: '", f'{W}.GetSexuality', "'. Género: '", GENDER])),
+        # 0.5.13: el icono azul bajo el retrato (PLAYER_STRESS_TOOLTIP, solo el jugador) y el de idiomas
+        # (KNOWN_LANGUAGES_TOOLTIP, con más de uno): la ventana los muestra y F1 no los leía.
+        Scalar('stress', join(["'Estrés: nivel '", num('GetPlayer.GetStressLevel'), "', '", num('GetPlayer.GetStress'),
+                               "' de '", num('GetMaxStress'), "' puntos'"]),
+               f'And({W}.IsLocalPlayer, {W}.IsAlive)', STRESS_DETAIL),
+        Scalar('languages', join(["'Idiomas: '", f'{W}.GetKnownLanguagesString']),
+               f"GreaterThan_int32(GetDataModelSize({W}.GetKnownLanguages), '(int32)1')", LANGUAGES_DETAIL),
         # 0.5.7: Intro abre la ventana de casa y dinastía (el clic del escudo nativo, hoja house_sheet). La fila gana lo que
         # el juego solo muestra con iconos junto al escudo: bastardo (CV_TT_BASTARD) y cabeza de la dinastía
         # (GetDynastyHeadTooltip); Mayús+V da la relación entre la casa del personaje y la tuya.
@@ -214,18 +331,19 @@ FIXED = (
              'SkillItem.GetSkillBreakdownTooltip'),
         Scalar('prowess', labelled('Destreza', num(f'{W}.GetProwess')), detail=f'{W}.GetProwessBreakdown'),
         Scalar('dread', labelled('Temor', fixed(f'{W}.GetDread')), f'{W}.HasLandedTitles', f'{W}.GetDreadBreakdown'),
-        Scalar('faith', labelled('Fe', f'{W}.GetRite.GetAdjectiveNoTooltip')),
-        Scalar('culture', labelled('Cultura', f'{W}.GetCulture.GetNameNoTooltip')),
+        Scalar('faith', labelled('Fe', f'{W}.GetRite.GetAdjectiveNoTooltip'), detail=FAITH_DETAIL),
+        Scalar('culture', labelled('Cultura', f'{W}.GetCulture.GetNameNoTooltip'), detail=CULTURE_DETAIL),
     )),
     Category('persons', "'Personas clave'", PERSONS, empty="'Sin personas clave.'"),
     Category('realm', "'Señorío y recursos'", (
         # Run 9394d473: Custom('GetRealmOrDomicileTooltip') acaba en GOVERNMENT_ADJECTIVE_ICON, que
         # pierde Character: llenaba error.log en cada pulso y solo decía «Señorío». El gobierno ya
         # tiene su propia línea.
-        Scalar('realm_name', f'{W}.GetPrimaryTitle.GetNameNoTooltip',
-               f'{W}.HasLandedTitles'),
+        Scalar('realm_name', join([f'{W}.GetPrimaryTitle.GetNameNoTooltip', "'. Intro para abrir'"]),
+               f'{W}.HasLandedTitles', f'{W}.GetDefaultRealmFlagTooltipPrimaryTitleClickInfo',
+               action=Act(f'DefaultOnCoatOfArmsClick({W}.GetPrimaryTitle.GetID)', reread=False, said=TITLE_SAID)),
         Scalar('unlanded', join(["'Sin tierras. '", f'{W}.GetLocationDesc']), f'Not({W}.HasLandedTitles)'),
-        Scalar('government', labelled('Gobierno', f'{W}.GetGovernment.GetName')),
+        Scalar('government', labelled('Gobierno', f'{W}.GetGovernment.GetName'), detail=f'{W}.GetGovernment.GetDescription'),
         Scalar('gold', labelled('Oro', fixed(f'{W}.GetGold')), f'{W}.IsAlive', f'{W}.GetGoldTooltipWithBalance'),
         Scalar('treasury', labelled('Tesoro', fixed(f'{W}.GetTreasury')), f'{W}.HasTreasury',
                f'{W}.GetTreasuryTooltipWithBalance'),
@@ -238,7 +356,7 @@ FIXED = (
                f'{W}.GetInfluenceTooltipWithBalance'),
         Scalar('legitimacy', join(["'Legitimidad: nivel '", num(f'{W}.GetLegitimacyLevel.GetIndex'), "' de '",
                                    num(f"Subtract_int32(GetDataModelSize({W}.GetLegitimacyType.GetLevels), '(int32)1')")]),
-               f'And({W}.IsAlive, {W}.ShouldShowLegitimacy)'),
+               f'And({W}.IsAlive, {W}.ShouldShowLegitimacy)', LEGITIMACY_DETAIL),
         Scalar('barter', labelled('Bienes de trueque', fixed(f"{W}.GetCurrency('barter_goods')")),
                f'And({W}.IsAlive, {W}.HasBarterGoods)', f'{W}.GetBarterGoodsTooltipWithBalance'),
         Scalar('military', labelled('Fuerza militar', 'CharacterWindow.GetCachedMilitaryStrengthText'),
@@ -246,14 +364,21 @@ FIXED = (
         Scalar('domain', join(["'Límite de dominio: '", num(f'{W}.GetDomainSize'), "' de '", num(f'{W}.GetDomainLimit')]),
                f'And(Not({W}.GetPrimaryTitle.HasFaction), And({W}.HasLandedTitles, {W}.IsAlive))',
                f'{W}.GetDomainLimitTooltip'),
+        # 0.5.13: los iconos de sucesión junto al nombre (player_succession_ y title_succession_result_type_tooltip).
+        Scalar('succession_player', join(["'Tipo de heredero jugable: '", f'{W}.GetPlayerSuccessionResultTypeName']),
+               f'And({W}.IsLocalPlayer, And({W}.IsAlive, {W}.HasLandedTitles))',
+               join([f'{W}.GetPlayerSuccessionResultTypeDesc', FALLBACK_HEIR])),
+        Scalar('succession_title', join(["'Tipo de heredero del título: '", f'{W}.GetPrimaryTitle.GetSuccessionResultTypeName']),
+               f'And({W}.IsAlive, {W}.HasLandedTitles)',
+               join([f'{W}.GetPrimaryTitle.GetSuccessionResultTypeDesc', FALLBACK_HEIR])),
     )),
-    Category('titles', "'Títulos'", (Rows('titles_rows', 'CharacterWindow.GetTitles', 'TitleItem.GetTitle.GetNameNoTooltip'),),
+    Category('titles', "'Títulos'", (TITLES_ROWS,),
              "GreaterThan_int32(GetDataModelSize(CharacterWindow.GetTitles), '(int32)0')"),
     Category('claims', "'Derechos'", (Rows('claims_rows', 'CharacterWindow.GetClaims', join([
         'Claim.GetTitle.GetNameNoTooltip',
         "Select_CString(Claim.GetTitle.GetHolder.IsValid, Concatenate('. Titular actual: ', Claim.GetTitle.GetHolder.GetUINameNoTooltip), '. Título aún no creado')"]),
         'Claim.GetTooltip'),), "GreaterThan_int32(GetDataModelSize(CharacterWindow.GetClaims), '(int32)0')"),
-    Category('diplomacy', "Localize('CV_DIPLOMACY')", (Rows('diplomacy_rows', 'CharacterWindow.GetDiplomacyItems', 'DiplomacyItem.GetTooltip'),),
+    Category('diplomacy', "Localize('CV_DIPLOMACY')", (DIPLOMACY_ROWS,),
              "GreaterThan_int32(GetDataModelSize(CharacterWindow.GetDiplomacyItems), '(int32)0')"),
 )
 
@@ -282,7 +407,7 @@ TAB = (
     Category('court', COURT_LABEL, (Rows('court_rows', 'CharacterWindow.GetCourt.GetList', row_person([
         "Select_CString(Character.IsHostage, '', Concatenate('. ', Character.GetRelationToString(CharacterWindow.GetCourtOwner)))",
         "'. '", 'Character.GetCulture.GetNameNoTooltip', "', '", 'Character.GetRite.GetAdjectiveNoTooltip']),
-        'Character.GetRelationToStringExtended(GetPlayer)', 'CharacterListItem.GetCharacter', True),), tab='court'),
+        ROW_DETAIL, 'CharacterListItem.GetCharacter', True),), tab='court'),
     Category('subjects', "Localize('CV_TAB_SUBJECTS')", (subject_rows('subjects_rows', 'CharacterWindow.GetVassals.GetList'),),
              tab='subjects'),
     Category('subordinates', "Localize('CV_TAB_SUBORDINATES')",

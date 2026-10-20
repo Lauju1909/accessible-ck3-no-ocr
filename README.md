@@ -1,4 +1,7 @@
-# Alfred's Accessible CK3 — 0.5.12 experimental
+## 0.5.13: la ficha F1 completa su información
+
+F1 lee ahora estrés, idiomas, «Encontrar cónyuge» y el tipo de heredero. Mayús+V da el detalle de aliados, legitimidad, cultura, fe, gobierno,
+título del señorío y títulos, y explica por qué cada persona tiene esa opinión. Intro abre la ficha de un aliado y, con aviso, la ventana de un título.
 
 ## 0.5.12: candidatos de matrimonio en tres filas
 

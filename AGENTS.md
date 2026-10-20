@@ -1,3 +1,28 @@
+## Estado: 0.5.13 experimental, la ficha F1 completa su información y sus tooltips
+
+El jugador comparó la ventana del personaje con F1 (capturas del 20 de octubre de 2026) y pidió lo que faltaba. Todo en `tools/character_sheet.py`
+(más `Rows.person_when` en `sheet_engine.py`). Detalle y tabla en [ficha-tooltips-0.5.13.md](docs/ficha-tooltips-0.5.13.md).
+
+- **Diplomacia**: Mayús+V sobre un aliado da su nombre y edad, título, fuerza militar, relación, opiniones, fe, cultura y casa; Intro abre su ficha
+  (Mayús+Intro, su menú). Las filas sin personaje (lucha, confederación) no abren nada (`person_when`). `GetInfo` repetía la fila y se quitó.
+- **Elementos nuevos**: Estrés (Identidad, solo el jugador), Idiomas (con más de uno), Encontrar cónyuge (Personas clave; Intro abre
+  `marry_off_interaction`), Tipo de heredero jugable y del título (Señorío y recursos).
+- **Mayús+V nuevo**: Legitimidad, Cultura, Fe (rito, cabeza, descripción), Gobierno, título del señorío (tooltip del escudo) y filas de Títulos
+  (`Title.GetCOADefaultTooltip`). Intro sobre el título del señorío o una fila de título abre su ventana, que **no tiene hoja** y queda muda:
+  se avisa «Su ventana aún no tiene lectura; Escape la cierra».
+- **Opinión desglosada**: en personas clave, filas de familia, relaciones, cortesanos, súbditos y aliados, Mayús+V añade las causas de la opinión
+  (`GetOpinionHeadingText` + `GetOpinionBreakdownText`); en señor, soberano y anfitrión, la del personaje hacia ellos. El señor y el anfitrión
+  añaden el efecto del temor y el cónyuge el tipo de matrimonio.
+- **Errores aprendidos**: `GetPlayer.GetOpinionOf(Character)` falla, el argumento debe ser `Character.Self`; `PERSONS` sobrescribía el detalle de
+  los elementos sin persona con `None.GetRelationToStringExtended` (un error único al cargar, corregido); el «Rito» es el nombre de esta versión
+  para la fe (`Rite.GetFaith` es la fe madre) y sus funciones solo están en la GUI/localización, no en el volcado de `data_types`.
+
+**Confirmado por el registro** (sesiones 1860e5f7, 76ec6ca3, 447d4d34, f11e4925, 30ab5222 y 44af757e, sin errores de script ni `console.cpp:1245`):
+aliados, estrés, cultura, legitimidad, Encontrar cónyuge, opinión desglosada, tipo de heredero, fe, título del señorío, fila de título y el
+aviso de la ventana muda. **Sin comprobar en vivo**: idiomas, tipo de matrimonio, efecto del temor del señor (no se mostraba), detalle de
+Gobierno. **Pendiente**: hoja propia para la ventana del título, divergencia del rito, variante «realm» de la sucesión, orientación sexual y
+casos puntuales (jefe religioso, organización, arrendamiento teocrático, corte real, diarquía, radiancia).
+
 ## Estado: 0.5.12 experimental, candidatos de matrimonio en tres filas
 
 Cada candidato de la lista de matrimonio se lee ahora en tres filas siempre desplegadas (`NestedRows`): nombre, edad, relación, salud y

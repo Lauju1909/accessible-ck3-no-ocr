@@ -41,9 +41,10 @@ def character(identifier, name, age, **extra):
     values = dict(GetID=identifier, GetUINameNoTooltip=name, GetUINameNotMeNoTooltip=name, GetAge=age,
                   IsValid=True, IsAlive=True, IsFemale=False, IsLocalPlayer=False, IsPlayer=False, IsHostage=False,
                   GetOpinionOf=lambda other: extra.get('opinion', 0),
-                  GetCulture=Obj(GetNameNoTooltip='noruega'), GetRite=Obj(GetAdjectiveNoTooltip='cristiana romana'),
+                  GetCulture=Obj(GetNameNoTooltip='noruega'), GetRite=Obj(GetAdjectiveNoTooltip='cristiana romana', Self='rito'),
                   GetRelationToString=lambda other: extra.get('relation', ''),
                   GetRelationToStringExtended=lambda other: 'relación extendida',
+                  GetOpinionHeadingText=lambda other: 'Opinión sobre ti:', GetOpinionBreakdownText=lambda other: 'Amistad +10',
                   IsPowerfulVassal=False, RealmSize=0, GetPrimaryTitle=Obj(GetTierFrame=3),
                   GetLiege=Obj(IsLocalPlayer=False, IsValid=False), GetSuzerain=Obj(IsLocalPlayer=False, IsValid=False))
     values.update({k: v for k, v in extra.items() if k not in ('opinion', 'relation')})
@@ -82,7 +83,9 @@ class SheetTests(unittest.TestCase):
             GetDataModelSize=len, Localize=lambda key: {'CV_DIPLOMACY': 'Diplomacia', 'CV_TAB_FAMILY': 'Familia',
                                                        'CV_CHILDREN_HEADING': 'Hijos (3)', 'PARENTS': 'Progenitores'}.get(key, key),
             ObjectsEqual=lambda a, b: a is b, GetRelation=lambda key: key, IsNomad=lambda c: False,
-            GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0))),
+            GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetStressLevel=1, GetStress=60, StressLevelEffect='',
+                          StressProgressDesc='Faltan 40 puntos', GetOpinionOf=lambda other: 0),
+            GetMaxStress=100, DefaultOnCoatOfArmsClick=self.opened.append, StringIsEmpty=lambda v: v == '',
             DefaultOnCharacterClick=self.opened.append,
             CharacterWindow=self.make_window())
 
@@ -97,26 +100,38 @@ class SheetTests(unittest.TestCase):
             GetImprisonedBy=INVALID, GetCurrentLocation=Obj(GetName='Niðaróss'), GetProwess=23,
             GetProwessBreakdown='desglose', GetDread=0, HasLandedTitles=True, GetDreadBreakdown='temor',
             GetPlayerHeir=character(30, 'Magnús', 18, opinion=100),
-            GetPrimaryTitle=Obj(GetHeir=INVALID, GetNameNoTooltip='Reino de Noruega', HasFaction=False, GetTierFrame=4),
+            GetPrimaryTitle=Obj(GetHeir=INVALID, GetNameNoTooltip='Reino de Noruega', HasFaction=False, GetTierFrame=4,
+                                GetSuccessionResultTypeName='Gavelkind', GetSuccessionResultTypeDesc='Se reparte entre los hijos.'),
             GetLiegeEvenWhenDead=INVALID, GetSuzerain=INVALID, HasSuzerain=False, GetReligiousSuperior=INVALID,
             IsRuler=True, GetHomeCourt=INVALID, Custom=lambda key: {'GetCourtierPlural': 'cortesanos'}.get(key, 'Señorío feudal'), GetLocationDesc='',
-            GetGovernment=Obj(GetName='Feudal', HasGovernmentFlag=lambda flag: False), GetGold=505,
+            GetGovernment=Obj(GetName='Feudal', HasGovernmentFlag=lambda flag: False, GetDescription='Gobierno basado en vasallos.'), GetGold=505,
             GetGoldTooltipWithBalance='oro', HasTreasury=False, GetTreasury=0, GetTreasuryTooltipWithBalance='',
             GetPrestige=1200, GetPrestigeTooltipWithBalance='', GetPiety=1400, GetPietyTooltipWithBalance='',
             GetDomicile=Obj(GetHerd=0, GetHerdBreakdown=''), GetInfluence=0, GetInfluenceTooltipWithBalance='',
-            GetLegitimacyLevel=Obj(GetIndex=3), GetLegitimacyType=Obj(GetLevels=[0] * 6), ShouldShowLegitimacy=True,
+            GetLegitimacyLevel=Obj(GetIndex=3, Self='nivel 3'), GetLegitimacyType=Obj(GetLevels=[0] * 6, GetFlavorName=lambda level: 'Respetado'), ShouldShowLegitimacy=True,
             HasBarterGoods=False, GetCurrency=lambda key: 0, GetBarterGoodsTooltipWithBalance='',
-            GetDomainSize=5, GetDomainLimit=6, GetDomainLimitTooltip='', GetMaxSpouses=1, GetMaxConsorts=0,
+            GetDomainSize=5, GetDomainLimit=6, GetDomainLimitTooltip='', GetMaxSpouses=1, GetMaxConsorts=0, GetDefaultRealmFlagTooltipPrimaryTitleClickInfo='Reino de Noruega. Clic para ver',
             CalcUnusedSecondarySpouseSlots=0, IsAdult=True, GetLiege=INVALID,
             # 0.4.3: enfoque del elemento «Estilo de vida» de Identidad.
             GetFocus=Obj(IsValid=True, GetNameNoTooltip='Asuntos exteriores'), PlayerCanManageFocus=True,
-            GetTotalPerkPoints=1, HasKillsKnownTo=lambda other: False, GetNumberOfKillsKnownTo=lambda other: 0)
+            GetTotalPerkPoints=1, HasKillsKnownTo=lambda other: False, GetNumberOfKillsKnownTo=lambda other: 0,
+            # 0.5.13: idiomas, legitimidad, cultura y «Encontrar cónyuge».
+            GetKnownLanguages=['irlandés', 'latín'], GetKnownLanguagesString='irlandés, latín',
+            MakeScope=Obj(ScriptValue=lambda key: {'current_extra_languages': 1, 'language_soft_cap': 2}[key]),
+            GetLegitimacy=450,
+            ShouldShowDreadEffectIconFor=lambda other: True, GetDreadEffectTooltipFor=lambda other: 'Temor: +5 de opinión',
+            GetPlayerSuccessionResultTypeName='Primogenitura', GetPlayerSuccessionResultTypeDesc='Hereda el hijo mayor.',
+            HasCustomFallbackSuccession=True, GetFallbackSuccessionTitle=Obj(IsValid=False, GetName=''),
+            GetFallbackSuccessionCharacter=Obj(GetShortUIName='Magnús'),
+            IsConcubine=False, IsPlayerInteractionValid=lambda key: True,
+            GetPlayerInteractionTooltip=lambda key: 'Buscar cónyuge. Sin bloqueos.',
+            OpenPlayerInteraction=lambda key: self.opened.append(key))
 
     def make_window(self):
         sheet = self
         return Obj(GetCharacter=sheet.window_character, IsTabShown=lambda tab: tab == sheet.tab,
                    GetTabItemsCount=lambda tab: 10, GetSecondaryCharater=character(20, 'Ellisif', 40, opinion=-4),
-                   GetSecondaryText='Cónyuge', HasLiegeEvenWhenDead=False, GetCourtOwner=INVALID,
+                   GetSecondaryText='Cónyuge', ShouldShowSecondary=True, ShowMarriageIcon=True, GetMarriageIconTooltip='Matrimonio matrilineal', HasLiegeEvenWhenDead=False, GetCourtOwner=INVALID,
                    GetCachedMilitaryStrengthText='4728', GetMilitaryStrengthTooltip='',
                    GetTraitArrays=Obj(GetPersonalityTraits=sheet.lists['CharacterWindow.GetTraitArrays.GetPersonalityTraits'],
                                       GetTraits=sheet.lists['CharacterWindow.GetTraitArrays.GetTraits']),
@@ -191,8 +206,12 @@ class SheetTests(unittest.TestCase):
             context.update(SkillItem=item)
         elif segment == 'modifiers_rows':
             context.update(ModifierItem=Obj(GetName=item, GetStaticModifier=Obj(GetDescWithEffects=f'Efectos de {item}')))
+        elif segment == 'titles_rows':
+            context.update(TitleItem=Obj(GetTitle=item), Title=item)
         elif segment == 'claims_rows':
             context.update(Claim=Obj(GetTitle=Obj(GetNameNoTooltip='Condado de X', GetHolder=INVALID), GetTooltip='derecho'))
+        elif segment == 'diplomacy_rows':
+            context.update(DiplomacyItem=Obj(GetTooltip=item['tip'], GetInfo=item['info']), Character=item['who'])
         else:
             context.update(Character=item)
         return context
@@ -358,6 +377,105 @@ class SheetTests(unittest.TestCase):
         self.press('aac_cs_next')
         self.assertEqual(self.e.values['aac_cs_cat'], 'claims')
         self.assertEqual(self.publish().speech, 'Derechos. Condado de X. Título aún no creado. 1 de 1.')
+
+    def read(self, category, cursor, detail=False):
+        self.e.values['aac_cs_cat'], self.e.values['aac_cs_cursor'] = category, cursor
+        self.e.values['aac_cs_detail'] = ''
+        if detail:
+            self.publish()
+            self.press('aac_cs_detail', IsShiftDown=True)
+        return self.publish()
+
+    def test_opinion_breakdown_succession_and_marriage_type(self):
+        """0.5.13: Mayús+V da por qué tienen esa opinión, el tipo de heredero y el tipo de matrimonio."""
+        self.claim()
+        self.assertEqual(self.read('persons', 'spouse', True).speech,
+                         'relación extendida. Opinión sobre ti: Amistad +10. Matrimonio matrilineal.')
+        self.assertEqual(self.read('persons', 'player_heir', True).speech, 'relación extendida. Opinión sobre ti: Amistad +10.')
+        self.window_character.GetPlayerHeir.GetRelationToStringExtended = lambda other: ''
+        self.assertEqual(self.read('persons', 'player_heir', True).speech, 'Opinión sobre ti: Amistad +10.')
+        self.assertEqual(self.read('realm', 'succession_player').text, 'Tipo de heredero jugable: Primogenitura')
+        self.assertEqual(self.read('realm', 'succession_player', True).speech,
+                         'Hereda el hijo mayor. Heredero de reserva: Magnús')
+        self.assertEqual(self.read('realm', 'succession_title', True).speech,
+                         'Se reparte entre los hijos. Heredero de reserva: Magnús')
+        self.tab = 'family'
+        self.observe()
+        self.assertEqual(self.read('fam_children', 'fam_children_rows/0', True).speech,
+                         'relación extendida. Opinión sobre ti: Amistad +10.')
+
+    def test_faith_government_realm_and_titles(self):
+        """0.5.13: detalle de fe y gobierno; el título del señorío y las filas de Títulos abren su ventana con Intro."""
+        rite = Obj(GetAdjectiveNoTooltip='insular', Self='rito', GetNameNoTooltip='Rito insular', IsMain=True,
+                   GetFaith=Obj(GetAdjective='cristiana'), GetHeadOfRite=Obj(IsValid=False, GetUINameNoTooltip=''),
+                   GetDescription='Rito de las islas.')
+        self.window_character.GetRite = rite
+        self.e.environment['GetPlayer'].GetRite = rite
+        title = Obj(GetID=901, GetNameNoTooltip='Condado de Desmond', GetCOADefaultTooltip='Condado. Clic para ver')
+        self.lists['CharacterWindow.GetTitles'].append(title)
+        self.window_character.GetPrimaryTitle.GetID = 900
+        self.claim()
+        self.assertEqual(self.read('skills', 'faith', True).speech,
+                         'Rito insular. Rito principal de fe cristiana. Es tu rito. Cabeza del rito: nadie. Rito de las islas.')
+        self.assertEqual(self.read('realm', 'government', True).speech, 'Gobierno basado en vasallos.')
+        self.assertEqual(self.read('realm', 'realm_name').text, 'Reino de Noruega. Intro para abrir')
+        self.assertEqual(self.read('realm', 'realm_name', True).speech, 'Reino de Noruega. Clic para ver')
+        self.press('aac_cs_realm_name_open0')
+        self.assertEqual(self.opened[-1], 900)
+        self.assertIn('aún no tiene lectura', self.e.values.get('aac_cs_said', ''))
+        self.assertEqual(self.read('titles', 'titles_rows/0', True).speech, 'Condado. Clic para ver')
+        self.press('aac_cs_titles_rows_open0', **self.row_context('titles_rows', 0))
+        self.assertEqual(self.opened[-1], 901)
+
+    def test_stress_languages_legitimacy_culture_and_find_spouse(self):
+        """0.5.13: lo que la ventana muestra con iconos y tooltips y F1 no leía."""
+        self.window_character.GetCulture = Obj(
+            GetNameNoTooltip='irlandesa', GetNumberOfCharacters=120, GetEthos=Obj(GetNameNoTooltip='Comunitario'),
+            GetHeritage=Obj(GetNameNoTooltip='Gaélico'), GetLanguage=Obj(GetNameNoTooltip='Irlandés'),
+            GetMartial=Obj(GetNameNoTooltip='Hombres de armas'))
+        self.window_character.GetPrimaryTitle.HasFaction = False
+        self.claim()
+        self.assertEqual(self.read('identity', 'stress').text, 'Estrés: nivel 1, 60 de 100 puntos')
+        self.assertEqual(self.read('identity', 'stress', True).speech, 'Faltan 40 puntos')
+        self.assertEqual(self.read('identity', 'languages').text, 'Idiomas: irlandés, latín')
+        self.assertEqual(self.read('identity', 'languages', True).speech,
+                         'Idiomas conocidos: irlandés, latín. Límite de idiomas actual: 1 de 2.')
+        self.assertIn('Respetado gobernante. Legitimidad: 450.', self.read('realm', 'legitimacy', True).speech)
+        self.assertIn('Etos: Comunitario. Herencia: Gaélico. Idioma: Irlandés. Tradición marcial: Hombres de armas',
+                      self.read('skills', 'culture', True).speech)
+        self.window_character.GetPlayerHeir = INVALID
+        self.window_character.GetSecondaryCharater = INVALID
+        self.e.environment['CharacterWindow'] = self.make_window()
+        self.e.environment['CharacterWindow'].GetSecondaryCharater = INVALID
+        self.assertEqual(self.read('persons', 'find_spouse').text, 'Encontrar cónyuge. Intro para buscar uno')
+        self.assertEqual(self.read('persons', 'find_spouse', True).speech, 'Buscar cónyuge. Sin bloqueos.')
+        self.press('aac_cs_find_spouse_open0')
+        self.assertEqual(self.opened, ['marry_off_interaction'])
+
+    def test_allies_in_diplomacy_read_detail_and_open_sheet_with_enter(self):
+        """0.5.13: Mayús+V da quién es el aliado e Intro abre su ficha; sin personaje (lucha), Intro no hace nada."""
+        ally = character(55, 'Conde Richard', 48, opinion=12, GetMilitaryStrengthText='1200', HasLandedTitles=True,
+                         GetPrimaryTitle=Obj(GetTierFrame=3, GetNameNoTooltip='Condado de Évreux'), HasDynasty=True,
+                         GetHouse=Obj(GetBaseNameNoTooltip='Évreux'))
+        ally.Self = ally
+        struggle = Obj(IsValid=False)
+        self.lists['CharacterWindow.GetDiplomacyItems'].extend([
+            {'tip': 'Aliado con Conde Richard', 'info': 'Alianza por matrimonio', 'who': ally},
+            {'tip': 'Lucha por la hegemonía', 'info': '', 'who': struggle}])
+        self.e.environment['GetPlayer'] = Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetOpinionOf=lambda other: -3)
+        self.claim()
+        self.e.values['aac_cs_cat'], self.e.values['aac_cs_cursor'] = 'diplomacy', 'diplomacy_rows/0'
+        self.assertEqual(self.publish().text, 'Aliado con Conde Richard')
+        self.press_row('diplomacy_rows', 0, 'open')
+        self.assertEqual(self.opened, [55])
+        self.press('aac_cs_detail', IsShiftDown=True, **self.row_context('diplomacy_rows', 0))
+        detail = self.publish().speech
+        for part in ('Conde Richard, 48 años', 'Título principal: Condado de Évreux',
+                     'Fuerza militar: 1200', 'Opinión hacia ti: +12', 'Tu opinión de esa persona: -3', 'Casa: Évreux',
+                     'Intro para abrir su ficha'):
+            self.assertIn(part, detail)
+        context = {**self.row_context('diplomacy_rows', 1), 'IsAltDown': False, 'IsCtrlDown': False, 'IsShiftDown': False}
+        self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_rows_open'].get('enabled'), **context))
 
     def test_persons_open_native_sheet_with_enter(self):
         self.claim()
@@ -675,9 +793,12 @@ class SheetGenerationTests(unittest.TestCase):
         known = ''
         if dumps.exists():
             known += ''.join(p.read_text(encoding='utf-8', errors='replace') for p in dumps.glob('*.txt'))
-        for relative in ('game/gui/window_character.gui', 'game/gui/shared/lists.gui', 'game/gui/shared/portraits.gui'):
+        for relative in ('game/gui/window_character.gui', 'game/gui/shared/lists.gui', 'game/gui/shared/portraits.gui',
+                         'game/gui/shared/cooltip.gui'):
             known += (GAME / relative).read_text(encoding='utf-8-sig')
         known += ''.join(p.read_text(encoding='utf-8-sig') for p in (GAME / 'game/localization/spanish').rglob('character*_l_spanish.yml'))
+        # 0.5.13: las funciones de sucesión solo aparecen en el tooltip del juego.
+        known += (GAME / 'game/localization/spanish/succession_laws_l_spanish.yml').read_text(encoding='utf-8-sig')
         missing = sorted(n for n in names if not re.search(r'\b' + n + r'\b', known))
         self.assertEqual(missing, [])
 

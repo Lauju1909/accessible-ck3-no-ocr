@@ -141,6 +141,9 @@ class Rows:
     # 0.5: onclick que siguen a la apertura de la ficha con Intro (p. ej. cerrar la ventana que la contenía,
     # si su hoja está por encima de F1 y se quedaría con el foco). Mayús+Intro (menú) no los ejecuta.
     person_then: tuple[str, ...] = ()
+    # 0.5.13: condición, en el contexto de la fila, para que Intro y Mayús+Intro abran la ficha (filas de un modelo
+    # mixto como la diplomacia, donde solo parte de los elementos tiene un personaje).
+    person_when: str = YES
     # 0.5.2: texto, detalle e Intro según la fila (como Variant en NestedRows): cada variante tiene su propio
     # productor, visible solo con su condición. Una fila cuyo dato solo existe en un estado (el nombre de
     # un edificio en una casilla ocupada) no puede evaluarlo en otro: Select_CString no cortocircuita.
@@ -1012,7 +1015,8 @@ class Sheet:
         else:
             body = (self.button(f'{self.p}{rows.key}_up', '_up', nav, [(self.v('cursor'), up), *same]) +
                     self.button(f'{self.p}{rows.key}_down', '_down', nav, [(self.v('cursor'), down), *same]) +
-                    (self.open_button(f'{self.p}{rows.key}_open', focused, 'Character', rows.person_then) if rows.person else '') +
+                    (self.open_button(f'{self.p}{rows.key}_open', focused if rows.person_when == YES else f'And({focused}, {rows.person_when})',
+                                      'Character', rows.person_then) if rows.person else '') +
                     (self.act_buttons(f'{self.p}{rows.key}_open', focused, (rows.action,)) if isinstance(rows.action, Act) else
                      self.action_button(f'{self.p}{rows.key}_open', focused, rows.action) if rows.action else '') +
                     self.ctrl_buttons(f'{self.p}{rows.key}_ctrl', focused, rows.ctrl) +
