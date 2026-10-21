@@ -361,7 +361,7 @@ class EventGuiTests(unittest.TestCase):
 
     def test_frozen_contract_includes_all_background_receivers_and_event_sources(self) -> None:
         frozen = read_contract()
-        self.assertEqual(frozen['game_version'], '1.20.1.1')
+        self.assertEqual(frozen['game_version'], '1.20.1.2')
         self.assertIn('gui/hud.gui', frozen['outputs'])
         self.assertIn('gui/shared/event_windows.gui', frozen['outputs'])
         for provider in PROVIDERS:

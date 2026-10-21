@@ -1,5 +1,5 @@
 {
-  "game_version": "1.20.1.1",
+  "game_version": "1.20.1.2",
   "outputs": [
     "gui/achievements/jomini_achievements_window.gui",
     "gui/activity_window_widgets/tournament_contest_information.gui",
@@ -207,7 +207,7 @@
     "game/gui/window_dynasty_legacy.gui": "1219C3D7A0A176B0B9CCAD7207F53D452676404A7692ED5BBBF547CD9F809A2F",
     "game/gui/window_dynasty_tree.gui": "299273288F27A54761EC17567AEAD8DDC8EADFF87F42F130A3DAFAE7323F62C4",
     "game/gui/window_factions.gui": "770DF063E251E4C7363B8E5669D01B611B18CDE4F7BE814BCB86FDA55D3831A4",
-    "game/gui/window_faith.gui": "EFE02F04C6CC2432D9907AEAF5CC9730EB9AD26B774ED4AB8E09D4EF63150ED9",
+    "game/gui/window_faith.gui": "407A527291517FFD9F169E48ACE81157E652541F6FE9A898073BDA7F9336DC9B",
     "game/gui/window_find_vassal.gui": "F186E7457F778322D779A3814E248A0F0E4C06853E9691BCA51FEE66504125C4",
     "game/gui/window_ghw.gui": "D57D2F4AE49434B41BC435805A15201FA5C0562C99034EE1962FB275897C76F7",
     "game/gui/window_government_administration.gui": "277E43A8E5FD5D7ADD5A5D638B3AF0ACDA53D4238B43E72912D7EAF7D71668B4",
