@@ -1,3 +1,12 @@
+## Estado: 0.5.17 experimental, nombrar personajes y protagonistas en los eventos
+
+Petición del jugador (22 de octubre de 2026): el evento de nacimiento tiene un campo para escribir el nombre de cada hijo y botones de sugerencia que el mod ignoraba (`event_names.py`, widgets
+`name_child` y `name_pope`). Ahora el recorrido es descripción → **protagonistas** (nombre, relación, opinión; `char/0…4`) → por hijo, **nombre** (Intro edita con el campo nativo y eco por
+letras, Intro aplica, Escape restaura) y **sugerencias** (familiares, antepasado, fe, cultura) → opciones. Tres roles nuevos en AACE1 (`name`, `suggest`, `person`); la compañera cede todas las
+teclas durante la edición y ya no absorbe Imprimir pantalla en eventos. **Confirmado por el jugador** (sesión 8a024325): protagonistas, edición, Escape, eco, sugerencias y acentos.
+**Sin confirmar**: que el nombre final quede aplicado (ficha), el evento del papa, teclas del juego al escribir. `enter_text` sigue sin adaptar. Pasa la suite completa (760) y test-dev-install (38). Detalle en
+[nombrar-eventos-0.5.17.md](docs/nombrar-eventos-0.5.17.md).
+
 ## Estado: 0.5.16 experimental, vecinos por tierra y por mar, con soldados y guerra
 
 Pedido del jugador (22 de octubre de 2026) sobre Ctrl+Mayús+G en F1 (`neighbors_sheet.py`): los gobernantes con vasallos y sin ellos van en la misma sección, primero los que

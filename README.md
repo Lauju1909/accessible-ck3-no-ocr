@@ -1,3 +1,9 @@
+## 0.5.17: nombrar a los hijos y leer a los protagonistas en los eventos
+
+En un evento de nacimiento ahora puedes recorrer con Arriba/Abajo a los protagonistas («Síthmaith Dál Fiatach, Tu Cortesano, opinión -13»), el nombre de cada hijo y sus sugerencias. **Intro** sobre un
+nombre lo edita (se anuncia cada letra), **Intro** de nuevo lo aplica y **Escape** lo cancela. Las sugerencias dan el nombre de un familiar, de un antepasado o uno al azar de la fe o la cultura. El mismo
+código sirve para el nombre del papa (sin probar). Imprimir pantalla ya no se absorbe durante los eventos. Confirmado por el jugador salvo lo indicado en [nombrar-eventos-0.5.17.md](docs/nombrar-eventos-0.5.17.md).
+
 ## 0.5.16: vecinos por tierra y por mar, con soldados y guerra
 
 En el menú de vecinos (**Ctrl+Mayús+G** en F1) los gobernantes con vasallos y sin ellos van ahora en la misma lista, primero los que tienen vasallos. **Re Pág/Av Pág** alterna entre

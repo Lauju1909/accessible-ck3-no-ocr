@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from gui_source import Block, apply_edits, parse
+import event_names
 from shortcut_diagnostics import boolean, get, join, set_value
 from campaign_clock import TIMELINE
 import campaign_sheets
@@ -17,7 +18,7 @@ from campaign_summary import OUTBOX as SUMMARY_OUTBOX, VARIABLES as SUMMARY_VARI
 CONTRACT = Path(__file__).with_name('event_contract.json')
 EVENT_FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'event')"
 BACKGROUND = f'Not({EVENT_FOCUS})'
-PLAIN = 'Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))'
+PLAIN = f'And(Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown))), {event_names.NOT_EDITING})'
 COUNT = 'GetDataModelSize(EventWindowData.GetOptions)'
 INDEX = 'PdxGuiWidget.GetIndexInDataModel'
 EXPANDED = 'PdxGuiFoldOut.IsUnfolded'
@@ -149,11 +150,13 @@ def navigate(name: str, shortcut: str, enabled: str, target: str) -> str:
 
 def publish(session: str, surface: str, kind: str, name: str, description: str,
             enabled: str, condition: str, index: str = "'(int32)-1'",
-            count: str = COUNT, expanded: str = EXPANDED, preview: str = PREVIEW) -> str:
+            count: str = COUNT, expanded: str = EXPANDED, preview: str = PREVIEW, *,
+            surface_expr: str | None = None, index_text: str | None = None) -> str:
     signature = state_signature(name, description, enabled, expanded, preview)
     dirty = f"And({condition}, Not(EqualTo_string({get('aac_event_sig')}, {signature})))"
     wire = join([f"'help help AACE1|{session}|'", get('aac_generation'), "'|'", get('aac_revision'),
-        f"'|{surface}|{kind}|'", f'IntToString({index})', "'|'", f'IntToString({count})',
+        *(["'|'", surface_expr, f"'|{kind}|'"] if surface_expr else [f"'|{surface}|{kind}|'"]),
+        index_text or f'IntToString({index})', "'|'", f'IntToString({count})',
         "'|'", boolean(expanded), "'|'", boolean(preview), "'|'", boolean(enabled),
         "'|AAC_TEXT|'", name, "'|AAC_DESCRIPTION|'", description, "'|AAC_END|'"])
     statements = '\n'.join((
@@ -212,7 +215,7 @@ def widgets(provider: Provider, session: str) -> str:
         ('aac_event_priority', f"'{priority(provider)}'"),
         ('aac_event_fingerprint', FINGERPRINT), ('aac_event_cursor', "'title'"),
         ('aac_event_sig', "''"), ('aac_event_busy', "''"), ('aac_event_extra', "''"),
-        ('aac_event_pending', "''"), ('aac_event_last', "'description'"), ('aac_event_alive', "'yes'")))
+        ('aac_event_pending', "''"), ('aac_nm_edit', "''"), ('aac_nm_fin', "''"), ('aac_event_last', "'description'"), ('aac_event_alive', "'yes'")))
     transition = join([f"'help help AACW1|{session}|'", get('aac_generation'), "'|'",
                        get('aac_revision'), "'|campaign>event|AAC_END|'"])
     claim += '\n' + guarded_set('aac_event_pending_transition', transition,
@@ -238,7 +241,7 @@ def widgets(provider: Provider, session: str) -> str:
                  navigate('title_up', '_up', title_gate, "'title'") +
                  navigate('description_up', '_up', desc_gate, "'title'") +
                  navigate('description_down', '_down', desc_gate,
-                          f"Select_CString(GreaterThan_int32({COUNT}, '(int32)0'), 'option/0', 'description')"))
+                          f"Select_CString(EqualTo_string({event_names.FIRST_PERSON}, ''), Select_CString({event_names.HAS}, Concatenate('nm/0/', {get('aac_nm_first')}), Select_CString(GreaterThan_int32({COUNT}, '(int32)0'), 'option/0', 'description')), {event_names.FIRST_PERSON})"))
     owned = f"And({presence(provider)}, And({EVENT_FOCUS}, GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}')))"
     root_tick = guarded_set('aac_event_alive', "'yes'", owned)
     publications = publish(session, provider.surface, 'title', title(provider), "''",
@@ -257,7 +260,7 @@ def widgets(provider: Provider, session: str) -> str:
     next_index = f"Add_int32({INDEX}, '(int32)1')"
     last_row = f"EqualTo_int32({next_index}, {COUNT})"
     previous_tail = f"Select_CString(EqualTo_string(GetVariableSystem.Get({tail_generation(prev_index)}), {get('aac_generation')}), GetVariableSystem.Get({tail(prev_index)}), {option(prev_index)})"
-    previous = f"Select_CString(EqualTo_int32({INDEX}, '(int32)0'), 'description', {previous_tail})"
+    previous = f"Select_CString(EqualTo_int32({INDEX}, '(int32)0'), {event_names.BEFORE_OPTIONS}, {previous_tail})"
     following = f'Select_CString({last_row}, {option()}, {option(next_index)})'
     row_nav = (navigate('option_up', '_up', option_gate, previous) +
                navigate('option_down', '_down', option_gate, f'Select_CString({TIP_VISIBLE}, {tooltip()}, {following})') +
@@ -322,7 +325,7 @@ def widgets(provider: Provider, session: str) -> str:
         state = {{ name = _show duration = 0.01 {claim} }}
         state = {{ name = aac_event_initial trigger_on_create = yes duration = 0.02 {claim.replace(presence(provider), needs_claim)} }}
         {transition_states}
-        {claim_widget} {lifecycle} {first} {last} {repeat} {text_rows} {passive} {rows} {publications}
+        {claim_widget} {lifecycle} {first} {last} {repeat} {text_rows} {passive} {rows} {publications} {event_names.persons(session, provider.surface, live)}
         {tick('aac_event_root', root_tick)}
     }}'''
 
@@ -513,7 +516,7 @@ def frontend(source: str) -> str:
                      'aac_event_alive', 'aac_event_surface', 'aac_event_busy',
                      'aac_activity_window_active', 'aac_locale_window_active', 'aac_court_window_active',
                      'aac_event_seen_1', 'aac_event_seen_2', 'aac_event_seen_3',
-                     'aac_event_pending', 'aac_event_pending_transition',
+                     'aac_event_pending', 'aac_event_pending_transition', 'aac_nm_edit', 'aac_nm_fin',
                      'aac_clock_pending', 'aac_clock_outbox', 'aac_console_last', 'aac_console_retry',
                      'aac_campaign_owner', 'aac_timeline_alive',
                      'aac_province_request', 'aac_province_armed', 'aac_province_target',
@@ -673,6 +676,8 @@ def generate(game: Path, output: Path, session: str, enabled: bool,
                 source = frontend(source)
             if relative == 'gui/event_window_widgets/event_window_widget_struggle_info.gui':
                 source = struggle(source)
+            if relative in event_names.WIDGETS:
+                source = event_names.adapt(source, relative, session)
             if relative == 'gui/shared/event_windows.gui':
                 source = observe_expansion(source)
             source = block_background(source, relative)

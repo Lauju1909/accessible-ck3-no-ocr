@@ -11,6 +11,8 @@ sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'companion')]
 
 from event_model import EventActivationWatch, EventEnterGuard, EventKeyGuard, EventReader, parse_event
 from event_accessibility import PROVIDERS, adapt, block_background, contract, read_contract, observe_expansion, frontend, campaign, generate_localization, struggle
+import event_names
+from event_model import is_editing, name_speech, echo
 from gui_source import parse
 from protocol import Decoder, PREFIX_EVENT, PREFIX, END
 from window_state import WindowStack, WindowTransition
@@ -572,6 +574,79 @@ class CampaignTransportTests(unittest.TestCase):
                 extra = 1 if relative == 'gui/hud.gui' else 0
                 self.assertEqual(generated.count('ExecuteConsoleCommand'),
                                  native.count('ExecuteConsoleCommand') + extra, relative)
+
+
+class NameRowTests(unittest.TestCase):
+    def message(self, kind='name', *, index='00', expanded=False, description='ninguno;Lann', name='Niño 1', revision='r'):
+        payload = (f'{SESSION}|g|{revision}|character_event|{kind}|{index}|1|{int(expanded)}|0|1|AAC_TEXT|{name}'
+                   f'|AAC_DESCRIPTION|{description}').encode('utf-8')
+        return parse_event(payload, SESSION, [p.surface for p in PROVIDERS])
+
+    def test_person_rows(self):
+        row = self.message(kind='person', index='1', name='Síthmaith, Tu Cortesano, opinión -13', description='')
+        self.assertEqual((row.kind, row.index), ('person', 1))
+        self.assertEqual(EventReader().accept(row), 'Evento. Síthmaith, Tu Cortesano, opinión -13')
+        with self.assertRaises(ValueError):
+            self.message(kind='person', index='5', name='x', description='')
+
+    def test_root_reader_has_person_rows(self):
+        provider = next(p for p in PROVIDERS if p.surface == 'character_event')
+        source = (GAME/'game'/provider.path).read_text(encoding='utf-8-sig')
+        patched = adapt(source, provider, SESSION)
+        for index in range(5):
+            self.assertIn(f"'char/{index}'", patched)
+        self.assertIn('aac_event_person_state', patched)
+
+    def test_parse_and_identity(self):
+        first = self.message(index='13', kind='suggest', description='Lann', name='Como su padre, Cathal')
+        self.assertEqual((first.kind, first.index), ('suggest', 13))
+        with self.assertRaises(ValueError):
+            self.message(index='-1')
+
+    def test_name_row_speech_follows_focus_edit_echo_and_result(self):
+        row = self.message()
+        self.assertEqual(name_speech(None, row, False), 'Niño 1: Lann. Intro edita')
+        editing = self.message(expanded=True, revision='rr')
+        self.assertEqual(name_speech(row, editing, False), 'Editando. Lann')
+        typed = self.message(expanded=True, description=';Lannx', revision='rrr')
+        self.assertEqual(name_speech(editing, typed, False), 'x')
+        erased = self.message(expanded=True, description=';Lann', revision='rrrr')
+        self.assertEqual(name_speech(typed, erased, False), 'borrado x')
+        done = self.message(description='apply;Lann', revision='rrrrr')
+        self.assertEqual(name_speech(erased, done, False), 'Aplicado. Lann')
+        cancelled = self.message(description='cancel;Lann', revision='rrrrrr')
+        self.assertEqual(name_speech(erased, cancelled, False), 'Cancelado. Lann')
+        self.assertTrue(is_editing(editing) and not is_editing(row))
+        self.assertEqual(echo('a', 'a '), 'espacio')
+        self.assertEqual(echo('niña', 'aniña'), 'a')
+        self.assertEqual(echo('ani niña', 'ani niñ'), 'borrado a')
+        self.assertEqual(echo('Cú', 'Cú U'), 'espacio U')
+
+    def test_guard_lets_text_through_while_editing_or_after_intro_on_a_name(self):
+        keys = EventKeyGuard()
+        kw = dict(foreground=True, event_focus=True)
+        self.assertTrue(keys.observe(0x41, True, False, **kw))
+        keys.observe(0x41, False, True, **kw)
+        self.assertFalse(keys.observe(0x41, True, False, editing=True, **kw))
+        self.assertFalse(keys.observe(0x2C, True, False, **kw))
+        self.assertFalse(keys.observe(0x4E, True, False, alt=True, **kw))
+        late = EventKeyGuard()
+        self.assertFalse(late.observe(0x0D, True, False, name_row=True, now=10.0, **kw))
+        self.assertFalse(late.observe(0x41, True, False, name_row=True, now=10.5, **kw))
+        self.assertTrue(late.observe(0x42, True, False, now=12.0, **kw))
+
+    def test_widgets_are_patched_and_wired_to_the_root(self):
+        for relative in event_names.WIDGETS:
+            source = (GAME/'game'/relative).read_text(encoding='utf-8-sig')
+            patched = event_names.adapt(source, relative, SESSION)
+            self.assertEqual(patched.count('focus_on_visible = yes'), 1, relative)
+            self.assertEqual(len(parse(patched).children), len(parse(source).children))
+            self.assertIn('shortcut = close_window', patched)
+            self.assertIn('aac_nm_reg', patched)
+        child = event_names.adapt((GAME/'game'/event_names.WIDGETS[0]).read_text(encoding='utf-8-sig'), event_names.WIDGETS[0], SESSION)
+        pope = event_names.adapt((GAME/'game'/event_names.WIDGETS[1]).read_text(encoding='utf-8-sig'), event_names.WIDGETS[1], SESSION)
+        self.assertEqual(child.count('aac_event_nm_choose_'), 6)
+        self.assertEqual(pope.count('aac_event_nm_choose_'), 2)
 
 
 if __name__ == '__main__':

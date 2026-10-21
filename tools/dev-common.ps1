@@ -11,7 +11,7 @@ $script:BeforeClockFiles = @($script:ManagedFiles)
 $script:ManagedFiles += @('gui/hud.gui')
 $script:BeforeEventFiles = @($script:ManagedFiles)
 $eventContract = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'event_contract.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$script:EventFiles = @($eventContract.outputs | Where-Object { $_ -notin $script:ManagedFiles })
+$script:EventFiles = @($eventContract.outputs | Where-Object { $_ -notin $script:ManagedFiles -and $_ -notin @('gui/event_window_widgets/event_window_widget_name_child.gui', 'gui/event_window_widgets/event_window_widget_name_pope.gui') })
 $script:EventFiles += 'aac-runtime/companion/event_model.py'
 $script:BeforeEventLocalizationFiles = @($script:ManagedFiles + $script:EventFiles)
 $script:EventFiles += @($eventContract.localization_outputs)
@@ -106,6 +106,16 @@ $script:BeforeVassalFiles = @($script:ManagedFiles)
 $script:VassalFiles = @('gui/interaction_transfer_vassal.gui', 'gui/interaction_modify_vassal_window.gui')
 $script:ManagedFiles += $script:VassalFiles
 $script:EventFiles += $script:VassalFiles
+# 0.5.17: sonda de edición del nombre de un hijo (widget de evento; el contrato de eventos ya lo lista).
+$script:BeforeNameWidgetFiles = @($script:ManagedFiles)
+$script:NameWidgetFiles = @('gui/event_window_widgets/event_window_widget_name_child.gui')
+$script:ManagedFiles += $script:NameWidgetFiles
+$script:EventFiles += $script:NameWidgetFiles
+# 0.5.17: nombre del papa (mismo controlador que el del hijo).
+$script:BeforeNamePopeFiles = @($script:ManagedFiles)
+$script:NamePopeFiles = @('gui/event_window_widgets/event_window_widget_name_pope.gui')
+$script:ManagedFiles += $script:NamePopeFiles
+$script:EventFiles += $script:NamePopeFiles
 
 function Resolve-DevGameRoot([string]$GameRoot) {
     $candidates = if ($GameRoot) { @($GameRoot) } else {
@@ -190,6 +200,8 @@ function Read-DevReceipt($Paths) {
     $probeShortcutInventory = -not @(Compare-Object ($script:ProbeShortcutFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeProposalInventory = -not @(Compare-Object ($script:BeforeProposalFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeWarChoiceInventory = -not @(Compare-Object ($script:BeforeWarChoiceFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeNamePopeInventory = -not @(Compare-Object ($script:BeforeNamePopeFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeNameWidgetInventory = -not @(Compare-Object ($script:BeforeNameWidgetFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeEducationFocusInventory = -not @(Compare-Object ($script:BeforeEducationFocusFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeStationInventory = -not @(Compare-Object ($script:BeforeStationFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeLevyInventory = -not @(Compare-Object ($script:BeforeLevyFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -214,7 +226,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeNamePopeInventory -and -not $beforeNameWidgetInventory -and -not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

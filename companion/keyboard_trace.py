@@ -227,6 +227,8 @@ class KeyboardTrace:
                             message in DOWN, message in UP, foreground=pid.value == self.pid,
                             event_focus=event_focus, reader_chord=reader_chord,
                             can_activate=bool(context and context.get('can_activate')),
+                            editing=bool(context and context.get('editing')),
+                            name_row=bool(context and context.get('name_row')), now=time.monotonic(),
                             expanded=bool(context and context.get('expanded')), alt=bool(user.GetAsyncKeyState(0x12) & 0x8000),
                             shift=bool(user.GetAsyncKeyState(0x10) & 0x8000))
                         event = edges.observe(data.vkCode, message, pid.value == self.pid,

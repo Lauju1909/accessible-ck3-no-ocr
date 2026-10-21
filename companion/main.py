@@ -80,7 +80,7 @@ class Recorder:
         self.file.close()
 
 
-from event_model import EventActivationWatch, EventMessage, EventReader
+from event_model import EventActivationWatch, EventMessage, EventReader, is_editing
 
 
 def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path) -> None:
@@ -147,6 +147,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
         return {'session': item.session, 'window': item.window, 'focus': item.logical_id,
                 'generation': item.generation, 'revision': item.revision,
                 'expanded': bool(events.latest and events.latest.expanded),
+                'editing': is_editing(events.latest),
+                'name_row': getattr(item, 'kind', '') == 'name',
                 'can_activate': not event_read_error and 'activate' in item.actions}
 
     keyboard = KeyboardTrace(pid, keyboard_context, character_probe=probe_feedback.enabled,
@@ -289,8 +291,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         recorder.write({'event': 'event_focus', 'message': asdict(item), 'foreground': active})
                         item = Item(item.session, item.path[-1], item.generation, item.revision,
                             item.kind, item.identity, 'event', item.enabled, item.name, item.description,
-                            role='button' if item.kind == 'option' else 'text',
-                            actions=('activate',) if item.kind == 'option' and item.enabled else (),
+                            role='button' if item.kind in ('option', 'name', 'suggest') else 'text',
+                            actions=('activate',) if item.kind in ('option', 'name', 'suggest') and item.enabled else (),
                             source='native-event-window/' + item.surface, speech_override=text)
                         if focus.accept(item):
                             stack.remember(item.identity, item.generation, item.revision)
