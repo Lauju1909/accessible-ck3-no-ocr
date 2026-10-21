@@ -5,7 +5,10 @@ los señoríos que rodean el del personaje de la ficha y no están bajo su domin
 árbol por gobernantes. Cada soberano vecino es una lista plegada; al desplegarla salen solo
 sus vasallos con frontera (plegados a su vez, con sus propios vasallos con frontera) y sus
 condados propios en la frontera. «Por mar» se dice en cada entrada. Dos categorías (Re
-Pág/Av Pág): los que tienen algo que desplegar y los sueltos. **Intro abre la ficha;
+Pág/Av Pág), 0.5.16 (petición del jugador del 22 de octubre de 2026): los que tocan por
+tierra y los que solo tocan por mar; en cada una, primero los que tienen algo que
+desplegar y después los sueltos. Cada gobernante dice además sus soldados y si está en
+guerra. **Intro abre la ficha;
 Derecha despliega, Izquierda pliega (o sube al padre)**; Mayús+Intro, menú de
 interacciones; Escape vuelve a F1. Un vasallo ve a su propio soberano como una entrada
 más («su señor»), con su rama recorrida y sin él.
@@ -50,7 +53,9 @@ MORE = f'{P}more'                     # hay más soberanos de los que caben
 WHO = f'{P}who'                       # personaje de la ficha para el que se abrió
 P1, P2K, P2I, P3K, P3I = (f'{P}{n}' for n in ('p1', 'p2k', 'p2i', 'p3k', 'p3i'))
 TEXT, PK, DIRTY = f'{P}text', f'{P}pk', f'{P}dirty'
-CATEGORIES_KEYS = ('tree', 'loose')
+SECTIONS = ('land', 'sea')            # por tierra (también «su señor») y solo por mar
+KINDS = ('tree', 'loose')             # con algo que desplegar y sueltos; en cada sección, primero los primeros
+CODES = tuple(f'{s}_{k}' for s in SECTIONS for k in KINDS)
 CEDE = f'enabled = "[Not(GetVariableSystem.HasValue(\'{ON}\', \'yes\'))]"'
 # 0.4.3 (run 4c4eb782): con el enfoque de educación abierto encima de F1 (la ventana no tiene
 # retroceso), Retroceso llegó al botón nativo de F1: la ficha volvió al personaje anterior sin
@@ -76,6 +81,7 @@ TEXTS = {
     'aac_nb_key': '[aac_nb.GetPrimaryTitle.GetKey]',
     'aac_nb_c_tierra': '[aac_nb_c.GetNameNoTooltip]~[aac_nb_c.GetHolder.GetUINameNoTooltip]~[aac_nb_c.GetKey]~tierra',
     'aac_nb_c_mar': '[aac_nb_c.GetNameNoTooltip]~[aac_nb_c.GetHolder.GetUINameNoTooltip]~[aac_nb_c.GetKey]~mar',
+    **{f'aac_nb_np_{passage}': passage for passage in ('tierra', 'mar', 'senor')},
     **{f'aac_nb_n{n}': str(n) for n in range(SLOTS + 1)},
     'aac_nb_nmore': f'{SLOTS}+',
     NONE: '-',
@@ -156,6 +162,12 @@ def entries() -> list[tuple[str, str]]:
                    for n in range(SLOTS, 0, -1)]
         blocks.append('\ttext = { fallback = yes localization_key = aac_nb_n0 }')
         result.append((f'AAC_NB_{name}', '\n'.join(blocks)))
+    # 0.5.16: cómo toca el señorío de X (root) al de la ficha (scope:second), el mismo criterio que
+    # «tierra», «mar» y «su señor» de las entradas. Decide la sección de la raíz al abrir.
+    result.append(('AAC_NB_np', '\n'.join([
+        '\ttext = { trigger = { scope:second = { is_vassal_or_below_of = root } } localization_key = aac_nb_np_senor }',
+        f'\ttext = {{ trigger = {{ {touches("scope:second", "root", water=False)} }} localization_key = aac_nb_np_tierra }}',
+        '\ttext = { fallback = yes localization_key = aac_nb_np_mar }'])))
     return result
 
 
@@ -292,7 +304,7 @@ def previous_child(kind: str, index: str, nv: str, nc: str) -> tuple[str, str]:
             sel(eq(kind, "'c'"), sel(first, sel(nonzero(nv), nav(nv), "''"), pred(index)), sel(first, "''", pred(index))))
 
 
-GROUP = f'{P}grp'                     # categoría del cursor: 'tree' o 'loose'
+GROUP = f'{P}grp'                     # sección del cursor: 'land' o 'sea'
 
 
 def node_cursor() -> str:
@@ -307,7 +319,10 @@ T = lambda name: G(t(name))  # noqa: E731
 
 
 class Tree(Custom):
-    """Árbol de vecinos de una categoría («tree»: con algo que desplegar; «loose»: sueltos).
+    """Árbol de vecinos de una sección («land»: por tierra; «sea»: solo por mar).
+
+    En cada sección van primero las raíces con algo que desplegar y después las sueltas
+    (el orden lo fijan al abrir las variables nx/pv de cada raíz, ver opening_statements).
 
     El cursor de la hoja es «<grupo>:r/kI/kI» (raíz, hijo y nieto) con la ruta también en
     variables (p1, p2k, p2i, p3k, p3i) y el grupo en aac_nb_grp. Los movimientos calculan
@@ -380,8 +395,14 @@ class Tree(Custom):
         )
         result = ''
         for level, condition, parent, raw, person, state, kind, nv, nc in levels:
-            text = join(["'AACNB~'", G(CAP), f"'~{level}~'", kind, "'~'", state, "'~'", nv, "'~'", nc, "'~'", raw])
-            statements = '\n'.join((set_value(TEXT, text), set_value(PK, person),
+            # 0.5.16: soldados y guerra del gobernante del nodo (no de un condado propio, que es de su padre).
+            # Se leen de la clave ya guardada en PK: «person» recorre hasta 24 entradas personalizadas.
+            ruler, is_person = holder(G(PK)), eq(kind, "'p'")
+            soldiers = sel(is_person, f'{ruler}.GetMilitaryStrengthText', "''")
+            war = sel(is_person, sel(f'{ruler}.IsAtWar', "'guerra'", "''"), "''")
+            text = join(["'AACNB~'", G(CAP), f"'~{level}~'", kind, "'~'", state, "'~'", nv, "'~'", nc, "'~'", raw,
+                         "'~'", soldiers, "'~'", war])
+            statements = '\n'.join((set_value(PK, person), set_value(TEXT, text),
                                     set_value(s.v('cursor'), node_cursor()), set_value(DIRTY, "''")))
             name = f'{P}nav_refresh{level}'
             context = f'datacontext = "[{parent}]"' if parent else ''
@@ -543,8 +564,8 @@ class NeighborsSheet(Sheet):
 
 LABEL_MORE = sel(f"GetVariableSystem.HasValue('{MORE}', 'yes')", q(f'. Hay más de {ROOTS} vecinos: se muestran {ROOTS}'), "''")
 CATEGORIES = (
-    Category('with_vassals', join(["'Vecinos con vasallos en la frontera'", LABEL_MORE]), (Tree('tree', True),), empty="'Ninguno.'"),
-    Category('without_vassals', join(["'Vecinos sin vasallos en la frontera'", LABEL_MORE]), (Tree('loose', False),), empty="'Ninguno.'"),
+    Category('by_land', join(["'Vecinos por tierra'", LABEL_MORE]), (Tree('land', True),), empty="'Ninguno.'"),
+    Category('by_sea', join(["'Vecinos por mar'", LABEL_MORE]), (Tree('sea', False),), empty="'Ninguno.'"),
 )
 # Run 5e5a6b8d: tras Intro (otra ficha) el vigilante del HUD borraba la identidad antes de que se
 # soltara el foco y la hoja, aún viva en la ficha, se anunciaba de nuevo («Sin datos…» o datos del
@@ -556,18 +577,20 @@ SHEET = NeighborsSheet(
     identity=G(EPOCH),
     categories=CATEGORIES, tabs=(), fixed_count=2, notices=NOTICES, valid=REQUESTED)
 SEEN = main_tab_sheet.seen(SHEET)
-ROOT_VARIABLES = tuple(f'{P}{name}_{r}' for name in ('rk', 'rv', 'rc', 'cls') for r in range(ROOTS + 1))
-ORDER_VARIABLES = tuple(f'{P}{name}_{key}_{r}' for name in ('nx', 'pv') for key in CATEGORIES_KEYS for r in range(ROOTS + 1))
+ROOT_VARIABLES = tuple(f'{P}{name}_{r}' for name in ('rk', 'rv', 'rc', 'cls', 'sec', 'cod') for r in range(ROOTS + 1))
+ORDER_VARIABLES = (tuple(f'{P}{name}_{key}_{r}' for name in ('nx', 'pv') for key in SECTIONS for r in range(ROOTS + 1)) +
+                   tuple(f'{P}{name}_{key}_{r}' for name in ('nxt', 'prv') for key in CODES for r in range(ROOTS + 1)) +
+                   tuple(f'{P}{name}_{key}' for name in ('fst', 'lst') for key in CODES))
 TEMPS = tuple(t(name) for name in ('nr', 'pr', 'm', 'v1', 'c1', 'v2', 'c2', 'pv1', 'pc1', 'pv2', 'pc2', 'qv2', 'qc2',
                                    *'abcdefghij', *(f'n{n}' for n in range(5))))
 VARIABLES = SHEET.variables() + (SEEN, ON, EPOCH, CAP, MORE, WHO, GROUP, P1, P2K, P2I, P3K, P3I, TEXT, PK, DIRTY,
-                                 *(f'{P}r1st_{k}' for k in CATEGORIES_KEYS), *(f'{P}rlast_{k}' for k in CATEGORIES_KEYS),
+                                 *(f'{P}r1st_{k}' for k in SECTIONS), *(f'{P}rlast_{k}' for k in SECTIONS),
                                  *ROOT_VARIABLES, *ORDER_VARIABLES, *TEMPS)
 
 
 # --- apertura desde F1 ----------------------------------------------------------------
 def opening_statements() -> list[str]:
-    """Ctrl+Mayús+G en F1: raíces, sus cuentas, su categoría y el orden de cada categoría."""
+    """Ctrl+Mayús+G en F1: raíces, sus cuentas, su clase y sección y el orden de cada sección."""
     rolled = sel(eq(G(EPOCH), q('e' * 64)), "'e'", f"Concatenate({G(EPOCH)}, 'e')")
     lines = [set_value(EPOCH, rolled, 'onclick'), set_value(WHO, f'UIntToString({ME}.GetID)', 'onclick'),
              set_value(CAP, f'{ME}.GetCapitalLocation.GetCounty.GetTitle.GetKey', 'onclick'),
@@ -580,16 +603,37 @@ def opening_statements() -> list[str]:
         lines.append(set_value(f'{P}rc_{r}', sel(eq(key, "'-'"), "'0'", f"{holder(key)}.Custom2('AAC_NB_nc', {ME})"), 'onclick'))
         has_kids = f"Or({nonzero(G(f'{P}rv_{r}'))}, Not(Or({eq(G(f'{P}rc_{r}'), q('0'))}, {eq(G(f'{P}rc_{r}'), q('1'))})))"
         lines.append(set_value(f'{P}cls_{r}', sel(eq(key, "'-'"), "''", sel(has_kids, "'tree'", "'loose'")), 'onclick'))
-    for category in CATEGORIES_KEYS:
+        # 0.5.16: sección. Solo «mar» (no toca por tierra ni es su señor) va a la de por mar.
+        by_sea = eq(f"{holder(key)}.Custom2('AAC_NB_np', {ME})", "'mar'")
+        lines.append(set_value(f'{P}sec_{r}', sel(eq(key, "'-'"), "''", sel(by_sea, "'sea'", "'land'")), 'onclick'))
+        lines.append(set_value(f'{P}cod_{r}', sel(eq(key, "'-'"), "''", join([G(f'{P}sec_{r}'), "'_'", G(f'{P}cls_{r}')])), 'onclick'))
+    # Orden de cada sección: primero las raíces con algo que desplegar y después las sueltas, cada grupo por
+    # rango (el orden de las raíces). Una lista enlazada por clase (sección y tipo) con la raíz siguiente y
+    # la anterior de la misma clase, y de ellas la de cada sección: tras la última «tree» sigue la primera «loose».
+    for code in CODES:
         for r in range(ROOTS, -1, -1):
-            value = "''" if r == ROOTS else sel(eq(G(f'{P}cls_{r + 1}'), q(category)), q(str(r + 1)), G(f'{P}nx_{category}_{r + 1}'))
-            lines.append(set_value(f'{P}nx_{category}_{r}', value, 'onclick'))
+            value = "''" if r == ROOTS else sel(eq(G(f'{P}cod_{r + 1}'), q(code)), q(str(r + 1)), G(f'{P}nxt_{code}_{r + 1}'))
+            lines.append(set_value(f'{P}nxt_{code}_{r}', value, 'onclick'))
         for r in range(ROOTS + 1):
-            value = "''" if r == 0 else sel(eq(G(f'{P}cls_{r - 1}'), q(category)), q(str(r - 1)), G(f'{P}pv_{category}_{r - 1}'))
-            lines.append(set_value(f'{P}pv_{category}_{r}', value, 'onclick'))
-        lines.append(set_value(f'{P}r1st_{category}', sel(eq(G(f'{P}cls_0'), q(category)), "'0'", G(f'{P}nx_{category}_0')), 'onclick'))
-        lines.append(set_value(f'{P}rlast_{category}',
-                               sel(eq(G(f'{P}cls_{ROOTS}'), q(category)), q(str(ROOTS)), G(f'{P}pv_{category}_{ROOTS}')), 'onclick'))
+            value = "''" if r == 0 else sel(eq(G(f'{P}cod_{r - 1}'), q(code)), q(str(r - 1)), G(f'{P}prv_{code}_{r - 1}'))
+            lines.append(set_value(f'{P}prv_{code}_{r}', value, 'onclick'))
+        lines.append(set_value(f'{P}fst_{code}', sel(eq(G(f'{P}cod_0'), q(code)), "'0'", G(f'{P}nxt_{code}_0')), 'onclick'))
+        lines.append(set_value(f'{P}lst_{code}',
+                               sel(eq(G(f'{P}cod_{ROOTS}'), q(code)), q(str(ROOTS)), G(f'{P}prv_{code}_{ROOTS}')), 'onclick'))
+    for section in SECTIONS:
+        tree, loose = f'{section}_tree', f'{section}_loose'
+        for r in range(ROOTS + 1):
+            code, after_tree, after_loose = G(f'{P}cod_{r}'), G(f'{P}nxt_{tree}_{r}'), G(f'{P}nxt_{loose}_{r}')
+            value = sel(eq(code, q(tree)), sel(eq(after_tree, "''"), G(f'{P}fst_{loose}'), after_tree), after_loose)
+            lines.append(set_value(f'{P}nx_{section}_{r}', value, 'onclick'))
+        for r in range(ROOTS + 1):
+            code, before_tree, before_loose = G(f'{P}cod_{r}'), G(f'{P}prv_{tree}_{r}'), G(f'{P}prv_{loose}_{r}')
+            value = sel(eq(code, q(loose)), sel(eq(before_loose, "''"), G(f'{P}lst_{tree}'), before_loose), before_tree)
+            lines.append(set_value(f'{P}pv_{section}_{r}', value, 'onclick'))
+        first_tree, first_loose = G(f'{P}fst_{tree}'), G(f'{P}fst_{loose}')
+        lines.append(set_value(f'{P}r1st_{section}', sel(eq(first_tree, "''"), first_loose, first_tree), 'onclick'))
+        last_tree, last_loose = G(f'{P}lst_{tree}'), G(f'{P}lst_{loose}')
+        lines.append(set_value(f'{P}rlast_{section}', sel(eq(last_loose, "''"), last_tree, last_loose), 'onclick'))
     lines.append(set_value(MORE, sel(eq(f"{ME}.Custom('AAC_NB_RK{ROOTS + 1}')", "'-'"), "''", "'yes'"), 'onclick'))
     lines.append(set_value(DIRTY, "''", 'onclick'))
     lines.append(set_value(ON, "'yes'", 'onclick'))

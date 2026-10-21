@@ -23,7 +23,8 @@ from test_gui_diagnostics import GuiEvaluator
 SESSION = 'neighbors-test'
 P = nb.P
 CENTERS = {'c_middlesex': [100, 100], 'c_gowrie': [95, 20], 'c_lothian': [100, 40], 'c_teviot': [105, 50],
-           'c_annandale': [50, 60], 'c_ile_de_france': [170, 170], 'c_rouen': [110, 180], 'c_glamorgan': [40, 110]}
+           'c_annandale': [50, 60], 'c_ile_de_france': [170, 170], 'c_rouen': [110, 180], 'c_glamorgan': [40, 110],
+           'c_cork': [30, 90]}
 
 
 def person(title, ruler, capital, passage='tierra'):
@@ -31,41 +32,49 @@ def person(title, ruler, capital, passage='tierra'):
 
 
 class World:
-    """Harold (la ficha) con Escocia (Lothian ▸ Teviotdale, Strathclyde; Gowrie propio), Francia
-    (Normandía ▸ Évreux y Bayeux, por mar) y Morgannwg (suelto, con un condado propio)."""
+    """Harold (la ficha) con Escocia (Lothian ▸ Teviotdale, Strathclyde; Gowrie propio; por tierra), Francia
+    (Normandía ▸ Évreux y Bayeux; por mar), Morgannwg (suelto por tierra, con un condado propio) e
+    Irlanda (suelta por mar, con un condado propio; rango mayor que Escocia para probar que el orden
+    de cada sección es «con vasallos» primero y no el de las raíces)."""
 
     def __init__(self):
         self.titles = {}
         self.clicked = []
         harold = self.char(1, 'harold', {})
         self.me = harold
-        evreux = self.char(6, 'c_evreux', {})
-        bayeux = self.char(7, 'c_bayeux', {})
-        teviot = self.char(5, 'c_teviot', {})
+        evreux = self.char(6, 'c_evreux', {}, soldiers='100')
+        bayeux = self.char(7, 'c_bayeux', {}, soldiers='120')
+        teviot = self.char(5, 'c_teviot', {}, soldiers='90')
         lothian = self.char(3, 'd_lothian', {'nv': '1', 'nc': '0', 'v1': person('Condado de Teviotdale', 'Conde Uhtred', 'c_teviot'),
-                                             'kv1': 'c_teviot'})
-        strathclyde = self.char(4, 'd_strathclyde', {'nv': '0', 'nc': '0'})
+                                             'kv1': 'c_teviot'}, soldiers='400')
+        strathclyde = self.char(4, 'd_strathclyde', {'nv': '0', 'nc': '0'}, soldiers='300')
         scotland = self.char(2, 'k_scotland', {
-            'nv': '2', 'nc': '1', 'v1': person('Ducado de Lothian', 'Duque Gospatric', 'c_lothian'), 'kv1': 'd_lothian',
+            'np': 'tierra', 'nv': '2', 'nc': '1', 'v1': person('Ducado de Lothian', 'Duque Gospatric', 'c_lothian'), 'kv1': 'd_lothian',
             'v2': person('Ducado de Strathclyde', 'Duque Malcolm', 'c_annandale'), 'kv2': 'd_strathclyde',
-            'c1': person('Condado de Gowrie', 'Rey Malcolm III', 'c_gowrie')})
+            'c1': person('Condado de Gowrie', 'Rey Malcolm III', 'c_gowrie')}, soldiers='1200', war=True)
         normandy = self.char(8, 'd_normandy', {'nv': '2', 'nc': '0',
                                               'v1': person('Condado de Évreux', 'Conde Richard', 'c_rouen', 'mar'), 'kv1': 'c_evreux',
-                                              'v2': person('Condado de Bayeux', 'Conde Odo', 'c_rouen', 'mar'), 'kv2': 'c_bayeux'})
-        france = self.char(9, 'k_france', {'nv': '1', 'nc': '0',
+                                              'v2': person('Condado de Bayeux', 'Conde Odo', 'c_rouen', 'mar'), 'kv2': 'c_bayeux'},
+                             soldiers='800', war=True)
+        france = self.char(9, 'k_france', {'np': 'mar', 'nv': '1', 'nc': '0',
                                           'v1': person('Ducado de Normandía', 'Duque Guillermo', 'c_rouen', 'mar'),
-                                          'kv1': 'd_normandy'})
-        morgannwg = self.char(10, 'c_glamorgan', {'nv': '0', 'nc': '1', 'c1': person('Lordship de Morgannwg', 'Lord Cadwgan', 'c_glamorgan')})
-        roots = {1: (scotland, person('Reino de Escocia', 'Rey Malcolm III', 'c_gowrie')),
-                 2: (france, person('Reino de Francia', 'Rey Felipe I', 'c_ile_de_france', 'mar')),
-                 3: (morgannwg, person('Lordship de Morgannwg', 'Lord Cadwgan', 'c_glamorgan'))}
+                                          'kv1': 'd_normandy'}, soldiers='3000')
+        morgannwg = self.char(10, 'c_glamorgan', {'np': 'tierra', 'nv': '0', 'nc': '1',
+                                                  'c1': person('Lordship de Morgannwg', 'Lord Cadwgan', 'c_glamorgan')}, soldiers='60')
+        ireland = self.char(11, 'k_ireland', {'np': 'mar', 'nv': '0', 'nc': '1',
+                                              'c1': person('Condado de Cork', 'Rey Brian', 'c_cork', 'mar')}, soldiers='500')
+        roots = {1: (ireland, person('Reino de Irlanda', 'Rey Brian', 'c_cork', 'mar')),
+                 2: (scotland, person('Reino de Escocia', 'Rey Malcolm III', 'c_gowrie')),
+                 3: (france, person('Reino de Francia', 'Rey Felipe I', 'c_ile_de_france', 'mar')),
+                 4: (morgannwg, person('Lordship de Morgannwg', 'Lord Cadwgan', 'c_glamorgan'))}
         harold.Custom = lambda key: self.root_custom(roots, key)
         harold.GetCapitalLocation = SimpleNamespace(GetCounty=SimpleNamespace(GetTitle=SimpleNamespace(GetKey='c_middlesex')))
         self.titles['c_middlesex'] = SimpleNamespace(GetHolder=harold)
         self.evreux, self.bayeux, self.teviot, self.scotland = evreux, bayeux, teviot, scotland
 
-    def char(self, ident, key, custom):
-        character = SimpleNamespace(GetID=ident, GetRelationToStringExtended=lambda other: f'relación {ident}')
+    def char(self, ident, key, custom, soldiers='0', war=False):
+        character = SimpleNamespace(GetID=ident, GetRelationToStringExtended=lambda other: f'relación {ident}',
+                                    GetMilitaryStrengthText=soldiers, IsAtWar=war)
 
         def custom2(name, other):
             assert other is self.me, 'El segundo alcance debe ser el personaje de la ficha.'
@@ -123,7 +132,7 @@ class MenuTests(unittest.TestCase):
     def settle(self):
         """Resuelve marcas y el productor de texto, como harían los pulsos siguientes."""
         for _ in range(4):
-            for name in ('aac_nb_tree_first', 'aac_nb_loose_first', 'aac_nb_tree_last', 'aac_nb_loose_last',
+            for name in ('aac_nb_land_first', 'aac_nb_sea_first', 'aac_nb_land_last', 'aac_nb_sea_last',
                          'aac_nb_nav_refresh1', 'aac_nb_nav_refresh2', 'aac_nb_nav_refresh3'):
                 if self.visible(name):
                     context = self.blocks[name].get('datacontext')
@@ -152,53 +161,80 @@ class MenuTests(unittest.TestCase):
         self.e.environment.update(IsCtrlDown=False, IsShiftDown=False)
         self.assertTrue(self.visible(f'{P}beat'))
         # El motor toma el foco y lleva el cursor a la primera entrada de la primera categoría.
-        self.e.values.update({'aac_campaign_focus': 'neighbors', nb.SHEET.v('cat'): 'with_vassals',
-                              nb.SHEET.v('cursor'): 'tree/first'})
+        self.e.values.update({'aac_campaign_focus': 'neighbors', nb.SHEET.v('cat'): 'by_land',
+                              nb.SHEET.v('cursor'): 'land/first'})
+        return self.settle()
+
+    def to_sea(self):
+        """Re Pág: el motor cambia a la categoría de por mar y lleva el cursor a su primera entrada."""
+        self.e.values.update({nb.SHEET.v('cat'): 'by_sea', nb.SHEET.v('cursor'): 'sea/first'})
         return self.settle()
 
     RIGHT = (f'{P}nav_expand_root', f'{P}nav_expand_node', f'{P}nav_right')
     LEFT = (f'{P}nav_collapse_root', f'{P}nav_collapse_node', f'{P}nav_parent', f'{P}nav_left')
+    SCOTLAND = 'Rey Malcolm III, norte. soldados 1200, en guerra. 2 vasallos y 1 condado propio, '
+    MORGANNWG = 'Lord Cadwgan, oeste. soldados 60.'
+    FRANCE = 'Rey Felipe I, sureste, por mar. soldados 3000. 1 vasallo, '
+    IRELAND = 'Rey Brian, oeste, por mar. soldados 500.'
 
-    def test_opening_classifies_roots_and_starts_on_the_first_with_vassals(self):
-        self.assertEqual(self.open(), 'Rey Malcolm III, norte, 2 vasallos y 1 condado propio, plegado.')
-        self.assertEqual(self.e.values[f'{P}cls_1'], 'tree')
-        self.assertEqual(self.e.values[f'{P}cls_3'], 'loose')
-        self.assertEqual(self.e.values[f'{P}r1st_loose'], '3')
-        self.assertEqual(self.e.values[f'{P}cls_0'], '')
+    def test_opening_classifies_roots_by_section_and_kind_and_starts_on_land_with_vassals(self):
+        self.assertEqual(self.open(), self.SCOTLAND + 'plegado.')
+        values = self.e.values
+        self.assertEqual([values[f'{P}cls_{r}'] for r in range(5)], ['', 'loose', 'tree', 'tree', 'loose'])
+        self.assertEqual([values[f'{P}sec_{r}'] for r in range(5)], ['', 'sea', 'land', 'sea', 'land'])
+        self.assertEqual(values[f'{P}cod_3'], 'sea_tree')
+        # Por tierra: Escocia (con vasallos) y después Morgannwg (suelto). Por mar: Francia y después Irlanda,
+        # aunque Irlanda sea la raíz 1: en cada sección van primero los que tienen algo que desplegar.
+        self.assertEqual([values[f'{P}r1st_land'], values[f'{P}rlast_land']], ['2', '4'])
+        self.assertEqual([values[f'{P}r1st_sea'], values[f'{P}rlast_sea']], ['3', '1'])
+        self.assertEqual((values[f'{P}nx_land_2'], values[f'{P}nx_land_4'], values[f'{P}pv_land_4'], values[f'{P}pv_land_2']),
+                         ('4', '', '2', ''))
+        self.assertEqual((values[f'{P}nx_sea_3'], values[f'{P}nx_sea_1'], values[f'{P}pv_sea_1'], values[f'{P}pv_sea_3']),
+                         ('1', '', '3', ''))
 
-    def test_down_and_up_walk_the_visible_tree(self):
+    def test_categories_are_land_then_sea(self):
+        self.assertEqual([c.key for c in nb.CATEGORIES], ['by_land', 'by_sea'])
+        self.assertIn("'Vecinos por tierra'", nb.CATEGORIES[0].label)
+        self.assertIn("'Vecinos por mar'", nb.CATEGORIES[1].label)
+
+    def test_down_and_up_walk_the_visible_tree_and_end_with_the_loose_ones(self):
         self.open()
-        self.assertEqual(self.press(f'{P}nav_down'), 'Rey Felipe I, sureste, por mar, 1 vasallo, plegado.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Rey Felipe I, sureste, por mar, 1 vasallo, plegado.')  # borde
-        self.assertEqual(self.press(f'{P}nav_up'), 'Rey Malcolm III, norte, 2 vasallos y 1 condado propio, plegado.')
-        self.assertEqual(self.press(*self.RIGHT), 'Rey Malcolm III, norte, 2 vasallos y 1 condado propio, desplegado.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Duque Gospatric, norte, 1 vasallo, plegado.')
-        self.assertEqual(self.press(*self.RIGHT), 'Duque Gospatric, norte, 1 vasallo, desplegado.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Conde Uhtred, norte.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Duque Malcolm, noroeste.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Condado de Gowrie, norte.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Rey Felipe I, sureste, por mar, 1 vasallo, plegado.')
+        self.assertEqual(self.press(f'{P}nav_down'), self.MORGANNWG)
+        self.assertEqual(self.press(f'{P}nav_down'), self.MORGANNWG)  # borde de la sección
+        self.assertEqual(self.press(f'{P}nav_up'), self.SCOTLAND + 'plegado.')
+        self.assertEqual(self.press(*self.RIGHT), self.SCOTLAND + 'desplegado.')
+        self.assertEqual(self.press(f'{P}nav_down'), 'Duque Gospatric, norte. soldados 400. 1 vasallo, plegado.')
+        self.assertEqual(self.press(*self.RIGHT), 'Duque Gospatric, norte. soldados 400. 1 vasallo, desplegado.')
+        self.assertEqual(self.press(f'{P}nav_down'), 'Conde Uhtred, norte. soldados 90.')
+        self.assertEqual(self.press(f'{P}nav_down'), 'Duque Malcolm, noroeste. soldados 300.')
+        self.assertEqual(self.press(f'{P}nav_down'), 'Condado de Gowrie, norte.')       # sin soldados ni guerra: es del rey
+        self.assertEqual(self.press(f'{P}nav_down'), self.MORGANNWG)
         # Hacia arriba entra en lo desplegado por el final.
         self.assertEqual(self.press(f'{P}nav_up'), 'Condado de Gowrie, norte.')
-        self.assertEqual(self.press(f'{P}nav_up'), 'Duque Malcolm, noroeste.')
-        self.assertEqual(self.press(f'{P}nav_up'), 'Conde Uhtred, norte.')
-        self.assertEqual(self.press(f'{P}nav_up'), 'Duque Gospatric, norte, 1 vasallo, desplegado.')
-        self.assertEqual(self.press(f'{P}nav_up'), 'Rey Malcolm III, norte, 2 vasallos y 1 condado propio, desplegado.')
+        self.assertEqual(self.press(f'{P}nav_up'), 'Duque Malcolm, noroeste. soldados 300.')
+        self.assertEqual(self.press(f'{P}nav_up'), 'Conde Uhtred, norte. soldados 90.')
+        self.assertEqual(self.press(f'{P}nav_up'), 'Duque Gospatric, norte. soldados 400. 1 vasallo, desplegado.')
+        self.assertEqual(self.press(f'{P}nav_up'), self.SCOTLAND + 'desplegado.')
+
+    def test_sea_section_lists_the_rulers_with_vassals_before_the_loose_ones(self):
+        self.open()
+        self.assertEqual(self.to_sea(), self.FRANCE + 'plegado.')
+        self.assertEqual(self.press(f'{P}nav_down'), self.IRELAND)
+        self.assertEqual(self.press(f'{P}nav_down'), self.IRELAND)                          # borde de la sección
+        self.assertEqual(self.press(f'{P}nav_up'), self.FRANCE + 'plegado.')
+        self.assertEqual(self.press(f'{P}nav_up'), self.FRANCE + 'plegado.')
 
     def test_up_from_the_next_root_enters_the_deepest_last_node(self):
         self.open()
+        self.to_sea()
         self.press(*self.RIGHT)
-        self.press(f'{P}nav_down')
-        self.press(f'{P}nav_down')
-        self.assertEqual(self.press(*self.RIGHT), 'Duque Malcolm, noroeste.')      # sin hijos: no despliega
-        self.press(f'{P}nav_down')
-        self.press(f'{P}nav_down')                                                       # Francia
+        self.assertEqual(self.press(f'{P}nav_down'), 'Duque Guillermo, sur, por mar. soldados 800, en guerra. 2 vasallos, plegado.')
         self.press(*self.RIGHT)
-        self.press(f'{P}nav_down')                                                       # Normandía
-        self.press(*self.RIGHT)
-        self.assertEqual(self.press(f'{P}nav_down'), 'Conde Richard, sur, por mar.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Conde Odo, sur, por mar.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Conde Odo, sur, por mar.')       # fin de la categoría
+        self.assertEqual(self.press(f'{P}nav_down'), 'Conde Richard, sur, por mar. soldados 100.')
+        self.assertEqual(self.press(f'{P}nav_down'), 'Conde Odo, sur, por mar. soldados 120.')
+        self.assertEqual(self.press(f'{P}nav_down'), self.IRELAND)
+        self.assertEqual(self.press(f'{P}nav_down'), self.IRELAND)                          # fin de la categoría
+        self.assertEqual(self.press(f'{P}nav_up'), 'Conde Odo, sur, por mar. soldados 120.')
 
     def test_left_goes_to_the_parent_and_collapses(self):
         self.open()
@@ -206,16 +242,16 @@ class MenuTests(unittest.TestCase):
         self.press(f'{P}nav_down')
         self.press(*self.RIGHT)
         self.press(f'{P}nav_down')
-        self.assertEqual(self.press(*self.LEFT), 'Duque Gospatric, norte, 1 vasallo, desplegado.')
-        self.assertEqual(self.press(*self.LEFT), 'Duque Gospatric, norte, 1 vasallo, plegado.')
-        self.assertEqual(self.press(*self.LEFT), 'Rey Malcolm III, norte, 2 vasallos y 1 condado propio, desplegado.')
-        self.assertEqual(self.press(*self.LEFT), 'Rey Malcolm III, norte, 2 vasallos y 1 condado propio, plegado.')
-        self.assertEqual(self.press(f'{P}nav_down'), 'Rey Felipe I, sureste, por mar, 1 vasallo, plegado.')
+        self.assertEqual(self.press(*self.LEFT), 'Duque Gospatric, norte. soldados 400. 1 vasallo, desplegado.')
+        self.assertEqual(self.press(*self.LEFT), 'Duque Gospatric, norte. soldados 400. 1 vasallo, plegado.')
+        self.assertEqual(self.press(*self.LEFT), self.SCOTLAND + 'desplegado.')
+        self.assertEqual(self.press(*self.LEFT), self.SCOTLAND + 'plegado.')
+        self.assertEqual(self.press(f'{P}nav_down'), self.MORGANNWG)
 
     def test_reopening_starts_folded(self):
         self.open()
         self.press(*self.RIGHT)
-        self.assertEqual(self.open(), 'Rey Malcolm III, norte, 2 vasallos y 1 condado propio, plegado.')
+        self.assertEqual(self.open(), self.SCOTLAND + 'plegado.')
 
     def test_intro_opens_the_ruler_of_any_node_and_closes_the_menu(self):
         self.open()
@@ -258,12 +294,11 @@ class MenuTests(unittest.TestCase):
         self.e.environment['CharacterWindow'] = SimpleNamespace(GetCharacter=self.world.scotland)
         self.assertFalse(eval(nb.SHEET.live, {'__builtins__': {}}, self.e.environment))
 
-    def test_loose_rulers_are_leaves_in_their_own_category(self):
+    def test_loose_rulers_are_leaves_at_the_end_of_their_section(self):
         self.open()
-        self.e.values.update({nb.SHEET.v('cat'): 'without_vassals', nb.SHEET.v('cursor'): 'loose/first'})
-        self.assertEqual(self.settle(), 'Lord Cadwgan, oeste.')
-        self.assertEqual(self.press(*self.RIGHT), 'Lord Cadwgan, oeste.')
-        self.assertEqual(self.press(f'{P}nav_up'), 'Lord Cadwgan, oeste.')
+        self.press(f'{P}nav_down')
+        self.assertEqual(self.press(*self.RIGHT), self.MORGANNWG)
+        self.assertEqual(self.press(f'{P}nav_up'), self.SCOTLAND + 'plegado.')
 
     def test_escape_and_ctrl_shift_g_close_and_f1_keeps_its_keys_otherwise(self):
         sheet_keys = {b.get('name'): b for b in parse(nb.SHEET.window_widgets(SESSION)).descendants() if b.get('name')}
@@ -306,6 +341,25 @@ class ScriptTests(unittest.TestCase):
         self.assertIn('count >= 13 holder = root', count)
         self.assertIn('localization_key = aac_nb_n0', count)
 
+    def test_passage_entry_tells_land_from_sea_for_the_section_of_each_root(self):
+        # 0.5.16: pedida al soberano vecino (root) con la ficha como segundo alcance, como las cuentas.
+        custom = nb.customizable_localization()
+        passage = custom.split('AAC_NB_np = {')[1].split('\n}')[0]
+        self.assertIn('scope:second = { is_vassal_or_below_of = root } } localization_key = aac_nb_np_senor', passage)
+        self.assertIn('scope:second = { any_character_to_title_neighboring_county = { holder ?= { OR = { this = root '
+                      'is_vassal_or_below_of = root } } } } } localization_key = aac_nb_np_tierra', passage)
+        self.assertIn('fallback = yes localization_key = aac_nb_np_mar', passage)
+        self.assertNotIn('water', passage.replace('across_water', '').replace('neighboring_county', ''))
+        self.assertEqual({k: v for k, v in nb.TEXTS.items() if k.startswith('aac_nb_np_')},
+                         {'aac_nb_np_tierra': 'tierra', 'aac_nb_np_mar': 'mar', 'aac_nb_np_senor': 'senor'})
+
+    def test_soldiers_and_war_are_read_once_per_node_from_the_stored_title_key(self):
+        widgets = nb.SHEET.window_widgets(SESSION)
+        self.assertEqual(widgets.count('.GetHolder.GetMilitaryStrengthText'), 3)     # una por nivel de la ruta
+        self.assertEqual(widgets.count('.GetHolder.IsAtWar'), 3)
+        # El texto se calcula después de guardar la clave del nodo, que es de donde lee al gobernante.
+        self.assertEqual(re.findall(r"Set\('(aac_nb_pk|aac_nb_text)'", widgets), [nb.PK, nb.TEXT] * 3)
+
     def test_localization_keys_avoid_game_and_province_hashes(self):
         taken = provinces.game_localization_hashes(GAME)
         hashes = [provinces.murmur3(k) for k in nb.TEXTS]
@@ -320,14 +374,23 @@ class ScriptTests(unittest.TestCase):
 
 class SpeechTests(unittest.TestCase):
     def test_node_texts_with_direction_counts_and_state(self):
-        text = 'AACNB~c_middlesex~1~p~ple~12+~0~Reino de Escocia~Rey Malcolm III~c_gowrie~tierra'
-        self.assertEqual(neighbor_text(text, CENTERS), 'Rey Malcolm III, norte, más de 12 vasallos, plegado.')
-        text = 'AACNB~c_middlesex~1~p~des~3~0~Reino de Inglaterra~tú~c_middlesex~senor'
-        self.assertEqual(neighbor_text(text, CENTERS), 'tú, su señor, 3 vasallos, desplegado.')
-        text = 'AACNB~c_middlesex~2~c~hoja~-~-~Condado de Gowrie~Rey Malcolm III~c_gowrie~mar'
+        text = 'AACNB~c_middlesex~1~p~ple~12+~0~Reino de Escocia~Rey Malcolm III~c_gowrie~tierra~905~'
+        self.assertEqual(neighbor_text(text, CENTERS), 'Rey Malcolm III, norte. soldados 905. más de 12 vasallos, plegado.')
+        text = 'AACNB~c_middlesex~1~p~des~3~0~Reino de Inglaterra~tú~c_middlesex~senor~3797~guerra'
+        self.assertEqual(neighbor_text(text, CENTERS), 'tú, su señor. soldados 3797, en guerra. 3 vasallos, desplegado.')
+        text = 'AACNB~c_middlesex~2~c~hoja~-~-~Condado de Gowrie~Rey Malcolm III~c_gowrie~mar~~'
         self.assertEqual(neighbor_text(text, CENTERS), 'Condado de Gowrie, norte, por mar.')
         self.assertEqual(neighbor_text('AACNB~c_middlesex~1~p~hoja~0~0~-', CENTERS), 'Sin datos de este vecino.')
         self.assertEqual(bearing(CENTERS, 'c_middlesex', 'c_glamorgan'), 'oeste')
+
+    def test_soldiers_and_war_follow_the_name_and_direction(self):
+        # Ejemplo del jugador: «Earl Diarmait mac Donnchad de Leinster, este. soldados x, en guerra.»
+        text = 'AACNB~c_middlesex~2~p~hoja~0~0~Earldom de Leinster~Earl Diarmait mac Donnchad de Leinster~c_teviot~tierra~661~guerra'
+        self.assertEqual(neighbor_text(text, {**CENTERS, 'c_teviot': [140, 100]}),
+                         'Earl Diarmait mac Donnchad de Leinster, este. soldados 661, en guerra.')
+        # En paz solo los soldados; sin dato, solo la guerra (sin rumbo: la capital no está en el mapa).
+        self.assertEqual(neighbor_text(text.replace('~guerra', '~'), {}), 'Earl Diarmait mac Donnchad de Leinster. soldados 661.')
+        self.assertEqual(neighbor_text(text.replace('~661~', '~~'), {}), 'Earl Diarmait mac Donnchad de Leinster. en guerra.')
 
     def test_keyboard_trace_records_ctrl_shift_g(self):
         edges = KeyEdges(province=True, geography=True)
@@ -350,10 +413,12 @@ class GenerationTests(unittest.TestCase):
             self.assertIn('AAC_NB_kv12 = {', custom)
             loc = (output / 'localization/spanish/aac_province_l_spanish.yml').read_text(encoding='utf-8-sig')
             self.assertIn(' aac_nb_key:0 "[aac_nb.GetPrimaryTitle.GetKey]"', loc)
+            self.assertIn('AAC_NB_np = {', custom)
+            self.assertIn(' aac_nb_np_mar:0 "mar"', loc)
             manifest = json.loads((output / 'aac-manifest.json').read_text(encoding='utf-8-sig'))
             self.assertIn('neighbors_sheet', manifest['sheets'])
             self.assertIn('c_middlesex', manifest['neighbors_map']['centers'])
-            self.assertEqual(manifest['version'], '0.5.15-experimental')
+            self.assertEqual(manifest['version'], '0.5.16-experimental')
 
 
 if __name__ == '__main__':

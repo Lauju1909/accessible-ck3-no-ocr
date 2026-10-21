@@ -1,3 +1,13 @@
+## Estado: 0.5.16 experimental, vecinos por tierra y por mar, con soldados y guerra
+
+Pedido del jugador (22 de octubre de 2026) sobre Ctrl+Mayús+G en F1 (`neighbors_sheet.py`): los gobernantes con vasallos y sin ellos van en la misma sección, primero los que
+tienen vasallos; solo los que limitan **por mar** pasan a la segunda sección («Vecinos por tierra» / «Vecinos por mar», `by_land`/`by_sea`; el propio señor del vasallo, por tierra); y cada
+gobernante dice «soldados N» (`GetMilitaryStrengthText`, la «Fuerza militar» de F1) y «en guerra» tras su nombre y rumbo: «Earl Diarmait mac Donnchad de Leinster, este. soldados N, en guerra.».
+Los condados propios no lo dicen. Entrada nueva `AAC_NB_np` (cómo toca el soberano la ficha: `senor`/`tierra`/`mar`) que decide la sección al abrir; el orden de cada sección se calcula al abrir con listas
+enlazadas por clase (`nxt_`/`prv_`) y las `nx_`/`pv_` de cada sección; el mensaje AACNB1 pasa a 13 campos. **Comprobado técnicamente** (`tests/test_neighbors_sheet.py`, suite completa);
+**pendiente del jugador**: probarlo en el juego (secciones, soldados contra la ficha, `error.log` y tiempo de apertura). Detalle en
+[vecinos-tierra-mar-0.5.16.md](docs/vecinos-tierra-mar-0.5.16.md).
+
 ## Estado: 0.5.15 experimental, transporte de campaña más rápido
 
 El jugador pidió más fluidez. La compañera no frena (0,3 ms por sondeo, 0,05 ms por mensaje); el retraso de 46 a 515 ms (sesión c8ccdfbc) se

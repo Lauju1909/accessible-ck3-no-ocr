@@ -15,7 +15,9 @@ señoríos que rodean el suyo y no están bajo su dominio, como un árbol por go
 - **Izquierda** pliega; en un hijo sin desplegar, sube a su padre.
 - **Arriba/Abajo** recorren lo visible, entrando en lo desplegado.
 - **Re Pág/Av Pág**: «Vecinos con vasallos en la frontera» y «Vecinos sin vasallos en la
-  frontera» (los sueltos, sin plegar).
+  frontera» (los sueltos, sin plegar). **Desde 0.5.16** son «Vecinos por tierra» y «Vecinos por
+  mar» (con vasallos primero en cada una), y cada gobernante dice sus soldados y si está en
+  guerra: docs/vecinos-tierra-mar-0.5.16.md.
 - **Intro** abre la ficha del gobernante (en un condado propio, la de su señor) y cierra el
   menú; **Mayús+Intro**, su menú de interacciones; **Mayús+V**, su relación contigo; **Alt+V**
   repite; **Escape** o Ctrl+Mayús+G vuelven a F1.

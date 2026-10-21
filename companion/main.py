@@ -333,7 +333,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         # 0.4: nodo del menú de vecinos: datos técnicos que la compañera convierte en voz
                         # (rumbo desde la capital del personaje con los centros de los condados).
                         node = neighbor_text(item.text, neighbor_centers)
-                        # Al abrir se dice la categoría («Vecinos con vasallos en la frontera») para orientarse.
+                        # Al abrir se dice la categoría («Vecinos por tierra») para orientarse.
                         item = replace(item, text=f'{item.category_label}. {node}' if item.notice == 'open' and item.category_label else node)
                     if isinstance(item, NotificationMessage):
                         # Toast o entrada del feed: no cambia la pila ni el foco y no interrumpe lo que

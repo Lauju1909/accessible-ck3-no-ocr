@@ -1,3 +1,9 @@
+## 0.5.16: vecinos por tierra y por mar, con soldados y guerra
+
+En el menú de vecinos (**Ctrl+Mayús+G** en F1) los gobernantes con vasallos y sin ellos van ahora en la misma lista, primero los que tienen vasallos. **Re Pág/Av Pág** alterna entre
+«Vecinos por tierra» y «Vecinos por mar» (solo los que no tocan por tierra). Cada gobernante dice tras el nombre y el rumbo cuántos soldados tiene y si está en guerra: «Earl Diarmait mac
+Donnchad de Leinster, este. soldados 661, en guerra.». Pendiente de confirmar en el juego. Detalles en [vecinos-tierra-mar-0.5.16.md](docs/vecinos-tierra-mar-0.5.16.md).
+
 ## 0.5.15: respuestas más rápidas en la partida
 
 Los mensajes de la partida salen hacia el lector en cuanto están listos, sin esperar a un pulso fijo de 0,2 s, y el juego trabaja menos en

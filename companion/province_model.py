@@ -115,19 +115,20 @@ def _count(value: str, one: str, many: str) -> str:
 
 
 def neighbor_text(text: str, centers: dict[str, list[float]]) -> str:
-    """Nodo del menú de vecinos: «AACNB~capital~nivel~tipo~estado~vasallos~condados~título~gobernante~capital~paso».
+    """Nodo del menú de vecinos: «AACNB~capital~nivel~tipo~estado~vasallos~condados~título~gobernante~capital~paso~soldados~guerra».
 
-    Persona: «Rey Malcolm III de Escocia, norte, 3 vasallos y 2 condados propios, plegado.»
-    Condado propio: «Condado de Gowrie, norte, por mar.» El rumbo va de la capital del
-    personaje de la ficha a la capital del nodo (o al condado). Un texto que no encaja se
-    devuelve sin la cabecera técnica.
+    Persona: «Rey Malcolm III de Escocia, norte. soldados 905, en guerra. 3 vasallos y 2
+    condados propios, plegado.» Condado propio: «Condado de Gowrie, norte, por mar.» (sin
+    soldados ni guerra: son de su gobernante). El rumbo va de la capital del personaje de la
+    ficha a la capital del nodo (o al condado). Un texto que no encaja se devuelve sin la
+    cabecera técnica.
     """
     fields = text.split('~')
     if len(fields) >= 8 and fields[7] in ('-', ''):
         return 'Sin datos de este vecino.'
-    if len(fields) != 11 or fields[0] != 'AACNB':
+    if len(fields) != 13 or fields[0] != 'AACNB':
         return text.removeprefix('AACNB~')
-    _, origin, _, kind, state, vassals, counties, title, ruler, capital, passage = fields
+    _, origin, _, kind, state, vassals, counties, title, ruler, capital, passage, soldiers, war = fields
     if title == '-' or not title:
         return 'Sin datos de este vecino.'
     parts = [title if kind == 'c' else ruler]
@@ -138,11 +139,15 @@ def neighbor_text(text: str, centers: dict[str, list[float]]) -> str:
         parts.append('por mar')
     elif passage == 'senor' and kind != 'c':
         parts.append('su señor')
+    sentences = [', '.join(parts) + '.']
+    might = [f'soldados {soldiers}' if soldiers not in ('', '-') else '', 'en guerra' if war == 'guerra' else '']
+    if any(might):
+        sentences.append(', '.join(m for m in might if m) + '.')
     if state in ('des', 'ple'):
         found = [_count(vassals, 'vasallo', 'vasallos') if vassals not in ('0', '-') else '',
                  _count(counties, 'condado propio', 'condados propios') if counties not in ('0', '-') else '']
         found = [f for f in found if f]
-        if found:
-            parts.append(' y '.join(found))
-        parts.append('desplegado' if state == 'des' else 'plegado')
-    return ', '.join(parts) + '.'
+        tail = [' y '.join(found)] if found else []
+        tail.append('desplegado' if state == 'des' else 'plegado')
+        sentences.append(', '.join(tail) + '.')
+    return ' '.join(sentences)
