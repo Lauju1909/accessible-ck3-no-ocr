@@ -52,7 +52,7 @@ def base_environment() -> dict[str, object]:
         LessThan_int32=lambda a, b: number(a) < number(b), GreaterThan_int32=lambda a, b: number(a) > number(b),
         EqualTo_int32=lambda a, b: number(a) == number(b), Add_int32=lambda a, b: number(a) + number(b),
         Subtract_int32=lambda a, b: number(a) - number(b), GreaterThan_CFixedPoint=lambda a, b: number(a) > number(b),
-        GetDataModelSize=len, Localize=lambda key: key,
+        GetDataModelSize=len, Localize=lambda key: key, GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)),
         GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0))))
 
 
@@ -62,6 +62,7 @@ class SheetHarness:
     def __init__(self, test, sheet, session: str, contexts: dict[str, str], datacontexts: dict[str, str] | None = None,
                  environment: dict[str, object] | None = None, decoder: dict[str, object] | None = None) -> None:
         self.test, self.sheet, self.session = test, sheet, session
+        self.optional_contexts = True
         self.contexts, self.datacontexts = contexts, datacontexts or {}
         self.e = GuiEvaluator()
         self.e.environment.update(base_environment())
@@ -92,7 +93,11 @@ class SheetHarness:
             return
         # 0.3.6: un widget puede llevar varios datacontext (fila de un puesto de la corte).
         for bound in [p.value for p in block.properties if p.key == 'datacontext']:
-            context = {**context, self.datacontexts[bound[1:-1]]: self.evaluate(bound, **context)}
+            # 0.6.5: un contexto sin simular (la barra de ordenar y filtrar de una lista) no se evalúa.
+            if bound[1:-1] in self.datacontexts:
+                context = {**context, self.datacontexts[bound[1:-1]]: self.evaluate(bound, **context)}
+            elif not self.optional_contexts:
+                raise KeyError(bound[1:-1])
         yield block, context
         model = block.get('datamodel')
         for child in block.children:

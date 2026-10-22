@@ -1,3 +1,10 @@
+## Estado: 0.6.5 experimental, cortesanos en tres líneas (F1 Ctrl+3 y Tus cortesanos de la Corte)
+
+Pedido del jugador (23 de octubre de 2026): la lista de cortesanos se lee como la tarjeta de la ventana (`widget_courtier_item`), con tres líneas por personaje (como los candidatos de matrimonio) y sus tooltips en Mayús+V.
+(1) **Línea 1**: nombre, edad, relación, opinión, iconos de estado del retrato, «quiere abandonar la corte» y «sin tutor». (2) **Línea 2**: las cinco habilidades de la ventana (sin Destreza). (3) **Línea 3**: casa, rasgos,
+reclamaciones, fe y cultura (los rasgos, con el lector de `list_text.py`). Mayús+V de cada línea concatena los tooltips del juego de sus elementos. Módulo nuevo `tools/courtier_item.py`, usado por `character_sheet.py` y `court_sheet.py`;
+`Variant.person` en el motor. Segunda entrega: categoría «Ordenar y filtrar cortesanos» tras la lista (orden por habilidad, invertir, filtros nativos de cada ventana, restablecer); el desplegable «Ordenar por» no tiene función de datos. Corregido: rehén y castigable daban error de localización (`GetHostageTooltip`, `PunishmentTooltip`) y se escriben a mano. **Comprobado técnicamente** (`tests/test_courtier_item.py` 6; `test_character_sheet`, `test_main_tab_sheets`); **sin probar en el juego**. Detalle en [cortesanos-0.6.5.md](docs/cortesanos-0.6.5.md).
+
 ## Estado: 0.6.4 experimental, salir de la partida también con Alt+F4
 
 La confirmación de salir se abre también con Alt+F4 desde la partida, sin el menú de pausa: la apertura de `pause_exit_sheet` es solo `aac_px_open`. Sin comprobar con una ficha o un evento debajo. Detalle en [salir-partida-0.6.3.md](docs/salir-partida-0.6.3.md).

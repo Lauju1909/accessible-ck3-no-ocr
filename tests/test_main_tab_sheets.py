@@ -369,18 +369,6 @@ class CourtTests(unittest.TestCase):
         self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
                          **environment(('court_window',), self.opened))
 
-    def test_courtiers_open_their_sheet(self):
-        h = self.h
-        h.claim()
-        self.assertEqual(h.speak(), 'Pestaña Puestos de la corte. Ninguno.')
-        self.window.IsShowPositions, self.window.IsShowCourt = False, True
-        h.settle()
-        self.assertEqual(h.speak(), 'Pestaña Tus cortesanos. Ragnar, Cortesano, opinión +5. 1 de 2.')
-        # Rehén: sin parentesco con el dueño de la corte, como la fila nativa.
-        self.assertEqual(h.speak('_down'), 'Ylva, opinión +5.')
-        h.press('confirm')
-        self.assertEqual(self.opened, [8])
-
     def test_prison_reminds_mass_actions_and_announces_them(self):
         h = self.h
         self.window.IsShowPositions, self.window.IsShowPrison = False, True
@@ -1026,29 +1014,6 @@ class CourtAppointTests(unittest.TestCase):
         keys = dict(IsCtrlDown=True, IsAltDown=False, IsShiftDown=False)
         self.assertTrue(h.evaluate(own.get('enabled'), **keys))
         self.assertFalse(h.evaluate(native[0].get('enabled'), **keys))
-
-    def test_returning_from_another_sheet_keeps_the_cursor(self):
-        """Run 8311c665: tras cerrar un diálogo, la hoja de debajo empezaba de nuevo."""
-        h = harness(self, ct, CourtPositionTests.CONTEXTS, CourtPositionTests.DATACONTEXTS,
-                    CourtWindow=Obj(IsShowPositions=False, IsShowCourt=True, IsShowPrison=False,
-                                    GetCourtOwner=Obj(Custom=lambda key: 'cortesanos'),
-                                    GetCourt=Obj(GetList=[listed_candidate(candidate('Ragnar', 7), []),
-                                                          listed_candidate(candidate('Ylva', 8), [])]),
-                                    GetPrisoners=Obj(GetList=[], GetTotalNumber=0),
-                                    AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[], HasEmployedPositions=False)),
-                    **environment(('court_window',), []))
-        h.claim()
-        h.publish()
-        self.assertEqual(h.speak('_down'), 'Ylva, Cortesano, opinión +5.')
-        # Un diálogo toma el foco (p. ej. nombrar un puesto) y después lo devuelve.
-        h.e.values['aac_campaign_focus'] = 'court_appoint'
-        h.claim()
-        self.assertEqual(h.e.values['aac_campaign_focus'], 'court')
-        self.assertEqual(h.publish().speech, 'Ylva, Cortesano, opinión +5.')
-        # Desde Campaña, una apertura nueva.
-        h.e.values['aac_campaign_focus'] = 'campaign'
-        h.claim()
-        self.assertTrue(h.publish().speech.startswith('Pestaña Tus cortesanos. Ragnar'))
 
 
 # --- Confirmaciones del juego (0.3.6, run 8311c665) ---

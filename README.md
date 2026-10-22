@@ -1,3 +1,8 @@
+## 0.6.5: cortesanos en tres líneas
+
+La lista de cortesanos de F1 (**Ctrl+3**) y «Tus cortesanos» de la Corte (F5) se lee como la tarjeta de la ventana, con tres líneas por personaje: (1) nombre, edad, relación, opinión e iconos de estado; (2) las cinco habilidades;
+(3) casa, rasgos, reclamaciones, fe y cultura. **Mayús+V** de cada línea da los tooltips del juego de sus elementos; Intro abre la ficha desde cualquier línea. Con **Av Pág** desde la lista, «Ordenar y filtrar cortesanos»: invertir orden, ordenar por cada habilidad y los filtros de la ventana. Pendiente de confirmar en el juego. Ver [cortesanos-0.6.5.md](docs/cortesanos-0.6.5.md).
+
 ## 0.6.4: Alt+F4 en la partida
 
 Alt+F4 abre la misma confirmación de salir y ahora también se lee. Pendiente de confirmar. Ver [salir-partida-0.6.3.md](docs/salir-partida-0.6.3.md).

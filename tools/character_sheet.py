@@ -18,6 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import campaign_sheets
+import courtier_item
 import neighbors_sheet
 from gui_expr import ALT_ONLY, ONE, ZERO, years
 from gui_source import apply_edits, parse
@@ -392,6 +393,9 @@ FIXED = (
              "GreaterThan_int32(GetDataModelSize(CharacterWindow.GetDiplomacyItems), '(int32)0')"),
 )
 
+# 0.6.5: cada cortesano en tres líneas, como la tarjeta de la ventana (courtier_item.py).
+COURT_ROWS, COURT_VARIABLES = courtier_item.courtiers('court_rows', 'CharacterWindow.GetCourt.GetList', 'aac_cs_cr',
+                                                      'CharacterWindow.GetCourtOwner')
 TAB = (
     family('parents', 'PARENTS', 'CharacterWindow.GetParents'),
     family('grandparents', 'GRANDPARENTS', 'CharacterWindow.GetGrandparents'),
@@ -414,10 +418,8 @@ TAB = (
     relation('bully', 'BULLIES_LABEL', f'Not({W}.IsAdult)'),
     relation('victim', 'VICTIMS_LABEL', f'Not({W}.IsAdult)'),
     relation('grudge', 'GRUDGES_LABEL', "GreaterThanOrEqualTo_int32(GetDataModelSize(CharacterWindow.GetRelationsOfType(GetRelation('grudge'))), '(int32)1')"),
-    Category('court', COURT_LABEL, (Rows('court_rows', 'CharacterWindow.GetCourt.GetList', row_person([
-        "Select_CString(Character.IsHostage, '', Concatenate('. ', Character.GetRelationToString(CharacterWindow.GetCourtOwner)))",
-        "'. '", 'Character.GetCulture.GetNameNoTooltip', "', '", 'Character.GetRite.GetAdjectiveNoTooltip']),
-        ROW_DETAIL, 'CharacterListItem.GetCharacter', True),), tab='court'),
+    Category('court', COURT_LABEL, (COURT_ROWS,), tab='court'),
+    courtier_item.list_controls('court_sort', 'CharacterWindow.GetCourt', courtier_item.F1_FILTERS, 'court'),
     Category('subjects', "Localize('CV_TAB_SUBJECTS')", (subject_rows('subjects_rows', 'CharacterWindow.GetVassals.GetList'),),
              tab='subjects'),
     Category('subordinates', "Localize('CV_TAB_SUBORDINATES')",
@@ -487,7 +489,7 @@ SHEET = CharacterSheet(
     fixed_count=len(FIXED), notices=NOTICES, shared_keys=('go_back_2',),
     # 0.3.8: Mayús+Intro abre el menú de interacciones del personaje mostrado (o de la persona enfocada).
     menu=W)
-VARIABLES = SHEET.variables()
+VARIABLES = SHEET.variables() + COURT_VARIABLES
 
 
 def window_widgets(session: str) -> str:

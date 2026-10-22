@@ -28,6 +28,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import campaign_sheets
+import courtier_item
 import main_tab_sheet
 from gui_expr import INDEX, chain, signed
 from sheet_engine import Act, Category, NativeKey, NestedRows, RowAction, Rows, Scalar, Sheet, Tab, sheet_options
@@ -51,10 +52,9 @@ NATIVE_KEYS = tuple(NativeKey(key, shortcut, f"[CourtWindow.MassPrisonerAction('
 # Run 71ff5cda: con CourtWindow.GetCourtOwner como argumento el texto no se evaluó en el
 # juego (se consumió la revisión sin mensaje). La Corte muestra la corte del jugador.
 RELATION = 'Character.GetRelationToString(GetPlayer)'
-# Fila de cortesano (propuesta aceptada): nombre, parentesco con el dueño de la corte y opinión.
-COURTIER = join(['Character.GetUINameNoTooltip',
-                 f"Select_CString(Or(Character.IsHostage, EqualTo_string({RELATION}, '')), '', Concatenate(', ', {RELATION}))",
-                 f"Select_CString(Character.IsLocalPlayer, '', Concatenate(', opinión ', {signed('Character.GetOpinionOf(GetPlayer)')}))"])
+# 0.6.5: cada cortesano en tres líneas, como la tarjeta de la ventana (courtier_item.py).
+COURTIER_ROWS, COURT_VARIABLES = courtier_item.courtiers('courtier_rows', 'CourtWindow.GetCourt.GetList', 'aac_ct_cr',
+                                                         'GetPlayer')
 # Fila de prisionero: nombre, tipo de prisión y tiempo preso (textos de la fila nativa).
 PRISONER = join(['Character.GetUINameNoTooltip', "', '", "CharacterListItem.GetText('tooltip')", "', '",
                  "CharacterListItem.GetText('imprisoned_time')"])
@@ -123,9 +123,8 @@ RECRUIT = Scalar('recruit', f'{RECRUIT_DECISION}.GetTitleForPlayer', f'{RECRUIT_
                  action=Act(f"OpenGameViewData('decision_detail', {RECRUIT_DECISION}.Self)", reread=False))
 CATEGORIES = (
     Category('positions', TABS[0].label, (COURT_POSITIONS, DENIED, SALARIES, RECRUIT), empty="'Ninguno.'", tab='positions'),
-    Category('courtiers', TABS[1].label, (
-        Rows('courtier_rows', 'CourtWindow.GetCourt.GetList', COURTIER, PEOPLE, 'CharacterListItem.GetCharacter', True),
-    ), empty=f"{OWNER}.Custom('GetNoGuestsOrNot')", tab='court'),
+    Category('courtiers', TABS[1].label, (COURTIER_ROWS,), empty=f"{OWNER}.Custom('GetNoGuestsOrNot')", tab='court'),
+    courtier_item.list_controls('courtiers_sort', 'CourtWindow.GetCourt', courtier_item.COURT_FILTERS, 'court'),
     Category('prisoners', TABS[2].label, (
         Scalar('mass', MASS, "GreaterThan_int32(CourtWindow.GetPrisoners.GetTotalNumber, '(int32)0')", MASS_DETAIL),
         Rows('prisoner_rows', 'CourtWindow.GetPrisoners.GetList', PRISONER, PEOPLE, 'CharacterListItem.GetCharacter', True),
@@ -134,7 +133,7 @@ CATEGORIES = (
 SHEET = Sheet(
     **sheet_options(SPEC), root='CourtWindow', root_widget='aac_court_sheet', identity='UIntToString(GetPlayer.GetID)',
     categories=CATEGORIES, tabs=TABS, fixed_count=0, notices=NOTICES, native_keys=NATIVE_KEYS)
-VARIABLES = SHEET.variables() + tuple(f'aac_ct_fold_{n}' for n in range(FOLDS))
+VARIABLES = SHEET.variables() + tuple(f'aac_ct_fold_{n}' for n in range(FOLDS)) + COURT_VARIABLES
 MARKERS = ('CourtWindow.IsShowPositions', 'CourtWindow.IsShowCourt', 'CourtWindow.IsShowPrison',
            'datacontext = "[CourtWindow.GetCourt]"', 'datacontext = "[CourtWindow.GetPrisoners]"',
            "CharacterListItem.GetText('imprisoned_time')", 'type hbox_mass_prison_actions',

@@ -102,6 +102,8 @@ class Variant:
     text: str
     detail: str = "''"
     action: 'str | Act | None' = None
+    # 0.6.5: Intro abre la ficha del Character del contexto (cortesanos en tres líneas).
+    person: bool = False
 
 
 @dataclass(frozen=True)
@@ -423,7 +425,7 @@ class NestedRows(Custom):
             children += s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl)
             for n, variant in enumerate(self.child_variants):
                 vfocused = f'And({cfocused}, {variant.condition})'
-                children += (intro(f'{s.p}{key}_child{n}_open', vfocused, variant.action, False) +
+                children += (intro(f'{s.p}{key}_child{n}_open', vfocused, variant.action, variant.person) +
                              s.publisher(session, f'{s.p}{key}_child{n}_publish', vfocused, kind, variant.text,
                                          variant.detail, *ordinal(self.children)))
         else:
