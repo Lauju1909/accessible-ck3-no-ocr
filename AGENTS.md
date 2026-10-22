@@ -1,3 +1,21 @@
+## Estado: 0.6.3 experimental, salir de la partida desde el menú de pausa
+
+Pedido del jugador (23 de octubre de 2026), con 0.6.2 confirmado por el registro (guardar, cargar y Escape de vuelta). **Intro** sobre «Salir de la partida» abre la confirmación `ingame_resign_confirmation` y una hoja nueva de la capa `pause`
+(`pause_exit_sheet.py`, `AACPX1`) la lee: la pregunta, la casilla de guardar antes de salir (o el aviso de Ironman), **Salir al menú principal** y **Salir a escritorio** con **Ctrl+Intro**, y Cancelar. Su apertura no es
+`pause_submenu` (la ventana no lo fija): estados `_show`/`_hide` explícitos, latido y vigilante con `aac_px_open`; `Sheet.PAUSE_UNDER` silencia el menú mientras está abierta y lo hace releer su fila al cerrarse. **Comprobado
+técnicamente** (`tests/test_pause_exit.py` 7, motor, menú, eventos); **sin probar en el juego**. Detalle en [salir-partida-0.6.3.md](docs/salir-partida-0.6.3.md).
+
+## Estado: 0.6.2 experimental, guardar y cargar partida desde el menú de pausa
+
+Pedido del jugador (23 de octubre de 2026): Intro en el menú de pausa debe abrir y leer las vistas de guardar y de cargar. (1) **Intro** sobre «Guardar partida» y «Cargar partida» hace el clic nativo con la
+condición del botón (cargar bloqueado dice el motivo) y no relee la fila; 1 y 2 siguen nativas y dejan de decir «sin lectura». (2) **Dos hojas nuevas** de la capa `pause` (`Sheet(pause=True, submenu=…)`,
+`SheetSpec.submenu`; `AACPS1` y `AACPL1`): su apertura es `pause_submenu` = `save` / `load`, que fija el propio juego. (3) **Guardar** (`pause_save_sheet.py`): nombre propuesto, no válido, sobrescritura, nube, partidas existentes
+(Mayús+V: casa, título, fechas, versión), no válidos, Cancelar, Guardar. **Edición del nombre como en el evento de nacimiento**: Intro sobre el nombre muestra un segundo campo con foco, la hoja aparta sus teclas (`Sheet.typing`), la compañera dice cada tecla (`keyboard_trace.py`) y Intro o Escape terminan; **Ctrl+Intro guarda**. Corregido: el menú volvía mudo tras cerrar una ventana hija (misma generación, `Focus.accept`); ahora sube la generación. «Guardando
+partida» se anuncia al ver `IsSaving` (aviso `aac_pa_said` del menú). (4) **Cargar** (`pause_load_sheet.py`, en `frontend_ingame_menu.gui`, compuesto por `pause_menu_sheet.build`): Intro elige, **Ctrl+Intro carga** (el botón
+nativo cede Intro y conserva `Not(SaveGameItem.HasMissingDLCs)`), la elegida se lee con contexto `lazy` y la bandera `aac_pl_ready` (los nulos no se leen fuera de su contexto); Borrar y Borrar todas solo se leen. (5) Al cerrarse una
+ventana hija el menú **relee su fila** (`sub`/`back` del HUD). **Comprobado técnicamente** (`tests/test_pause_save_load.py` 17, motor y menú; suite completa y `test-dev-install` ver abajo); **sin probar en el juego**: segunda apertura de
+cada ventana, flechas y V mayúscula con el campo enfocado, el anuncio del guardado y Ctrl+Intro. Detalle en [guardar-cargar-0.6.2.md](docs/guardar-cargar-0.6.2.md).
+
 ## Estado: 0.6.1 experimental, menú de pausa (Escape)
 
 Pedido del jugador (23 de octubre de 2026): el menú de pausa no anunciaba nada. Ahora Arriba/Abajo recorren la ventana entera en su orden (Continuar, Ironman, Guardar, Cargar,

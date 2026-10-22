@@ -35,6 +35,8 @@ import importlib
 from gui_expr import any_of
 
 LAYERS = ('maintab', 'sidebar', 'dialog', 'panel', 'pause')
+PAUSE_SUBMENU = "GetVariableSystem.HasValue('pause_submenu', "
+
 # Clases de ventana del motor que una hoja puede declarar como propias (SheetSpec.classes).
 CLASSES = ('IsCenterWindowOpen', 'IsInteractionConfirmationWindowOpen')
 # 0.4.1 (run 81c11cf2, sonda AACZ1: «C1 … M1» con declarar guerra abierta): declarar guerra es además
@@ -83,6 +85,9 @@ class SheetSpec:
     gui_mode: bool = False
     # Permite evaluar una ficha desde el diálogo sin cerrarlo ni olvidar su cursor.
     character_inspection: str | None = None
+    # 0.6.2: hoja de una ventana hija del menú de pausa (capa «pause»): valor de pause_submenu, la variable que
+    # el propio juego fija al terminar el _show de guardar, cargar y configuración y borra al terminar su _hide.
+    submenu: str | None = None
 
     @property
     def tag(self) -> str:
@@ -441,6 +446,17 @@ SHEETS = (
     # sigue vivo con el menú abierto). Capa propia: no toma el foco de campaña ni entra en las relaciones de las demás.
     SheetSpec('pause_menu', 'pause_menu_sheet', 'aac_pa_', 'AACPA1', 'aac_pause_menu_outbox',
               'IsPauseMenuShown', 'pause', 'pause_menu_sheet', 'pause_menu_sheet', 'native-pause-menu/', side='any'),
+    # 0.6.2: guardar y cargar partida desde el menú de pausa (ventanas hijas, pause_submenu = save / load).
+    SheetSpec('pause_save', 'pause_save_sheet', 'aac_ps_', 'AACPS1', 'aac_pause_save_outbox',
+              f"And(IsPauseMenuShown, {PAUSE_SUBMENU}'save'))", 'pause', 'pause_save_sheet', 'pause_save_sheet',
+              'native-pause-save/', side='any', submenu='save'),
+    SheetSpec('pause_load', 'pause_load_sheet', 'aac_pl_', 'AACPL1', 'aac_pause_load_outbox',
+              f"And(IsPauseMenuShown, {PAUSE_SUBMENU}'load'))", 'pause', 'pause_load_sheet', 'pause_load_sheet',
+              'native-pause-load/', side='any', submenu='load'),
+    # 0.6.3: confirmación de salir (ventana creada para cada uso: su apertura es un latido, no pause_submenu).
+    SheetSpec('pause_exit', 'pause_exit_sheet', 'aac_px_', 'AACPX1', 'aac_pause_exit_outbox',
+              "And(IsPauseMenuShown, GetVariableSystem.HasValue('aac_px_open', 'yes'))", 'pause', 'pause_exit_sheet',
+              'pause_exit_sheet', 'native-pause-exit/', side='any', submenu='exit'),
 )
 REGISTRY = Registry(SHEETS)
 # 0.4.4: modo de acantonar de la sonda (station_probe). No se sabe si saca la interfaz del modo

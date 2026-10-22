@@ -21,7 +21,7 @@ from pathlib import Path
 import campaign_sheets
 import main_tab_sheet
 from gui_source import apply_edits, parse
-from sheet_engine import Category, NativeKey, Scalar, Sheet, sheet_options
+from sheet_engine import Act, Category, NativeKey, Scalar, Sheet, sheet_options
 from shortcut_diagnostics import join
 
 SPEC = campaign_sheets.spec('pause_menu')
@@ -57,15 +57,19 @@ SEGMENTS = (
     Scalar('resume', labelled('RESUME', hotkey='Escape')),
     Scalar('ironman', join([f"Localize('IRONMAN_ENABLED')", "'. '", "Localize('IRONMAN_PAUSE_MENU_EXPLANATION')"]),
            IRONMAN),
-    Scalar('save', labelled('SAVE_GAME', hotkey='1'), f'Not({IRONMAN})'),
+    # 0.6.2: Intro abre la ventana de guardar o de cargar (hojas propias: pause_save_sheet, pause_load_sheet), con las
+    # condiciones de los botones nativos; la ventana se anuncia ella sola.
+    Scalar('save', labelled('SAVE_GAME', hotkey='1'), f'Not({IRONMAN})', action=Act(f'{P}.Save', reread=False)),
     Scalar('load', labelled('LOAD_GAME', hotkey='2', blocked=f'Not({CAN_LOAD})'), 'Not(GameHasMultiplePlayers)',
-           detail=f'{P}.LoadIngameTooltip'),
+           detail=f'{P}.LoadIngameTooltip',
+           action=Act(f'{P}.LoadIngame', enabled=CAN_LOAD, reason=f'{P}.LoadIngameTooltip', reread=False)),
     Scalar('lobby', labelled('OPEN_LOBBY'), f'Not({LOBBY_BLOCKED})', detail='GetOpenLobbyTooltip'),
     # Sin sesión de Paradox el botón sigue habilitado y abre la ventana de inicio de sesión: no está bloqueado.
     Scalar('lobby_login', labelled('OPEN_LOBBY'), LOGIN_ONLY, detail='GetOpenLobbyTooltip'),
     Scalar('switch', labelled('FRONTEND_SWITCH_CHARACTER', hotkey='3'), SWITCH_SHOWN,
            detail="Localize('INGAME_MENU_SWITCH_CHARACTER')"),
-    Scalar('exit', f'{P}.GetExitName'),
+    # 0.6.3: Intro abre la confirmación de salir (pause_exit_sheet); salir se hace allí con Ctrl+Intro.
+    Scalar('exit', f'{P}.GetExitName', action=Act(f"{P}.ExitGame( '(bool)yes' )", reread=False)),
     Scalar('account', labelled('ACCOUNT')),
     Scalar('settings', labelled('SETTINGS', hotkey='0')),
     Scalar('achievements', labelled('ACHIEVEMENTS_LABEL', blocked='Not(AreAchievementsAvailable)'),
@@ -78,14 +82,10 @@ SEGMENTS = (
     Scalar('version', "Localize('VERSION_SHORT')"),
 )
 CATEGORIES = (Category('menu', "'Menú de pausa'", SEGMENTS, empty="'Menú de pausa vacío.'"),)
-# Teclas del juego que actúan en el menú: se dejan actuar y se anuncian. Guardar y cargar abren ventanas
-# que aún no tienen lectura (pause_submenu cede la hoja); Escape o Continuar lo cierran.
+# Teclas del juego que actúan en el menú: se dejan actuar y se anuncian. Guardar (1) y cargar (2) abren ventanas con hoja
+# propia (0.6.2) que se anuncian ellas solas, y Escape o Continuar cierran el menú.
 NATIVE_KEYS = (
     NativeKey('resume', 'close_window', f'[{P}.Resume]', "'Menú de pausa cerrado'"),
-    NativeKey('save', 'menu_save', f'[{P}.Save]',
-              join(["Localize('SAVE_GAME')", "'. Esta ventana aún no tiene lectura; Escape vuelve al menú de pausa'"])),
-    NativeKey('load', 'menu_load', f'[{P}.LoadIngame]',
-              join(["Localize('LOAD_GAME')", "'. Esta ventana aún no tiene lectura; Escape vuelve al menú de pausa'"])),
     NativeKey('switch', 'menu_switch', f'[{P}.SwitchCharacter]', "Localize('FRONTEND_SWITCH_CHARACTER')"),
     NativeKey('settings', 'menu_settings', f'[{P}.OpenSettings]',
               join(["Localize('SETTINGS')", "'. Esta ventana aún no tiene lectura; Escape vuelve al menú de pausa'"])),
@@ -110,10 +110,24 @@ def adapt_window(source: str, session: str) -> str:
 
 
 def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
-    return main_tab_sheet.build(SHEET, SOURCE, adapt_window, game, hud, session, bindings)
+    """Menú de pausa y ventana de cargar partida: comparten archivo, así que se componen aquí (0.6.2)."""
+    import pause_load_sheet
+    source = (game / SOURCE).read_text(encoding='utf-8-sig')
+    gui = game / 'game/gui'
+    for sheet in (SHEET, pause_load_sheet.SHEET):
+        problems = sheet.audit(source, gui, bindings)
+        if problems:
+            raise ValueError(f'Atajos nativos sin declarar en {SOURCE} ({sheet.window}): {problems}')
+    pause_load_sheet.SHEET.check_shortcuts(parse(source))
+    text = pause_load_sheet.adapt_window(adapt_window(source, session), session, check=False)
+    for sheet in (SHEET, pause_load_sheet.SHEET):
+        text = sheet.announce_native(text, gui, bindings)
+    text = pause_load_sheet.keep_native_enabled(text)
+    return main_tab_sheet.adapt_hud(hud, SHEET, session), {SOURCE.removeprefix('game/'): text}
 
 
 def contract() -> dict[str, object]:
     return main_tab_sheet.contract(SPEC, SHEET, tab_source=None,
-                                   shortcuts={'items': 'Arriba/Abajo', 'close': 'Escape (nativo)',
-                                              'keys': '1 guardar, 2 cargar, 3 cambiar personaje, 0 configuración (nativas, anunciadas)'})
+                                   shortcuts={'items': 'Arriba/Abajo', 'open': 'Intro (abre guardar o cargar)',
+                                              'close': 'Escape (nativo)',
+                                              'keys': '1 guardar, 2 cargar, 3 cambiar personaje, 0 configuración (nativas)'})

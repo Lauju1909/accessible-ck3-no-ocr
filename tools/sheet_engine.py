@@ -39,11 +39,16 @@ SUGGESTIONS_OPENED = campaign_sheets.opened(campaign_sheets.spec('suggestions'))
 TOGGLED_STATE = "Select_CString({}, 'Desplegado', 'Plegado')"
 
 
+# 0.6.3: algo encima del menú de pausa: una ventana hija con pause_submenu (guardar, cargar, configuración) o la
+# confirmación de salir (latido propio).
+PAUSE_UNDER = "Or(GetVariableSystem.Exists('pause_submenu'), GetVariableSystem.HasValue('aac_px_open', 'yes'))"
+
+
 def sheet_options(spec: SheetSpec) -> dict[str, object]:
     """Argumentos del Sheet que salen del registro."""
     return dict(prefix=spec.prefix, focus=spec.focus, window=spec.window, protocol=spec.protocol, outbox=spec.outbox,
                 opened=campaign_sheets.opened(spec), peers=campaign_sheets.peers(spec), yields=spec.yields,
-                pause=spec.layer == 'pause')
+                pause=spec.layer == 'pause', submenu=spec.submenu)
 
 
 @dataclass(frozen=True)
@@ -549,7 +554,8 @@ class Sheet:
                  foreign_roots: tuple[str, ...] = (), valid: str | None = None,
                  confirm: tuple[Act, ...] = (), ceded: tuple[str | tuple[str, str, str], ...] = (),
                  jumps: tuple[tuple[str, ...], ...] = (), confirm_ready: tuple[str, str] | None = None,
-                 menu: str | None = None, pause: bool = False) -> None:
+                 menu: str | None = None, pause: bool = False, submenu: str | None = None,
+                 typing: str | None = None) -> None:
         self.yields = yields            # cede ante ventanas nativas sin lectura (campaign_sheets)
         # 0.3.8: Mayús+Intro abre el menú de interacciones de la persona enfocada; fuera de una
         # persona, el de este personaje (F1: el mostrado). Decisión del jugador del 12 de octubre.
@@ -600,10 +606,16 @@ class Sheet:
         # 0.6.1: hoja del menú de pausa. El menú es modal y silencia a las demás hojas (todas llevan
         # Not(IsPauseMenuShown)), así que no usa el foco de campaña: «tener el foco» es que el menú esté
         # a la vista, y cede mientras haya una ventana encima (pause_submenu: cargar, guardar, configuración).
+        # 0.6.2: las hojas de guardar y cargar (submenu) tienen el foco mientras su ventana hija esté encima.
         self.pause = pause
+        self.submenu = submenu
+        # 0.6.2: condición de «escribiendo en un campo»: Arriba/Abajo, Av/Re Pág, Alt+V y Mayús+V se apartan para que
+        # las flechas y las letras (una V mayúscula) lleguen al campo y no a la hoja.
+        self.typing = typing
         if pause:
-            self.focus = 'IsPauseMenuShown'
-            self.live = f"And({ACTIVE}, And(IsPauseMenuShown, Not(GetVariableSystem.Exists('pause_submenu'))))"
+            self.focus = opened if submenu else 'IsPauseMenuShown'
+            self.live = (f'And({ACTIVE}, {self.focus})' if submenu else
+                         f'And({ACTIVE}, And(IsPauseMenuShown, Not({PAUSE_UNDER})))')
         # Run 40fddfa9: CK3 falló al cerrar el detalle de una decisión con Escape. Con
         # «valid», ningún widget de la hoja evalúa la ventana cuando pierde sus datos.
         if valid:
@@ -676,6 +688,8 @@ class Sheet:
             names += (self.v('native'), self.v('native_go'))
         if self.announces:
             names += (self.v('said'), self.v('said_go'))
+        if self.pause and not self.submenu:
+            names += (self.v('sub'), self.v('back'))
         if self.menu:
             names += (self.v('person_at'),)
         if self.has_inspect():
@@ -1264,16 +1278,16 @@ class Sheet:
     }}"""
         moves = [*self.quiet()]
         keys = (
-            self.button(f'{self.p}up', '_up', f'And({self.live}, And({PLAIN}, {self._scalar_cursor()}))',
+            self.button(f'{self.p}up', '_up', f'And({self.keys_live}, And({PLAIN}, {self._scalar_cursor()}))',
                         [(self.v('cursor'), self.root_moves('up')), *moves]) +
-            self.button(f'{self.p}down', '_down', f'And({self.live}, And({PLAIN}, {self._scalar_cursor()}))',
+            self.button(f'{self.p}down', '_down', f'And({self.keys_live}, And({PLAIN}, {self._scalar_cursor()}))',
                         [(self.v('cursor'), self.root_moves('down')), *moves]) +
-            self.button(f'{self.p}previous', 'zoom_out', f'And({self.live}, {PLAIN})', self.move(self.page('previous'), notice="'category'"),
+            self.button(f'{self.p}previous', 'zoom_out', f'And({self.keys_live}, {PLAIN})', self.move(self.page('previous'), notice="'category'"),
                         before=self.precompute('onclick')) +
-            self.button(f'{self.p}next', 'zoom_in', f'And({self.live}, {PLAIN})', self.move(self.page('next'), notice="'category'"),
+            self.button(f'{self.p}next', 'zoom_in', f'And({self.keys_live}, {PLAIN})', self.move(self.page('next'), notice="'category'"),
                         before=self.precompute('onclick')) +
-            self.button(f'{self.p}repeat', '_alt_v', f'And({self.live}, And({ALT_ONLY}, {self.repeat_enabled()}))', moves) +
-            self.button(f'{self.p}detail', '_shift_v', f'And({self.live}, {SHIFT_ONLY})',
+            self.button(f'{self.p}repeat', '_alt_v', f'And({self.keys_live}, And({ALT_ONLY}, {self.repeat_enabled()}))', moves) +
+            self.button(f'{self.p}detail', '_shift_v', f'And({self.keys_live}, {SHIFT_ONLY})',
                         [(self.v('notice'), "''"), (self.v('detail'), "'yes'"), (self.v('sig'), "''")]) +
             self.confirm_buttons() +
             self.menu_button() +
@@ -1286,6 +1300,10 @@ class Sheet:
         {keys}
         {self.segment_widgets(session)}
     }}'''
+
+    @property
+    def keys_live(self) -> str:
+        return f'And({self.live}, Not({self.typing}))' if self.typing else self.live
 
     def repeat_enabled(self) -> str:
         if self.has_inspect():
@@ -1394,9 +1412,20 @@ class Sheet:
         Solo marca su apertura (la leen los diagnósticos) y olvida la identidad al cerrarse, para que
         cada apertura empiece en «Continuar». Las teclas nativas anunciadas salen por su aviso.
         """
-        statements = '\n'.join((
+        statements = [
             set_value(self.v('open_now'), f"Select_CString({self.opened}, 'yes', '')"),
-            set_value(self.v('char'), f"Select_CString({self.opened}, {self.g('char')}, '')")))
+            set_value(self.v('char'), f"Select_CString({self.opened}, {self.g('char')}, '')")]
+        if not self.submenu:
+            # 0.6.2: al cerrarse una ventana hija (guardar, cargar, configuración) el menú relee el elemento
+            # en el que estaba, como Alt+V: «sub» recuerda si había una ventana encima en el pulso anterior.
+            under = PAUSE_UNDER
+            back = self.v('back')
+            statements += [
+                set_value(back, f"Select_CString(And({self.has('sub', 'yes')}, Not({under})), 'yes', '')"),
+                set_value(self.v('sub'), f"Select_CString({under}, 'yes', '')"),
+                self.guarded([*self.quiet(), ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"),
+                              ('aac_revision', "'r'")], back)]
+        statements = '\n'.join(statements)
         result = f'''widget = {{ name = {self.root_widget}_release size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick(self.p + 'release', statements, '0.15')}

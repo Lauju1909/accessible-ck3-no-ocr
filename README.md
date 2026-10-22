@@ -1,3 +1,15 @@
+## 0.6.3: salir de la partida desde el menú de pausa
+
+**Intro** sobre «Salir de la partida» abre la confirmación y la lee: la pregunta, la casilla de guardar antes de salir (Intro alterna), Salir al menú principal y Salir a escritorio (cada uno con **Ctrl+Intro**) y
+Cancelar (Intro o Escape). Al cancelar, el menú vuelve a leer su fila. Pendiente de confirmar en el juego. Detalles en [salir-partida-0.6.3.md](docs/salir-partida-0.6.3.md).
+
+## 0.6.2: guardar y cargar partida desde el menú de pausa
+
+En el menú de pausa (Escape), **Intro** sobre «Guardar partida» o «Cargar partida» abre esa ventana y la lee. **Guardar**: nombre propuesto, avisos de nombre no válido o de sobrescritura, las partidas existentes
+(Mayús+V da casa, título, fechas y versión), Cancelar y Guardar; **Intro sobre el nombre** empieza a escribir (dice cada letra; Intro o Escape terminan) y **Ctrl+Intro guarda**; al empezar a guardar dice «Guardando
+partida». **Cargar**: las partidas (Intro elige), «Mostrar partidas no válidas» (Intro alterna), la partida elegida con sus datos y **Ctrl+Intro carga**; Borrar y Borrar todas solo se leen. Al cerrar la ventana con Escape el
+menú vuelve a leer su fila. Pendiente de confirmar en el juego. Detalles en [guardar-cargar-0.6.2.md](docs/guardar-cargar-0.6.2.md).
+
 ## 0.6.1: el menú de pausa se lee
 
 Con **Escape** en la partida el menú de pausa ya dice «Menú de pausa. Continuar, tecla Escape.» y **Arriba/Abajo** lo recorren entero: Continuar, Guardar partida (tecla 1), Cargar partida

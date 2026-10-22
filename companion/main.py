@@ -148,6 +148,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 'generation': item.generation, 'revision': item.revision,
                 'expanded': bool(events.latest and events.latest.expanded),
                 'editing': is_editing(events.latest),
+                # 0.6.2: el nombre de la partida se escribe con la hoja de guardar (su fila dice «Escribe el nombre»).
+                'typing': item.window == 'pause_save_sheet' and str(getattr(item, 'text', '')).startswith('Escribe el nombre'),
                 'name_row': getattr(item, 'kind', '') == 'name',
                 'can_activate': not event_read_error and 'activate' in item.actions}
 
@@ -189,6 +191,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     if speech and process.foreground():
                         speech.say(announced)
                     last_item = None
+                if event.get('event') == 'typed_key' and speech and process.foreground():
+                    speech.say(event['text'])
                 snapshot = event.get('last_snapshot') or {}
                 if (event.get('event') == 'key_input' and event.get('key') == 'enter' and event.get('phase') == 'down'
                         and not event.get('repeat') and not any((event.get('modifiers') or {}).values())

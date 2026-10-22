@@ -20,6 +20,31 @@ KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x
         0x4C: 'l',
         # 0.4.4: E y S (Ctrl+Mayús+E y Ctrl+Mayús+S de la sonda de acantonamiento).
         0x45: 'e', 0x53: 's'}
+# 0.6.2: eco de lo que se escribe en un campo de texto del juego (nombre de la partida al guardar).
+NAMES = {' ': 'espacio', '_': 'guion bajo', '-': 'guion', '.': 'punto', ',': 'coma', ';': 'punto y coma', ':': 'dos puntos',
+         "'": 'apóstrofo', '"': 'comillas', '(': 'abre paréntesis', ')': 'cierra paréntesis', '/': 'barra', chr(92): 'barra invertida',
+         '+': 'más', '*': 'asterisco', '=': 'igual', '!': 'exclamación', '?': 'interrogación', '@': 'arroba', '#': 'almohadilla',
+         '&': 'ampersand', '%': 'por ciento', '$': 'dólar', '<': 'menor que', '>': 'mayor que'}
+EDITING_KEYS = {0x08: 'borrar', 0x2E: 'suprimir', 0x25: 'izquierda', 0x27: 'derecha', 0x24: 'inicio', 0x23: 'fin'}
+
+
+def spoken(character: str) -> str:
+    """Una letra se dice tal cual (las mayúsculas, avisadas), un signo por su nombre."""
+    if character in NAMES:
+        return NAMES[character]
+    if character.isalpha() and character.isupper():
+        return f'mayúscula {character}'
+    return character
+
+
+def key_text(vk: int, character: str) -> str:
+    """Lo que se dice de una pulsación: su nombre si edita, si no el carácter que produce (vacío si ninguno)."""
+    if vk in EDITING_KEYS:
+        return EDITING_KEYS[vk]
+    character = ''.join(c for c in character if c.isprintable())
+    return spoken(character) if character else ''
+
+
 DOWN = (0x100, 0x104)
 UP = (0x101, 0x105)
 
@@ -194,6 +219,13 @@ class KeyboardTrace:
             user.GetWindowThreadProcessId.restype = wintypes.DWORD
             user.GetAsyncKeyState.argtypes = [ctypes.c_int]
             user.GetAsyncKeyState.restype = ctypes.c_short
+            user.GetKeyboardState.argtypes = [ctypes.c_void_p]
+            user.GetKeyboardState.restype = wintypes.BOOL
+            user.GetKeyboardLayout.argtypes = [wintypes.DWORD]
+            user.GetKeyboardLayout.restype = ctypes.c_void_p
+            user.ToUnicodeEx.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int,
+                                         wintypes.UINT, ctypes.c_void_p]
+            user.ToUnicodeEx.restype = ctypes.c_int
             user.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
             user.GetMessageW.restype = ctypes.c_int
             user.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT, wintypes.UINT]
@@ -218,6 +250,17 @@ class KeyboardTrace:
                         context = self.context()
                         modified = any(user.GetAsyncKeyState(key) & 0x8000 for key in (0x10, 0x11, 0x12, 0x5B, 0x5C, 0x2D, 0x14))
                         event_focus = context is not None and context.get('window') == 'event'
+                        if context and context.get('typing') and message in DOWN and pid.value == self.pid:
+                            # 0.6.2: eco de lo que se escribe en un campo del juego (companion/typing_echo.py).
+                            state = (ctypes.c_ubyte * 256)()
+                            for modifier in (0x10, 0x11, 0x12):
+                                state[modifier] = 0x80 if user.GetAsyncKeyState(modifier) & 0x8000 else 0
+                            state[0x14] = 1 if user.GetAsyncKeyState(0x14) & 1 else 0
+                            buffer = ctypes.create_unicode_buffer(8)
+                            produced = user.ToUnicodeEx(data.vkCode, data.scanCode, state, buffer, 8, 4, user.GetKeyboardLayout(0))
+                            text = key_text(data.vkCode, buffer.value if produced > 0 else '')
+                            if text:
+                                self.enqueue({'event': 'typed_key', 'vk': data.vkCode, 'text': text})
                         reader_chord = any(user.GetAsyncKeyState(key) & 0x8000 for key in (0x11, 0x5B, 0x5C, 0x2D, 0x14))
                         blocked = self.event_navigation and enter_guard.observe(data.vkCode,
                             message in DOWN, message in UP, foreground=pid.value == self.pid,
