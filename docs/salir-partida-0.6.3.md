@@ -16,6 +16,13 @@ Estado: **implementado y comprobado técnicamente** (`tests/test_pause_exit.py`,
   **Ctrl+Intro** (lo irreversible va con Ctrl+Intro, decisión del jugador); Cancelar (Intro o Escape).
 - Al cerrarse la confirmación el menú vuelve a leer su fila (mecanismo de 0.6.2).
 
+## 0.6.4: también con Alt+F4 desde la partida
+
+La misma ventana se abre con **Alt+F4** en la partida, sin el menú de pausa (capturas del jugador, 23 de octubre). La
+apertura de la hoja ya no exige `IsPauseMenuShown`: es solo `aac_px_open`. Desde la partida sin ficha ni evento abiertos
+funciona igual; con una ficha F1 o un evento enfocados debajo, sus teclas no se apartan (sus hojas solo ceden ante
+`IsPauseMenuShown`): sin comprobar. Cancelar con Escape no relee nada (no hay menú debajo).
+
 ## Diseño
 
 - A diferencia de guardar y cargar, esta ventana **no fija `pause_submenu`**. Se crea para cada uso, así que su apertura es la

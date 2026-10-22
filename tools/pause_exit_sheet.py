@@ -23,6 +23,7 @@ from sheet_engine import Act, Category, Scalar, Sheet, sheet_options
 from shortcut_diagnostics import join, set_value
 
 SPEC = campaign_sheets.spec('pause_exit')
+# GetAutosaveName es CUTF8String: sin convertirla Concatenate descarta el texto en silencio (0.6.4, Alt+F4 sin lectura).
 SOURCE = 'game/gui/window_resign_confirmation.gui'
 ROOT = 'ingame_resign_confirmation'
 NOTICES = ('', 'category', 'nativekey')
@@ -30,8 +31,8 @@ R = 'ResignConfirmationWindow'
 IRONMAN = 'IsIronmanEnabled'
 SEGMENTS = (
     Scalar('text', f'{R}.GetText', f'Not(StringIsEmpty({R}.GetText))'),
-    Scalar('autosave', f"Select_CString({IRONMAN}, Concatenate('Se guardará la partida como ', GetAutosaveName), "
-                                 f"Concatenate('Guardar la partida como ', Concatenate(GetAutosaveName, Select_CString({R}.ShouldSave, ': sí', ': no'))))",
+    Scalar('autosave', f"Select_CString({IRONMAN}, Concatenate('Se guardará la partida como ', GetString_CUTF8String(GetAutosaveName)), "
+                                 f"Concatenate('Guardar la partida como ', Concatenate(GetString_CUTF8String(GetAutosaveName), Select_CString({R}.ShouldSave, ': sí', ': no'))))",
            f'Or({R}.IsShowSave, {IRONMAN})', action=Act(f'{R}.ToggleShouldSave', enabled=f'Not({IRONMAN})',
                                                         reason="'Con Ironman la partida se guarda siempre'")),
     Scalar('menu', join(["Localize('RESIGN')", "', tecla Control Intro'"]), YES,

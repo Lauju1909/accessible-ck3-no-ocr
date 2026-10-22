@@ -24,7 +24,7 @@ class ExitSheetTests(unittest.TestCase):
                            ShouldSave=False,
                            live={'OnMenu': lambda: self.calls.append('menu'), 'OnDesktop': lambda: self.calls.append('desktop'),
                                  'Cancel': lambda: self.calls.append('cancel'), 'ToggleShouldSave': lambda: self.calls.append('save')})
-        self.env = dict(IsPauseMenuShown=True, IsIronmanEnabled=False, GetAutosaveName='autosave_exit', StringIsEmpty=lambda t: t == '',
+        self.env = dict(IsPauseMenuShown=True, IsIronmanEnabled=False, GetAutosaveName='autosave_exit', GetString_CUTF8String=lambda text: text, StringIsEmpty=lambda t: t == '',
                         Localize=lambda key: LOC.get(key, key), ResignConfirmationWindow=self.window)
         self.h = harness(self, px, {}, {}, **self.env)
         self.h.e.values['aac_px_open'] = 'yes'
@@ -99,6 +99,12 @@ class ExitSheetTests(unittest.TestCase):
             menu.speak('_down')
         menu.press('confirm')
         self.assertEqual(calls, ['(bool)yes'])
+
+    def test_alt_f4_opens_it_without_the_pause_menu(self):
+        self.h.e.environment['IsPauseMenuShown'] = False
+        self.assertEqual(self.open(), 'Salir de la partida. ¿Seguro que quieres salir al menú? Se perderá todo el progreso no guardado.')
+        self.assertEqual(self.h.speak('_down'), 'Guardar la partida como autosave_exit: no.')
+        self.assertNotIn('IsPauseMenuShown', px.SPEC.raw)
 
     def test_generation_marks_the_window_and_beats(self):
         hud = (GUI / 'hud.gui').read_text(encoding='utf-8-sig')

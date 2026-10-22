@@ -1,3 +1,7 @@
+## 0.6.4: Alt+F4 en la partida
+
+Alt+F4 abre la misma confirmación de salir y ahora también se lee. Pendiente de confirmar. Ver [salir-partida-0.6.3.md](docs/salir-partida-0.6.3.md).
+
 ## 0.6.3: salir de la partida desde el menú de pausa
 
 **Intro** sobre «Salir de la partida» abre la confirmación y la lee: la pregunta, la casilla de guardar antes de salir (Intro alterna), Salir al menú principal y Salir a escritorio (cada uno con **Ctrl+Intro**) y

@@ -453,9 +453,10 @@ SHEETS = (
     SheetSpec('pause_load', 'pause_load_sheet', 'aac_pl_', 'AACPL1', 'aac_pause_load_outbox',
               f"And(IsPauseMenuShown, {PAUSE_SUBMENU}'load'))", 'pause', 'pause_load_sheet', 'pause_load_sheet',
               'native-pause-load/', side='any', submenu='load'),
-    # 0.6.3: confirmación de salir (ventana creada para cada uso: su apertura es un latido, no pause_submenu).
+    # 0.6.3: confirmación de salir (ventana creada para cada uso: su apertura es un latido, no pause_submenu). La abre también
+    # Alt+F4 desde la partida, sin el menú de pausa: por eso su apertura no exige IsPauseMenuShown.
     SheetSpec('pause_exit', 'pause_exit_sheet', 'aac_px_', 'AACPX1', 'aac_pause_exit_outbox',
-              "And(IsPauseMenuShown, GetVariableSystem.HasValue('aac_px_open', 'yes'))", 'pause', 'pause_exit_sheet',
+              "GetVariableSystem.HasValue('aac_px_open', 'yes')", 'pause', 'pause_exit_sheet',
               'pause_exit_sheet', 'native-pause-exit/', side='any', submenu='exit'),
 )
 REGISTRY = Registry(SHEETS)

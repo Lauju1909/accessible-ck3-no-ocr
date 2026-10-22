@@ -1,3 +1,7 @@
+## Estado: 0.6.4 experimental, salir de la partida también con Alt+F4
+
+La confirmación de salir se abre también con Alt+F4 desde la partida, sin el menú de pausa: la apertura de `pause_exit_sheet` es solo `aac_px_open`. Sin comprobar con una ficha o un evento debajo. Detalle en [salir-partida-0.6.3.md](docs/salir-partida-0.6.3.md).
+
 ## Estado: 0.6.3 experimental, salir de la partida desde el menú de pausa
 
 Pedido del jugador (23 de octubre de 2026), con 0.6.2 confirmado por el registro (guardar, cargar y Escape de vuelta). **Intro** sobre «Salir de la partida» abre la confirmación `ingame_resign_confirmation` y una hoja nueva de la capa `pause`
