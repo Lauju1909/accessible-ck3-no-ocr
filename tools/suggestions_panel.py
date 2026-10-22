@@ -46,7 +46,7 @@ UNREAD = 'ActionItemHandler.GetNumberOfUnreadActions'
 CAMPAIGN = "GetVariableSystem.HasValue('aac_campaign_focus', 'campaign')"
 FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'suggestions')"
 # Hojas bajo el panel (F1, F2…): sus flancos deciden si el panel queda encima.
-UNDER = tuple(s for s in campaign_sheets.SHEETS if s is not SPEC)
+UNDER = tuple(s for s in campaign_sheets.SHEETS if s is not SPEC and s.layer != 'pause')
 
 
 def first_row() -> str:

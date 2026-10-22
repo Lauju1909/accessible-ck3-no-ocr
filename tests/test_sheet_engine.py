@@ -309,7 +309,7 @@ class RegistryTests(unittest.TestCase):
         self.assertIn(REALM_OPENED, campaign_sheets.spec('realm').load().SHEET.hud_widgets())
         self.assertIn(SUGGESTIONS_OPENED, campaign_sheets.spec('suggestions').load().SHEET.hud_widgets())
         self.assertEqual([focus for focus, _ in campaign_sheets.peers(campaign_sheets.spec('suggestions'))],
-                         [s.focus for s in campaign_sheets.SHEETS if s.focus != 'suggestions'])
+                         [s.focus for s in campaign_sheets.SHEETS if s.focus != 'suggestions' and s.layer != 'pause'])
         self.assertEqual(dict(campaign_sheets.peers(campaign_sheets.spec('suggestions')))['character'],
                          "GetVariableSystem.HasValue('aac_cs_open_now', 'yes')")
         self.assertIn(CHARACTER_OPENED, campaign_sheets.spec('character').load().SHEET.hud_widgets(SESSION))
@@ -321,8 +321,8 @@ class RegistryTests(unittest.TestCase):
         # Detalle y pestañas principales (lado «any»): excluidos de las ventanas derechas e izquierdas ajenas.
         dialog = campaign_sheets.spec('game_dialog').raw
         self.assertIn(f"And(IsRightWindowOpen, Not(Or({dialog}", campaign_sheets.NATIVE_BLOCKER)
-        unclassified = [s.raw for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel']
-        self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer != 'panel'],
+        unclassified = [s.raw for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer not in ('panel', 'pause')]
+        self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer not in ('panel', 'pause')],
                          ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'transfer_vassal', 'vassal_contract', 'interaction', 'marriage',
                           'interaction_menu', 'memories', 'kill_list', 'title_election', 'domicile', 'legacy', 'house_aspiration', 'house_relation_history', 'house_members', 'house', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
                           'war_choice', 'war_overview', 'decision_detail', 'council_choice', 'court_appoint', 'county_building', 'holding_type', 'county', 'hired_troop', 'levy', 'maa_type', 'army_automation', 'knights', 'regiment', 'situation', 'wars', 'outliner'])

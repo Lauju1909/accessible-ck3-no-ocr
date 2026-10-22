@@ -1,3 +1,14 @@
+## Estado: 0.6.1 experimental, menú de pausa (Escape)
+
+Pedido del jugador (23 de octubre de 2026): el menú de pausa no anunciaba nada. Ahora Arriba/Abajo recorren la ventana entera en su orden (Continuar, Ironman, Guardar, Cargar,
+multijugador, Cambiar personaje, Salir, Cuenta, Configuración, Logros, Reglas, estado de Ironman y logros, versión); lo bloqueado dice «no disponible» (Mayús+V da el motivo) y cada
+fila dice su tecla («Guardar partida, tecla 1»). Las teclas del juego (1, 2, 3, 0 y Escape) siguen actuando y **anuncian lo que hacen**. Solo se anuncia: Intro no activa nada.
+(1) **Bandera `pause`** en el motor: capa `pause` del registro (`AACPA1`, `aac_pa_`, apertura `IsPauseMenuShown`), fuera de las relaciones de las demás hojas; la hoja no toma
+ni devuelve `aac_campaign_focus` y cede con `pause_submenu`. (2) **Evento debajo del menú**: la capa de eventos deshabilitaba Escape, 1, 2, 3 y 0 del menú de pausa con un evento
+enfocado; ahora `Or(IsPauseMenuShown, …)` (caso previo, sin comprobar en vivo). (3) Se aprovechan las sondas de la rama retirada `trabajo/menu-pausa-0.3.3` (emisor vivo con el
+menú abierto), no su código. **Comprobado técnicamente** (`tests/test_pause_menu_sheet.py` 12, `test_sheet_engine`, `test_main_tab_sheets`, `test_county_sheet`, `test_events`,
+`test_character_sheet`, módulos de guerra y de transporte; sin suite completa); **Confirmado por el jugador y por el registro** (sesión 8253983d, 23 de octubre, tres aperturas): la segunda y la tercera apertura funcionan, el recorrido completo en ambos sentidos con los bordes, «Menú de pausa cerrado.» seguido de «Campaña.» (sin cortarse), sin `console.cpp:1245` ni errores de la hoja; el mapa no se movió con Arriba/Abajo (captura). **Sin probar**: 1, 2, 3 y 0, Cargar bloqueado, Ironman, Escape con un evento debajo. Detalle en [menu-pausa-0.6.1.md](docs/menu-pausa-0.6.1.md).
+
 ## Estado: 0.6 experimental, guerras de un personaje: Ctrl+Intro desde F1 y Ver guerra en el orden de la ventana
 
 Pedido del jugador (22 de octubre de 2026): las guerras de un personaje salen en F1 como elementos de Diplomacia y Intro abría la ficha del otro bando, sin forma de llegar a «Ver guerra» de una guerra ajena.

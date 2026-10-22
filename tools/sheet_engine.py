@@ -42,7 +42,8 @@ TOGGLED_STATE = "Select_CString({}, 'Desplegado', 'Plegado')"
 def sheet_options(spec: SheetSpec) -> dict[str, object]:
     """Argumentos del Sheet que salen del registro."""
     return dict(prefix=spec.prefix, focus=spec.focus, window=spec.window, protocol=spec.protocol, outbox=spec.outbox,
-                opened=campaign_sheets.opened(spec), peers=campaign_sheets.peers(spec), yields=spec.yields)
+                opened=campaign_sheets.opened(spec), peers=campaign_sheets.peers(spec), yields=spec.yields,
+                pause=spec.layer == 'pause')
 
 
 @dataclass(frozen=True)
@@ -548,7 +549,7 @@ class Sheet:
                  foreign_roots: tuple[str, ...] = (), valid: str | None = None,
                  confirm: tuple[Act, ...] = (), ceded: tuple[str | tuple[str, str, str], ...] = (),
                  jumps: tuple[tuple[str, ...], ...] = (), confirm_ready: tuple[str, str] | None = None,
-                 menu: str | None = None) -> None:
+                 menu: str | None = None, pause: bool = False) -> None:
         self.yields = yields            # cede ante ventanas nativas sin lectura (campaign_sheets)
         # 0.3.8: Mayús+Intro abre el menú de interacciones de la persona enfocada; fuera de una
         # persona, el de este personaje (F1: el mostrado). Decisión del jugador del 12 de octubre.
@@ -596,6 +597,13 @@ class Sheet:
         self.peers = peers              # (foco, condición de apertura) de las otras hojas
         self.focus = f"GetVariableSystem.HasValue('aac_campaign_focus', '{focus}')"
         self.live = f'And({ACTIVE}, And({self.focus}, Not(IsPauseMenuShown)))'
+        # 0.6.1: hoja del menú de pausa. El menú es modal y silencia a las demás hojas (todas llevan
+        # Not(IsPauseMenuShown)), así que no usa el foco de campaña: «tener el foco» es que el menú esté
+        # a la vista, y cede mientras haya una ventana encima (pause_submenu: cargar, guardar, configuración).
+        self.pause = pause
+        if pause:
+            self.focus = 'IsPauseMenuShown'
+            self.live = f"And({ACTIVE}, And(IsPauseMenuShown, Not(GetVariableSystem.Exists('pause_submenu'))))"
         # Run 40fddfa9: CK3 falló al cerrar el detalle de una decisión con Escape. Con
         # «valid», ningún widget de la hoja evalúa la ventana cuando pierde sus datos.
         if valid:
@@ -1122,7 +1130,7 @@ class Sheet:
         abiertos (sus aperturas van un pulso por detrás). Con otra hoja aún abierta el foco
         también pasa a «native» y esa hoja lo toma sin anunciar Campaña.
         """
-        others = [s.raw for s in campaign_sheets.SHEETS if s.focus != self.focus_value]
+        others = [s.raw for s in campaign_sheets.SHEETS if s.focus != self.focus_value and s.layer != 'pause']
         waiting = any_of([NATIVE_BLOCKER, *others]) if self.yields else any_of(others)
         focus = f"Select_CString({waiting}, 'native', 'campaign')"
         # 0.3.9: tapada (su ventana sigue abierta y el foco espera en «native»), conserva la identidad.
@@ -1210,7 +1218,8 @@ class Sheet:
         """
         if self.fixed_categories:
             category = self.fixed_categories[0]
-            return f"'{category.key}'", self.category_first(category), "'open'"
+            # 0.6.1: el menú de pausa dice su nombre al abrirse («Menú de pausa. Continuar»).
+            return f"'{category.key}'", self.category_first(category), "'category'" if self.pause else "'open'"
         firsts = [(t.shown, next(c for c in self.tab_categories if c.tab == t.key)) for t in self.tabs]
         default = firsts[0][1]
         return (chain([(shown, f"'{c.key}'") for shown, c in firsts], f"'{default.key}'"),
@@ -1332,6 +1341,8 @@ class Sheet:
         devuelve el foco y no se vuelve a tomar hasta reabrirla (<prefijo>blocked),
         para no alternar sin fin.
         """
+        if self.pause:
+            return self.pause_hud_widgets(session)
         focus = self.focus
         # 0.3.5: las aperturas (la propia y las de las otras hojas, con la cesión ante
         # ventanas nativas) se evalúan una vez al principio del pulso y se leen después;
@@ -1374,6 +1385,23 @@ class Sheet:
         if self.announces:
             if not session:
                 raise ValueError('El aviso de teclas nativas necesita la sesión.')
+            result += self.announcer(session)
+        return result
+
+    def pause_hud_widgets(self, session: str) -> str:
+        """HUD de la hoja del menú de pausa: sin toma ni devolución del foco de campaña (0.6.1).
+
+        Solo marca su apertura (la leen los diagnósticos) y olvida la identidad al cerrarse, para que
+        cada apertura empiece en «Continuar». Las teclas nativas anunciadas salen por su aviso.
+        """
+        statements = '\n'.join((
+            set_value(self.v('open_now'), f"Select_CString({self.opened}, 'yes', '')"),
+            set_value(self.v('char'), f"Select_CString({self.opened}, {self.g('char')}, '')")))
+        result = f'''widget = {{ name = {self.root_widget}_release size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{ACTIVE}]"
+        {tick(self.p + 'release', statements, '0.15')}
+    }}'''
+        if self.announces:
             result += self.announcer(session)
         return result
 
@@ -1432,6 +1460,9 @@ class Sheet:
         habría recibido (run 2b0c6604). Con foco Campaña o «native» (ventana del juego
         sin lectura encima, p. ej. la Corte real) se conserva el comportamiento original.
         """
+        if self.pause:
+            # 0.6.1: los atajos del menú de pausa (1, 2, 3, 0, Escape) actúan siempre; solo se anuncian.
+            return YES
         foreign = [f"GetVariableSystem.HasValue('aac_campaign_focus', '{focus}')" for focus, _ in self.peers]
         foreign.append("GetVariableSystem.HasValue('aac_campaign_focus', 'event')")
         # 0.4.4: el modo de acantonar usa Intro para su lista sin que ninguna hoja tenga el foco

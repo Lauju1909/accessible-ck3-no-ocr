@@ -20,6 +20,9 @@ Capas, de abajo arriba:
   2b0c6604: Intro sobre una pista abrió F1 y «Negociar alianza» a la vez.
 - panel: panel de Pistas; encima de todo cuando es lo último abierto
   (aac_sg_top, por flancos en suggestions_panel.order_widget).
+- pause (0.6.1): menú de pausa (Escape). Es modal y lo abre el motor: su apertura es IsPauseMenuShown, que
+  silencia ya a todas las demás hojas, así que no toma ni devuelve el foco de campaña y no entra en las
+  relaciones del registro (peers, capas, cesión ante ventanas nativas).
 
 Módulo de solo datos: no importa los módulos de las hojas, para que
 window_navigation y event_accessibility lo lean sin ciclos.
@@ -31,7 +34,7 @@ import importlib
 
 from gui_expr import any_of
 
-LAYERS = ('maintab', 'sidebar', 'dialog', 'panel')
+LAYERS = ('maintab', 'sidebar', 'dialog', 'panel', 'pause')
 # Clases de ventana del motor que una hoja puede declarar como propias (SheetSpec.classes).
 CLASSES = ('IsCenterWindowOpen', 'IsInteractionConfirmationWindowOpen')
 # 0.4.1 (run 81c11cf2, sonda AACZ1: «C1 … M1» con declarar guerra abierta): declarar guerra es además
@@ -113,7 +116,7 @@ class Registry:
         self.sheets = sheets
         self.panel = self.layer('panel')[0]
         self.panel_top = f"And({self.panel.raw}, GetVariableSystem.HasValue('{self.panel.prefix}top', 'yes'))"
-        under = [s for s in sheets if s.layer != 'panel']
+        under = [s for s in sheets if s.layer not in ('panel', 'pause')]
         # Hojas bajo el panel (fichas y pestañas principales), en orden de registro.
         self.sheets_raw = any_of([s.raw for s in under])
         left = any_of([s.raw for s in under if s.side in ('left', 'any')] or ["'(bool)no'"])
@@ -150,6 +153,8 @@ class Registry:
 
     def opened(self, sheet: SheetSpec) -> str:
         """Apertura efectiva: la ventana está abierta y nada de su capa o superior la tapa."""
+        if sheet.layer == 'pause':
+            return sheet.raw
         if sheet.layer == 'panel':
             return (f"And({sheet.raw}, And(Not({self.native_blocker}), Or(GetVariableSystem.HasValue('{sheet.prefix}top', 'yes'), "
                     f"Not({self.sheets_raw}))))")
@@ -158,7 +163,7 @@ class Registry:
         # Las capas superiores (salvo el panel, que decide por aac_sg_top) la tapan.
         above = [f'And({s.raw}, Not({s.character_inspection}))'
                  if sheet.focus == 'character' and s.character_inspection else s.raw
-                 for s in self.sheets if s.layer != 'panel' and LAYERS.index(s.layer) > LAYERS.index(sheet.layer)]
+                 for s in self.sheets if s.layer not in ('panel', 'pause') and LAYERS.index(s.layer) > LAYERS.index(sheet.layer)]
         rest = f'Not({self.panel_top})'
         if sheet.character_inspection:
             rest = f'And(Not(And({sheet.character_inspection}, {self.spec("character").raw})), {rest})'
@@ -179,11 +184,14 @@ class Registry:
         cuadrático con cada hoja nueva). El margen de dos pulsos del cierre cubre el
         desfase de un pulso entre hojas.
         """
-        return tuple((s.focus, open_now(s)) for s in self.sheets if s is not sheet)
+        if sheet.layer == 'pause':
+            return ()
+        return tuple((s.focus, open_now(s)) for s in self.sheets if s is not sheet and s.layer != 'pause')
 
     def any_opened(self) -> str:
         """Alguna hoja tiene la ventana abierta y efectiva (el panel primero)."""
-        return any_of([self.opened(self.panel), *(self.opened(s) for s in self.sheets if s is not self.panel)])
+        return any_of([self.opened(self.panel), *(self.opened(s) for s in self.sheets
+                                                  if s is not self.panel and s.layer != 'pause')])
 
     def parents(self) -> dict[str, list[str]]:
         return {s.window: ['campaign'] for s in self.sheets}
@@ -429,6 +437,10 @@ SHEETS = (
     SheetSpec('suggestions', 'suggestions', 'aac_sg_', 'AACA1', 'aac_suggestions_outbox',
               "GetVariableSystem.HasValue('aac_sg_open', 'yes')", 'panel', 'suggestions_panel', 'suggestions_panel',
               'native-suggestions-panel/', yields=True, extra_outboxes=(('notify', 'aac_suggestions_notify'),)),
+    # 0.6.1: menú de pausa (Escape). Apertura: IsPauseMenuShown (la sonda 0.3.2 comprobó que el emisor de campaña
+    # sigue vivo con el menú abierto). Capa propia: no toma el foco de campaña ni entra en las relaciones de las demás.
+    SheetSpec('pause_menu', 'pause_menu_sheet', 'aac_pa_', 'AACPA1', 'aac_pause_menu_outbox',
+              'IsPauseMenuShown', 'pause', 'pause_menu_sheet', 'pause_menu_sheet', 'native-pause-menu/', side='any'),
 )
 REGISTRY = Registry(SHEETS)
 # 0.4.4: modo de acantonar de la sonda (station_probe). No se sabe si saca la interfaz del modo

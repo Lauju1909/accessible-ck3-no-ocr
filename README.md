@@ -1,3 +1,10 @@
+## 0.6.1: el menú de pausa se lee
+
+Con **Escape** en la partida el menú de pausa ya dice «Menú de pausa. Continuar, tecla Escape.» y **Arriba/Abajo** lo recorren entero: Continuar, Guardar partida (tecla 1), Cargar partida
+(tecla 2), Abrir para multijugador, Cambiar personaje (tecla 3), Salir, Cuenta, Configuración (tecla 0), Logros, Reglas de juego, el estado de Ironman y de los logros, y la versión. Lo bloqueado
+se anuncia «no disponible» y **Mayús+V** da el motivo. Las teclas 1, 2, 3, 0 y Escape siguen funcionando y ahora dicen lo que hacen. Por ahora solo se anuncia: Intro no activa nada.
+Pendiente de confirmar en el juego. Detalles en [menu-pausa-0.6.1.md](docs/menu-pausa-0.6.1.md).
+
 ## 0.6: las guerras de un personaje
 
 En la categoría Diplomacia de F1, sobre un elemento de guerra (el escudo con la puntuación bélica), **Ctrl+Intro** abre la vista de esa guerra, como el clic del juego («Clic para ver»); **Intro** sigue abriendo
