@@ -117,6 +117,7 @@ class GuiEvaluator:
             'GetVariableSystem': SimpleNamespace(Get=lambda key: self.values.get(key, ''),
                 Set=lambda key, value: self.values.__setitem__(key, value),
                 Clear=lambda key: self.values.pop(key, None), Exists=lambda key: key in self.values,
+                Toggle=lambda key: self.values.pop(key) if key in self.values else self.values.__setitem__(key, 'yes'),
                 HasValue=lambda key, value: self.values.get(key, '') == value),
             'Select_CString': lambda condition, yes, no: yes if condition else no,
             'And': lambda a, b: a and b, 'Or': lambda a, b: a or b, 'Not': lambda a: not a,

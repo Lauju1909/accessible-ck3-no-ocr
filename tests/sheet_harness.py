@@ -118,7 +118,7 @@ class SheetHarness:
     def settle(self) -> None:
         """Un pulso del observador, del ciclo de 0,2 s y de las marcas pendientes."""
         p = self.sheet.p
-        for name in (self.sheet.root_widget, p + 'work', p + 'native'):
+        for name in (self.sheet.root_widget, p + 'work', p + 'native', p + 'mine'):
             for block, context in self.named(name):
                 self.step(block, context)
         for _ in range(40):

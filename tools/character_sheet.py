@@ -225,6 +225,7 @@ DIPLOMACY_MODEL = 'CharacterWindow.GetDiplomacyItems'
 # El botón «Diplomacia» nativo (vbox_diplomacy_box) solo se ve con elementos.
 DIPLOMACY_SHOWN = f"GreaterThan_int32(GetDataModelSize({DIPLOMACY_MODEL}), {ZERO})"
 ALLY = 'Character.IsValid'
+WAR = 'DiplomacyItem.HasWarScore'
 DIPLOMACY_DETAIL = join([
     f"Select_CString({ALLY}, Concatenate(Character.GetUINameNoTooltip, Concatenate(', ', {years('Character.GetAge')})), '')",
     f"Select_CString(And({ALLY}, Character.HasLandedTitles), Concatenate('. Título principal: ', Character.GetPrimaryTitle.GetNameNoTooltip), '')",
@@ -235,9 +236,15 @@ DIPLOMACY_DETAIL = join([
     opinion('Tu opinión de esa persona', 'GetPlayer.GetOpinionOf(Character.Self)', ALLY),
     f"Select_CString({ALLY}, Concatenate('. Fe: ', Concatenate(Character.GetRite.GetAdjectiveNoTooltip, Concatenate('. Cultura: ', Character.GetCulture.GetNameNoTooltip))), '')",
     f"Select_CString(And({ALLY}, Character.HasDynasty), Concatenate('. Casa: ', Character.GetHouse.GetBaseNameNoTooltip), '')",
-    "Select_CString(Character.IsValid, '. Intro para abrir su ficha', '')"])
-DIPLOMACY_ROWS = Rows('diplomacy_rows', 'CharacterWindow.GetDiplomacyItems', 'DiplomacyItem.GetTooltip', DIPLOMACY_DETAIL,
-                      context='DiplomacyItem.GetTargetCharacter', person=True, person_when=ALLY)
+    "Select_CString(Character.IsValid, '. Intro para abrir su ficha', '')",
+    f"Select_CString({WAR}, '. Ctrl+Intro: ver la guerra', '')"])
+# 0.6: el tooltip de una guerra acaba en «Clic para ver» (el clic del escudo, DiplomacyItem.OnClick). Intro sigue abriendo
+# la ficha del otro bando; Ctrl+Intro hace ese clic, como Ctrl+Intro de otras hojas lo hace con la acción nativa. Se limita a los
+# elementos con puntuación bélica: los demás tipos (alianza, lucha, confederación) no tienen una vista de guerra.
+DIPLOMACY_ROWS = Rows('diplomacy_rows', 'CharacterWindow.GetDiplomacyItems',
+                      join(['DiplomacyItem.GetTooltip', f"Select_CString({WAR}, '. Ctrl+Intro: ver la guerra', '')"]), DIPLOMACY_DETAIL,
+                      context='DiplomacyItem.GetTargetCharacter', person=True, person_when=ALLY,
+                      ctrl=(Act('DiplomacyItem.OnClick', enabled=WAR, reread=False),))
 
 # «Heredero de reserva» del tooltip de sucesión (succession_result_type_tooltip_fallback): un título o un personaje.
 FALLBACK_HEIR = (f"Select_CString({W}.HasCustomFallbackSuccession, Concatenate('. Heredero de reserva: ', "

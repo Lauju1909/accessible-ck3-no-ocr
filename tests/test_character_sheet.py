@@ -211,7 +211,14 @@ class SheetTests(unittest.TestCase):
         elif segment == 'claims_rows':
             context.update(Claim=Obj(GetTitle=Obj(GetNameNoTooltip='Condado de X', GetHolder=INVALID), GetTooltip='derecho'))
         elif segment == 'diplomacy_rows':
-            context.update(DiplomacyItem=Obj(GetTooltip=item['tip'], GetInfo=item['info']), Character=item['who'])
+            clicks = self.opened
+
+            class Item(Obj):
+                @property
+                def OnClick(self):
+                    clicks.append('war-view')
+            context.update(DiplomacyItem=Item(GetTooltip=item['tip'], GetInfo=item['info'], HasWarScore=item.get('war', False)),
+                           Character=item['who'])
         else:
             context.update(Character=item)
         return context
@@ -524,6 +531,39 @@ class SheetTests(unittest.TestCase):
             self.assertIn(part, detail)
         context = {**self.row_context('diplomacy_rows', 1), 'IsAltDown': False, 'IsCtrlDown': False, 'IsShiftDown': False}
         self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_rows_open'].get('enabled'), **context))
+
+    def test_war_in_diplomacy_opens_the_war_view_with_ctrl_enter_and_the_enemy_with_enter(self):
+        """0.6: «Clic para ver» de una guerra es Ctrl+Intro (DiplomacyItem.OnClick); Intro sigue abriendo la ficha del otro bando."""
+        more = dict(GetMilitaryStrengthText='1200', HasLandedTitles=True, GetPrimaryTitle=Obj(GetTierFrame=3, GetNameNoTooltip='Reino'),
+                    HasDynasty=True, GetHouse=Obj(GetBaseNameNoTooltip='Casa'))
+        enemy = character(77, 'Rey Harold II', 45, opinion=-66, **more)
+        ally = character(55, 'Conde Richard', 48, **more)
+        ally.Self, enemy.Self = ally, enemy
+        self.lists['CharacterWindow.GetDiplomacyItems'].extend([
+            {'tip': 'Atacando a Rey Harold II. Clic para ver', 'info': '', 'who': enemy, 'war': True},
+            {'tip': 'Aliado con Conde Richard', 'info': '', 'who': ally}])
+        self.e.environment['GetPlayer'] = Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetOpinionOf=lambda other: -3)
+        self.claim()
+        self.e.values['aac_cs_cat'], self.e.values['aac_cs_cursor'] = 'diplomacy', 'diplomacy_rows/0'
+        self.assertEqual(self.publish().text, 'Atacando a Rey Harold II. Clic para ver. Ctrl+Intro: ver la guerra')
+        self.press('aac_cs_detail', IsShiftDown=True, **self.row_context('diplomacy_rows', 0))
+        detail = self.publish().speech
+        self.assertIn('Intro para abrir su ficha. Ctrl+Intro: ver la guerra', detail)
+        self.press_row('diplomacy_rows', 0, 'open')
+        self.assertEqual(self.opened, [77])
+        self.opened.clear()
+        self.press_row('diplomacy_rows', 0, 'ctrl0', IsCtrlDown=True)
+        self.assertEqual(self.opened, ['war-view'])
+        # Con Ctrl no se abre la ficha, y sin Ctrl no se hace el clic de la guerra.
+        context = {**self.row_context('diplomacy_rows', 0), 'IsAltDown': False, 'IsCtrlDown': True, 'IsShiftDown': False}
+        self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_rows_open'].get('enabled'), **context))
+        context['IsCtrlDown'] = False
+        self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_rows_ctrl0'].get('enabled'), **context))
+        # Una alianza no tiene vista de guerra: ni texto ni acción.
+        self.e.values['aac_cs_cursor'] = 'diplomacy_rows/1'
+        self.assertEqual(self.publish().text, 'Aliado con Conde Richard')
+        context = {**self.row_context('diplomacy_rows', 1), 'IsAltDown': False, 'IsCtrlDown': True, 'IsShiftDown': False}
+        self.assertFalse(self.evaluate(self.window['aac_cs_diplomacy_rows_ctrl0'].get('enabled'), **context))
 
     def test_persons_open_native_sheet_with_enter(self):
         self.claim()

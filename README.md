@@ -1,3 +1,12 @@
+## 0.6: las guerras de un personaje
+
+En la categoría Diplomacia de F1, sobre un elemento de guerra (el escudo con la puntuación bélica), **Ctrl+Intro** abre la vista de esa guerra, como el clic del juego («Clic para ver»); **Intro** sigue abriendo
+la ficha del otro bando. Así se puede ver una guerra ajena, como la de otro gobernante, que el menú de interacciones no ofrece.
+
+La vista **Ver guerra** sigue el orden de la ventana (cabecera, puntuación bélica y bajas; en cada bando líder, postura, soldados y aliados; en la paz, los cautivos antes del texto) y cada elemento da en **Mayús+V** el
+tooltip del juego, con las bajas y los soldados de cada batalla. Intro sobre «Aliados» despliega la lista del bando. Se corrigió un cierre del juego al ver una guerra en la que no participas. Confirmado en el juego salvo lo
+indicado en [guerras-diplomacia-0.6.md](docs/guerras-diplomacia-0.6.md).
+
 ## 0.5.17: nombrar a los hijos y leer a los protagonistas en los eventos
 
 En un evento de nacimiento ahora puedes recorrer con Arriba/Abajo a los protagonistas («Síthmaith Dál Fiatach, Tu Cortesano, opinión -13»), el nombre de cada hijo y sus sugerencias. **Intro** sobre un

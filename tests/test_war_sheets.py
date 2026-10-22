@@ -325,8 +325,9 @@ class WarOverviewTests(unittest.TestCase):
             GetRightSideLeaderItem=Obj(GetCharacter=self.enemy, IsAttacker=True, GetLeaderTooltip='Rey de Noruega'),
             GetWarStanceName=lambda attacker: 'Atacante' if attacker else 'Defensor',
             GetWarStanceDesc=lambda attacker: 'Declaró la guerra' if attacker else 'Defiende su reino',
-            GetLeftSideComposition=Obj(GetSoldierCountString='5000', GetArmyCompositionTooltip='Levas y hombres de armas'),
-            GetRightSideComposition=Obj(GetSoldierCountString='7000', GetArmyCompositionTooltip='Vikingos'),
+            GetLeftSideComposition=Obj(GetSoldierCountString='5000', GetArmyQualityName='Calidad buena',
+                                       GetArmyCompositionTooltip='Levas y hombres de armas'),
+            GetRightSideComposition=Obj(GetSoldierCountString='7000', GetArmyQualityName='', GetArmyCompositionTooltip='Vikingos'),
             GetLeftSideAlliesHeader='Aliados del defensor', GetRightSideAlliesHeader='Aliados del atacante',
             GetLeftSideParticipantItems=[participant(fighter('Tostig', 3), '800', 10)], GetRightSideParticipantItems=[],
             GetCurrentTabMainOutputDescription='Nadie gana nada', GetCurrentTabEffectsDescription='',
@@ -344,9 +345,11 @@ class WarOverviewTests(unittest.TestCase):
         h = self.h
         h.claim()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'war_overview')
-        self.assertEqual(h.speak(), 'Guerra por Inglaterra. Casus belli: Invasión. Iniciada hace 2 meses.')
-        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Iniciada el 1 de septiembre de 1066')
-        self.assertEqual(h.speak('_down'), 'Comparación de fuerzas: Superior.')
+        # Orden de la ventana: cabecera (nombre, «Guerra iniciada», icono del casus belli) y puntuación bélica.
+        self.assertEqual(h.speak(), 'Guerra por Inglaterra.')
+        self.assertEqual(h.speak('_down'), 'Guerra iniciada: hace 2 meses.')
+        self.assertEqual(h.speak('_down'), 'Casus belli: Invasión.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Invasión')
         self.assertEqual(h.speak('_down'), 'game_concept_war_score: +12.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Desglose total')
         self.assertEqual(h.speak('_down'), 'Marcando: +5.')
@@ -356,21 +359,48 @@ class WarOverviewTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), 'LOSSES_WAR_OVERVIEW de Inglaterra: 1200 en batalla, 300 por desgaste, 2 personajes.')
         self.assertEqual(h.speak('_down'), 'LOSSES_WAR_OVERVIEW de Noruega: 800 en batalla, 100 por desgaste, 0 personajes.')
         self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_MY_CONTRIBUTION: 40 (60 %), puesto 1.')
-        self.assertEqual(h.speak('zoom_in'), 'Inglaterra. Líder: Harold, Defensor.')
-        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Defiende su reino. Rey de Inglaterra')
-        self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_TOTAL_SOLDIERS: 5000.')
-        self.assertEqual(h.speak('_down'), 'Aliados del defensor: 1.')
+        # Panel del bando: retrato del líder, postura, soldados (con calidad) y «Aliados (n)».
+        self.assertEqual(h.speak('zoom_in'), 'Inglaterra. Líder: Harold.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Rey de Inglaterra')
+        self.assertEqual(h.speak('_down'), 'Defensor.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Defiende su reino')
+        self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_TOTAL_SOLDIERS: 5000, Calidad buena.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), '5000. Calidad buena. Levas y hombres de armas')
+        self.assertEqual(h.speak('_down'), 'Aliados (1).')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'WAR_OVERVIEW_SHOW_ALLIES')
+        h.press('confirm')                       # el clic nativo de «Aliados»: despliega la lista del bando
+        self.assertIn('characterlist_left', h.e.values)
+        self.assertEqual(h.announce(), 'Aliados mostrados.')
+        h.press('confirm')
+        self.assertNotIn('characterlist_left', h.e.values)
+        self.assertEqual(h.announce(), 'Aliados ocultos.')
         self.assertEqual(h.speak('_down'), 'Tostig, 800 soldados, contribución 10 %.')
         h.press('confirm')
         self.assertEqual(self.opened, [3])
-        self.assertEqual(h.speak('zoom_in'), 'Noruega. Líder: Harald, Atacante.')
+        self.assertEqual(h.speak('zoom_in'), 'Noruega. Líder: Harald.')
+        self.assertEqual(h.speak('_down'), 'Atacante.')
+        # La comparación de fuerzas está junto a los soldados del bando de la derecha, con su icono.
+        self.assertEqual(h.speak('_down'), 'Comparación de fuerzas: Superior.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Tienes más tropas')
+        self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_TOTAL_SOLDIERS: 7000.')
+        self.assertEqual(h.speak('_down'), 'Aliados (0).')
+        h.press('zoom_in')
+        h.settle()
+        self.assertEqual(h.publish().speech, 'WAR_OVERVIEW_PEACE_TERMS. Condiciones: Paz blanca.')
+        h.press('zoom_out')
+        h.settle()
+        self.assertEqual(h.publish().speech, 'Noruega. Líder: Harald.')
         h.press('confirm')
         self.assertEqual(self.opened, [3, 2])
         self.assertEqual(h.speak('zoom_in'), 'WAR_OVERVIEW_PEACE_TERMS. Condiciones: Paz blanca.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Ctrl+1: TAB_DEFEAT. Ctrl+2: TAB_WHITE_PEACE. Ctrl+3: TAB_VICTORY')
-        self.assertEqual(h.speak('_down'), 'Nadie gana nada.')
+        # Orden de la ventana: el intercambio de cautivos (ofrecer, resumen, exigir) va sobre el texto de las condiciones.
         self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_HOSTAGE_OFFER: nadie. Intro: elegir.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'WAR_OVERVIEW_HOSTAGE_PICK_OFFER')
+        self.assertEqual(h.speak('_down'), 'exchange_hostage_interaction. WAR_OVERVIEW_HOSTAGE_INFO.')
         self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_HOSTAGE_DEMAND: nadie. Intro: elegir.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'WAR_OVERVIEW_HOSTAGE_PICK_DEMAND')
+        self.assertEqual(h.speak('_down'), 'Nadie gana nada.')
         self.assertEqual(h.speak('_down'), 'Aceptará.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Va perdiendo')
         self.assertEqual(h.speak('_down'), 'Proponer paz blanca: Ctrl+Intro.')
@@ -385,7 +415,7 @@ class WarOverviewTests(unittest.TestCase):
         h.speak('zoom_out')                    # Re Pág desde la primera: se queda
         for _ in range(3):
             h.speak('zoom_in')
-        self.assertEqual(h.speak('_down'), 'Nadie gana nada.')
+        self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_HOSTAGE_OFFER: nadie. Intro: elegir.')
         h.settle()
         self.tab = 'Rendición'                 # Ctrl+1 nativo
         h.settle()
@@ -400,7 +430,6 @@ class WarOverviewTests(unittest.TestCase):
         h.publish()
         for _ in range(3):
             h.speak('zoom_in')
-        h.speak('_down')
         self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_HOSTAGE_OFFER: nadie. Intro: elegir.')
         h.press('confirm')
         self.assertEqual(self.log, [('offer',)])
@@ -417,8 +446,53 @@ class WarOverviewTests(unittest.TestCase):
         # Cerrada la elección, el cursor vuelve a la pestaña de la paz.
         h.settle()
         self.assertEqual(h.publish().speech, 'Condiciones: Paz blanca.')
-        h.speak('_down')
         self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_HOSTAGE_OFFER: Edith. Intro: elegir otro.')
+
+    def test_observer_never_reads_the_missing_participant_item(self):
+        """0.6: la guerra de otro gobernante (F1, Ctrl+Intro) cerró el juego: sin participar, GetPlayerParticipantItem es nulo."""
+        self.window.__dict__.update(IsPlayerParticipant=False, GetPlayerParticipantItem=Obj())   # cualquier lectura falla
+        h = self.h
+        h.claim()
+        spoken = [h.publish().speech]
+        for _ in range(12):
+            spoken.append(h.speak('_down'))
+        self.assertEqual(spoken[0], 'Guerra por Inglaterra.')
+        self.assertFalse([text for text in spoken if text and 'WAR_OVERVIEW_MY_CONTRIBUTION' in text], spoken)
+        self.assertFalse(h.e.values.get('aac_wo_mine') == 'yes')
+
+    def test_no_cycle_with_the_participant_item_starts_on_creation(self):
+        """Un widget oculto ejecuta su ciclo al crearse: ninguno que lea al participante propio puede arrancar solo."""
+        import re
+        generated = wo.adapt_window((GAME / wo.SOURCE).read_text(encoding='utf-8-sig'), 'test')
+        checked = 0
+        for match in re.finditer(r'state = \{ name = (aac_wo_\w+?)_wait ([^\n]*)', generated):
+            step = generated.index(f'name = {match.group(1)}_step ')
+            body = generated[step:].split('\n', 3)[0]
+            if 'GetPlayerParticipantItem' in body:
+                checked += 1
+                self.assertNotIn('trigger_on_create', match.group(2), match.group(1))
+        self.assertGreater(checked, 0)
+        # La disponibilidad que evalúan todos los ciclos (la primera guerra de cada categoría) tampoco lee al participante.
+        first = re.search(r"GetVariableSystem\.Set\('aac_wo_first_war'[^\n]*", generated).group(0)
+        self.assertNotIn('GetPlayerParticipantItem', first)
+
+    def test_losses_give_each_native_tooltip_in_window_order(self):
+        """0.6: la ventana da a cada cifra de bajas su tooltip (participantes, desgaste y personajes)."""
+        h = self.h
+        h.claim()
+        h.publish()
+        for _ in range(7):
+            h.speak('_down')
+        self.assertEqual(h.speak('_down'), 'LOSSES_WAR_OVERVIEW de Inglaterra: 1200 en batalla, 300 por desgaste, 2 personajes.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Por participante. ATTRITION_LOSSES_TT. Personajes caídos')
+
+    def test_battle_line_of_the_war_score_tooltip_is_read_as_losses_and_soldiers(self):
+        """0.6: la línea de cada batalla (BATTLE_RESULT_POSTFIX, sesión del 22 de octubre) se lee con sus bajas y soldados."""
+        sys.path.insert(0, str(ROOT / 'companion'))
+        from character_sheet_model import clean_sheet_text
+        raw = ('Batalla de \x15L; Leinster\x15!\x15!: \x15positive_value +50.0\x15!\x15!:\n'
+               '\x15n -69\x15! \x16soldier_icon! 915  \x16war_icon! 657 \x16soldier_icon! \x15n -238\x15!')
+        self.assertEqual(clean_sheet_text(raw), 'Batalla de Leinster: +50.0:\n-69 bajas, 915 soldados contra 657 soldados, -238 bajas')
 
     def test_without_peace_terms_there_is_no_peace_category(self):
         self.window.__dict__['live']['IsPeaceTermsOpen'] = lambda: False
@@ -427,7 +501,7 @@ class WarOverviewTests(unittest.TestCase):
         h.publish()
         h.speak('zoom_in')
         h.speak('zoom_in')
-        self.assertEqual(h.speak('zoom_in'), 'Noruega. Líder: Harald, Atacante.')
+        self.assertEqual(h.speak('zoom_in'), 'Noruega. Líder: Harald.')
 
     def test_ctrl_1_to_3_open_the_peace_terms_from_the_war(self):
         """Run ba389d0a: las condiciones solo aparecen tras Ctrl+1…3; el salto cambia de categoría."""
@@ -443,7 +517,7 @@ class WarOverviewTests(unittest.TestCase):
         state['open'] = True                   # Ctrl+2 nativo: paz blanca
         h.settle()
         self.assertEqual(h.publish().speech, 'WAR_OVERVIEW_PEACE_TERMS. Condiciones: Paz blanca.')
-        self.assertEqual(h.speak('_down'), 'Nadie gana nada.')
+        self.assertEqual(h.speak('_down'), 'WAR_OVERVIEW_HOSTAGE_OFFER: nadie. Intro: elegir.')
 
     def test_generated_window_beats_and_cedes_both_primary_buttons(self):
         source = (GAME / wo.SOURCE).read_text(encoding='utf-8-sig')

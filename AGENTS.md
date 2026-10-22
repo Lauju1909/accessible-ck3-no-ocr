@@ -1,3 +1,18 @@
+## Estado: 0.6 experimental, guerras de un personaje: Ctrl+Intro desde F1 y Ver guerra en el orden de la ventana
+
+Pedido del jugador (22 de octubre de 2026): las guerras de un personaje salen en F1 como elementos de Diplomacia y Intro abría la ficha del otro bando, sin forma de llegar a «Ver guerra» de una guerra ajena.
+(1) **Ctrl+Intro** sobre un elemento con `DiplomacyItem.HasWarScore` hace el clic nativo (`DiplomacyItem.OnClick`, el «Clic para ver» del tooltip); Intro, Mayús+Intro y Alt+V no cambian, y la fila y su Mayús+V avisan de la tecla
+(sin cambios en el motor, `Rows.ctrl`). (2) **Crash** de la primera prueba (08:40, C0000005): Ver guerra se abría por primera vez sin que el jugador participara y la hoja leía `GetPlayerParticipantItem`, nulo, en cada ciclo
+(volcado: lectura nula, R9 = `aac_wo_publish`); corregido con una variable guardada por `IsPlayerParticipant` y `trigger_when`. (3) **Ver guerra en el orden de la ventana** y con los tooltips del juego, contrastado con
+`window_war_overview.gui` (centro, panel de cada bando, paz con los cautivos primero; comparación de fuerzas en el panel derecho; Intro sobre «Aliados» despliega la lista nativa; la línea de batalla del tooltip lee bajas y
+soldados; faltaba el tooltip de desgaste). (4) Dos `Localize` (`WAR_OVERVIEW_STARTED`, `WAR_OVERVIEW_ALLIES_*`) salían vacíos desde la hoja y daban 26 errores en `error.log`; se montan con las funciones de la ventana.
+
+**Confirmado por el jugador y por el registro** (sesiones del 22 de octubre, 09:12 y 09:29, sin crash, sin errores de la hoja ni `console.cpp:1245`): Ctrl+Intro desde la ficha de Murchad y la de Diarmait, recorrido completo de las
+categorías con sus tooltips, pestañas Ctrl+1…3 y cautivos, «Guerra iniciada: hace 5 meses» y «Aliados (0)». **Al abrir la guerra se cierra la ventana del personaje** (el clic nativo la sustituye): Escape vuelve al esquema desde el que se abrió la ficha, no a F1. **Sin ver en el juego**: Ver guerra de una guerra propia con participantes y contribución
+(la hoja no cambió para ellos), que la lista de aliados se despliegue (se anuncia el clic, no lo que se ve) y una guerra con aliados. **Observado, sin causa**: en la primera apertura de la sesión (09:29:37) las cuatro
+pulsaciones siguientes no leyeron nada durante 4 s con el foco ya en la hoja y `modo=normal` en AACZ1; la segunda apertura respondió de inmediato (la primera apertura de la 0.4.1 se parecía). Pruebas:
+`test_character_sheet`, `test_war_sheets` (24), `test_main_tab_sheets`, `test_war_choice_sheet` y módulos del motor; sin suite completa. Detalle en [guerras-diplomacia-0.6.md](docs/guerras-diplomacia-0.6.md).
+
 ## Estado: 0.5.17 experimental, nombrar personajes y protagonistas en los eventos
 
 Petición del jugador (22 de octubre de 2026): el evento de nacimiento tiene un campo para escribir el nombre de cada hijo y botones de sugerencia que el mod ignoraba (`event_names.py`, widgets

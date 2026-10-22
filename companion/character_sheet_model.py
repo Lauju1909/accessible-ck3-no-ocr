@@ -58,8 +58,15 @@ def icon_meaning(icon: str) -> str | None:
     return next((meaning for pattern, meaning in ICON_PATTERNS if pattern.fullmatch(icon)), None)
 
 
+# 0.6: la línea de cada batalla del tooltip de la puntuación bélica (BATTLE_RESULT_POSTFIX) trae bajas y soldados del
+# atacante, un icono de guerra y los soldados y bajas del defensor, todo con iconos y sin etiquetas.
+GAP = r'(?:\s|\x15!)*'
+BATTLE = re.compile(r'(-?[0-9][0-9.,]*)' + GAP + r'[\x16@]soldier_icon!' + GAP + r'([0-9][0-9.,]*)' + GAP + r'[\x16@]war_icon!' + GAP +
+                    r'([0-9][0-9.,]*)' + GAP + r'[\x16@]soldier_icon!' + GAP + r'(-?[0-9][0-9.,]*)')
+
+
 def clean_sheet_text(value: str) -> str:
-    value = FORMAT.sub('', LINK.sub('', value))
+    value = BATTLE.sub(r'\1 bajas, \2 soldados contra \3 soldados, \4 bajas', FORMAT.sub('', LINK.sub('', value)))
     icons: dict[str, str] = {}
     for icon in set(ICON.findall(value)):
         meaning = icon_meaning(icon)
