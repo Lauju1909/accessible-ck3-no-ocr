@@ -1,3 +1,7 @@
+## 0.6.6: vista de condado, terreno y botones
+
+Las filas de **Baronías** dicen el terreno («Tralee, Castillo, terreno Pantano…») y el estado de la posesión (terreno, invierno…) abre «Posesión seleccionada». Control lee los efectos de su nivel y la fertilidad se despliega con Intro. En **Resumen** hay botones con Intro: ir a la capital del condado, volver, siguiente posesión y personalizar título; con Ctrl+Intro, abandonar las tierras (pastor); y mover el domicilio (aventureros) y buscar vasallo cuando existen. Pendiente de probar en el juego. Ver [condado-terreno-0.6.6.md](docs/condado-terreno-0.6.6.md).
+
 ## 0.6.5: cortesanos en tres líneas
 
 La lista de cortesanos de F1 (**Ctrl+3**) y «Tus cortesanos» de la Corte (F5) se lee como la tarjeta de la ventana, con tres líneas por personaje: (1) nombre, edad, relación, opinión e iconos de estado; (2) las cinco habilidades;

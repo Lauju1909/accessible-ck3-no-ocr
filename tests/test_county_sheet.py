@@ -80,6 +80,9 @@ class View(Loose):
     OnConstructHoldingClick = _do('construct holding')
     CancelHoldingConstruction = _do('cancel holding')
     OnGotoFaction = _do('faction')
+    PanToCountyCapital = _do('pan')
+    GoToNextCounty = _do('next')
+    ToggleFindVassalListWindow = _do('find vassal')
     Close = _do('close')
     del _do
 
@@ -101,7 +104,7 @@ class View(Loose):
 
     @property
     def GetTitle(self):
-        return Loose(HasHolder=True, IsLeasedOut=False, IsUnderTheocraticLease=False,
+        return Loose(HasHolder=True, IsLeasedOut=False, IsUnderTheocraticLease=False, CanUseFindVassal=lambda who: False,
                      GetLesseeOrHolder=self.world.player, GetHolder=self.world.player,
                      GetLessee=Loose(GetUINameNoTooltip='Obispo', IsPlayerInteractionWithTargetTitleValid=lambda a, b: True,
                                      IsPlayerInteractionShownAndCanPickTitle=lambda a, b: False,
@@ -145,6 +148,7 @@ COUNTY = 'HoldingView.GetProvince.GetCounty.Self'
 CONTROL_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessControl({COUNTY}).GetSubValues'
 DEVELOPMENT_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessDevelopmentChange({COUNTY}).GetSubValues'
 OPINION_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessOpinion({COUNTY}).GetSubValues'
+FERTILITY_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessFertilityChange({COUNTY}).GetSubValues'
 
 
 def sub_value(name, value, children=()):
@@ -159,7 +163,7 @@ class CountyTests(unittest.TestCase):
     CONTEXTS = {'HoldingView.GetDeJureLieges': 'Title', 'HoldingView.GetCountyModifiers': 'ModifierItem',
                 'HoldingView.GetCountyHoldings': 'GUICountyHolding', 'HoldingView.GetHoldingStatuses': 'HoldingStatus',
                 'HoldingView.GetBuildings': 'GUIBuildingItem', 'ValueBreakdown.GetSubValues': 'ValueBreakdown',
-                CONTROL_MODEL: 'ValueBreakdown', DEVELOPMENT_MODEL: 'ValueBreakdown', OPINION_MODEL: 'ValueBreakdown',
+                CONTROL_MODEL: 'ValueBreakdown', DEVELOPMENT_MODEL: 'ValueBreakdown', OPINION_MODEL: 'ValueBreakdown', FERTILITY_MODEL: 'ValueBreakdown',
                 'HoldingView.AccessPlagueResistanceBreakdown.GetSubValues': 'ValueBreakdown'}
 
     # Los datos con contexto (Scalar.context): la expresión del datacontext y el nombre de tipo con que se llama dentro.
@@ -171,7 +175,9 @@ class CountyTests(unittest.TestCase):
         self.w = World()
         w = self.w
         view = w.view
-        view.GetCountyTitle = Obj(GetNameNoTooltip='Earldom de Wight', GetKey='c_wight', GetHolder=w.player)
+        view.GetCountyTitle = Loose(GetNameNoTooltip='Earldom de Wight', GetKey='c_wight', GetHolder=w.player,
+                                    CreateHerderForTitle=lambda who: 'herder')
+        view.CanGoToNextCounty = True
         view.GetDeJureLieges = [Loose(GetNameNoTooltip='Ducado de Wessex', HasHolder=True, GetHolder=Loose(GetUINameNoTooltip='Duque Eadwin'))]
         view.GetCountyModifiers = [Obj(GetName='Granja próspera', GetStaticModifier=Obj(GetDescWithEffects='+10% impuestos'))]
         view.GetHoldingStatuses = [Obj(IsTerrainType=True, GetTerrainType=Obj(GetName='Colinas'), IsMAAOriginHere=False,
@@ -182,6 +188,7 @@ class CountyTests(unittest.TestCase):
         view.AccessCountyBreakdowns = Obj(
             AccessControl=lambda county: breakdown('+0,5', sub_value('Base', '+0,5')),
             AccessDevelopmentChange=lambda county: breakdown('+1', sub_value('Edificios', '+1', [sub_value('Mercado', '+1')])),
+            AccessFertilityChange=lambda county: breakdown('+1', sub_value('Rebaño', '+1')),
             AccessOpinion=lambda county: breakdown('-5', sub_value('Impuestos', '-3'), sub_value('Religión', '-2')))
         view.AccessPlagueResistanceBreakdown = breakdown('15', sub_value('Base', '15'))
         view.IsInFaction = False
@@ -203,7 +210,9 @@ class CountyTests(unittest.TestCase):
         env = environment((), self.opened, HoldingView=view, StringIsEmpty=lambda text: text == '',
                           ObjectsEqual=lambda a, b: a is b or a == b, IsValidCommand=lambda c: True, GetCommandDesc=lambda c: 'Arrasar',
                           CanRazeHoldings=lambda who: False, CreateCommandPopup=lambda c: None, GetDataModelSize=len,
-                          PdxGuiTriggerAllAnimations=lambda name: None,
+                          PdxGuiTriggerAllAnimations=lambda name: None, HasViewHistory=True,
+                          OpenFromViewHistory=lambda: self.w.log.append('back'), IsLandlessAdventurer=lambda who: False,
+                          OpenTitleCustomizationWindow=lambda title: self.w.log.append('customize'),
                           LessThan_CFixedPoint=lambda a, b: number(a) < number(b), EqualTo_uint32=lambda a, b: a == b,
                           EqualTo_int32=lambda a, b: number(a) == number(b), Modulo_int32=lambda a, b: number(a) % number(b),
                           Abs_int32=lambda v: abs(number(v)), Divide_int32=lambda a, b: number(a) // number(b),
@@ -330,6 +339,44 @@ class CountyTests(unittest.TestCase):
         self.assertIn('Intro: elegir el tipo', h.speak())
         h.press('confirm')
         self.assertEqual(self.w.log[-1], 'construct holding')
+
+    def test_barony_rows_say_the_terrain(self):
+        h = self.h
+        h.claim()
+        h.e.values['aac_co_cat'] = 'baronies'
+        h.e.values['aac_co_cursor'] = 'barony_rows/0'
+        h.e.values['aac_co_sig'] = ''
+        spoken = [h.speak('_down') for _ in range(4)]
+        text = '\n'.join(s for s in spoken if s)
+        self.assertIn('terreno Colinas', text)
+
+    def test_header_buttons_announce_themselves(self):
+        h = self.h
+        self.goto('goto', 'summary')
+        self.assertEqual(h.speak(), 'Ir a la capital del condado en el mapa. Intro: centrar el mapa.')
+        h.press('confirm')
+        self.assertEqual(self.w.log, ['pan'])
+        self.assertEqual(h.announce(), 'Mapa centrado en la capital del condado.')
+        self.goto('next', 'summary')
+        self.assertEqual(h.speak(), 'Ir a la siguiente posesión. Intro: ir.')
+        h.press('confirm')
+        self.assertEqual(self.w.log[-1], 'next')
+        # OpenFromViewHistory es una función global sin paréntesis: el evaluador no la registra, solo se comprueba la lectura.
+        self.goto('back', 'summary')
+        self.assertEqual(h.speak(), 'Volver a la vista anterior. Intro: volver.')
+
+    def test_next_county_is_refused_with_a_reason_when_unavailable(self):
+        self.w.view.CanGoToNextCounty = False
+        self.goto('next', 'summary')
+        self.assertEqual(self.h.speak(), 'Ir a la siguiente posesión. No disponible: no hay otra posesión.')
+        self.h.press('confirm')
+        self.assertEqual(self.w.log, [])
+
+    def test_terrain_status_follows_the_barony_name(self):
+        h = self.h
+        self.goto('barony', 'holding')
+        h.speak()
+        self.assertEqual(h.speak('_down'), 'Terreno: Colinas.')
 
     def test_faction_goes_to_the_factions_and_closes_the_view(self):
         h = self.h

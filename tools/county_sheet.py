@@ -56,6 +56,18 @@ def after(prefix: str, value: str) -> str:
     return f"Select_CString(EqualTo_string({value}, ''), '', Concatenate('{prefix}', {value}))"
 
 
+# --- Estadísticas y modificadores del condado ---
+# Los desgloses (ValueBreakdown) son la lista que el juego muestra al pasar el ratón: se despliegan con Intro sobre su dato.
+BREAKDOWNS = f'{W}.AccessCountyBreakdowns'
+CONTROL_CHANGE = f'{BREAKDOWNS}.AccessControl({C}.Self)'
+DEVELOPMENT_CHANGE = f'{BREAKDOWNS}.AccessDevelopmentChange({C}.Self)'
+OPINION = f'{BREAKDOWNS}.AccessOpinion({C}.Self)'
+PLAGUE = f'{W}.AccessPlagueResistanceBreakdown'
+FERTILITY_CHANGE = f'{BREAKDOWNS}.AccessFertilityChange({C}.Self)'
+BD = Breakdowns('aac_co_ex_', ('control', 'development', 'opinion', 'plague', 'fertility'))
+hint, expander, breakdown_rows = BD.hint, BD.act, BD.rows
+
+
 # --- Resumen ---
 RELATION = (f"Select_CString(ObjectsEqual({HOLDER}.Self, GetPlayer), 'tu condado', "
             f"Select_CString({HOLDER}.IsOtherLiegeOrAbove(GetPlayer), 'condado de tu reino', "
@@ -69,6 +81,11 @@ STEPPE = f"{C}.IsInSituation('the_great_steppe')"
 OCCUPIED_DETAIL = join(["'Ocupado por '", f'{C}.GetCountyOccupant.GetUINameNoTooltip',
                         "'. Durante la ocupación no se pueden reclutar ni reforzar levas, no se pueden recaudar impuestos, "
                         "y el desarrollo y el control no aumentan.'"])
+HERDER = f'{T}.CreateHerderForTitle( GetPlayer )'
+HERDER_SHOWN = (f'And(And(ObjectsEqual({T}.GetHolder, GetPlayer), Not({T}.IsLeasedOut)), Not({P}.IsRealmCapital))')
+MOVE_VALID = f'GetPlayer.GetDomicile.CanMoveTo( {P}.Self )'
+MOVE_REASON = f'GetPlayer.GetDomicile.GetMoveToTooltip( {P}.Self )'
+MOVE_DETAIL = f'GetPlayer.GetDomicile.GetType.GetMoveTooltip( GetPlayer.Self )'
 JURE = Rows('jure', f'{W}.GetDeJureLieges', "''", variants=(
     Variant('Title.HasHolder', join(["'De iure: '", 'Title.GetNameNoTooltip']),
             join(["'Titular: '", 'Title.GetHolder.GetUINameNoTooltip'])),
@@ -85,24 +102,39 @@ SUMMARY = (
                  whole(f'{P}.GetRaid.GetProvince.GetLoot')])),
     Scalar('occupied', join(["'Ocupado por '", f'{C}.GetCountyOccupant.GetUINameNoTooltip']), f'{C}.IsFullyOccupied',
            OCCUPIED_DETAIL),
-    Scalar('fertility', join(["'Fertilidad: '", decimal(f'{C}.GetCountyFertility')]), FERTILE,
-           join(["'Equilibrio de fertilidad: '", f'{C}.CalcProjectedFertilityEquilibrium'])),
+    Scalar('fertility', join(["'Fertilidad: '", decimal(f'{C}.GetCountyFertility'), hint('fertility')]), FERTILE,
+           join(["'Equilibrio de fertilidad: '", f'{C}.CalcProjectedFertilityEquilibrium']), action=expander('fertility')),
+    breakdown_rows('fertility', FERTILITY_CHANGE, FERTILE),
     Scalar('herd', join(["'Rebaño mensual: '", balance(f'{C}.GetHerdFromCounty')]), FERTILE,
            f'{C}.GetHerdFromCountyTooltip'),
     Scalar('steppe', join(["'Estación de la estepa: '", f"{C}.GetCurrentPhaseTypeInSituation('the_great_steppe').GetName"]),
            f'And({FERTILE}, {STEPPE})'),
+    # 0.6.6: los botones de la cabecera de la ventana (Cerrar es Escape y no se lee). Ninguno actúa sin anunciarse.
+    Scalar('goto', "'Ir a la capital del condado en el mapa. Intro: centrar el mapa'", detail="'Ir a la provincia.'",
+           action=Act(f'{W}.PanToCountyCapital', reread=False, said="'Mapa centrado en la capital del condado'")),
+    Scalar('back', "'Volver a la vista anterior. Intro: volver'", 'HasViewHistory', 'GetViewHistoryTooltip',
+           action=Act('OpenFromViewHistory', reread=False)),
+    Scalar('next', join(["'Ir a la siguiente posesión'", f"Select_CString({W}.CanGoToNextCounty, '. Intro: ir', "
+                         "'. No disponible: no hay otra posesión')"]),
+           detail="'Ir a la siguiente posesión.'",
+           action=Act(f'{W}.GoToNextCounty', enabled=f'{W}.CanGoToNextCounty', reason="'No hay otra posesión a la que ir'",
+                      reread=False)),
+    Scalar('customize', "'Personalizar el título. Intro: abrir la personalización'", f'{T}.CanPlayerCustomizeTitle',
+           "'Personalizar título.'", action=Act(f'OpenTitleCustomizationWindow({T})', reread=False)),
+    # Botón «abandonar tierras» (crear un pastor para el título): el juego pide confirmación; Ctrl+Intro la abre.
+    Scalar('herder', join(["'Abandonar las tierras del condado'", f"Select_CString(IsValidCommand({HERDER}), "
+                           f"'. Ctrl+Intro: abrir la confirmación', Concatenate('. No disponible: ', GetCommandDesc({HERDER})))"]),
+           HERDER_SHOWN, f'GetCommandDesc({HERDER})',
+           ctrl=(Act(f'CreateCommandPopup( {HERDER} )', enabled=f'IsValidCommand({HERDER})', reason=f'GetCommandDesc({HERDER})',
+                     reread=False),), lazy=True),
+    # Aventureros sin tierras: mover el domicilio a la baronía mostrada (planificador de mudanza).
+    Scalar('domicile', join(["'Mover tu domicilio a '", f'{P}.GetTitle.GetNameNoTierNoTooltip',
+                             f"Select_CString({MOVE_VALID}, '. Intro: abrir el planificador', Concatenate('. No disponible: ', "
+                             f'{MOVE_REASON}))']),
+           'IsLandlessAdventurer( GetPlayer )', MOVE_DETAIL,
+           action=Act(f"OpenGameViewData( 'move_domicile_planner', {P}.Self )", enabled=MOVE_VALID, reason=MOVE_REASON,
+                      reread=False), lazy=True),
 )
-
-# --- Estadísticas y modificadores del condado ---
-# Los desgloses (ValueBreakdown) son la lista que el juego muestra al pasar el ratón: se despliegan con Intro sobre su dato.
-BREAKDOWNS = f'{W}.AccessCountyBreakdowns'
-CONTROL_CHANGE = f'{BREAKDOWNS}.AccessControl({C}.Self)'
-DEVELOPMENT_CHANGE = f'{BREAKDOWNS}.AccessDevelopmentChange({C}.Self)'
-OPINION = f'{BREAKDOWNS}.AccessOpinion({C}.Self)'
-PLAGUE = f'{W}.AccessPlagueResistanceBreakdown'
-BD = Breakdowns('aac_co_ex_', ('control', 'development', 'opinion', 'plague'))
-hint, expander, breakdown_rows = BD.hint, BD.act, BD.rows
-
 
 CONTROL_SHOWN = (f"Or(LessThan_CFixedPoint({C}.GetControl, '(CFixedPoint)100'), "
                  f"LessThan_CFixedPoint({CONTROL_CHANGE}.GetFixedPointValue, '(CFixedPoint)0'))")
@@ -121,7 +153,8 @@ STATS = (
     Scalar('control', join(["'Control: '", f'{C}.GetControlLevel',
                             f"Select_CString({CONTROL_SHOWN}, Concatenate(' (', Concatenate({CONTROL_CHANGE}.GetValue, ' al mes)')), '')",
                             hint('control')]),
-           detail=join(["'Control del condado: '", f'{C}.GetControlLevelOutOfMax']), action=expander('control')),
+           detail=join(["'Control del condado: '", f'{C}.GetControlLevelOutOfMax', "'. '", f'{C}.GetCountyControlEffectsDesc']),
+           action=expander('control')),
     breakdown_rows('control', CONTROL_CHANGE),
     Scalar('development', join(["'Desarrollo: '", num(f'{C}.GetDevelopmentLevel'), "'. '",
                                 f'{C}.GetDevelopmentProgressOutOfMax', hint('development')]),
@@ -158,16 +191,21 @@ BARONY_DETAIL = join([
     f"Select_CString({BARONY}.GetProvince.GetTitle.IsLeasedOut, Concatenate('. Arrendatario: ', "
     f"{BARONY}.GetProvince.GetTitle.GetLessee.GetUINameNoTooltip), '')",
     "'. '", f'{BARONY}.GetTooltip', "'. Terreno: '", f'{BARONY}.GetProvince.GetTerrain.GetNameNoTooltip',
-    "'. Límite de suministros: '", num(f'{BARONY}.GetProvince.GetSupplyLimitFor(GetPlayer)'), "'. Haz clic para seleccionar.'"])
+    "'. Límite de suministros: '", num(f'{BARONY}.GetProvince.GetSupplyLimitFor(GetPlayer)'), "'. '",
+    f'{BARONY}.GetProvince.GetSupplyLimitDescFor(GetPlayer)', "' Haz clic para seleccionar.'"])
 BARONY_EMPTY_DETAIL = join(["'Sin posesión. Controlada por: '",
-                            f'{BARONY}.GetProvince.GetTitle.GetDeJureLiege.GetHolder.GetUINameNoTooltip'])
-BARONY_TEXT = join([BARONY_NAME, "', '", f'{BARONY}.GetType.GetName',
+                            f'{BARONY}.GetProvince.GetTitle.GetDeJureLiege.GetHolder.GetUINameNoTooltip',
+                            "'. Terreno: '", f'{BARONY}.GetProvince.GetTerrain.GetNameNoTooltip'])
+# 0.6.6: la lista dice el terreno de cada baronía (pedido del jugador del 23 de octubre de 2026): tampoco lo daba sin Mayús+V.
+BARONY_TERRAIN = join(["', terreno '", f'{BARONY}.GetProvince.GetTerrain.GetNameNoTooltip'])
+BARONY_TEXT = join([BARONY_NAME, "', '", f'{BARONY}.GetType.GetName', BARONY_TERRAIN,
                     f"Select_CString({BARONY}.GetProvince.GetTitle.IsCountyCapital, ', capital del condado', '')",
                     f"Select_CString({BARONY}.CanConstructAnyBuilding(GetPlayer), ', se puede construir un edificio', '')",
                     SELECTED])
 BARONIES = (Rows('barony_rows', HOLDING_MODEL, "''", variants=(
     Variant(f'Not({BARONY}.IsEmpty)', BARONY_TEXT, BARONY_DETAIL, SELECT),
-    Variant(f'{BARONY}.IsEmpty', join([BARONY_NAME, "', sin posesión'", SELECTED]), BARONY_EMPTY_DETAIL, SELECT))),)
+    Variant(f'{BARONY}.IsEmpty', join([BARONY_NAME, "', sin posesión'", BARONY_TERRAIN, SELECTED]), BARONY_EMPTY_DETAIL,
+            SELECT))),)
 
 # --- Posesión seleccionada ---
 HAS_HOLDER = f'{W}.GetTitle.HasHolder'
@@ -186,6 +224,40 @@ LEASE_SHOWN = (f'And({LEASE_TITLE}.IsLeasedOut, And(Or({LEASE_TITLE}.GetHolder.I
                f'{LEASE_TITLE}.GetLessee.IsPlayerInteractionShownAndCanPickTitle({LEASE}, {LEASE_TITLE}.Self)))')
 RAZE = f'{P}.RazeHolding( GetPlayer )'
 RAZE_SHOWN = f'And(And(ObjectsEqual({LEASE_TITLE}.GetHolder, GetPlayer), Not({LEASE_TITLE}.IsLeasedOut)), CanRazeHoldings(GetPlayer))'
+def exclusive(conditions: list[str]) -> list[str]:
+    """Cada condición con la negación de todas las anteriores: así solo una variante es visible."""
+    return [f'And({c}, Not({any_of(conditions[:i])}))' if i else c for i, c in enumerate(conditions)]
+
+
+STATUS_KINDS = (
+    # HOLDING_TERRAIN_TOTAL_TOOLTIP, VIEW_MAA_ORIGIN_TT, SHOW_MAA_ORIGIN_TT y PROVINCE_VIEW_TOOLTIP_WINTER.
+    ('HoldingStatus.IsTerrainType', join(["'Terreno: '", 'HoldingStatus.GetTerrainType.GetName']),
+     join([f'{P}.GetTerrain.GetNameNoTooltip', "'. '", f'{P}.GetTerrainTooltipFor(GetPlayer)'])),
+    ('HoldingStatus.IsMAAOriginHere', join(["'Hombres de armas acantonados aquí: '", 'HoldingStatus.GetMAAOriginHere.GetName']),
+     join(["'Regimiento acantonado: '", 'HoldingStatus.GetMAAOriginHere.GetName', "'. Se ve en el Ejército (F3).'"])),
+    ('HoldingStatus.IsMAATypeOriginHere', join(["'Puede acantonarse aquí: '", 'HoldingStatus.GetMAATypeOriginHere.GetName']),
+     join([f'{P}.GetTitle.GetHolder.GetUINameNoTooltip', "' tiene acantonado un regimiento de '",
+           f'{P}.GetMaaOriginHere.GetName', "' en esta posesión.'"])),
+    ('HoldingStatus.IsWinterLevel',
+     f"Select_CString(EqualTo_int32(HoldingStatus.GetWinterLevel, {ONE}), 'Invierno leve', "
+     f"Select_CString(EqualTo_int32(HoldingStatus.GetWinterLevel, '(int32)2'), 'Invierno normal', 'Invierno duro'))",
+     join(["'Severidad invernal: '", f'{P}.GetWinterSeverityName', "'. '", f'{P}.GetWinterEffectsDesc'])),
+    ('HoldingStatus.IsEpidemic', join(["'Epidemia: '", 'HoldingStatus.GetEpidemic.GetName']),
+     join(['HoldingStatus.GetEpidemic.GetName', "'. Probabilidad de contraerla en '",
+           f'{P}.GetTitle.GetNameNoTierNoTooltip'])),
+    ('HoldingStatus.IsLegend', join(["'Leyenda: '", 'HoldingStatus.GetLegend.GetName']),
+     'HoldingStatus.GetLegend.GetName'),
+    ('HoldingStatus.IsTimedModifier', 'HoldingStatus.GetTimedModifier.GetName',
+     'HoldingStatus.GetTimedModifier.GetStaticModifier.GetDescWithEffects'),
+)
+STATUS_ROWS = Rows('status_rows', f'{W}.GetHoldingStatuses', "''",
+              variants=tuple(Variant(c, text, detail or "''") for c, (_, text, detail)
+                             in zip(exclusive([k for k, _, _ in STATUS_KINDS]), STATUS_KINDS)))
+
+
+# Buscar vasallo (FIND_VASSAL_BUTTON_TOOLTIP): conceder el título a un vasallo, invitado o cortesano.
+FIND_SHOWN = (f'And(And(ObjectsEqual({W}.GetTitle.GetHolder, GetPlayer), {W}.GetTitle.CanUseFindVassal(GetPlayer)), '
+              f'Not({W}.GetTitle.IsLeasedOut))')
 HOLDING = (
     Scalar('barony', join([f'{P}.GetTitle.GetNameNoTierNoTooltip', "', '", f'{W}.GetHoldingDesc',
                            f"Select_CString({REALM_CAPITAL}, ', capital de tu reino', "
@@ -193,6 +265,8 @@ HOLDING = (
            f"Select_CString({REALM_CAPITAL}, Localize('game_concept_realm_capital_desc'), "
            f"Select_CString({COUNTY_CAPITAL}, Localize('game_concept_county_capital_desc'), ''))"),
     Scalar('barony_free', join([f'{P}.GetTitle.GetNameNoTierNoTooltip', "', sin titular'"]), f'Not({HAS_HOLDER})'),
+    # 0.6.6: terreno, invierno y demás estados de la posesión justo tras su nombre (antes eran lo último de la categoría).
+    STATUS_ROWS,
     Scalar('occupation', f'{W}.GetOccupiedInfo', f'{P}.IsOccupied'),
     # Alt+Q (tecla nativa) fija o quita la posesión de la barra lateral (PROVINCE_PIN_TT).
     # Alt+Q (tecla nativa) hace lo mismo sin avisar; Ctrl+Intro lo anuncia (PROVINCE_PIN_TT).
@@ -229,6 +303,9 @@ HOLDING = (
            ctrl=(Act(f'CreateCommandPopup( {RAZE} )', enabled=f'IsValidCommand({RAZE})', reason=f'GetCommandDesc({RAZE})',
                      reread=False),)),
     Scalar('holy', join(["'Lugar sagrado: '", HOLY]), f'Not(StringIsEmpty({HOLY}))'),
+    Scalar('find_vassal', "'Buscar un vasallo para este título. Intro: abrir la lista'", FIND_SHOWN,
+           "'Puedes conceder títulos a uno de tus vasallos, de tus invitados o a cualquier cortesano de tu reino.'",
+           action=Act(f'{W}.ToggleFindVassalListWindow', reread=False)),
     Scalar('lord', join([f"Select_CString({W}.GetTitle.IsLeasedOut, 'Arrendatario: ', 'Titular: ')", f"Select_CString({LESSEE}.IsPlayer, 'Tú', {LESSEE}.GetUINameNoTooltip)",
                          f"Select_CString({W}.GetTitle.IsUnderTheocraticLease, ', propiedad de la Iglesia', '')"]),
            HAS_HOLDER, join([f'{LESSEE}.GetRelationToStringExtended(GetPlayer)',
@@ -262,38 +339,6 @@ HOLDING = (
            action=Act(f'{W}.OnConstructHoldingClick', enabled=f'And({W}.CanNewHoldingBeConstructed, Not({W}.IsSelectingHoldingType))',
                       reason=f'{W}.GetHoldingConstructionTooltip', reread=False)),
 )
-
-
-def exclusive(conditions: list[str]) -> list[str]:
-    """Cada condición con la negación de todas las anteriores: así solo una variante es visible."""
-    return [f'And({c}, Not({any_of(conditions[:i])}))' if i else c for i, c in enumerate(conditions)]
-
-
-STATUS_KINDS = (
-    # HOLDING_TERRAIN_TOTAL_TOOLTIP, VIEW_MAA_ORIGIN_TT, SHOW_MAA_ORIGIN_TT y PROVINCE_VIEW_TOOLTIP_WINTER.
-    ('HoldingStatus.IsTerrainType', join(["'Terreno: '", 'HoldingStatus.GetTerrainType.GetName']),
-     join([f'{P}.GetTerrain.GetNameNoTooltip', "'. '", f'{P}.GetTerrainTooltipFor(GetPlayer)'])),
-    ('HoldingStatus.IsMAAOriginHere', join(["'Hombres de armas acantonados aquí: '", 'HoldingStatus.GetMAAOriginHere.GetName']),
-     join(["'Regimiento acantonado: '", 'HoldingStatus.GetMAAOriginHere.GetName', "'. Se ve en el Ejército (F3).'"])),
-    ('HoldingStatus.IsMAATypeOriginHere', join(["'Puede acantonarse aquí: '", 'HoldingStatus.GetMAATypeOriginHere.GetName']),
-     join([f'{P}.GetTitle.GetHolder.GetUINameNoTooltip', "' tiene acantonado un regimiento de '",
-           f'{P}.GetMaaOriginHere.GetName', "' en esta posesión.'"])),
-    ('HoldingStatus.IsWinterLevel',
-     f"Select_CString(EqualTo_int32(HoldingStatus.GetWinterLevel, {ONE}), 'Invierno leve', "
-     f"Select_CString(EqualTo_int32(HoldingStatus.GetWinterLevel, '(int32)2'), 'Invierno normal', 'Invierno duro'))",
-     join(["'Severidad invernal: '", f'{P}.GetWinterSeverityName', "'. '", f'{P}.GetWinterEffectsDesc'])),
-    ('HoldingStatus.IsEpidemic', join(["'Epidemia: '", 'HoldingStatus.GetEpidemic.GetName']),
-     join(['HoldingStatus.GetEpidemic.GetName', "'. Probabilidad de contraerla en '",
-           f'{P}.GetTitle.GetNameNoTierNoTooltip'])),
-    ('HoldingStatus.IsLegend', join(["'Leyenda: '", 'HoldingStatus.GetLegend.GetName']),
-     'HoldingStatus.GetLegend.GetName'),
-    ('HoldingStatus.IsTimedModifier', 'HoldingStatus.GetTimedModifier.GetName',
-     'HoldingStatus.GetTimedModifier.GetStaticModifier.GetDescWithEffects'),
-)
-STATUS = Rows('status_rows', f'{W}.GetHoldingStatuses', "''",
-              variants=tuple(Variant(c, text, detail or "''") for c, (_, text, detail)
-                             in zip(exclusive([k for k, _, _ in STATUS_KINDS]), STATUS_KINDS)))
-HOLDING += (STATUS,)
 
 
 # --- Edificios ---
