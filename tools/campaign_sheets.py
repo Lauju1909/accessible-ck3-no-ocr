@@ -356,6 +356,12 @@ SHEETS = (
     SheetSpec('war_overview', 'war_overview_sheet', 'aac_wo_', 'AACWO1', 'aac_war_overview_outbox',
               "GetVariableSystem.HasValue('aac_wo_open', 'yes')", 'dialog', 'war_overview_sheet', 'war_overview_sheet',
               'native-war-overview-window/', yields=True, side='any', gui_mode=True, classes=CLASSES),
+    # 0.6.9: lecciones del tutorial y consejos reactivos (tutorial_window). Ventana no modal que sigue abierta mientras se
+    # juega: la hoja solo se abre con Ctrl+Mayús+T (aac_lc_open) y las demás funcionan con la lección a la vista. Se ve con
+    # Tutorial.ShouldBeVisible y no activa ninguna clase de ventana central (el run 6b4e6e37 no cedió ante ella).
+    SheetSpec('lesson', 'lesson_sheet', 'aac_lc_', 'AACLC1', 'aac_lesson_outbox',
+              "GetVariableSystem.HasValue('aac_lc_open', 'yes')", 'dialog', 'lesson_sheet', 'lesson_sheet',
+              'native-lesson-window/', yields=True, side='any'),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),

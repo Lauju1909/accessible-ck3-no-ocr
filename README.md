@@ -1,3 +1,7 @@
+## 0.6.9: lecciones del tutorial y consejos reactivos
+
+Las alertas «?» de la barra superior (consejos reactivos) se leían como claves sin resolver; ahora en Pistas, Alertas, dicen «Consejo: Títeres». La **lección** que abren (ventana «Ritos, fes y religiones (1/5)») tiene hoja: al aparecer o cambiar de paso se avisa («Lección: título (1/5). Control Mayús T para leerla»), **Ctrl+Mayús+T** la lee en el orden de la ventana (título, Leer más tarde, texto, instrucción, Atrás, Repetir, Omitir, Siguiente) y Escape devuelve el foco. Intro actúa sobre los botones; **Omitir lección con Ctrl+Intro**; Mayús+V da el tooltip de la X. No toma el foco: puedes seguir jugando con ella abierta. Intro sobre un consejo en Alertas enfoca la lección. Probado: alertas, lectura de la lección y Escape; pendiente: Siguiente, Omitir, Atrás, Repetir y Ctrl+Mayús+T. Ver [lecciones-0.6.9.md](docs/lecciones-0.6.9.md).
+
 ## 0.6.8: pretendientes a un título
 
 Intro sobre «N pretendientes» en las acciones de la vista del título abre la lista de pretendientes: cada uno con su tipo de derecho y si es aliado; Mayús+V compara las fuerzas e Intro abre su ficha. Además, desde la vista del título Intro sobre una persona abre su ficha con el foco correcto, y los comandos no disponibles (usurpar, destruir…) dicen el motivo solo con Mayús+V. Pendiente de probar en el juego. Ver [pretendientes-0.6.8.md](docs/pretendientes-0.6.8.md).

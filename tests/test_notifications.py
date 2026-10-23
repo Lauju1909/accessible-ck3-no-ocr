@@ -310,7 +310,8 @@ class MessagesSheetTests(unittest.TestCase):
         # 0.4.1: declarar guerra y Ver guerra, después (los mensajes también ganan sobre ellas).
         # 0.4.2: llamar a la guerra e intervenir, entre las dos. 0.4.3: el estilo de vida y el enfoque de
         # educación, tras los mensajes.
-        self.assertEqual(campaign_sheets.layer('dialog')[-7:], (spec, *(campaign_sheets.spec(f) for f in
+        # 0.6.9: la lección del tutorial es la última (las demás ganan si se abren encima).
+        self.assertEqual(campaign_sheets.layer('dialog')[-8:-1], (spec, *(campaign_sheets.spec(f) for f in
                                                                        ('lifestyle', 'education_focus', 'neighbors',
                                                                         'declare_war', 'war_choice', 'war_overview'))))
         entry = campaign_sheets.manifest_entry(spec, ms.contract())

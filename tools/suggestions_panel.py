@@ -27,6 +27,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import campaign_sheets
+import reactive_advice
 from campaign_sheets import NATIVE_BLOCKER, PANEL_RAW
 from gui_expr import ONE, ZERO, has_items, minus, more, plus, q, size
 from gui_source import apply_edits, parse
@@ -70,7 +71,8 @@ GROUP_TEXT = (f"Select_CString({TOGGLED}, Select_CString(GuiActionItem.IsExpande
                       "Select_CString(GuiActionItem.IsExpanded, ', desplegado', ', plegado')",
                       marks('And(Not(GuiActionItem.IsUnimportant), GuiActionItem.HasAnyActionIsDangerous)', 'GuiActionItem.IsRead')])
               + ')')
-ALERT_TEXT = join(['GUIAlertItem.GetImportantAction.GetLabel',
+# 0.6.9: los consejos reactivos (alertas «?») no tienen «_label» y GetLabel devolvía la clave; ver reactive_advice.py.
+ALERT_TEXT = join([reactive_advice.readable('GUIAlertItem.GetImportantAction.GetLabel'),
                    "Select_CString(GUIAlertItem.GetImportantActionType.IsDangerous, '. Peligro', '')"])
 TIPS_LABEL = join(["Localize('CURRENT_SITUATION_TIPS')",
                    f"Select_CString(GreaterThan_int32({UNREAD}, {ZERO}), Concatenate(', ', Concatenate(IntToString({UNREAD}), ' sin leer')), '')"])
@@ -484,7 +486,8 @@ def alert_widgets(session: str) -> str:
         resolver(s, f'{s.p}alert_back', join([here, q('/b')]), [
             (cursor, f"Select_CString({visible}, {here}, Select_CString({first_row()}, {previous}, "
                      f"Select_CString({no_origin}, 'empty:alerts', {get(origin)})))")]) +
-        s.action_button(f'{s.p}alert_open', focused, 'GUIAlertItem.OnClick', activation(s)) +
+        s.action_button(f'{s.p}alert_open', focused, 'GUIAlertItem.OnClick',
+                        activation(s) + '\n' + set_value(reactive_advice.WANT, "'w'", 'onclick')) +
         dismiss_button(s, f'{s.p}alert_dismiss', focused, 'GUIAlertItem.OnRightClick', join([here, q('/f')]), 'alert') +
         s.publisher(session, f'{s.p}alert_publish', focused, 'scalar', ALERT_TEXT, 'GUIAlertItem.GetTooltip'))
     roots = (
