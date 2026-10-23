@@ -289,6 +289,15 @@ SHEETS = (
               "GetVariableSystem.HasValue('aac_te_open', 'yes')", 'dialog', 'title_election_sheet',
               'title_election_sheet', 'native-title-election-window/', yields=True, side='any', classes=ALL_CLASSES,
               gui_mode=True),
+    # 0.6.7: la vista de un título (Intro sobre un título de iure de la vista de condado, de F1 o de la barra lateral). Es un
+    # diálogo: se abre encima de F1 y de la vista de condado. Clase de ventana y modo sin comprobar (sonda AACZ1 pendiente).
+    # 0.6.8: pretendientes a un título; se abre desde la vista del título y va encima de ella. Sin _show/_hide propios: latido.
+    SheetSpec('claimants', 'claimants_sheet', 'aac_cl_', 'AACCL1', 'aac_claimants_outbox',
+              "GetVariableSystem.HasValue('aac_cl_open', 'yes')", 'dialog', 'claimants_sheet', 'claimants_sheet',
+              'native-claimants-window/', yields=True, side='any', classes=ALL_CLASSES),
+    SheetSpec('title', 'title_sheet', 'aac_ti_', 'AACTI1', 'aac_title_outbox',
+              "GetVariableSystem.HasValue('aac_ti_open', 'yes')", 'dialog', 'title_sheet', 'title_sheet',
+              'native-title-window/', yields=True, side='any', classes=ALL_CLASSES),
     SheetSpec('domicile', 'domicile_sheet', 'aac_dm_', 'AACDM1', 'aac_domicile_outbox',
               "GetVariableSystem.HasValue('aac_dm_open', 'yes')", 'dialog', 'domicile_sheet',
               'domicile_sheet', 'native-domicile-window/', yields=True, side='any', classes=DECLARABLE, gui_mode=True),

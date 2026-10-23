@@ -86,10 +86,13 @@ HERDER_SHOWN = (f'And(And(ObjectsEqual({T}.GetHolder, GetPlayer), Not({T}.IsLeas
 MOVE_VALID = f'GetPlayer.GetDomicile.CanMoveTo( {P}.Self )'
 MOVE_REASON = f'GetPlayer.GetDomicile.GetMoveToTooltip( {P}.Self )'
 MOVE_DETAIL = f'GetPlayer.GetDomicile.GetType.GetMoveTooltip( GetPlayer.Self )'
+# 0.6.7: Intro abre la vista del título de iure (el clic del escudo nativo, DefaultOnCoatOfArmsClick); la hoja del título la lee.
+JURE_OPEN = Act('DefaultOnCoatOfArmsClick(Title.GetID)', reread=False)
 JURE = Rows('jure', f'{W}.GetDeJureLieges', "''", variants=(
-    Variant('Title.HasHolder', join(["'De iure: '", 'Title.GetNameNoTooltip']),
-            join(["'Titular: '", 'Title.GetHolder.GetUINameNoTooltip'])),
-    Variant('Not(Title.HasHolder)', join(["'De iure: '", 'Title.GetNameNoTooltip', "', sin titular'"]))))
+    Variant('Title.HasHolder', join(["'De iure: '", 'Title.GetNameNoTooltip', "'. Intro: abrir el título'"]),
+            join(["'Titular: '", 'Title.GetHolder.GetUINameNoTooltip']), JURE_OPEN),
+    Variant('Not(Title.HasHolder)', join(["'De iure: '", 'Title.GetNameNoTooltip', "', sin titular. Intro: abrir el título'"]),
+            action=JURE_OPEN)))
 SUMMARY = (
     Scalar('county', join([f'{T}.GetNameNoTooltip', "', '", RELATION])),
     Scalar('holder', join(["'Titular: '", HOLDER_NAME, UNLESS_PLAYER]), f'{HOLDER}.IsValid',

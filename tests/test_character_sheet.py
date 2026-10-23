@@ -480,7 +480,7 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(self.read('realm', 'realm_name', True).speech, 'Reino de Noruega. Clic para ver')
         self.press('aac_cs_realm_name_open0')
         self.assertEqual(self.opened[-1], 900)
-        self.assertIn('aún no tiene lectura', self.e.values.get('aac_cs_said', ''))
+        self.assertNotIn('aún no tiene lectura', self.e.values.get('aac_cs_said', ''))
         self.assertEqual(self.read('titles', 'titles_rows/0', True).speech, 'Condado. Clic para ver')
         self.press('aac_cs_titles_rows_open0', **self.row_context('titles_rows', 0))
         self.assertEqual(self.opened[-1], 901)

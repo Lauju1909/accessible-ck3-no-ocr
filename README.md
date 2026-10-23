@@ -1,3 +1,11 @@
+## 0.6.8: pretendientes a un título
+
+Intro sobre «N pretendientes» en las acciones de la vista del título abre la lista de pretendientes: cada uno con su tipo de derecho y si es aliado; Mayús+V compara las fuerzas e Intro abre su ficha. Además, desde la vista del título Intro sobre una persona abre su ficha con el foco correcto, y los comandos no disponibles (usurpar, destruir…) dicen el motivo solo con Mayús+V. Pendiente de probar en el juego. Ver [pretendientes-0.6.8.md](docs/pretendientes-0.6.8.md).
+
+## 0.6.7: vista de un título
+
+En la vista de condado, Intro sobre «De iure: …» abre la vista del título (ducado, reino, imperio). Esa vista tiene ahora lectura: Resumen (titular, reclamación, de quién es parte de iure, capital), Vasallos, Sucesión y Acciones (crear, destruir, usurpar, hacer primario y quitar leyes con Ctrl+Intro y la confirmación del juego). Intro sobre un título la abre y la hoja relee. Sin lectura: títulos eclesiásticos, órdenes sagradas y mercenarios. Pendiente de probar en el juego. Ver [vista-titulo-0.6.7.md](docs/vista-titulo-0.6.7.md).
+
 ## 0.6.6: vista de condado, terreno y botones
 
 Las filas de **Baronías** dicen el terreno («Tralee, Castillo, terreno Pantano…») y el estado de la posesión (terreno, invierno…) abre «Posesión seleccionada». Control lee los efectos de su nivel y la fertilidad se despliega con Intro. En **Resumen** hay botones con Intro: ir a la capital del condado, volver, siguiente posesión y personalizar título; con Ctrl+Intro, abandonar las tierras (pastor); y mover el domicilio (aventureros) y buscar vasallo cuando existen. Pendiente de probar en el juego. Ver [condado-terreno-0.6.6.md](docs/condado-terreno-0.6.6.md).

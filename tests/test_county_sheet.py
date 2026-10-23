@@ -365,6 +365,16 @@ class CountyTests(unittest.TestCase):
         self.goto('back', 'summary')
         self.assertEqual(h.speak(), 'Volver a la vista anterior. Intro: volver.')
 
+    def test_dejure_titles_open_their_view_with_enter(self):
+        """0.6.7: Intro sobre un título de iure llama al clic del escudo nativo (DefaultOnCoatOfArmsClick)."""
+        h = self.h
+        self.w.view.GetDeJureLieges[0].GetID = 77
+        self.h.e.environment['DefaultOnCoatOfArmsClick'] = lambda ident: self.w.log.append(('title', ident))
+        self.goto('jure/0', 'summary')
+        self.assertEqual(h.speak(), 'De iure: Ducado de Wessex. Intro: abrir el título. 1 de 1.')
+        h.press('confirm')
+        self.assertEqual(self.w.log, [('title', 77)])
+
     def test_next_county_is_refused_with_a_reason_when_unavailable(self):
         self.w.view.CanGoToNextCounty = False
         self.goto('next', 'summary')

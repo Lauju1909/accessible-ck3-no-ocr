@@ -259,9 +259,8 @@ FAITH_DETAIL = join([
     f"Select_CString(ObjectsEqual(GetPlayer.GetRite.Self, {RITE}.Self), '. Es tu rito', '')",
     f"Select_CString({RITE}.GetHeadOfRite.IsValid, Concatenate('. Cabeza del rito: ', {RITE}.GetHeadOfRite.GetUINameNoTooltip), '. Cabeza del rito: nadie')",
     f"Select_CString(EqualTo_string({RITE}.GetDescription, ''), '', Concatenate('. ', {RITE}.GetDescription))"])
-# La ventana del título aún no tiene hoja (run 30ab5222: Intro la abrió muda y las flechas no leían nada): se avisa.
-TITLE_SAID = "'Abriendo el título. Su ventana aún no tiene lectura; Escape la cierra.'"
-OPEN_TITLE = Act('DefaultOnCoatOfArmsClick(Title.GetID)', reread=False, said=TITLE_SAID)
+# 0.6.7: la vista del título tiene hoja y se anuncia sola (antes, run 30ab5222, se abría muda y F1 avisaba con un said).
+OPEN_TITLE = Act('DefaultOnCoatOfArmsClick(Title.GetID)', reread=False)
 TITLES_ROWS = Rows('titles_rows', 'CharacterWindow.GetTitles', 'TitleItem.GetTitle.GetNameNoTooltip', 'Title.GetCOADefaultTooltip',
                    context='TitleItem.GetTitle', action=OPEN_TITLE)
 STRESS_DETAIL = join([
@@ -352,7 +351,7 @@ FIXED = (
         # tiene su propia línea.
         Scalar('realm_name', join([f'{W}.GetPrimaryTitle.GetNameNoTooltip', "'. Intro para abrir'"]),
                f'{W}.HasLandedTitles', f'{W}.GetDefaultRealmFlagTooltipPrimaryTitleClickInfo',
-               action=Act(f'DefaultOnCoatOfArmsClick({W}.GetPrimaryTitle.GetID)', reread=False, said=TITLE_SAID)),
+               action=Act(f'DefaultOnCoatOfArmsClick({W}.GetPrimaryTitle.GetID)', reread=False)),
         Scalar('unlanded', join(["'Sin tierras. '", f'{W}.GetLocationDesc']), f'Not({W}.HasLandedTitles)'),
         Scalar('government', labelled('Gobierno', f'{W}.GetGovernment.GetName'), detail=f'{W}.GetGovernment.GetDescription'),
         Scalar('gold', labelled('Oro', fixed(f'{W}.GetGold')), f'{W}.IsAlive', f'{W}.GetGoldTooltipWithBalance'),

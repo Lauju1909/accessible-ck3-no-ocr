@@ -116,6 +116,11 @@ $script:BeforeNamePopeFiles = @($script:ManagedFiles)
 $script:NamePopeFiles = @('gui/event_window_widgets/event_window_widget_name_pope.gui')
 $script:ManagedFiles += $script:NamePopeFiles
 $script:EventFiles += $script:NamePopeFiles
+# 0.6.8: pretendientes a un título (window_title_claimants.gui, ventana del juego adaptada con hoja).
+$script:BeforeClaimantsFiles = @($script:ManagedFiles)
+$script:ClaimantsFiles = @('gui/window_title_claimants.gui')
+$script:ManagedFiles += $script:ClaimantsFiles
+$script:EventFiles += $script:ClaimantsFiles
 
 function Resolve-DevGameRoot([string]$GameRoot) {
     $candidates = if ($GameRoot) { @($GameRoot) } else {
@@ -201,6 +206,7 @@ function Read-DevReceipt($Paths) {
     $beforeProposalInventory = -not @(Compare-Object ($script:BeforeProposalFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeWarChoiceInventory = -not @(Compare-Object ($script:BeforeWarChoiceFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeNamePopeInventory = -not @(Compare-Object ($script:BeforeNamePopeFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeClaimantsInventory = -not @(Compare-Object ($script:BeforeClaimantsFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeNameWidgetInventory = -not @(Compare-Object ($script:BeforeNameWidgetFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeEducationFocusInventory = -not @(Compare-Object ($script:BeforeEducationFocusFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeStationInventory = -not @(Compare-Object ($script:BeforeStationFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -226,7 +232,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeNamePopeInventory -and -not $beforeNameWidgetInventory -and -not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeClaimantsInventory -and -not $beforeNamePopeInventory -and -not $beforeNameWidgetInventory -and -not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

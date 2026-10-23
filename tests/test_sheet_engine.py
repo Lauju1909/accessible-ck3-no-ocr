@@ -297,7 +297,7 @@ class RegistryTests(unittest.TestCase):
         main_tabs = ['decision_detail', 'council_choice', 'court_appoint', 'county_building', 'holding_type', 'county', 'hired_troop', 'levy', 'maa_type', 'army_automation', 'knights', 'regiment', 'situation', 'realm', 'military', 'council', 'court',
                      'intrigue', 'decisions', 'factions', 'situations', 'wars', 'outliner']
         dialogs = ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'transfer_vassal', 'vassal_contract', 'interaction', 'marriage',
-                   'interaction_menu', 'memories', 'kill_list', 'title_election', 'domicile', 'legacy', 'house_aspiration', 'house_relation_history', 'house_members', 'house', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
+                   'interaction_menu', 'memories', 'kill_list', 'title_election', 'claimants', 'title', 'domicile', 'legacy', 'house_aspiration', 'house_relation_history', 'house_members', 'house', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
                    'war_choice', 'war_overview']
         self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
         self.assertEqual([s.focus for s in campaign_sheets.layer('dialog')], dialogs)
@@ -324,7 +324,7 @@ class RegistryTests(unittest.TestCase):
         unclassified = [s.raw for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer not in ('panel', 'pause')]
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer not in ('panel', 'pause')],
                          ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'transfer_vassal', 'vassal_contract', 'interaction', 'marriage',
-                          'interaction_menu', 'memories', 'kill_list', 'title_election', 'domicile', 'legacy', 'house_aspiration', 'house_relation_history', 'house_members', 'house', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
+                          'interaction_menu', 'memories', 'kill_list', 'title_election', 'claimants', 'title', 'domicile', 'legacy', 'house_aspiration', 'house_relation_history', 'house_members', 'house', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
                           'war_choice', 'war_overview', 'decision_detail', 'council_choice', 'court_appoint', 'county_building', 'holding_type', 'county', 'hired_troop', 'levy', 'maa_type', 'army_automation', 'knights', 'regiment', 'situation', 'wars', 'outliner'])
         from gui_expr import any_of
         self.assertIn(f"And(IsRightSubwindowOpen, Not({any_of(unclassified)}))", campaign_sheets.NATIVE_BLOCKER)

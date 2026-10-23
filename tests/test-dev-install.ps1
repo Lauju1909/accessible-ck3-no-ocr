@@ -57,7 +57,7 @@ Test-Case 'actualizar la sonda 0.3.8 retira gui/aac.shortcuts sin tocar la confi
     [IO.File]::WriteAllText($retired, "shortcutbindings = {`n}`n")
     $receipt = Read-DevReceipt $paths
     # La sonda era anterior a las ventanas de 0.3.9, 0.4.2, 0.4.3 y 0.4.4.
-    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles + $script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles + $script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -76,7 +76,7 @@ Test-Case 'actualizar 0.3.8 añade las propuestas y las memorias' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles + $script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:ProposalFiles + $script:WarChoiceFiles + $script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -94,7 +94,7 @@ Test-Case 'actualizar 0.4.1 añade llamar a la guerra e intervenir' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:WarChoiceFiles + $script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:WarChoiceFiles + $script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -112,7 +112,7 @@ Test-Case 'actualizar 0.4.2 añade el enfoque de educación' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:EducationFocusFiles + $script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -130,7 +130,7 @@ Test-Case 'actualizar 0.4.3 añade la sonda de acantonamiento' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:StationFiles + $script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -148,7 +148,7 @@ Test-Case 'actualizar la sonda 0.4.4 añade la vista de tipos de hombres de arma
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:MaaTypeFiles + $script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -165,7 +165,7 @@ Test-Case 'actualizar la vista de tipos 0.4.4 añade levas y detalle de mercenar
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:LevyFiles + $script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -182,13 +182,13 @@ Test-Case 'actualizar las levas 0.4.4 añade los ejércitos automáticos' {
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     Install-Test $dir
-    foreach ($relative in @($script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:AutomationFiles + $script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
     }
     Uninstall-DevPayload $dir | Out-Null
@@ -199,13 +199,13 @@ Test-Case 'actualizar los ejércitos automáticos 0.5 añade la lista de muertes
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     Install-Test $dir
-    foreach ($relative in @($script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:KillListFiles + $script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
     }
     Uninstall-DevPayload $dir | Out-Null
@@ -216,13 +216,13 @@ Test-Case 'actualizar la lista de muertes 0.5.6 añade la lista de miembros de c
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     Install-Test $dir
-    foreach ($relative in @($script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:DynastyHouseFiles + $script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
     }
     Uninstall-DevPayload $dir | Out-Null
@@ -233,13 +233,13 @@ Test-Case 'actualizar la lista de miembros 0.5.7 añade la aspiración y la hist
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     Install-Test $dir
-    foreach ($relative in @($script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:HouseDetailFiles + $script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
     }
     Uninstall-DevPayload $dir | Out-Null
@@ -250,7 +250,7 @@ Test-Case 'actualizar 0.5.8 añade transferencia y pacto sin perder elecciones' 
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:VassalFiles + $script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
@@ -617,13 +617,30 @@ Test-Case 'actualizar desde antes del nombre del hijo y del papa instala sus wid
     Install-Test $dir
     $paths = Get-DevPaths $dir
     $receipt = Read-DevReceipt $paths
-    foreach ($relative in @($script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
         Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
         $receipt.files.PSObject.Properties.Remove($relative)
     }
     [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
     Install-Test $dir
-    foreach ($relative in @($script:NameWidgetFiles + $script:NamePopeFiles)) {
+    foreach ($relative in @($script:NameWidgetFiles + $script:NamePopeFiles + $script:ClaimantsFiles)) {
+        Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
+    }
+    Uninstall-DevPayload $dir | Out-Null
+}
+
+Test-Case 'actualizar desde antes de los pretendientes instala su ventana' {
+    $dir = Join-Path $testRoot 'antes-pretendientes'
+    Install-Test $dir
+    $paths = Get-DevPaths $dir
+    $receipt = Read-DevReceipt $paths
+    foreach ($relative in $script:ClaimantsFiles) {
+        Remove-Item -LiteralPath (Join-Path $paths.Target $relative)
+        $receipt.files.PSObject.Properties.Remove($relative)
+    }
+    [IO.File]::WriteAllBytes($paths.Receipt, (ConvertTo-DevBytes $receipt))
+    Install-Test $dir
+    foreach ($relative in $script:ClaimantsFiles) {
         Assert-True (Test-Path -LiteralPath (Join-Path $paths.Target $relative)) "No instaló $relative."
     }
     Uninstall-DevPayload $dir | Out-Null
