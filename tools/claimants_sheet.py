@@ -7,7 +7,8 @@ supone una amenaza. Mayús+V da la comparación de fuerzas (la del pretendiente,
 Intro abre la ficha del pretendiente y cierra esta ventana y la del título (como las listas de personas de casa y dinastía: sus hojas
 están por encima de F1 y conservarían el foco). Escape (nativo) cierra y vuelve a la hoja del título.
 
-Sin lectura: el desplegable «Ordenar por» (la lista de opciones no tiene función de datos) y la casa de cada pretendiente.
+0.6.11: cada pretendiente dice lo que muestra su tarjeta (edad, parentesco, opinión, iconos del retrato, derecho y casa).
+Sin lectura: el desplegable «Ordenar por» (la lista de opciones no tiene función de datos).
 Apertura con latido: la ventana hereda sus _show/_hide de una plantilla y se crea en cada uso.
 """
 from __future__ import annotations
@@ -16,7 +17,8 @@ from pathlib import Path
 
 import campaign_sheets
 import main_tab_sheet
-from gui_expr import fixed, num
+import courtier_item as card
+from gui_expr import fixed, num, years
 from sheet_engine import Category, Rows, Scalar, Sheet, sheet_options
 from shortcut_diagnostics import join
 
@@ -35,13 +37,25 @@ DETAIL = join([f'{STRENGTH}.GetRatioName', "'. Fuerza del pretendiente: '", fixe
                "', aliados: '", num(f'{STRENGTH}.GetTargetAlliesCount'), "'. Tu fuerza: '", fixed(f'{STRENGTH}.GetViewerTotal'),
                "', aliados: '", num(f'{STRENGTH}.GetViewerAlliesCount'), "'. '", f'{STRENGTH}.GetRatioDescription'])
 # Tres tipos de derecho, excluyentes como en la ventana; son booleanos del propio pretendiente, no hay nulos que evitar.
-KIND = (f"Select_CString({C}.IsImplicit, 'derecho implícito', "
-        f"Select_CString({C}.IsPressed, 'derecho reivindicado', 'derecho no reivindicado'))")
+KIND = (f"Select_CString({C}.IsImplicit, 'Derecho implícito', "
+        f"Select_CString({C}.IsPressed, 'Derecho reivindicado', 'Derecho no reivindicado'))")
 # Llamar a Close sobre GetParent (también como datacontext) no carga: «requires non const promote», crash al iniciar en
 # 0.6.8. La vista del título se cierra por su nombre, con la función global.
 CLOSE = (f'{W}.Close', "CloseGameView( 'title_view_window' )")
-CLAIMANTS = Rows('claimant_rows', f'{W}.GetClaimants', join(['Character.GetUINameNotMeNoTooltip', f"', '", KIND, ALLY]), DETAIL,
-                 context=f'{C}.GetCharacter', person=True, person_then=CLOSE)
+# 0.6.11 (petición del jugador, captura del 24 de octubre de 2026): la tarjeta en el orden de la ventana. Nombre; el retrato
+# (edad, parentesco, opinión hacia ti e iconos de estado, como los cortesanos); el tipo de derecho; y la casa (escudo y nombre,
+# solo con dinastía). Mayús+V: relación completa, opinión desglosada, tooltip de cada icono, el concepto del derecho (y por qué
+# no es una amenaza si es aliado) y la comparación de fuerzas.
+RELATION = 'Character.GetRelationToString(GetPlayer)'
+CARD = join(['Character.GetUINameNotMeNoTooltip', "', '", years('Character.GetAge'), card.dead(),
+             card.when(f"Not(EqualTo_string({RELATION}, ''))", "', '", RELATION),
+             *card.portrait(),
+             "'. '", KIND, ALLY, card.when('Character.HasDynasty', "'. Casa '", 'Character.GetDynastyHouseNameNoTooltip')])
+CLAIM_DETAIL = (f"Select_CString({C}.IsImplicit, Localize('game_concept_implicit_claim_desc'), Select_CString({C}.IsPressed, "
+                "Localize('game_concept_pressed_claim_desc'), Localize('game_concept_unpressed_claim_desc')))")
+CARD_DETAIL = join([*card.portrait_detail(), "'. '", CLAIM_DETAIL, card.when(f'{C}.IsAlly', "'. '", f'{C}.IsAllyDesc'), "'. '", DETAIL])
+CLAIMANTS = Rows('claimant_rows', f'{W}.GetClaimants', CARD, CARD_DETAIL, context=f'{C}.GetCharacter', person=True,
+                 person_then=CLOSE)
 CATEGORIES = (
     Category('claimants', "Localize('TITLE_CLAIMANTS_HEADER')", (
         Scalar('heading', join(["'Pretendientes al título '", f'{TITLE}.GetNameNoTooltip', "': '",

@@ -501,7 +501,7 @@ class SuggestionsTests(unittest.TestCase):
         import character_sheet as cs
         import realm_sheet as rs
         f1 = parse(cs.hud_widgets(SESSION)).children[0]
-        f2 = parse(rs.hud_widgets()).children[0]
+        f2 = parse(rs.hud_widgets(SESSION)).children[0]
         # F2 abierta con su foco: Tab abre el panel encima y toma el foco desde «realm».
         self.my_realm = True
         self.e.values['aac_campaign_focus'] = 'realm'

@@ -116,7 +116,9 @@ class Scalar:
     # 0.5.7: onclick que siguen a la apertura de la ficha (como Rows.person_then): una hoja de la capa de diálogos,
     # sobre F1, conserva el foco si su ventana sigue abierta (casa y dinastía cierran su ventana).
     person_then: tuple[str, ...] = ()
-    action: str | Act | None = None  # Intro: acción nativa (p. ej. desplegar las tareas de un puesto)
+    # Intro: acción nativa (p. ej. desplegar las tareas de un puesto). 0.6.11: varias Act, la primera habilitada actúa
+    # (contrato de vasallaje feudal o administrativo); sin ninguna, el motivo de la primera.
+    action: 'str | Act | tuple[Act, ...] | None' = None
     notice: str | None = None   # aviso tras Intro ("'activate'"); sin él se relee el dato
     ctrl: tuple[Act, ...] = ()  # Ctrl+Intro (0.3.6)
     # 0.5.2 (crash al abrir la construcción de un edificio): los widgets de una hoja corren su ciclo una vez al crearse,
@@ -699,7 +701,8 @@ class Sheet:
             if isinstance(s, NestedRows):
                 found += s.acts
             elif isinstance(s, (Scalar, Rows)):
-                found += ([s.action] if isinstance(s.action, Act) else []) + list(s.ctrl)
+                found += ([s.action] if isinstance(s.action, Act) else list(s.action) if isinstance(s.action, tuple) else [])
+                found += list(s.ctrl)
                 if isinstance(s, Rows):
                     found += [v.action for v in s.variants if isinstance(v.action, Act)]
         return tuple(found)
@@ -1141,8 +1144,9 @@ class Sheet:
         if scalar.person:
             result += self.open_button(f'{self.p}{scalar.key}_open', f'And({focused}, {scalar.person}.IsValid)', scalar.person,
                                        scalar.person_then)
-        if isinstance(scalar.action, Act):
-            result += self.act_buttons(f'{self.p}{scalar.key}_open', focused, (scalar.action,))
+        if isinstance(scalar.action, (Act, tuple)):
+            acts = scalar.action if isinstance(scalar.action, tuple) else (scalar.action,)
+            result += self.act_buttons(f'{self.p}{scalar.key}_open', focused, acts)
         elif scalar.action:
             # Sin aviso, el dato se relee (p. ej. «Desplegado»); con aviso, se dice ese aviso.
             after = set_value(self.v('sig'), "''", 'onclick')

@@ -318,7 +318,7 @@ class RegistryTests(unittest.TestCase):
         # 0.3.6: cada hoja lee la apertura de las demás calculada en el pulso de cada una.
         self.assertEqual(dict(peers)['realm'], "GetVariableSystem.HasValue('aac_mr_open_now', 'yes')")
         self.assertEqual(dict(peers)['suggestions'], "GetVariableSystem.HasValue('aac_sg_open_now', 'yes')")
-        self.assertIn(REALM_OPENED, campaign_sheets.spec('realm').load().SHEET.hud_widgets())
+        self.assertIn(REALM_OPENED, campaign_sheets.spec('realm').load().SHEET.hud_widgets('s'))
         self.assertIn(SUGGESTIONS_OPENED, campaign_sheets.spec('suggestions').load().SHEET.hud_widgets())
         self.assertEqual([focus for focus, _ in campaign_sheets.peers(campaign_sheets.spec('suggestions'))],
                          [s.focus for s in campaign_sheets.SHEETS if s.focus != 'suggestions' and s.layer != 'pause'])

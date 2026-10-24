@@ -1,3 +1,15 @@
+## 0.6.13: vista del título completa
+
+La vista de un título dice su rango («Ducado título»), «Tu título» o «No tienes derechos sobre este título» como el juego, y la política de guerras fronterizas. El titular y cada persona de la línea de sucesión dicen su opinión hacia ti y los iconos de su retrato (heredero, ganchos…); Mayús+V da la opinión desglosada y los tooltips. Los títulos de iure se leen con el nombre primero. En Acciones hay «Tu personaje» (tu ficha) y las interacciones con el titular que muestra el juego (como Comprar derechos), con el motivo si no están disponibles. Pendiente de probar en el juego. Ver [vista-titulo-retratos-0.6.13.md](docs/vista-titulo-retratos-0.6.13.md).
+
+## 0.6.12: pretendientes completos y correcciones de F2
+
+Cada pretendiente dice lo que muestra su tarjeta: edad, parentesco, opinión, iconos del retrato (heredero, ganchos…), tipo de derecho y casa; Mayús+V da sus tooltips, qué significa su derecho y la comparación de fuerzas. Escape en los pretendientes vuelve a la vista del título, donde estabas. Corregido: al pasar de Resumen a Dominio en Mi señorío no se decía nada (y el ducado callaba), y en la vista del título un grupo de vasallos decía «Sin texto». Pendiente de probar en el juego. Ver [pretendientes-foco-0.6.12.md](docs/pretendientes-foco-0.6.12.md).
+
+## 0.6.11: Mi señorío (F2) como en la ventana
+
+En Mi señorío, Intro sobre el título, un ducado o un condado abre su vista, como el clic de su escudo, y Mayús+V lee su tooltip. El ducado que no es tuyo lo dice («de iure, no es tuyo»). Bajo cada condado, Desarrollo y Control son filas propias: Mayús+V lee su tooltip del juego e Intro despliega el desglose del cambio. Mayús+V sobre una posesión lee los tooltips del oro, las levas, la capital y la obra en curso. Resumen añade la ley del señorío y, en Mayús+V, el gobierno; Intro sobre la diarquía abre su ventana (aún sin lectura). En Ingresos, Intro despliega el desglose del oro, las levas y el pago al señor; hay una fila de límite de dominio y, con señor, la de modificar tu contrato. Leyes, Sucesión y Súbditos llegarán en las próximas fases. Pendiente de probar en el juego. Ver [mi-senorio-0.6.11.md](docs/mi-senorio-0.6.11.md).
+
 ## 0.6.10: ordenar y filtrar de matrimonio
 
 En Concertar matrimonio, Av Pág abre «Ordenar y filtrar» con la ordenación por habilidades y los 15 filtros del juego. Cada filtro se lee en una línea con su valor («Cultura: francesa»); Intro despliega sus opciones y elegir una vuelve al filtro y lo anuncia. Inicio y Fin saltan al primer y último elemento (o opción) y X restablece los filtros y lo anuncia, sin subir la velocidad del juego. Lo mismo en la elección de heredero y en los cortesanos de F1 y la Corte.

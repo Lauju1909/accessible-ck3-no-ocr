@@ -13,6 +13,7 @@ from sheet_engine import key_bindings  # noqa: E402
 from sheet_harness import Obj, number  # noqa: E402
 from test_county_sheet import Loose  # noqa: E402
 from test_main_tab_sheets import environment, harness  # noqa: E402
+from test_courtier_item import courtier  # noqa: E402
 
 GUI = GAME / 'game/gui'
 BINDINGS = key_bindings((GUI / 'shortcuts.shortcuts').read_text(encoding='utf-8-sig'))
@@ -22,14 +23,25 @@ def character(name: str, ident: int, **values) -> Loose:
     return Loose(**{**dict(GetUINameNoTooltip=name, GetID=ident, IsValid=True, IsPlayer=False, GetRelationToString=lambda who: 'Vasallo',
                            GetRelationToStringExtended=lambda who: 'Vasallo tuyo',
                            GetPlayerDynastyRelationTooltip='Miembro de tu dinastía',
-                           GetGovernment=Loose(IsType=lambda kind: False, HasRule=lambda rule: False)), **values})
+                           GetGovernment=Loose(IsType=lambda kind: False, HasRule=lambda rule: False),
+                           # 0.6.12: el retrato (opinión e iconos de estado) y los datos del titular.
+                           GetOpinionOf=lambda who: -14, IsPuppetOf=lambda who: False, IsTributaryOf=lambda who: False,
+                           IsVassalOf=lambda who: False, GetDynastyHeadRelationFrame=lambda flag: 9, GetPlayerDynastyRelationFrame=9,
+                           GetOpinionHeadingText=lambda who: 'Opinión sobre ti:', GetOpinionBreakdownText=lambda who: 'Rival -14',
+                           GetHouse=Loose(), GetImprisonedBy=Loose(), GetPrimaryTitle=Loose(), IsLocalPlayer=False, IsAlive=True, PlayerHasHooksOrHookableSecrets=False, HookTooltip='',
+                           ShouldShowDreadEffectIcon=False,
+                           GetTopLiege=Loose(HasRealmLaw=lambda law: law == 'top_liege_redirected_to_border_wars_law',
+                                             GetPrimaryTitle=Loose(GetTierAsNameNoTooltip='gran ducado')),
+                           IsPlayerInteractionShown=lambda key: key == 'ecclesiastical_bestow_title_interaction',
+                           IsPlayerInteractionValid=lambda key: False, GetPlayerInteractionTooltip=lambda key: 'No eres obispo',
+                           IsPlayerInteractionShownAndCanPickTitle=lambda key, t: False), **values})
 
 
 NOBODY = character('', 0, IsValid=False, GetRelationToString=lambda who: '')
 
 
 def title(name: str, key: str, **values) -> Loose:
-    base = dict(IsValid=True, GetNameNoTooltip=name, GetKey=key, GetID=hash(key) % 1000, HasHolder=True, IsPinned=False, GetCOADefaultTooltip=f'Tooltip de {name}',
+    base = dict(IsValid=True, GetNameNoTooltip=name, GetKey=key, GetRankConcept=name.split()[0], GetSpecialDescription='', GetID=hash(key) % 1000, HasHolder=True, IsPinned=False, GetCOADefaultTooltip=f'Tooltip de {name}',
                 CanHaveClaim=True, IsLanded=False, IsLeasedOut=False, HasLaws=False, GetTierFrame=3, IsDestroyedOnSuccession=False,
                 HasSuccessionOrder=lambda order: False, GetSuccessionDescription='Primogenitura. ', GetClaimStateFor=lambda who: 'Reclamación fuerte. ',
                 GetHolder=character('Murchad', 2), CanPlayerCustomizeTitle=False, CanUseFindVassal=lambda who: False)
@@ -73,7 +85,7 @@ class TitleTests(unittest.TestCase):
                 'TitleViewWindow.GetLineOfSuccession': 'Character'}
     DATACONTEXTS = {'TitleViewWindow.GetTitle': 'Title', 'TitleViewWindow.GetTitle.GetPreferredCapital': 'Title',
                     'TitleViewWindow.GetHolding': 'Holding', "GetDecisionWithKey('nomad_higher_tier_title_decision')": 'Decision',
-                    'TitleItem.GetTitle': 'Title'}
+                    'TitleItem.GetTitle': 'Title', 'TitleViewWindow.GetTitle.GetHolder': 'Character'}
 
     def setUp(self):
         self.w = World()
@@ -101,7 +113,12 @@ class TitleTests(unittest.TestCase):
                           GetViewHistoryTooltip='Anterior', OpenFromViewHistory=lambda: w.log.append('back'),
                           DefaultOnCoatOfArmsClick=lambda ident: w.log.append(('title', ident)),
                           OpenTitleCustomizationWindow=lambda t: w.log.append('customize'),
-                          OpenGameViewData=lambda *a: w.log.append(('view',) + a))
+                          OpenGameViewData=lambda *a: w.log.append(('view',) + a),
+                          Localize=lambda key: {'TV_MY_TITLE': 'Tu título', 'TV_NO_CLAIM': 'No tienes derechos sobre este título',
+                                                'CV_TOOLTIP_ME_BUTTON': 'Ver tu personaje',
+                                                'ecclesiastical_bestow_title_interaction': 'Conceder título'}.get(key, key),
+                          GetLawGroup=lambda key: Loose(GetName='Política de guerras fronterizas'),
+                          GetLaw=lambda key: Loose(GetName='protección garantizada'))
         env['GetPlayer'] = w.player
         self.h = harness(self, ti, self.CONTEXTS, self.DATACONTEXTS, **env)
         self.h.e.values['aac_ti_open'] = 'yes'
@@ -113,9 +130,9 @@ class TitleTests(unittest.TestCase):
         h = self.h
         h.claim()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'title')
-        self.assertEqual(h.speak(), 'Reino de Irlanda.')
+        self.assertEqual(h.speak(), 'Reino de Irlanda. Reino título.')
         lines = self.read(4)
-        self.assertEqual(lines[0], 'Titular: Brian, Vasallo de tu liege.')
+        self.assertEqual(lines[0], 'Titular: Brian, Vasallo de tu liege, opinión -14.')
         self.assertIn('Reclamación fuerte', lines[1])
         self.assertIn('Parte de iure de Imperio de Britania. Intro: abrir el título', lines[2])
         self.assertIn('Capital de iure: Condado de Dublín. Intro: abrir el título', lines[3])
@@ -145,12 +162,12 @@ class TitleTests(unittest.TestCase):
         opening = h.speak('zoom_in')
         said = [h.speak('_down') for _ in range(5)]
         text = '\n'.join(s for s in [opening, *said] if s)
-        for expected in ('Vasallos de iure del título', 'Duque Eadwin', 'Intro: abrir Ducado de Leinster', 'Jura lealtad al título: Conde Cú'):
+        for expected in ('Vasallos de iure del título', 'Duque Eadwin', 'Ducado de Leinster. Intro: abrir', 'Jura lealtad al título: Conde Cú'):
             self.assertIn(expected, text)
         h.speak('zoom_out')
         h.speak('zoom_in')
         self.assertIn('Duque Eadwin', h.speak('_down'))
-        self.assertIn('Intro: abrir Ducado de Leinster', h.speak('_down'))
+        self.assertIn('Ducado de Leinster. Intro: abrir', h.speak('_down'))
         h.press('confirm')
         self.assertEqual(self.w.log[-1], ('title', hash('d_leinster') % 1000))
 
@@ -172,7 +189,7 @@ class TitleTests(unittest.TestCase):
         w.view.GetTitle = duchy
         h = self.h
         h.claim()
-        self.assertEqual(h.speak(), 'Ducado de Leinster.')
+        self.assertEqual(h.speak(), 'Ducado de Leinster. Ducado título.')
         self.assertEqual(h.speak('_down'), 'Aún no creado, sin titular.')
         text = '\n'.join(s for s in (h.speak('_down') for _ in range(3)) if s)
         self.assertNotIn('Titular:', text)
@@ -211,7 +228,7 @@ class TitleTests(unittest.TestCase):
         """Clic en un título de iure: la ventana cambia de título sin cerrarse y la hoja empieza de nuevo."""
         h = self.h
         h.claim()
-        self.assertEqual(h.speak(), 'Reino de Irlanda.')
+        self.assertEqual(h.speak(), 'Reino de Irlanda. Reino título.')
         empire = self.w.empire
         empire.HasHolder, empire.GetHolder, empire.GetPreferredCapital = False, NOBODY, self.w.capital
         self.w.view.GetTitle = empire
@@ -219,7 +236,7 @@ class TitleTests(unittest.TestCase):
         h.settle()
         item = h.publish()
         self.assertIsNotNone(item)
-        self.assertEqual((item.notice, item.text, item.category), ('open', 'Imperio de Britania', 'summary'))
+        self.assertEqual((item.notice, item.text, item.category), ('open', 'Imperio de Britania. Imperio título', 'summary'))
 
     def test_unavailable_commands_keep_the_line_short_and_the_reason_in_the_detail(self):
         self.w.view.ShowUsurp = True
@@ -229,10 +246,50 @@ class TitleTests(unittest.TestCase):
         h.claim()
         for _ in range(3):
             h.speak('zoom_in')
-        said = [h.speak('_down') for _ in range(4)]
+        said = [h.speak('_down') for _ in range(6)]
         line = next(s for s in said if s and s.startswith('Usurpar'))
         self.assertEqual(line, 'Usurpar el título. No disponible, Mayús+V lee el motivo.')
         self.assertIn('Faltan condados', h.speak('_shift_v', IsShiftDown=True))
+
+    def test_holder_data_border_wars_interactions_and_portraits(self):
+        """0.6.12: lo que faltaba de la ventana (prueba del 24 de octubre de 2026, vistas de Munster y Desmond)."""
+        h = self.h
+        h.claim()
+        for block, context in h.named('aac_ti_holder_guard'):
+            h.step(block, context)
+        h.settle()
+        said = [h.speak('_down') for _ in range(3)]
+        self.assertEqual(said[2], 'Política de guerras fronterizas de gran ducado: protección garantizada.')
+        self.assertEqual(h.speak('_up'), said[1])
+        self.assertEqual(h.speak('_up'), 'Titular: Brian, Vasallo de tu liege, opinión -14.')
+        self.assertIn('Rival -14', h.speak('_shift_v', IsShiftDown=True))
+        h.speak('zoom_in')
+        line = h.speak('zoom_in')
+        line += h.speak('_down') or ''
+        self.assertIn('opinión -14', h.speak('_down') or line)
+        h.speak('zoom_in')
+        actions = [h.speak('_down') for _ in range(5)]
+        self.assertIn('Tu personaje. Intro: abrir tu ficha.', actions)
+        self.assertIn('Conceder título. No disponible, Mayús+V lee el motivo.', actions)
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'No eres obispo')
+        h.press('confirm')
+        self.assertEqual(h.e.values['aac_ti_said'], 'No eres obispo')
+
+    def test_group_without_owner_says_how_many_titles(self):
+        """0.6.11 (prueba del 24 de octubre de 2026): un grupo con «propiedad de» vacío se leía «Sin texto»."""
+        self.w.view.GetVassalGroupItems[0].GetOwnedBy = ''
+        h = self.h
+        h.claim()
+        h.speak('zoom_in')
+        self.assertEqual(h.speak('_down'), '1 título.')
+
+    def test_title_close_yields_escape_to_the_claimants(self):
+        """0.6.11: con los pretendientes abiertos, Escape cierra solo los pretendientes y el foco vuelve a la vista del título."""
+        source = (GAME / ti.SOURCE).read_text(encoding='utf-8-sig')
+        adapted = ti.adapt_window(source, '0' * 8)
+        close = 'onclick = "[TitleViewWindow.CloseClaimants]"'
+        at = adapted.index(close) + len(close)
+        self.assertTrue(adapted[at:at + 80].startswith(" enabled = \"[Not(GetVariableSystem.HasValue('aac_cl_open', 'yes'))]\""))
 
     def test_registration_audit_and_layer(self):
         self.assertEqual(ti.SPEC.protocol, 'AACTI1')
@@ -252,18 +309,27 @@ class ClaimantsTests(unittest.TestCase):
         self.log = []
         strength = Loose(GetRatioName='Más fuerte que tú', GetTargetTotal=1200, GetTargetAlliesCount=2, GetViewerTotal=800,
                          GetViewerAlliesCount=0, GetRatioDescription='Te superan.')
-        self.claimants = [Obj(GetCharacter=character('Bébinn', 21, GetUINameNotMeNoTooltip='Bébinn'), IsPressed=True, IsImplicit=False,
-                              IsAlly=False, GetMilitaryStrengthInfo=strength),
-                          Obj(GetCharacter=character('Tadg', 22, GetUINameNotMeNoTooltip='Tadg'), IsPressed=False, IsImplicit=False,
-                              IsAlly=True, GetMilitaryStrengthInfo=strength),
-                          Obj(GetCharacter=character('Brian', 23, GetUINameNotMeNoTooltip='Brian'), IsPressed=False, IsImplicit=True,
+        def claimant(name, ident, **values):
+            return courtier(name, ident, **{**dict(GetUINameNotMeNoTooltip=name, GetDynastyHouseNameNoTooltip='Carthaigh',
+                                                   GetOpinionOf=lambda other: 65, IsLocalPlayer=False), **values})
+        self.claimants = [Obj(GetCharacter=claimant('Bébinn', 21, GetRelationToString=lambda who: 'Tu hija',
+                                                    GetRelationToStringExtended=lambda who: 'Tu hija mayor'),
+                              IsPressed=True, IsImplicit=False, IsAlly=False, IsAllyDesc='', GetMilitaryStrengthInfo=strength),
+                          Obj(GetCharacter=claimant('Tadg', 22, IsTraveling=True, HasDynasty=False), IsPressed=False, IsImplicit=False,
+                              IsAlly=True, IsAllyDesc='Es tu aliado', GetMilitaryStrengthInfo=strength),
+                          Obj(GetCharacter=claimant('Brian', 23, GetOpinionOf=lambda other: -5), IsPressed=False, IsImplicit=True, IsAllyDesc='',
                               IsAlly=False, GetMilitaryStrengthInfo=strength)]
         parent = Loose(GetTitle=title('Gran ducado de Munster', 'd_munster'))
         window = Loose(GetClaimants=self.claimants, GetParent=parent)
         window.Close = None
         self.opened = []
+        concepts = {'game_concept_pressed_claim_desc': 'Un derecho reivindicado se considera con fundamento jurídico.',
+                    'game_concept_unpressed_claim_desc': 'Un derecho no reivindicado es legalmente endeble.',
+                    'game_concept_implicit_claim_desc': 'Los derechos implícitos los dan los progenitores.'}
         env = environment((), self.opened, ClaimantsWindow=window, GetDataModelSize=len,
-                          CloseGameView=lambda view: self.log.append(('closed', view)))
+                          CloseGameView=lambda view: self.log.append(('closed', view)), Localize=lambda key: concepts.get(key, key),
+                          ObjectsEqual=lambda a, b: a is b)
+        env['GetPlayer'] = Loose(IsValid=True, GetID=1, MakeScope=Obj(Var=lambda key: Obj(GetValue=0)))
         self.h = harness(self, cl, self.CONTEXTS, self.DATACONTEXTS, **env)
         self.h.e.values['aac_cl_open'] = 'yes'
 
@@ -272,12 +338,16 @@ class ClaimantsTests(unittest.TestCase):
         h.claim()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'claimants')
         self.assertEqual(h.speak(), 'Pretendientes al título Gran ducado de Munster: 3.')
-        self.assertEqual(h.speak('_down'), 'Bébinn, derecho reivindicado.')
+        # 0.6.11: la tarjeta de la ventana: nombre, retrato (edad, parentesco, opinión, iconos), derecho y casa.
+        self.assertEqual(h.speak('_down'), 'Bébinn, 28 años, Tu hija, opinión +65. Derecho reivindicado. Casa Carthaigh.')
         detail = h.speak('_shift_v', IsShiftDown=True)
-        self.assertIn('Fuerza del pretendiente: 1200', detail)
-        self.assertIn('Tu fuerza: 800', detail)
-        self.assertEqual(h.speak('_down'), 'Tadg, derecho no reivindicado, aliado tuyo, no es una amenaza.')
-        self.assertEqual(h.speak('_down'), 'Brian, derecho implícito.')
+        for expected in ('Tu hija mayor', 'Opinión sobre ti: Amistad +10', 'reivindicado se considera',
+                         'Fuerza del pretendiente: 1200', 'Tu fuerza: 800'):
+            self.assertIn(expected, detail)
+        self.assertEqual(h.speak('_down'), 'Tadg, 28 años, Cortesano, opinión +65, viajando. Derecho no reivindicado, aliado tuyo, '
+                                           'no es una amenaza.')
+        self.assertIn('Es tu aliado', h.speak('_shift_v', IsShiftDown=True))
+        self.assertEqual(h.speak('_down'), 'Brian, 28 años, Cortesano, opinión -5. Derecho implícito. Casa Carthaigh.')
 
     def test_enter_opens_the_character_sheet_and_closes_both_windows(self):
         h = self.h

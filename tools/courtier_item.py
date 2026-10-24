@@ -97,17 +97,27 @@ def line_one(owner: str) -> str:
     relation = f'Character.GetRelationToString({owner})'
     parts = ['Character.GetUINameNoTooltip', text(', '), years('Character.GetAge'), dead(),
              when(f"Not(EqualTo_string({relation}, ''))", text(', '), relation),
-             when('Not(Character.IsLocalPlayer)', text(', opinión '), signed_opinion())]
-    parts += [when(condition, text(f', {label}')) for label, condition, _ in STATUS]
+             *portrait()]
     parts += [when(LEAVES, text('. Quiere abandonar la corte')), when(NO_GUARDIAN, text('. '), "Localize('COURT_WINDOW_NO_GUARDIAN')")]
     return join(parts)
 
 
-def detail_one() -> str:
-    """Mayús+V: relación completa, opinión desglosada, tooltip de cada icono, aviso de salida y «sin tutor»."""
+def portrait(skip: tuple[str, ...] = ()) -> list[str]:
+    """Lo que muestra el retrato de una tarjeta (0.6.12): «, opinión +65, heredero jugable» (la opinión hacia ti y los iconos)."""
+    return ([when('Not(Character.IsLocalPlayer)', text(', opinión '), signed_opinion())] +
+            [when(condition, text(f', {label}')) for label, condition, _ in STATUS if label not in skip])
+
+
+def portrait_detail() -> list[str]:
+    """Mayús+V del retrato: relación completa, opinión desglosada y tooltip de cada icono de estado."""
     relation = 'Character.GetRelationToStringExtended(GetPlayer)'
     parts = [relation, opinion_breakdown(f"Select_CString(EqualTo_string({relation}, ''), '', '. ')")]
-    parts += [when(condition, text('. '), tooltip) for _, condition, tooltip in STATUS]
+    return parts + [when(condition, text('. '), tooltip) for _, condition, tooltip in STATUS]
+
+
+def detail_one() -> str:
+    """Mayús+V: relación completa, opinión desglosada, tooltip de cada icono, aviso de salida y «sin tutor»."""
+    parts = portrait_detail()
     parts += [when(LEAVES, text('. '), 'Character.GetCourtierLeaveDescription'),
               when(NO_GUARDIAN, text('. '), "Localize('COURT_WINDOW_NO_GUARDIAN_TOOLTIP')")]
     return join(parts)

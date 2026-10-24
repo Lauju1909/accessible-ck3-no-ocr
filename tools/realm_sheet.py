@@ -15,6 +15,12 @@ condado enfocados (aac_mr_d, aac_mr_c) muestran sus filas, así cada fila
 conoce a sus padres sin leerlos. Los cruces de frontera que necesitan datos de
 otro ducado o condado dejan una marca («/last», «/next») que resuelve en el
 siguiente pulso el widget que sí los tiene.
+
+0.6.11 (docs/mi-senorio-0.6.11.md): Intro hace lo que el clic nativo (escudos del título, ducado y condado, balanza
+de la diarquía, domicilio, contratos del pie) y Mayús+V lee los tooltips de la ventana (ley del señorío, gobierno,
+escudos, oro, levas y obra de cada posesión, límite de dominio). Desarrollo y control son filas propias cuyo
+desglose se despliega con Intro, como en la vista de condado; también el de cada recurso del pie. Ingresos es una
+sola categoría para Dominio y Súbditos.
 """
 from __future__ import annotations
 
@@ -23,15 +29,16 @@ from pathlib import Path
 import campaign_sheets
 from gui_expr import ONE, ZERO, decimal, has_items, minus, more, plus, size, whole
 from gui_source import apply_edits, parse
-from sheet_engine import (INDEX, PLAIN, Category, Custom, Scalar, Sheet, Tab, num, pending, sheet_options, tick,
-                          window_output)
+from breakdown_parts import TEXT as BREAKDOWN_TEXT, Breakdowns
+from sheet_engine import (INDEX, PLAIN, Act, Category, Custom, Rows, Scalar, Sheet, Tab, num, pending, resolver,
+                          sheet_options, window_output)
 from shortcut_diagnostics import get, join, set_value
 
 SPEC = campaign_sheets.spec('realm')
 OUTBOX = SPEC.outbox
 SOURCE = 'game/gui/window_my_realm.gui'
 P = 'MyRealmWindow.GetCharacter'
-NOTICES = ('', 'open', 'category', 'tab')
+NOTICES = ('', 'open', 'category', 'tab', 'nativekey')
 ADVENTURER = 'IsLandlessAdventurer(GetPlayer)'
 NOMAD = f'IsNomad({P})'
 BOOKMARK = "GetVariableSystem.HasValue('bookmark', '{}')"
@@ -46,18 +53,38 @@ TABS = (Tab('domain', DOMAIN_TAB, "Localize('MY_REALM_WINDOW_HEADER')"),
 LIEGE_LABEL = f"Select_CString({P}.HasSuzerain, 'Soberano', 'Señor feudal')"
 DIARCHY = (f"Select_CString({P}.GetDiarchy.IsValid, Concatenate('Compartiendo poder en ', Concatenate({P}.Custom('GetDiarchyArticle'), "
            f"Concatenate(' ', {P}.GetDiarchyTypeName))), 'No compartiendo poder')")
+# 0.6.11: el escudo grande abre la vista del título (hoja «title», 0.6.7) y su tooltip es el del título.
+OPEN_PRIMARY = Act(f'DefaultOnCoatOfArmsClick({P}.GetPrimaryTitle.GetID)', reread=False)
+# Icono de autoridad: la ley del señorío con general_law_tooltip (nombre, subnombre y efectos).
+LAW = f"{P}.GetActiveLawInGroupWithFlag('realm_law')"
+LAW_DETAIL = join([f'{LAW}.GetNameNoTooltip', f"Select_CString({LAW}.HasSubName, Concatenate('. ', {LAW}.GetSubName), '')",
+                   "'. '", f'{LAW}.GetEffectDescription'])
+# «Feudal» va subrayado (concepto del gobierno) y el tamaño lleva REALM_WINDOW_SIZE_TT (con contexto: rearmado).
+RANK_DETAIL = join([f'{P}.GetGovernment.GetName', "': '", f'{P}.GetGovernment.GetDescription', "'. Tamaño del señorío: '",
+                    num(f'{P}.RealmSize'), "' condados. Condados en tu dominio: '", num(f'{P}.NumberOfDirectlyHeldCounties'),
+                    "'. Condados en señoríos vasallos: '",
+                    num(f'Subtract_int32({P}.RealmSize, {P}.NumberOfDirectlyHeldCounties)')])
+# La balanza abre la ventana de diarquía, que aún no tiene hoja (DIARCHY_WINDOW_OPEN_TOOLTIP rearmado).
+OPEN_DIARCHY = Act(f"ToggleGameViewData('diarchy', {P}.GetID)", reread=False,
+                   said="'Ventana de la diarquía. Su ventana aún no tiene lectura; Escape la cierra'")
+DIARCHY_ON = f'{P}.GetDiarchy.IsValid'
 SUMMARY = Category('summary', "'Resumen'", (
-    Scalar('title', f'{P}.GetPrimaryTitle.GetNameNoTooltip'),
+    Scalar('title', f'{P}.GetPrimaryTitle.GetNameNoTooltip', detail=f'{P}.GetPrimaryTitle.GetCOADefaultTooltip',
+           action=OPEN_PRIMARY),
+    Scalar('realm_law', join(["'Ley del señorío: '", f'{LAW}.GetNameNoTooltip']), f'And(Not({ADVENTURER}), {LAW}.IsValid)',
+           LAW_DETAIL, lazy=True),
     # MY_REALM_WINDOW_TYPE y REALM_WINDOW_SIZE usan Character: se arman con sus getters.
     Scalar('rank', join([f'{P}.GetPrimaryTitle.GetRankConcept', "' '", f'{P}.GetGovernment.GetName',
-                         "'. Tamaño del señorío: '", num(f'{P}.RealmSize')]), f'Not({ADVENTURER})',
-           join(["'Condados en tu dominio: '", num(f'{P}.NumberOfDirectlyHeldCounties'), "'. En señoríos vasallos: '",
-                 num(f'Subtract_int32({P}.RealmSize, {P}.NumberOfDirectlyHeldCounties)')])),
+                         "'. Tamaño del señorío: '", num(f'{P}.RealmSize')]), f'Not({ADVENTURER})', RANK_DETAIL),
     Scalar('adventurer', join(["Localize('you_are_an_adventurer_tt')", "'. Ubicación actual: '",
                                f'{P}.GetDomicile.GetLocation.GetBaronyNameExplicitly']), ADVENTURER),
     Scalar('overlord', join([LIEGE_LABEL, "': '", f'{P}.GetOverlord.GetShortUIName']), f'{P}.HasOverlord',
            f'{P}.GetOverlord.GetRelationToStringExtended(GetPlayer)', person=f'{P}.GetOverlord'),
-    Scalar('diarchy', DIARCHY, f'Not({ADVENTURER})'),
+    Scalar('diarchy', DIARCHY, f'And(Not({ADVENTURER}), Not({DIARCHY_ON}))',
+           "'Diarquía: no compartes el poder. Intro abre la ventana de la diarquía.'", action=OPEN_DIARCHY),
+    Scalar('diarchy_on', DIARCHY, f'And(Not({ADVENTURER}), {DIARCHY_ON})',
+           join([f'{P}.GetDiarchyTypeName', "'. Nivel de la balanza de poder: '", num(f'{P}.GetDiarchy.GetPowerLevel'),
+                 "'. Intro abre la ventana de la diarquía.'"]), action=OPEN_DIARCHY, lazy=True),
 ))
 
 
@@ -69,6 +96,7 @@ HOLDINGS = 'CountyGroup.GetHoldings'
 VACANT = 'CountyGroup.GetEmptyHoldings'
 HOLDING = 'HoldingItem.GetHolding'
 EXPANDED = 'CountyGroup.IsExpanded'
+SUBVALUES = 'ValueBreakdown.GetSubValues'
 
 
 def holding_text() -> str:
@@ -91,23 +119,60 @@ def vacant_text() -> str:
 
 
 COUNTY = 'CountyGroup.GetCapitalProvince.GetCounty'
-# GetCountyControlColored ya trae «Control: …» (run ad098774: «control Control: absoluto»).
-COUNTY_TEXT = join(['CountyGroup.GetCounty.GetNameNoTooltip', "': desarrollo '", num(f'{COUNTY}.GetDevelopmentLevel'),
-                    "', '", 'CountyGroup.GetCountyControlColored'])
-# Mayús+V: tooltips nativos de control y desarrollo (county_control/development_tooltip_container).
-COUNTY_DETAIL = join(["'Control del condado: '", f'{COUNTY}.GetControlLevelOutOfMax', "'. '",
-                      f'{COUNTY}.GetCountyControlEffectsDesc', "'. Desarrollo: '", num(f'{COUNTY}.GetDevelopmentLevel'),
-                      "'/100. '", f'{COUNTY}.GetDevelopmentProgressOutOfMax', "'. '",
-                      f'{COUNTY}.GetCountyDevelopmentEffectsDesc'])
+COUNTY_TITLE = 'CountyGroup.GetCounty'
+DUCHY = 'DuchyGroup.GetDuchy'
+# 0.6.11 (decisión del jugador): el ducado de iure que no es tuyo lo dice; el juego solo lo marca con el escudo.
+# Title.IsHeldBy figura en data_types pero la GUI no la encuentra (prueba del 24 de octubre de 2026: la fila del ducado
+# no se publicaba y Av Pág a Dominio quedaba mudo); se compara el titular como buttons.gui (ObjectsEqual).
+DUCHY_TEXT = join([f'{DUCHY}.GetNameNoTooltip', f"Select_CString(ObjectsEqual({DUCHY}.GetHolder, GetPlayer), '', ', de iure, no es tuyo')"])
+# Intro hace lo mismo que el clic del escudo nativo (DefaultOnCoatOfArmsClick); Mayús+V, su tooltip.
+OPEN_DUCHY = Act(f'DefaultOnCoatOfArmsClick({DUCHY}.GetID)', reread=False)
+OPEN_COUNTY = Act(f'DefaultOnCoatOfArmsClick({COUNTY_TITLE}.GetID)', reread=False)
+# Desarrollo y control: filas propias, como en la ventana, con su tooltip (county_*_tooltip_container) en Mayús+V; Intro
+# despliega el desglose del cambio (CountyGroup.AccessBreakdowns), como en la vista de condado.
+BREAKDOWNS = {'dv': f'CountyGroup.AccessBreakdowns.AccessDevelopmentChange({COUNTY}.Self)',
+              'ct': f'CountyGroup.AccessBreakdowns.AccessControl({COUNTY}.Self)'}
+GOVERNMENT = f'{COUNTY}.GetCount.GetGovernment'
+ROW_TEXT = {'dv': join(["'Desarrollo: '", num(f'{COUNTY}.GetDevelopmentLevel')]),
+            'ct': 'CountyGroup.GetCountyControlColored'}
+ROW_DETAIL = {
+    'dv': join(["'Desarrollo: '", num(f'{COUNTY}.GetDevelopmentLevel'), "'/100. '",
+                f"Select_CString({GOVERNMENT}.IsAffectedByDevelopment, {COUNTY}.GetCountyDevelopmentEffectsDesc, "
+                f"Concatenate('Se ignora el desarrollo (salvo su efecto sobre el límite de suministros) porque el propietario del "
+                f"condado tiene un gobierno ', {GOVERNMENT}.GetName))",
+                "'. '", f'{COUNTY}.GetDevelopmentProgressOutOfMax']),
+    'ct': join(["'Control del condado: '", f'{COUNTY}.GetControlLevelOutOfMax', "'. '", f'{COUNTY}.GetCountyControlEffectsDesc'])}
 # Al plegar o desplegar con Intro solo se anuncia el nuevo estado (petición del jugador).
 TOGGLED = "GetVariableSystem.HasValue('aac_mr_toggled', 'yes')"
 VACANT_SUMMARY = (f"Select_CString({TOGGLED}, Select_CString({EXPANDED}, 'Desplegadas', 'Plegadas'), "
                   f"{join([chr(39) + 'Posesiones vacías: ' + chr(39), num(size(VACANT)), f'Select_CString({EXPANDED}, {chr(39)}, desplegadas{chr(39)}, {chr(39)}, plegadas{chr(39)})'])})")
-# Mayús+V sobre una posesión: tooltip nativo de la posesión (holding_tooltip) y terreno.
-HOLDING_DETAIL = join([f'{HOLDING}.GetTooltip', "'. Terreno: '", f'{HOLDING}.GetProvince.GetTerrain.GetNameNoTooltip'])
+# Mayús+V sobre una posesión: los tooltips de la tarjeta en su orden (holding_tooltip: GetTooltip y terreno; capital;
+# oro, trueque y levas; obra en curso, MY_REALM_WINDOW_BUILDING_CONSTRUCTION_TT rearmado).
+HOLDING_DETAIL = join([
+    f'{HOLDING}.GetTooltip', "'. Terreno: '", f'{HOLDING}.GetProvince.GetTerrain.GetNameNoTooltip',
+    "Select_CString(HoldingItem.IsRealmCapital, Concatenate('. ', Localize('REALM_CAPITAL_TOOLTIP')), '')",
+    "'. '", f'{HOLDING}.GetTaxTooltip',
+    f"Select_CString({HOLDING}.GetHolder.HasBarterGoods, Concatenate('. ', {HOLDING}.GetBarterGoodsIncomeTooltip), '')",
+    "'. '", f'{HOLDING}.GetLeviesTooltip'])
+BUILDING = 'HoldingItem.GetConstructionBuilding'
+CONSTRUCTION_DETAIL = join(["'. Construyendo '", f'{BUILDING}.GetNameNoTooltip', "'. '", f'{BUILDING}.GetEffectDescription(GetPlayer)',
+                            "'. '", f'{HOLDING}.GetConstructionTimeLeft', "'. '", f'{BUILDING}.GetDescription'])
+# Mayús+V sobre una posesión vacía: tooltip nativo de la posesión (holding_tooltip) y terreno.
+VACANT_DETAIL = join([f'{HOLDING}.GetTooltip', "'. Terreno: '", f'{HOLDING}.GetProvince.GetTerrain.GetNameNoTooltip'])
+
+
+def lit(text: str) -> str:
+    return "'" + text + "'"
 
 
 class DomainTree(Custom):
+    """Ducado, condado, desarrollo y control (con sus desgloses), posesiones y vacías.
+
+    Cursor: «domain_tree/d», «…/d/c», «…/d/c/dv» y «…/d/c/ct» (desarrollo y control), «…/d/c/dv/i» y «…/d/c/dv/i/j»
+    (desglose desplegado: aac_mr_bd guarda la fila desplegada, aac_mr_bi el elemento cuyos hijos se recorren y
+    aac_mr_bn su número), «…/d/c/h/i», «…/d/c/v» y «…/d/c/e/i». Las filas del condado enfocado (aac_mr_c) cuelgan
+    de su widget, así cada una conoce a sus padres sin leerlos.
+    """
     key = TREE
 
     def present(self, sheet: Sheet) -> str:
@@ -122,93 +187,175 @@ class DomainTree(Custom):
     def widgets(self, s: Sheet, session: str) -> str:
         live = s.live
         d, c, origin = s.g('d'), s.g('c'), s.v('from')
+        bd, bi, bn = s.g('bd'), s.g('bi'), s.g('bn')
         nav = lambda focused: f'And({focused}, {PLAIN})'
         quiet = s.quiet()
 
         def path(*parts: str) -> str:
             return join([f"'{TREE}/'", *parts])
 
-        def resolver(name: str, marker: str, changes: list[tuple[str, str]]) -> str:
-            statements = '\n'.join(set_value(var, value) for var, value in changes)
-            return f'''widget = {{ name = {name} size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[And({live}, {s.cursor_is(marker)})]"
-        {tick(name, statements)}
-    }}'''
+        def mark(name: str, marker: str, changes: list[tuple[str, str]]) -> str:
+            return resolver(s, name, marker, changes)
 
         # Ducado (contexto DuchyGroup; INDEX es el ducado).
         duchy = path(f'IntToString({INDEX})')
         focused = f'And({live}, {s.cursor_is(duchy)})'
         down = (f"Select_CString({has_items(COUNTIES)}, Concatenate({duchy}, '/0'), "
                 f"Select_CString({more(DUCHIES)}, {path(plus(INDEX))}, {s.after(self, duchy)}))")
-        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {path(minus(INDEX), chr(39) + '/last' + chr(39))}, {s.before(self, duchy)})"
+        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {path(minus(INDEX), lit('/last'))}, {s.before(self, duchy)})"
         last_county = f'Subtract_int32({size(COUNTIES)}, {ONE})'
         duchy_widgets = (
             s.button(f'{s.p}tree_duchy_up', '_up', nav(focused), [(s.v('cursor'), up), *quiet]) +
             s.button(f'{s.p}tree_duchy_down', '_down', nav(focused),
                      [(s.v('d'), f'IntToString({INDEX})'), (s.v('c'), "'0'"), (s.v('cursor'), down), *quiet]) +
-            s.publisher(session, f'{s.p}tree_duchy_publish', focused, 'row', 'DuchyGroup.GetDuchy.GetNameNoTooltip', "''",
+            s.act_buttons(f'{s.p}tree_duchy_open', focused, (OPEN_DUCHY,)) +
+            s.publisher(session, f'{s.p}tree_duchy_publish', focused, 'row', DUCHY_TEXT, f'{DUCHY}.GetCOADefaultTooltip',
                         INDEX, size(DUCHIES)) +
-            resolver(f'{s.p}tree_duchy_last', f"Concatenate({duchy}, '/last')", [
+            mark(f'{s.p}tree_duchy_last', f"Concatenate({duchy}, '/last')", [
                 (s.v('d'), f'IntToString({INDEX})'),
                 (s.v('c'), f"Select_CString({has_items(COUNTIES)}, IntToString({last_county}), {c})"),
-                (s.v('cursor'), f"Select_CString({has_items(COUNTIES)}, {join([duchy, chr(39) + '/' + chr(39), f'IntToString({last_county})', chr(39) + '/last' + chr(39)])}, {duchy})")]) +
-            resolver(f'{s.p}tree_duchy_next', f"Concatenate({duchy}, '/next')", [
+                (s.v('cursor'), f"Select_CString({has_items(COUNTIES)}, {join([duchy, lit('/'), f'IntToString({last_county})', lit('/last')])}, {duchy})")]) +
+            mark(f'{s.p}tree_duchy_next', f"Concatenate({duchy}, '/next')", [
                 (s.v('cursor'), f"Select_CString({more(DUCHIES)}, {path(plus(INDEX))}, {s.after(self, get(origin))})")]))
 
+        # Expresiones del condado enfocado: valen en su widget y en todos sus hijos (base usa aac_mr_d y aac_mr_c).
+        base = path(d, lit('/'), c)
+
+        def row(k: str, at: str = base) -> str:
+            return f"Concatenate({at}, '/{k}')"
+
+        def opened(k: str, at: str = base) -> str:
+            return f'And(EqualTo_string({bd}, {row(k, at)}), {has_items(BREAKDOWNS[k] + ".GetSubValues")})'
+
+        def last_of(k: str, at: str = base) -> str:
+            """Última fila visible del desarrollo o del control: la fila o el final de su desglose."""
+            n = minus(size(BREAKDOWNS[k] + '.GetSubValues'))
+            return f"Select_CString({opened(k, at)}, {join([row(k, at), lit('/'), n, lit('/last')])}, {row(k, at)})"
+
+        after_ct = (f"Select_CString({has_items(HOLDINGS)}, Concatenate({base}, '/h/0'), "
+                    f"Select_CString({has_items(VACANT)}, Concatenate({base}, '/v'), Concatenate({base}, '/next')))")
+        after = {'dv': row('ct'), 'ct': after_ct}
+
         # Condado (contexto CountyGroup; INDEX es el condado; aac_mr_d es su ducado).
-        county = path(d, "'/'", f'IntToString({INDEX})')
+        county = path(d, lit('/'), f'IntToString({INDEX})')
         focused = f'And({live}, {s.cursor_is(county)})'
-        after_county = f"Select_CString({more(COUNTIES)}, {path(d, chr(39) + '/' + chr(39), plus(INDEX))}, {path(d, chr(39) + '/next' + chr(39))})"
-        down = (f"Select_CString({has_items(HOLDINGS)}, Concatenate({county}, '/h/0'), "
-                f"Select_CString({has_items(VACANT)}, Concatenate({county}, '/v'), {after_county}))")
-        up = (f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {path(d, chr(39) + '/' + chr(39), minus(INDEX), chr(39) + '/last' + chr(39))}, "
+        up = (f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {path(d, lit('/'), minus(INDEX), lit('/last'))}, "
               f"{path(d)})")
-        last_row = (f"Select_CString(And({EXPANDED}, {has_items(VACANT)}), {join([county, chr(39) + '/e/' + chr(39), minus(size(VACANT))])}, "
+        last_row = (f"Select_CString(And({EXPANDED}, {has_items(VACANT)}), {join([county, lit('/e/'), minus(size(VACANT))])}, "
                     f"Select_CString({has_items(VACANT)}, Concatenate({county}, '/v'), "
-                    f"Select_CString({has_items(HOLDINGS)}, {join([county, chr(39) + '/h/' + chr(39), minus(size(HOLDINGS))])}, {county})))")
-        vacant = f"Concatenate({county}, '/v')"
-        vacant_focused = f'And({live}, And({s.cursor_is(vacant)}, {has_items(VACANT)}))'
+                    f"Select_CString({has_items(HOLDINGS)}, {join([county, lit('/h/'), minus(size(HOLDINGS))])}, {last_of('ct', county)})))")
         here = (s.v('c'), f'IntToString({INDEX})')
+        after_county = f"Select_CString({more(COUNTIES)}, {path(d, lit('/'), plus(INDEX))}, {path(d, lit('/next'))})"
         county_widgets = (
             s.button(f'{s.p}tree_county_up', '_up', nav(focused), [(s.v('cursor'), up), *quiet]) +
-            s.button(f'{s.p}tree_county_down', '_down', nav(focused), [(origin, county), here, (s.v('cursor'), down), *quiet]) +
-            s.publisher(session, f'{s.p}tree_county_publish', focused, 'row', COUNTY_TEXT, COUNTY_DETAIL, INDEX, size(COUNTIES)) +
-            resolver(f'{s.p}tree_county_last', f"Concatenate({county}, '/last')", [here, (s.v('cursor'), last_row)]) +
-            resolver(f'{s.p}tree_county_next', f"Concatenate({county}, '/next')", [(s.v('cursor'), after_county)]) +
-            # Posesiones vacías: plegadas como en el juego; Intro las despliega (CountyGroup.ToggleExpanded).
-            s.button(f'{s.p}tree_vacant_up', '_up', nav(vacant_focused), [here, (s.v('cursor'), (
-                f"Select_CString({has_items(HOLDINGS)}, {join([county, chr(39) + '/h/' + chr(39), minus(size(HOLDINGS))])}, {county})")), *quiet]) +
-            s.button(f'{s.p}tree_vacant_down', '_down', nav(vacant_focused), [(origin, vacant), here, (s.v('cursor'), (
-                f"Select_CString(And({EXPANDED}, {has_items(VACANT)}), Concatenate({county}, '/e/0'), Concatenate({county}, '/next'))")), *quiet]) +
+            s.button(f'{s.p}tree_county_down', '_down', nav(focused), [(origin, county), here, (s.v('cursor'), row('dv', county)), *quiet]) +
+            s.act_buttons(f'{s.p}tree_county_open', focused, (OPEN_COUNTY,)) +
+            s.publisher(session, f'{s.p}tree_county_publish', focused, 'row', f'{COUNTY_TITLE}.GetNameNoTooltip',
+                        f'{COUNTY_TITLE}.GetCOADefaultTooltip', INDEX, size(COUNTIES)) +
+            mark(f'{s.p}tree_county_last', f"Concatenate({county}, '/last')", [here, (s.v('cursor'), last_row)]) +
+            mark(f'{s.p}tree_county_next', f"Concatenate({county}, '/next')", [(s.v('cursor'), after_county)]))
+
+        # Desarrollo y control del condado enfocado, con su desglose (dos niveles de ValueBreakdown).
+        stats = ''
+        for k in ('dv', 'ct'):
+            source = BREAKDOWNS[k] + '.GetSubValues'
+            focused = f'And({live}, {s.cursor_is(row(k))})'
+            expanded = f'EqualTo_string({bd}, {row(k)})'
+            down = f"Select_CString({opened(k)}, Concatenate({row(k)}, '/0'), {after[k]})"
+            up = base if k == 'dv' else last_of('dv')
+            toggle = Act(f"GetVariableSystem.Set('{s.v('bd')}', Select_CString({expanded}, '', {row(k)}))", reread=False,
+                         said=f"Select_CString({expanded}, 'Desglose plegado', 'Desglose desplegado')")
+            hint = f"Select_CString({expanded}, '. Intro: plegar el desglose', '. Intro: desplegar el desglose')"
+            stats += (
+                s.button(f'{s.p}tree_{k}_up', '_up', nav(focused), [(s.v('cursor'), up), *quiet]) +
+                s.button(f'{s.p}tree_{k}_down', '_down', nav(focused), [(origin, row(k)), (s.v('cursor'), down), *quiet]) +
+                s.act_buttons(f'{s.p}tree_{k}_open', focused, (toggle,)) +
+                s.publisher(session, f'{s.p}tree_{k}_publish', focused, 'scalar', join([ROW_TEXT[k], hint]), ROW_DETAIL[k]))
+            # Elemento i del desglose (contexto ValueBreakdown; INDEX es i).
+            entry = join([row(k), lit('/'), f'IntToString({INDEX})'])
+            focused = f'And({live}, {s.cursor_is(entry)})'
+            onward = f"Select_CString({more(source)}, {join([row(k), lit('/'), plus(INDEX)])}, {after[k]})"
+            down = f"Select_CString({has_items(SUBVALUES)}, Concatenate({entry}, '/0'), {onward})"
+            up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([row(k), lit('/'), minus(INDEX), lit('/last')])}, {row(k)})"
+            enter = [(s.v('bi'), f'IntToString({INDEX})'), (s.v('bn'), f'IntToString({size(SUBVALUES)})')]
+            items = (
+                s.button(f'{s.p}tree_{k}_item_up', '_up', nav(focused), [(s.v('cursor'), up), *quiet]) +
+                s.button(f'{s.p}tree_{k}_item_down', '_down', nav(focused), [*enter, (origin, entry), (s.v('cursor'), down), *quiet]) +
+                s.publisher(session, f'{s.p}tree_{k}_item_publish', focused, 'scalar', BREAKDOWN_TEXT, "''") +
+                mark(f'{s.p}tree_{k}_item_last', f"Concatenate({entry}, '/last')", [
+                    *enter, (s.v('cursor'), f"Select_CString({has_items(SUBVALUES)}, {join([entry, lit('/'), minus(size(SUBVALUES))])}, {entry})")]) +
+                mark(f'{s.p}tree_{k}_item_next', f"Concatenate({entry}, '/next')", [(s.v('cursor'), onward)]))
+            # Hijo j del elemento aac_mr_bi (contexto ValueBreakdown del hijo; aac_mr_bn es el número de hermanos).
+            parent = join([row(k), lit('/'), bi])
+            child = join([parent, lit('/'), f'IntToString({INDEX})'])
+            focused = f'And({live}, {s.cursor_is(child)})'
+            down = f"Select_CString(EqualTo_string({plus(INDEX)}, {bn}), Concatenate({parent}, '/next'), {join([parent, lit('/'), plus(INDEX)])})"
+            up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([parent, lit('/'), minus(INDEX)])}, {parent})"
+            children = (
+                s.button(f'{s.p}tree_{k}_child_up', '_up', nav(focused), [(s.v('cursor'), up), *quiet]) +
+                s.button(f'{s.p}tree_{k}_child_down', '_down', nav(focused), [(origin, child), (s.v('cursor'), down), *quiet]) +
+                s.publisher(session, f'{s.p}tree_{k}_child_publish', focused, 'scalar', BREAKDOWN_TEXT, "''"))
+            stats += f'''widget = {{ name = {s.p}tree_{k}_breakdown size = {{ 1 1 }} alwaystransparent = yes
+                visible = "[{expanded}]"
+                datamodel = "[{source}]"
+                item = {{ widget = {{ name = {s.p}tree_{k}_item size = {{ 1 1 }} alwaystransparent = yes
+                    {items}
+                    widget = {{ name = {s.p}tree_{k}_children size = {{ 1 1 }} alwaystransparent = yes
+                        visible = "[EqualTo_string({bi}, IntToString({INDEX}))]"
+                        datamodel = "[{SUBVALUES}]"
+                        item = {{ widget = {{ name = {s.p}tree_{k}_child size = {{ 1 1 }} alwaystransparent = yes
+                            {children}
+                        }} }}
+                    }}
+                }} }}
+            }}'''
+
+        # Posesiones vacías: plegadas como en el juego; Intro las despliega (CountyGroup.ToggleExpanded).
+        vacant = f"Concatenate({base}, '/v')"
+        vacant_focused = f'And({live}, And({s.cursor_is(vacant)}, {has_items(VACANT)}))'
+        holdings_end = f"Select_CString({has_items(HOLDINGS)}, {join([base, lit('/h/'), minus(size(HOLDINGS))])}, {last_of('ct')})"
+        vacant_widgets = (
+            s.button(f'{s.p}tree_vacant_up', '_up', nav(vacant_focused), [(s.v('cursor'), holdings_end), *quiet]) +
+            s.button(f'{s.p}tree_vacant_down', '_down', nav(vacant_focused), [(origin, vacant), (s.v('cursor'), (
+                f"Select_CString(And({EXPANDED}, {has_items(VACANT)}), Concatenate({base}, '/e/0'), Concatenate({base}, '/next'))")), *quiet]) +
             s.action_button(f'{s.p}tree_vacant_open', vacant_focused, 'CountyGroup.ToggleExpanded',
                             set_value(s.v('sig'), "''", 'onclick') + '\n' + set_value(s.v('toggled'), "'yes'", 'onclick')) +
             s.publisher(session, f'{s.p}tree_vacant_publish', vacant_focused, 'scalar', VACANT_SUMMARY, "''"))
 
         # Posesiones y vacías (contexto HoldingItem; aac_mr_d y aac_mr_c son sus padres).
-        base = path(d, "'/'", c)
-        holding = join([base, "'/h/'", f'IntToString({INDEX})'])
+        holding = join([base, lit('/h/'), f'IntToString({INDEX})'])
         focused = f'And({live}, {s.cursor_is(holding)})'
-        down = (f"Select_CString({more(HOLDINGS)}, {join([base, chr(39) + '/h/' + chr(39), plus(INDEX)])}, "
+        down = (f"Select_CString({more(HOLDINGS)}, {join([base, lit('/h/'), plus(INDEX)])}, "
                 f"Select_CString({has_items(VACANT)}, Concatenate({base}, '/v'), Concatenate({base}, '/next')))")
-        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([base, chr(39) + '/h/' + chr(39), minus(INDEX)])}, {base})"
+        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([base, lit('/h/'), minus(INDEX)])}, {last_of('ct')})"
+        building = f'{HOLDING}.IsConstructionInProgress'
+        # Con obra en curso el detalle añade su tooltip: su productor cuelga de un widget que solo existe con la obra
+        # (Select_CString no cortocircuita y el edificio en construcción sería nulo).
+        build_publisher = s.publisher(session, f'{s.p}tree_holding_build_publish', f'And({focused}, {building})', 'row',
+                                      holding_text(), join([HOLDING_DETAIL, CONSTRUCTION_DETAIL]), INDEX, size(HOLDINGS))
         holding_widgets = (
             s.button(f'{s.p}tree_holding_up', '_up', nav(focused), [(s.v('cursor'), up), *quiet]) +
             s.button(f'{s.p}tree_holding_down', '_down', nav(focused), [(origin, holding), (s.v('cursor'), down), *quiet]) +
             s.action_button(f'{s.p}tree_holding_open', focused, 'HoldingItem.OnClick') +
-            s.publisher(session, f'{s.p}tree_holding_publish', focused, 'row', holding_text(), HOLDING_DETAIL, INDEX, size(HOLDINGS)))
-        empty = join([base, "'/e/'", f'IntToString({INDEX})'])
+            s.publisher(session, f'{s.p}tree_holding_publish', f'And({focused}, Not({building}))', 'row', holding_text(),
+                        HOLDING_DETAIL, INDEX, size(HOLDINGS)) +
+            f'''widget = {{ name = {s.p}tree_holding_building size = {{ 1 1 }} alwaystransparent = yes
+                visible = "[{building}]"
+                {build_publisher}
+            }}''')
+        empty = join([base, lit('/e/'), f'IntToString({INDEX})'])
         focused = f'And({live}, {s.cursor_is(empty)})'
-        down = f"Select_CString({more(VACANT)}, {join([base, chr(39) + '/e/' + chr(39), plus(INDEX)])}, Concatenate({base}, '/next'))"
-        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([base, chr(39) + '/e/' + chr(39), minus(INDEX)])}, Concatenate({base}, '/v'))"
+        down = f"Select_CString({more(VACANT)}, {join([base, lit('/e/'), plus(INDEX)])}, Concatenate({base}, '/next'))"
+        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([base, lit('/e/'), minus(INDEX)])}, Concatenate({base}, '/v'))"
         empty_widgets = (
             s.button(f'{s.p}tree_empty_up', '_up', nav(focused), [(s.v('cursor'), up), *quiet]) +
             s.button(f'{s.p}tree_empty_down', '_down', nav(focused), [(origin, empty), (s.v('cursor'), down), *quiet]) +
             s.action_button(f'{s.p}tree_empty_open', focused, 'HoldingItem.OnClick') +
-            s.publisher(session, f'{s.p}tree_empty_publish', focused, 'row', vacant_text(), HOLDING_DETAIL, INDEX, size(VACANT)))
+            s.publisher(session, f'{s.p}tree_empty_publish', focused, 'row', vacant_text(), VACANT_DETAIL, INDEX, size(VACANT)))
 
         category = s.category_of(self.key)
-        root = resolver(f'{s.p}tree_last', f"'{TREE}/last'", [
-            (s.v('cursor'), path(minus(size(DUCHIES)), "'/last'"))])
+        root = mark(f'{s.p}tree_last', f"'{TREE}/last'", [
+            (s.v('cursor'), path(minus(size(DUCHIES)), lit('/last')))])
         # La visibilidad que poda va en un widget propio, sin datamodel: así INDEX es
         # el del elemento padre y no el de la lista anidada.
         return root + f'''widget = {{ name = {s.p}{TREE} size = {{ 1 1 }} alwaystransparent = yes
@@ -224,6 +371,8 @@ class DomainTree(Custom):
                         {county_widgets}
                         widget = {{ name = {s.p}tree_county_open size = {{ 1 1 }} alwaystransparent = yes
                             visible = "[EqualTo_string({c}, IntToString({INDEX}))]"
+                            {stats}
+                            {vacant_widgets}
                             widget = {{ name = {s.p}tree_holdings size = {{ 1 1 }} alwaystransparent = yes
                                 datamodel = "[{HOLDINGS}]"
                                 item = {{ widget = {{ name = {s.p}tree_holding size = {{ 1 1 }} alwaystransparent = yes
@@ -246,7 +395,8 @@ class DomainTree(Custom):
 
 
 DOMAIN = Category('domain', "Localize('MY_REALM_WINDOW_HEADER')", (
-    Scalar('domicile', f'{P}.GetDomicile.GetYourDomicileText', f'{P}.HasDomicile'),
+    Scalar('domicile', f'{P}.GetDomicile.GetYourDomicileText', f'{P}.HasDomicile',
+           action=Act(f"ToggleGameViewData('domicile', {P}.GetDomicile.Self)", reread=False), lazy=True),
     DomainTree(),
 ), empty="'Sin dominio.'", tab='domain')
 
@@ -264,8 +414,7 @@ def cells(resource: str, getters: tuple[str, str, str], integer: bool = False) -
     total = f'Add_CFixedPoint(Add_CFixedPoint({vassals}, {tributaries}), {domain})'
     parts = [f"Select_CString(NotZero_CFixedPoint({value}), Concatenate('. {label} ', {amount(value, integer)}), '')"
              for label, value in (('Vasallos', vassals), ('Tributarios', tributaries), ('Dominio', domain))]
-    over = "Select_CString(MyRealmWindow.IsOverDomainLimit, '. Límite de dominio superado', '')"
-    return join([f"'{resource}: '", amount(total, integer), *parts, over])
+    return join([f"'{resource}: '", amount(total, integer), *parts])
 
 
 def tax(label: str, getter: str, integer: bool = False) -> str:
@@ -279,24 +428,86 @@ TO_OVERLORD = join([
     f"Select_CString({NOMAD}, {tax(', rebaño ', 'GetHerdTax', True)}, '')",
     f"Select_CString({P}.HasBarterGoods, {tax(', trueque ', 'GetBarterGoodsTax')}, '')"])
 
+# 0.6.11: el tooltip de cada celda del pie (widget_gold_breakdown_tooltip, tooltip_my_realm_to_liege) es un desglose:
+# Intro sobre su fila lo despliega, con una cabecera por origen distinto de cero seguida de sus elementos (un nivel, como
+# vbox_gold_breakdown: cada elemento tiene a su vez un tooltip que no se lee).
+FLAGS = Breakdowns('aac_mr_ex_', ('gold', 'levies', 'liege'))
+ORIGINS = {'gold': (('Vasallos', 'GetVassalsIncome'), ('Tributarios', 'GetTributariesIncome'), ('Dominio', 'GetDomainIncome')),
+           'levies': (('Vasallos', 'GetVassalsLevy'), ('Tributarios', 'GetTributariesLevy'), ('Dominio', 'GetDomainLevy')),
+           'liege': (('Oro', 'GetIncomeTax'), ('Levas', 'GetLevyTax'), ('Rebaño', 'GetHerdTax'))}
+INTEGER = {'GetVassalsLevy', 'GetTributariesLevy', 'GetDomainLevy', 'GetLevyTax', 'GetHerdTax'}
+ONLY = {'GetLevyTax': f'Not({NOMAD})', 'GetHerdTax': NOMAD}
 
-def income(tab: str) -> Category:
-    return Category('income_' + tab, "'Ingresos'", (
-        Scalar(f'{tab}_gold', cells('Oro', ('GetVassalsIncome', 'GetTributariesIncome', 'GetDomainIncome')),
-               detail=f'{P}.GetGoldTooltipWithBalance'),
-        Scalar(f'{tab}_levies', cells('Levas', ('GetVassalsLevy', 'GetTributariesLevy', 'GetDomainLevy'), True)),
-        Scalar(f'{tab}_herd', cells('Rebaño', ('GetVassalsHerd', 'GetTributariesHerd', 'GetDomainHerd'), True), NOMAD),
-        Scalar(f'{tab}_barter', cells('Bienes de trueque', ('GetVassalsBarterGoods', 'GetTributariesBarterGoods',
-                                                            'GetDomainBarterGoods')), f'{P}.HasBarterGoods'),
-        Scalar(f'{tab}_overlord', TO_OVERLORD, f'{P}.HasOverlord'),
-    ), f"GreaterThan_int32({P}.RealmSize, {ZERO})", tab=tab)
+
+def breakdown(key: str) -> tuple[object, ...]:
+    result: list[object] = []
+    for label, getter in ORIGINS[key]:
+        value = f'MyRealmWindow.{getter}'
+        shown = f'And({FLAGS.open(key)}, NotZero_CFixedPoint({value}.GetFixedPointValue))'
+        if getter in ONLY:
+            shown = f'And({shown}, {ONLY[getter]})'
+        name = f'{key}_{getter.removeprefix("Get").lower()}'
+        result += [Scalar(name, join([f"'{label}: '", amount(f'{value}.GetFixedPointValue', getter in INTEGER)]), shown),
+                   Rows(name + '_rows', f'{value}.GetSubValues', BREAKDOWN_TEXT, available=shown)]
+    return tuple(result)
+
+
+def expandable(text: str, key: str) -> str:
+    return join([text, FLAGS.hint(key)])
+
+
+# Botones del pie con señor: modificar el contrato (feudal o administrativo) y el contrato de tributario
+# (el de dejar de pagar tributo tiene visible = no en el juego).
+CONTRACT = 'vassal_modify_vassal_contract_interaction'
+ADMIN_CONTRACT = 'admin_vassal_modify_vassal_contract_interaction'
+TRIBUTARY = 'subject_modify_tributary_contract_interaction'
+
+
+def interaction_shown(interaction: str) -> str:
+    return f"Character.IsPlayerInteractionShown('{interaction}')"
+
+
+CONTRACT_TEXT = join([f"Select_CString({interaction_shown(CONTRACT)}, 'Modificar tu contrato de vasallaje', "
+                      f"Select_CString({interaction_shown(ADMIN_CONTRACT)}, 'Modificar tu contrato administrativo', 'Contrato de vasallaje'))",
+                      f"Select_CString(Or({interaction_shown(CONTRACT)}, {interaction_shown(ADMIN_CONTRACT)}), '. Intro: abrir', '. No disponible')"])
+CONTRACT_DETAIL = (f"Select_CString({interaction_shown(CONTRACT)}, Character.GetPlayerInteractionTooltip('{CONTRACT}'), "
+                   f"Character.GetPlayerInteractionTooltip('{ADMIN_CONTRACT}'))")
+CONTRACT_ACTS = (Act(f"Character.OpenPlayerInteraction('{CONTRACT}')", interaction_shown(CONTRACT),
+                     "'No puedes modificar tu contrato ahora'", reread=False),
+                 Act(f"Character.OpenPlayerInteraction('{ADMIN_CONTRACT}')", interaction_shown(ADMIN_CONTRACT), reread=False))
+
+
+# 0.6.11: una sola categoría para Dominio y Súbditos (el pie nativo es el mismo en las dos pestañas): la hoja no
+# duplica sus desgloses.
+INCOME_TABS = f"Or({DOMAIN_TAB}, {BOOKMARK.format('subjects')})"
+INCOME = Category('income', "'Ingresos'", (
+    Scalar('gold', expandable(cells('Oro', ('GetVassalsIncome', 'GetTributariesIncome', 'GetDomainIncome')), 'gold'),
+           detail=f'{P}.GetGoldTooltipWithBalance', action=FLAGS.act('gold')),
+    *breakdown('gold'),
+    Scalar('levies', expandable(cells('Levas', ('GetVassalsLevy', 'GetTributariesLevy', 'GetDomainLevy'), True), 'levies'),
+           action=FLAGS.act('levies')),
+    *breakdown('levies'),
+    Scalar('herd', cells('Rebaño', ('GetVassalsHerd', 'GetTributariesHerd', 'GetDomainHerd'), True), NOMAD),
+    Scalar('barter', cells('Bienes de trueque', ('GetVassalsBarterGoods', 'GetTributariesBarterGoods',
+                                                        'GetDomainBarterGoods')), f'{P}.HasBarterGoods'),
+    # Cabecera «Dominio» del pie: su tooltip es el del límite de dominio (decisión del jugador: fila propia).
+    Scalar('limit', join(["'Límite de dominio: '", num(f'{P}.GetDomainSize'), "' de '", num(f'{P}.GetDomainLimit'),
+                                 "' posesiones'", "Select_CString(MyRealmWindow.IsOverDomainLimit, '. Superado', '')"]),
+           detail=f'{P}.GetDomainLimitTooltip'),
+    Scalar('to_overlord', expandable(TO_OVERLORD, 'liege'), f'{P}.HasOverlord', action=FLAGS.act('liege')),
+    *breakdown('liege'),
+    Scalar('contract', CONTRACT_TEXT, f'{P}.HasLiege', CONTRACT_DETAIL, context=f'{P}.GetLiege', lazy=True,
+           action=CONTRACT_ACTS),
+    Scalar('tributary', "'Modificar tu contrato de tributario. Intro: abrir'", f'{P}.HasSuzerain',
+           f"Character.GetPlayerInteractionTooltip('{TRIBUTARY}')", context=f'{P}.GetSuzerain', lazy=True,
+           action=Act(f"Character.OpenPlayerInteraction('{TRIBUTARY}')", reread=False)),
+), f"And(GreaterThan_int32({P}.RealmSize, {ZERO}), {INCOME_TABS})")
 
 
 # Intro sobre una persona abre F1: si Mi señorío sigue abierto, cede el foco a la
 # ficha (aac_cs_open) y lo recupera al cerrarla, sin pasar por «Campaña».
 OPENED = campaign_sheets.opened(SPEC)
-CATEGORIES = (SUMMARY, DOMAIN, income('domain'), pending(TABS[1]), income('subjects'), pending(TABS[2]),
-              pending(TABS[3]))
+CATEGORIES = (SUMMARY, DOMAIN, pending(TABS[1]), INCOME, pending(TABS[2]), pending(TABS[3]))
 
 class RealmSheet(Sheet):
     def quiet(self) -> list[tuple[str, str]]:
@@ -307,15 +518,17 @@ class RealmSheet(Sheet):
 SHEET = RealmSheet(
     **sheet_options(SPEC), root=P, root_widget='aac_realm_sheet', identity=f'UIntToString({P}.GetID)',
     categories=CATEGORIES, tabs=TABS, fixed_count=1, notices=NOTICES)
-VARIABLES = SHEET.variables() + ('aac_mr_d', 'aac_mr_c', 'aac_mr_from', 'aac_mr_toggled')
+VARIABLES = SHEET.variables() + ('aac_mr_d', 'aac_mr_c', 'aac_mr_from', 'aac_mr_toggled', 'aac_mr_bd', 'aac_mr_bi',
+                                   'aac_mr_bn') + FLAGS.variables
 
 
 def window_widgets(session: str) -> str:
     return SHEET.window_widgets(session)
 
 
-def hud_widgets() -> str:
-    return SHEET.hud_widgets()
+def hud_widgets(session: str) -> str:
+    # 0.6.11: con acciones anunciadas (desgloses, diarquía) el HUD lleva el aviso nativekey, que necesita la sesión.
+    return SHEET.hud_widgets(session)
 
 
 def adapt_window(source: str, session: str) -> str:
@@ -334,14 +547,14 @@ def adapt_window(source: str, session: str) -> str:
     return apply_edits(source, [(root.closing, root.closing, '\n' + window_widgets(session))])
 
 
-def adapt_hud(source: str) -> str:
+def adapt_hud(source: str, session: str) -> str:
     root = next(b for b in parse(source).children if b.get('name') == 'meta_info')
-    return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets())])
+    return apply_edits(source, [(root.closing, root.closing, '\n' + hud_widgets(session))])
 
 
 def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:
     """Generación de la hoja para build_mod: HUD y ventana adaptada y auditada."""
-    return adapt_hud(hud), window_output(SHEET, game, SOURCE, adapt_window, session, bindings)
+    return adapt_hud(hud, session), window_output(SHEET, game, SOURCE, adapt_window, session, bindings)
 
 
 def contract() -> dict[str, object]:
@@ -349,6 +562,6 @@ def contract() -> dict[str, object]:
                 categories={c.key: c.tab or 'fixed' for c in CATEGORIES}, notices=list(NOTICES), opened=OPENED,
                 tab_source='bookmark',
                 shortcuts={'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
-                           'open': 'Intro (señor, posesiones, posesiones vacías)', 'repeat': 'Alt+V',
+                           'open': 'Intro (título, ducado y condado: su vista; señor: F1; posesiones; vacías; diarquía; contratos)', 'breakdown': 'Intro (desarrollo, control, oro, levas, pago al señor)', 'repeat': 'Alt+V',
                            'detail': 'Shift+V', 'close': 'Escape (nativo)'},
                 script_effects=False, human_validation=False)
