@@ -32,6 +32,20 @@ class DescriptionIconTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 self.assertEqual(_clean_description(raw), expected)
 
+    def test_event_option_tooltip_with_style_s_and_static_modifier(self):
+        # Evento «Favorito impopular» (0.6.9, 2026-10-24): rechazado por \x15S y STATIC_MODIFIER.
+        raw = ('\x15F Aunque me duele…\x15!\n\n\x15S Sucederá\n'
+               '\x15!\x15indent_newline:3 • Ganas \x15V; \x15TOOLTIP:STATIC_MODIFIER,placated_vassals_modifier '
+               '\x15P \x15L; Vasallos aplacados\x15!\x15!\x15!\x15! durante \x15V; 5 años\x15!\x15!')
+        cleaned = _clean_description(raw)
+        self.assertNotIn('\x15', cleaned)
+        self.assertIn('Sucederá', cleaned)
+        self.assertIn('Vasallos aplacados', cleaned)
+        self.assertIn('durante 5 años', cleaned)
+        # Rasgo con propietario en el efecto de la segunda opción.
+        trait = _clean_description('\x15TOOLTIP:GAME_TRAIT,humble,32980 \x15L; Humilde\x15!\x15!')
+        self.assertEqual(trait, 'Humilde')
+
     def test_real_related_tooltips_keep_names_ages_culture_and_rite(self):
         evidence = json.loads((ROOT / 'docs/evidencia/relacionados-bd376690-0.1.27.json').read_text(encoding='utf-8-sig'))
         payload = evidence['rejected_frame']

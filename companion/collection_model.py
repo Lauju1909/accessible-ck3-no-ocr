@@ -130,12 +130,14 @@ def _clean_description(value: str, icons: Mapping[str, str] | None = None) -> st
     value = re.sub(r'\x15TOOLTIP:NICKNAME,[A-Za-z0-9_]+,[0-9]+[ \t]+', '', value)
     value = re.sub(r'\x15(?:ONCLICK:(?:CHARACTER|CULTURE|TITLE|PROVINCE|RITE)|TOOLTIP:(?:CHARACTER|CULTURE|LANDED_TITLE|PROVINCE|RITE)),[1-9][0-9]*[ \t]+', '', value)
     # GAME_TRAIT sin propietario usa el centinela uint32 observado del motor.
-    value = re.sub(r'\x15TOOLTIP:GAME_TRAIT,[A-Za-z0-9_]+,4294967295[ \t]+', '', value)
+    # Con propietario (tooltip de efecto de un evento, 0.6.9) lleva su id de personaje.
+    value = re.sub(r'\x15TOOLTIP:GAME_TRAIT,[A-Za-z0-9_]+,([1-9][0-9]{0,9})[ \t]+',
+                   lambda match: '' if int(match.group(1)) <= 4294967295 else match.group(0), value)
     value = re.sub(r'\x15(?:ONCLICK|TOOLTIP):TENET,[A-Za-z0-9_]+[ \t]+', '', value)
-    value = re.sub(r'\x15(?:E;|L;|T;|F;|V;|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE|SCHEME_TYPE|RELIGION|VASSAL_STANCE),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
+    value = re.sub(r'\x15(?:E;|L;|T;|F;|V;|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE|SCHEME_TYPE|RELIGION|VASSAL_STANCE|STATIC_MODIFIER),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
     # CK3 serializa las marcas tipográficas con U+0015 en el log vivo.
     # Quitar solo formatos conocidos, sin consumir los saltos de párrafo.
-    value = re.sub(r'(?:#|\x15)(?:!|(?:difficulty_(?:easy|medium|hard)|indent_newline:[0-9]+|alert_trial|positive_value|negative_value|bold|italic|weak|P|N|V|EMP|low|high|T|F|L|E|X)(?=[ \t\r\n]|$)[ \t]*)',
+    value = re.sub(r'(?:#|\x15)(?:!|(?:difficulty_(?:easy|medium|hard)|indent_newline:[0-9]+|alert_trial|positive_value|negative_value|bold|italic|weak|P|N|V|EMP|low|high|T|F|L|E|S|X)(?=[ \t\r\n]|$)[ \t]*)',
                    '', value, flags=re.IGNORECASE)
     # Las etiquetas pueden estar dentro de enlaces y estilos: expandir los
     # iconos después de retirar esos metadatos permite detectar duplicados.
