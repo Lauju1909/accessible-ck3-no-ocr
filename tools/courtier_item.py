@@ -201,7 +201,8 @@ COURT_FILTERS = ('adult_filter', 'claim_filter', 'hostage_filter', 'religion_fil
                  'married_filter', 'gender_filter', 'health_filter', 'inspiration_filter', 'tutor_filter', 'dynasty_filter')
 
 
-def list_controls(key: str, model: str, filter_keys: tuple[str, ...], tab: str) -> Category:
+def list_controls(key: str, model: str, filter_keys: tuple[str, ...], tab: str, prefix: str) -> Category:
     """«Ordenar y filtrar»: tras la lista de cortesanos (Av Pág), para no interponerse entre la pestaña y sus personajes."""
     return Category(key, "'Ordenar y filtrar cortesanos'",
-                    (*controls.sorting(model), *controls.filters(model, filter_keys), controls.reset_filters(model)), tab=tab)
+                    (*controls.sorting(model), *controls.filters(model, filter_keys, prefix), controls.reset_filters(model)),
+                    tab=tab, edges=True, reset=controls.reset_key(model))

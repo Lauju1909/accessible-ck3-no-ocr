@@ -7,6 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from build_mod import GAME
+import campaign_sheets
 from campaign_clock import adapt, widgets
 from gui_source import parse
 from protocol import Decoder, ClockState
@@ -219,6 +220,22 @@ class ClockTests(unittest.TestCase):
         self.e.environment['TimelineWidget']=SimpleNamespace(ShouldBeVisible=True)
         self.e.run(state)
         self.assertEqual(self.e.values['aac_timeline_alive'],'yes')
+
+    def test_native_x_is_ceded_while_a_filter_view_is_visible(self):
+        """0.6.10: X restablece los filtros de la hoja; el receptor nativo no sube la velocidad a la vez."""
+        original = (GAME / 'game/gui/hud.gui').read_text(encoding='utf-8-sig')
+        shortcuts = (GAME / 'game/gui/shortcuts.shortcuts').read_text(encoding='utf-8-sig')
+        receivers = [b for b in parse(adapt(original, shortcuts, SESSION)).descendants()
+                     if any(p.key == 'shortcut' and p.value == 'increase_speed_2' for p in b.properties)]
+        self.assertEqual(len(receivers), 2)
+        env = {**self.e.environment, 'GetVariableSystem': self.e.environment['GetVariableSystem']}
+        for focus, category in campaign_sheets.FILTER_VIEWS:
+            for block in receivers:
+                self.e.values.update(aac_campaign_focus=focus)
+                self.e.values[campaign_sheets.spec(focus).prefix + 'cat'] = category
+                self.assertFalse(eval(block.get('enabled')[1:-1], {'__builtins__': {}}, env), focus)
+                self.e.values[campaign_sheets.spec(focus).prefix + 'cat'] = 'otra'
+                self.assertTrue(eval(block.get('enabled')[1:-1], {'__builtins__': {}}, env), focus)
 
     def test_original_hud_actions_and_z_competitors(self):
         original=(GAME/'game/gui/hud.gui').read_text(encoding='utf-8-sig')

@@ -28,6 +28,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import campaign_sheets
+import character_list_controls as controls
 import courtier_item
 import main_tab_sheet
 from gui_expr import INDEX, chain, signed
@@ -124,7 +125,7 @@ RECRUIT = Scalar('recruit', f'{RECRUIT_DECISION}.GetTitleForPlayer', f'{RECRUIT_
 CATEGORIES = (
     Category('positions', TABS[0].label, (COURT_POSITIONS, DENIED, SALARIES, RECRUIT), empty="'Ninguno.'", tab='positions'),
     Category('courtiers', TABS[1].label, (COURTIER_ROWS,), empty=f"{OWNER}.Custom('GetNoGuestsOrNot')", tab='court'),
-    courtier_item.list_controls('courtiers_sort', 'CourtWindow.GetCourt', courtier_item.COURT_FILTERS, 'court'),
+    courtier_item.list_controls('courtiers_sort', 'CourtWindow.GetCourt', courtier_item.COURT_FILTERS, 'court', SPEC.prefix),
     Category('prisoners', TABS[2].label, (
         Scalar('mass', MASS, "GreaterThan_int32(CourtWindow.GetPrisoners.GetTotalNumber, '(int32)0')", MASS_DETAIL),
         Rows('prisoner_rows', 'CourtWindow.GetPrisoners.GetList', PRISONER, PEOPLE, 'CharacterListItem.GetCharacter', True),
@@ -133,7 +134,8 @@ CATEGORIES = (
 SHEET = Sheet(
     **sheet_options(SPEC), root='CourtWindow', root_widget='aac_court_sheet', identity='UIntToString(GetPlayer.GetID)',
     categories=CATEGORIES, tabs=TABS, fixed_count=0, notices=NOTICES, native_keys=NATIVE_KEYS)
-VARIABLES = SHEET.variables() + tuple(f'aac_ct_fold_{n}' for n in range(FOLDS)) + COURT_VARIABLES
+VARIABLES = (SHEET.variables() + tuple(f'aac_ct_fold_{n}' for n in range(FOLDS)) + COURT_VARIABLES +
+             (controls.open_variable(SPEC.prefix),))
 MARKERS = ('CourtWindow.IsShowPositions', 'CourtWindow.IsShowCourt', 'CourtWindow.IsShowPrison',
            'datacontext = "[CourtWindow.GetCourt]"', 'datacontext = "[CourtWindow.GetPrisoners]"',
            "CharacterListItem.GetText('imprisoned_time')", 'type hbox_mass_prison_actions',

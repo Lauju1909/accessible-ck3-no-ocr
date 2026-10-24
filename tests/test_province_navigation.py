@@ -318,6 +318,20 @@ class ProvinceGuiTests(unittest.TestCase):
         self.assertIn('aac_campaign_focus', block.get('enabled'))
         self.assertEqual(adapted.count('shortcut = _home'), 1)
 
+    def test_native_go_to_capital_is_also_ceded_in_filter_views(self):
+        """0.6.10: Inicio salta al primer elemento de ordenar y filtrar, no a la capital."""
+        import campaign_sheets
+        source = (GAME / 'game/gui/hud.gui').read_text(encoding='utf-8-sig')
+        block = next(b for b in parse(provinces.adapt_hud(source, SESSION)).descendants()
+                     if any(p.key == 'shortcut' and p.value.strip('"') == 'go_to_capital' for p in b.properties))
+        for focus, category in campaign_sheets.FILTER_VIEWS:
+            self.e.values.update(aac_campaign_focus=focus)
+            self.e.values[campaign_sheets.spec(focus).prefix + 'cat'] = category
+            self.assertFalse(eval(block.get('enabled')[1:-1], {'__builtins__': {}}, self.e.environment), focus)
+        self.e.values['aac_campaign_focus'] = 'marriage'
+        self.e.values['aac_mg_cat'] = 'marriage'
+        self.assertTrue(eval(block.get('enabled')[1:-1], {'__builtins__': {}}, self.e.environment))
+
     def test_view_opened_from_another_focus_is_announced_on_return(self):
         # Intro sobre una posesión de Mi señorío abre la vista con el foco «realm».
         self.e.values['county_view_open'] = 'true'

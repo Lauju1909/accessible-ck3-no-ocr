@@ -18,6 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import campaign_sheets
+import character_list_controls as controls
 import courtier_item
 import neighbors_sheet
 from gui_expr import ALT_ONLY, ONE, ZERO, years
@@ -418,7 +419,7 @@ TAB = (
     relation('victim', 'VICTIMS_LABEL', f'Not({W}.IsAdult)'),
     relation('grudge', 'GRUDGES_LABEL', "GreaterThanOrEqualTo_int32(GetDataModelSize(CharacterWindow.GetRelationsOfType(GetRelation('grudge'))), '(int32)1')"),
     Category('court', COURT_LABEL, (COURT_ROWS,), tab='court'),
-    courtier_item.list_controls('court_sort', 'CharacterWindow.GetCourt', courtier_item.F1_FILTERS, 'court'),
+    courtier_item.list_controls('court_sort', 'CharacterWindow.GetCourt', courtier_item.F1_FILTERS, 'court', SPEC.prefix),
     Category('subjects', "Localize('CV_TAB_SUBJECTS')", (subject_rows('subjects_rows', 'CharacterWindow.GetVassals.GetList'),),
              tab='subjects'),
     Category('subordinates', "Localize('CV_TAB_SUBORDINATES')",
@@ -488,7 +489,7 @@ SHEET = CharacterSheet(
     fixed_count=len(FIXED), notices=NOTICES, shared_keys=('go_back_2',),
     # 0.3.8: Mayús+Intro abre el menú de interacciones del personaje mostrado (o de la persona enfocada).
     menu=W)
-VARIABLES = SHEET.variables() + COURT_VARIABLES
+VARIABLES = SHEET.variables() + COURT_VARIABLES + (controls.open_variable(SPEC.prefix),)
 
 
 def window_widgets(session: str) -> str:

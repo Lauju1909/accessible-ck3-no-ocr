@@ -319,8 +319,8 @@ class MarriageTests(unittest.TestCase):
             def GetRecipientToMatch(self):
                 return ylva if test.picked else Obj(IsValid=False)
 
-        self.filters = {key: list_filter(label, ('Todos', 'Sí', 'No'), log) for key, label in
-                        (('religion_filter', 'Fe'), ('culture_filter', 'Cultura'), ('alliance_filter', 'Alianza militar'))}
+        labels = {'religion_filter': 'Fe', 'culture_filter': 'Cultura', 'alliance_filter': 'Alianza militar'}
+        self.filters = {key: list_filter(labels.get(key, key), ('Todos', 'Sí', 'No'), log) for key in mg.FILTER_KEYS}
         class Selection(Logged):
             @property
             def OnResetFilters(self):
@@ -384,9 +384,6 @@ class MarriageTests(unittest.TestCase):
         h.press('_ctrl_return', IsCtrlDown=True)
         self.assertEqual(h.announce(), 'Elige antes con quién.')
         self.assertEqual(h.speak('_down'), 'Elige pareja para Énna.')
-        self.assertIn('Invertir orden', h.speak('_down'))
-        for _ in range(5):
-            self.assertIn('Ordenar por', h.speak('_down'))
         self.assertEqual(h.speak('_down'), 'Ylva, 28 años, Cortesano, salud normal, opinión +5.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Cortesano tuyo. Salud 5,0: Salud: Normal')
         # Fila 2: habilidades y rasgos (el lector de la lista espera a terminar); Mayús+V: la descripción de cada rasgo.
@@ -431,7 +428,7 @@ class MarriageTests(unittest.TestCase):
         h = self.h
         h.claim()
         for i, key in enumerate(('diplomacy', 'martial', 'stewardship', 'intrigue', 'learning')):
-            h.e.values.update(aac_mg_cat='marriage', aac_mg_cursor='sort_' + key, aac_mg_sig='')
+            h.e.values.update(aac_mg_cat='filters', aac_mg_cursor='sort_' + key, aac_mg_sig='')
             self.assertIn('Ordenar por', h.speak())
             h.press('confirm')
             self.assertIn(('sort', i), self.log)
@@ -439,52 +436,160 @@ class MarriageTests(unittest.TestCase):
         h.press('confirm')
         self.assertIn(('reverse',), self.log)
 
-    def test_faith_culture_and_alliance_options_select_in_native_model(self):
+    def test_filters_are_one_row_each_and_open_on_enter(self):
         h = self.h
         h.claim()
-        self.assertIn('Filtros de matrimonio', h.speak('zoom_in'))
-        self.assertEqual(h.speak('_down'), 'Fe.')
+        h.settle()
+        self.assertIn('Ordenar y filtrar', h.speak('zoom_in'))
+        self.assertEqual(h.e.values['aac_mg_cat'], 'filters')
+        self.assertEqual(h.speak('_down'), '1 de 1 personas.')
+        self.assertIn('Invertir orden', h.speak('_down'))
+        for _ in range(5):
+            self.assertIn('Ordenar por', h.speak('_down'))
+        # Una fila por filtro, con su valor: sin recorrer las opciones de los demás.
+        self.assertEqual(h.speak('_down'), 'Fe: Todos.')
+        self.assertEqual(h.speak('_down'), 'Cultura: Todos.')
+        self.assertEqual(h.speak('_down'), 'Alianza militar: Todos.')
+        self.assertEqual(h.speak('_up'), 'Cultura: Todos.')
+        self.assertEqual(h.speak('_up'), 'Fe: Todos.')
+        h.press('confirm')
+        self.assertEqual(h.publish().speech, 'Fe: Todos. Opciones desplegadas.')
+        self.assertEqual(h.e.values['aac_mg_filter_open'], 'religion_filter')
         self.assertEqual(h.speak('_down'), 'Todos, seleccionado.')
         self.assertEqual(h.speak('_down'), 'Sí.')
         self.assertIn('Descripción de Sí', h.speak('_shift_v', IsShiftDown=True))
         h.press('confirm')
         self.assertEqual(self.filters['religion_filter'].current, 1)
-        self.assertEqual(h.announce(), 'Seleccionado: Sí.')
-        h.e.values.update(aac_mg_sig='', aac_mg_detail='')
-        self.assertEqual(h.speak(), 'Sí, seleccionado.')
-        for key in ('culture_filter', 'alliance_filter'):
-            h.e.values.update(aac_mg_cursor=f'filter_{key}/0/2', aac_mg_sig='')
-            h.e.values[f'aac_mg_filter_{key}_g'] = '0'
-            self.assertEqual(h.speak(), 'No.')
-            h.press('confirm')
-            self.assertEqual(self.filters[key].current, 2)
-            self.assertEqual(h.announce(), 'Seleccionado: No.')
+        self.assertEqual(h.announce(), 'Fe: Sí.')
+        self.assertEqual(h.e.values['aac_mg_filter_open'], '')
+        self.assertEqual(h.e.values['aac_mg_cursor'], 'filter_religion_filter/0')
+        self.assertIsNone(h.publish())
+        h.settle()
+        h.e.values['aac_mg_sig'] = ''
+        self.assertEqual(h.speak(), 'Fe: Sí.')
+        # Con el filtro plegado, Abajo pasa al siguiente filtro sin entrar en sus opciones.
+        self.assertEqual(h.speak('_down'), 'Cultura: Todos.')
         self.assertFalse(self.picked)
         self.assertNotIn(('propose',), self.log)
-        self.picked = True
+
+    def test_only_one_filter_is_open_and_enter_on_it_folds_it(self):
+        h = self.h
+        h.claim()
         h.settle()
-        self.assertEqual(h.e.values['aac_mg_cat'], 'marriage')
+        h.speak('zoom_in')
+        h.e.values.update(aac_mg_cursor='filter_culture_filter/0', aac_mg_sig='')
+        h.press('confirm')
+        self.assertEqual(h.e.values['aac_mg_filter_open'], 'culture_filter')
+        h.e.values.update(aac_mg_cursor='filter_alliance_filter/0', aac_mg_sig='')
+        h.press('confirm')
+        self.assertEqual(h.e.values['aac_mg_filter_open'], 'alliance_filter')
+        self.assertEqual(h.publish().speech, 'Alianza militar: Todos. Opciones desplegadas.')
+        h.press('confirm')
+        self.assertEqual(h.e.values['aac_mg_filter_open'], '')
+        self.assertEqual(h.publish().speech, 'Alianza militar: Todos. Plegado.')
+
+    def test_all_native_filters_are_listed_with_their_names(self):
+        self.assertEqual(len(mg.FILTER_KEYS), 15)
+        self.assertEqual(len(set(mg.FILTER_KEYS)), 15)
+        h = self.h
+        h.claim()
+        h.settle()
+        h.speak('zoom_in')
+        spoken = [h.speak('_down') for _ in range(2 + 6 + 15)]
+        self.assertEqual([line for line in spoken if line.endswith(': Todos.')],
+                         ['Fe: Todos.', 'Cultura: Todos.', 'Alianza militar: Todos.'] +
+                         [f'{key}: Todos.' for key in mg.FILTER_KEYS[3:]])
+
+    def test_home_and_end_jump_in_the_category_and_inside_open_options(self):
+        h = self.h
+        h.claim()
+        h.settle()
+        h.speak('zoom_in')
+        self.assertIn('Restablecer filtros', h.speak('_end'))
+        self.assertIn('Ordenar y filtrar candidatos', h.speak('_home'))
+        h.e.values.update(aac_mg_cursor='filter_culture_filter/0', aac_mg_sig='')
+        self.assertEqual(h.speak(), 'Cultura: Todos.')
+        self.assertIn('Restablecer filtros', h.speak('_end'))
+        h.e.values.update(aac_mg_cursor='filter_culture_filter/0', aac_mg_sig='')
+        h.speak()
+        self.assertIn('Ordenar y filtrar candidatos', h.speak('_home'))
+        # Con las opciones desplegadas saltan a la primera y a la última opción.
+        h.e.values.update(aac_mg_cursor='filter_culture_filter/0', aac_mg_sig='')
+        h.speak()
+        h.press('confirm')
+        h.publish()
+        self.assertEqual(h.speak('_down'), 'Todos, seleccionado.')
+        self.assertEqual(h.speak('_end'), 'No.')
+        self.assertEqual(h.speak('_home'), 'Todos, seleccionado.')
+        self.assertEqual(h.speak('_end'), 'No.')
+        self.assertFalse(self.picked)
+        self.assertEqual(self.log, [])
+
+    def test_x_resets_filters_from_any_element_and_announces_it(self):
+        h = self.h
+        for item in self.filters.values():
+            item.current = 2
+        h.claim()
+        h.settle()
+        h.speak('zoom_in')
+        for cursor in ('filter_heading', 'sort_martial', 'filter_culture_filter/0', 'filter_culture_filter/0/1'):
+            for item in self.filters.values():
+                item.current = 2
+            self.log.clear()
+            h.e.values.update(aac_mg_cursor=cursor, aac_mg_sig='', aac_mg_filter_culture_filter_g='0')
+            h.press('_x')
+            self.assertEqual(h.announce(), 'Filtros restablecidos.', cursor)
+            self.assertEqual(self.log, [('reset_filters',)])
+            self.assertTrue(all(item.current == 0 for item in self.filters.values()))
+        # Fuera de ordenar y filtrar, X no hace nada.
+        for item in self.filters.values():
+            item.current = 2
+        self.log.clear()
+        h.e.values.update(aac_mg_cat='marriage', aac_mg_cursor='prompt', aac_mg_sig='')
+        with self.assertRaises(AssertionError):   # ningún receptor habilitado
+            h.press('_x')
+        self.assertEqual(self.log, [])
+        self.assertTrue(all(item.current == 2 for item in self.filters.values()))
+
+    def test_announcement_in_the_mailbox_is_not_overwritten_by_the_next_row(self):
+        """Run 513afd25: X y Abajo 0,2 s después: «Filtros restablecidos» (revisión 206) se perdió."""
+        h = self.h
+        h.claim()
+        h.settle()
+        h.speak('zoom_in')
+        h.e.values.update(aac_mg_cursor='sort_martial', aac_mg_sig='')
+        h.press('_x')
+        announcer = next(b for b in h.hud.children if b.get('name') == 'aac_mg_announcer')
+        h.step(announcer)
+        pending = h.e.values[mg.SHEET.outbox]
+        self.assertIn('Filtros restablecidos', pending)
+        h.press('_down')
+        self.assertIsNone(h.publish())
+        self.assertEqual(h.e.values[mg.SHEET.outbox], pending)
+        h.e.values[mg.SHEET.outbox] = ''
+        h.step(announcer)
+        self.assertIn('Ordenar por', h.publish().speech)
 
     def test_reset_after_last_filter_uses_native_action_without_sending(self):
         h = self.h
         for item in self.filters.values():
             item.current = 2
         h.claim()
+        h.settle()
         h.speak('zoom_in')
-        h.e.values.update(aac_mg_cursor='filter_alliance_filter/0/2', aac_mg_sig='',
-                          aac_mg_filter_alliance_filter_g='0')
-        self.assertEqual(h.speak(), 'No, seleccionado.')
+        h.e.values.update(aac_mg_cursor='filter_claim_filter/0', aac_mg_sig='')
+        self.assertEqual(h.speak(), 'claim_filter: No.')
         self.assertIn('Restablecer filtros', h.speak('_down'))
         h.press('confirm')
-        self.assertEqual(h.announce(), 'Restableciendo filtros.')
+        self.assertEqual(h.announce(), 'Filtros restablecidos.')
         self.assertTrue(all(item.current == 0 for item in self.filters.values()))
         self.assertEqual(self.log, [('reset_filters',)])
         self.assertFalse(self.picked)
         self.assertFalse(self.info.IsMatrilineal)
         self.assertFalse(self.info.IsGrandWeddingPromise)
-        h.e.values.update(aac_mg_cursor='filter_religion_filter/0/0', aac_mg_sig='',
-                          aac_mg_filter_religion_filter_g='0')
-        self.assertEqual(h.speak(), 'Todos, seleccionado.')
+        h.settle()
+        h.e.values.update(aac_mg_cursor='filter_religion_filter/0', aac_mg_sig='')
+        self.assertEqual(h.speak(), 'Fe: Todos.')
 
     def test_alt_v_inspects_second_candidate_and_escape_restores_same_row(self):
         h = self.h

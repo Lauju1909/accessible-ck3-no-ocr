@@ -1,6 +1,7 @@
 """Reloj de campana: lectura viva y aviso posterior a OnPause, sin mover foco."""
 from __future__ import annotations
 
+import campaign_sheets
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import get, set_value, join, boolean
 
@@ -124,7 +125,9 @@ def adapt(source: str, shortcuts: str, session: str) -> str:
             sounds = '\n'.join(f'{p.key} = "{p.value}"' for p in block.properties
                                if p.key in ('oversound', 'clicksound'))
             # Mayús+Z es la consulta del reloj y Alt+Z el resumen de campaña: Z nativa cede.
-            enabled = f'Not(And({ACTIVE}, Or({MODIFIERS}, {ALT_ONLY})))' if kind == 'speed_down' else "'(bool)yes'"
+            # 0.6.10: X es de la hoja (restablecer filtros) mientras una de ordenar y filtrar está visible.
+            enabled = (f'Not(And({ACTIVE}, Or({MODIFIERS}, {ALT_ONLY})))' if kind == 'speed_down'
+                       else f'Not({campaign_sheets.filter_keys_gate()})')
             edits.append((block.closing + 1, block.closing + 1, f'''
                 {block.kind} = {{ name = aac_native_{marker}_{index} size = {{ 0 0 }}
                     shortcut = {shortcut_name} enabled = "[{enabled}]"

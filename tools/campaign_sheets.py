@@ -493,6 +493,15 @@ any_opened = REGISTRY.any_opened
 parents = REGISTRY.parents
 outboxes = REGISTRY.outboxes
 
+# 0.6.10: (hoja, categoría) con Inicio, Fin y X (restablecer filtros). Con una de ellas visible se ceden los receptores nativos de
+# Inicio (go_to_capital) y de X (subir la velocidad): no deben actuar a la vez que la hoja. Una prueba comprueba la lista.
+FILTER_VIEWS = (('marriage', 'filters'), ('title_election', 'filters'), ('character', 'court_sort'), ('court', 'courtiers_sort'))
+
+
+def filter_keys_gate() -> str:
+    return any_of([f"And(GetVariableSystem.HasValue('aac_campaign_focus', '{focus}'), "
+                   f"GetVariableSystem.HasValue('{spec(focus).prefix}cat', '{category}'))" for focus, category in FILTER_VIEWS])
+
 
 # Sonda de ventanas (0.3.5, diagnóstico): escribe en debug.log qué clases de ventana
 # declara el juego (centro, derecha, izquierda…) y qué hojas están abiertas cuando algo

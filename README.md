@@ -1,3 +1,7 @@
+## 0.6.10: ordenar y filtrar de matrimonio
+
+En Concertar matrimonio, Av Pág abre «Ordenar y filtrar» con la ordenación por habilidades y los 15 filtros del juego. Cada filtro se lee en una línea con su valor («Cultura: francesa»); Intro despliega sus opciones y elegir una vuelve al filtro y lo anuncia. Inicio y Fin saltan al primer y último elemento (o opción) y X restablece los filtros y lo anuncia, sin subir la velocidad del juego. Lo mismo en la elección de heredero y en los cortesanos de F1 y la Corte.
+
 ## 0.6.9: lecciones del tutorial y consejos reactivos
 
 Las alertas «?» de la barra superior (consejos reactivos) se leían como claves sin resolver; ahora en Pistas, Alertas, dicen «Consejo: Títeres». La **lección** que abren (ventana «Ritos, fes y religiones (1/5)») tiene hoja: al aparecer o cambiar de paso se avisa («Lección: título (1/5). Control Mayús T para leerla»), **Ctrl+Mayús+T** la lee en el orden de la ventana (título, Leer más tarde, texto, instrucción, Atrás, Repetir, Omitir, Siguiente) y Escape devuelve el foco. Intro actúa sobre los botones; **Omitir lección con Ctrl+Intro**; Mayús+V da el tooltip de la X. No toma el foco: puedes seguir jugando con ella abierta. Intro sobre un consejo en Alertas enfoca la lección. Probado: alertas, lectura de la lección y Escape; pendiente: Siguiente, Omitir, Atrás, Repetir y Ctrl+Mayús+T. Ver [lecciones-0.6.9.md](docs/lecciones-0.6.9.md).

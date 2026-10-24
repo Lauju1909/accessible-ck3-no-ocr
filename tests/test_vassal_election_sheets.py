@@ -196,14 +196,25 @@ class ElectionTests(unittest.TestCase):
         self.assertIn('Candidatos: 1', h.speak('zoom_in'))
         self.assertIn('Filtros de candidatos', h.speak('zoom_in'))
         self.assertEqual(h.e.values['aac_te_cat'], 'filters')
-        self.assertIn('Alcance', h.speak('_down'))
+        h.settle()
+        # 0.6.10: una fila por filtro con su valor; Intro despliega sus opciones y elegir una pliega y vuelve a la fila.
+        self.assertEqual(h.speak('_down'), 'Alcance: Todos.')
+        self.assertEqual(h.speak('_down'), 'Gobernantes: Todos.')
+        self.assertEqual(h.speak('_up'), 'Alcance: Todos.')
+        h.press('confirm')
+        self.assertEqual(h.publish().speech, 'Alcance: Todos. Opciones desplegadas.')
         self.assertEqual(h.speak('_down'), 'Todos, seleccionado.')
         self.assertIn('Descripción de Todos', h.speak('_shift_v', IsShiftDown=True))
         self.assertEqual(h.speak('_down'), 'Solo gobernantes.')
-        self.assertIn('Gobernantes', h.speak('_down'))
-        self.assertEqual(h.speak('_up'), 'Solo gobernantes.')
-        self.assertEqual(h.speak('_up'), 'Todos, seleccionado.')
-        self.assertIn('Alcance', h.speak('_up'))
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Alcance: Solo gobernantes.')
+        self.assertEqual(h.e.values['aac_te_cursor'], 'filter_range_filter/0')
+        self.assertEqual(h.e.values['aac_te_filter_open'], '')
+        h.settle()
+        self.assertIsNone(h.publish())  # el aviso ya lo dijo: la fila no se repite
+        h.e.values['aac_te_sig'] = ''
+        self.assertEqual(h.speak(), 'Alcance: Solo gobernantes.')
+        self.assertEqual(h.speak('_down'), 'Gobernantes: Todos.')
 
 
 class ContractLevelTests(unittest.TestCase):

@@ -99,9 +99,9 @@ CATEGORIES = (
     ), tab='candidates'),
     Category('filters', "'Filtros de candidatos'", (
         Scalar('filter_heading', "'Filtros de candidatos. Intro: seleccionar una opción.'"),
-        *controls.filters(CANDIDATES, FILTER_KEYS),
+        *controls.filters(CANDIDATES, FILTER_KEYS, SPEC.prefix),
         controls.reset_filters(CANDIDATES),
-    ), tab='candidates'),
+    ), tab='candidates', edges=True, reset=controls.reset_key(CANDIDATES)),
     Category('electors', "'Electores'", (
         Scalar('elector_count', join(["'Electores: '", num(f'GetDataModelSize({ELECTORS}.GetList)')])),
         Scalar('building_electors', "'Cargando electores.'", f'{ELECTORS}.IsBuildingList'),
@@ -114,7 +114,7 @@ SHEET = Sheet(
     categories=CATEGORIES, tabs=(Tab('candidates', SHOW_CANDIDATES, "'Candidatos'"),
                                  Tab('electors', SHOW_ELECTORS, "'Electores'")), fixed_count=1,
     notices=('', 'open', 'category', 'tab', 'native', 'nativekey'), shared_keys=('tab_1', 'tab_2'))
-VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET),)
+VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET), controls.open_variable(SPEC.prefix))
 MARKERS = (f'onclick = "[{W}.Close]"', f'datacontext = "[{CANDIDATES}]"',
            f'datacontext = "[{ELECTORS}]"', 'on_finish = "[Title.OnPlayerNominatesSuccessor(Character.Self)]"')
 

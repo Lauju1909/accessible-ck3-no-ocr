@@ -215,7 +215,8 @@ class NestedRows(Custom):
                  notice: str | None = None, numbered: bool = True, actions: tuple[RowAction, ...] = (),
                  ctrl: tuple[Act, ...] = (), child_ctrl: tuple[Act, ...] = (),
                  child_variants: tuple[Variant, ...] = (), available: str = YES,
-                 inspect: tuple[str, ...] | None = None, unfolded: 'str | Callable[[Sheet], str]' = '') -> None:
+                 inspect: tuple[str, ...] | None = None, unfolded: 'str | Callable[[Sheet], str]' = '',
+                 current: tuple[str, str] | None = None) -> None:
         if '/' in key or ':' in key:
             raise ValueError('Clave de lista con separadores.')
         if sum(map(bool, (toggle, action, person))) > 1 or (child_action and child_person):
@@ -240,7 +241,11 @@ class NestedRows(Custom):
         self.unfolded = unfolded
         if child_variants and (child_action or child_person or child_text != "''"):
             raise ValueError('Variantes de hijo junto a un hijo único.')
-        self.toggled_text = toggled_text or TOGGLED_STATE.format(expanded or YES)
+        # 0.6.10: valor actual de la lista como parte del texto del padre («Cultura: francesa»). (condición, texto) se
+        # evalúan en el contexto de cada hijo: un espejo oculto copia el texto del hijo que cumple la condición a una
+        # variable, y el padre la lee sin recorrer sus hijos. Así los filtros se recorren en una fila cada uno.
+        self.current = current
+        self.toggled_text = toggled_text or (None if current else TOGGLED_STATE.format(expanded or YES))
         self.uses_toggle = toggle is not None
 
     @property
@@ -262,7 +267,8 @@ class NestedRows(Custom):
         return q(self.key + '/last')
 
     def variables(self, sheet: 'Sheet') -> tuple[str, ...]:
-        return (sheet.v(self.key + '_g'), sheet.v('nest_from'))
+        mirror = (sheet.v(self.key + '_cur'),) if self.current else ()
+        return (sheet.v(self.key + '_g'), sheet.v('nest_from'), *mirror)
 
     def widgets(self, s: 'Sheet', session: str) -> str:
         key, quiet = self.key, s.quiet()
@@ -337,8 +343,23 @@ class NestedRows(Custom):
         if self.actions:
             first_inside = marked(here, 0, 'f')
             last_child = f'Select_CString({has_children}, {last_child}, {marked(here, len(self.actions) - 1, "b")})'
-        text = f'Select_CString({s.has("toggled", "yes")}, {self.toggled_text}, {self.text})' if self.toggle else self.text
-        parent = (
+        base, toggled_text, mirror = self.text, self.toggled_text, ''
+        if self.current:
+            condition, value = self.current
+            var = s.v(key + '_cur')
+            base = join([self.text, "': '", f"Select_CString(EqualTo_string({get(var)}, ''), 'sin valor', {get(var)})"])
+            toggled_text = join([base, "'. '", f"Select_CString({self.expanded or YES}, 'Opciones desplegadas', 'Plegado')"])
+            # El espejo cuelga del padre (siempre creado con la hoja), no de «unfolded»: el valor debe estar al enfocarlo.
+            mirror = f'''widget = {{ name = {s.p}{key}_mirror size = {{ 1 1 }} alwaystransparent = yes
+                datamodel = "[{self.children}]"
+                item = {{ widget = {{ size = {{ 1 1 }} alwaystransparent = yes
+                    state = {{ name = {s.p}{key}_mir trigger_on_create = yes trigger_when = "[{condition}]" duration = 0.01
+                        {set_value(var, f"Select_CString({condition}, {value}, {get(var)})")}
+                    }}
+                }} }}
+            }}'''
+        text = f'Select_CString({s.has("toggled", "yes")}, {toggled_text}, {base})' if self.toggle else base
+        parent = mirror + (
             s.button(f'{s.p}{key}_up', '_up', nav(focused),
                      [(origin, here), (cursor, f'Select_CString({first_row}, {previous}, {s.before(self, here)})'), *quiet]) +
             s.button(f'{s.p}{key}_down', '_down', nav(focused),
@@ -357,6 +378,9 @@ class NestedRows(Custom):
             s.ctrl_buttons(f'{s.p}{key}_ctrl', focused, self.ctrl) +
             (s.inspect_widgets(f'{s.p}{key}_inspect', focused, self.inspect) if self.inspect is not None else '') +
             s.publisher(session, f'{s.p}{key}_publish', focused, kind, text, self.detail, *ordinal(self.model)))
+
+        if category.edges:
+            parent += s.edge_buttons(f'{s.p}{key}', nav(focused), category, [(origin, "''")])
 
         # --- acciones fijas del padre desplegado (INDEX sigue siendo el padre) ---
         fixed = ''
@@ -433,6 +457,12 @@ class NestedRows(Custom):
                          s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl) +
                          s.publisher(session, f'{s.p}{key}_child_publish', cfocused, kind, self.child_text, self.child_detail,
                                      *ordinal(self.children)))
+        if category.edges:
+            # Dentro de las opciones, Inicio y Fin saltan a la primera y a la última, no al borde de la categoría.
+            last = join([base, q('/'), f'IntToString(Subtract_int32({size(self.children)}, {ONE}))', q('/b')])
+            children += (s.button(f'{s.p}{key}_child_home', '_home', nav(cfocused),
+                                  [(origin, child), (cursor, f"Concatenate({base}, '/0/f')"), *quiet]) +
+                         s.button(f'{s.p}{key}_child_end', '_end', nav(cfocused), [(origin, child), (cursor, last), *quiet]))
         if self.inspect is not None:
             children += s.inspect_widgets(f'{s.p}{key}_child_inspect', cfocused, self.inspect)
         if self.child_context:
@@ -509,6 +539,11 @@ class Category:
     available: str = YES
     empty: str = "'Ninguno.'"
     tab: str | None = None
+    # 0.6.10: Inicio y Fin saltan al primer y último elemento de la categoría (dentro de las opciones desplegadas de un
+    # filtro, a la primera y la última opción). «reset» = (datacontext de la lista, acción): X la ejecuta con la categoría
+    # visible. Las teclas nativas de Inicio y X se ceden con campaign_sheets.filter_keys_gate.
+    edges: bool = False
+    reset: tuple[str, Act] | None = None
 
 
 @dataclass(frozen=True)
@@ -659,7 +694,7 @@ class Sheet:
 
     @property
     def acts(self) -> tuple[Act, ...]:
-        found = list(self.confirm)
+        found = list(self.confirm) + [c.reset[1] for c in self.categories if c.reset]
         for s in self.segments:
             if isinstance(s, NestedRows):
                 found += s.acts
@@ -689,7 +724,7 @@ class Sheet:
         if self.yields and self.NATIVE_IN_WINDOW:
             names += (self.v('native'), self.v('native_go'))
         if self.announces:
-            names += (self.v('said'), self.v('said_go'))
+            names += (self.v('said'), self.v('said_go'), self.v('said_hold'))
         if self.pause and not self.submenu:
             names += (self.v('sub'), self.v('back'))
         if self.menu:
@@ -833,6 +868,36 @@ class Sheet:
         {statements} {extra}
     }}'''
 
+    def category_last(self, category: Category) -> str:
+        return chain([(self.present(x), self.last_entry(x)) for x in reversed(category.segments)], f"'empty:{category.key}'")
+
+    def edge_buttons(self, name: str, enabled: str, category: Category, extra: list[tuple[str, str]] = ()) -> str:
+        """Inicio y Fin: primer y último elemento de la categoría (0.6.10)."""
+        moves = [*extra, *self.quiet()]
+        return (self.button(f'{name}_home', '_home', enabled, [(self.v('cursor'), self.category_first(category)), *moves]) +
+                self.button(f'{name}_end', '_end', enabled, [(self.v('cursor'), self.category_last(category)), *moves]))
+
+    def category_keys(self) -> str:
+        """Inicio, Fin y X (restablecer) de las categorías que los declaran."""
+        result = ''
+        for c in self.categories:
+            if c.edges:
+                enabled = f'And({self.keys_live}, And({PLAIN}, And({self.cat_is(c)}, {self._scalar_cursor()})))'
+                result += self.edge_buttons(f'{self.p}{c.key}', enabled, c)
+            if c.reset:
+                model, act = c.reset
+                after = '\n'.join((set_value(self.v('detail'), "''", 'onclick'),
+                                   set_value(self.v('sig'), self.signature(), 'onclick'),
+                                   set_value(self.v('said'), act.said, 'onclick')))
+                result += f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{model}]"
+        button = {{ name = {self.p}{c.key}_reset size = {{ 1 1 }} alpha = 0
+            shortcut = _x enabled = "[And({self.keys_live}, And({PLAIN}, And({self.cat_is(c)}, {act.enabled})))]"
+            {after}
+            onclick = "[{act.action}]"
+        }}
+    }}'''
+        return result
+
     def quiet(self) -> list[tuple[str, str]]:
         """Cambios que acompañan a un movimiento del cursor dentro de la categoría."""
         result = [(self.v('notice'), "''"), (self.v('detail'), "''"), (self.v('sig'), "''")]
@@ -886,8 +951,10 @@ class Sheet:
         # Mismo límite que los eventos (r{1,4096}); el centinela se guarda una vez al tomar el foco.
         rollover = f"EqualTo_string({get('aac_revision')}, {self.g('rollover')})"
         publish = f"GetVariableSystem.HasValue('{self.v('publish')}', 'yes')"
+        # 0.6.10 (run 513afd25): un aviso sin enviar en el buzón no se pisa; ver announcer.
+        hold = f"Not(GetVariableSystem.HasValue('{self.v('said_hold')}', 'yes'))" if self.announces else YES
         statements = '\n'.join((
-            set_value(self.v('publish'), f"Select_CString(And({condition}, Not(EqualTo_string({self.g('sig')}, {signature}))), 'yes', '')"),
+            set_value(self.v('publish'), f"Select_CString(And({condition}, And({hold}, Not(EqualTo_string({self.g('sig')}, {signature})))), 'yes', '')"),
             set_value('aac_generation', f"Select_CString(And({publish}, {rollover}), Concatenate({get('aac_generation')}, 'g'), {get('aac_generation')})"),
             set_value('aac_revision', f"Select_CString({publish}, Select_CString({rollover}, 'r', Concatenate({get('aac_revision')}, 'r')), {get('aac_revision')})"),
             set_value(self.v('sig'), f"Select_CString({publish}, {signature}, {self.g('sig')})"),
@@ -1132,7 +1199,8 @@ class Sheet:
                 ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                 ('aac_campaign_focus', f"'{self.focus_value}'"), ('aac_window', f"'{self.window}'"),
                 ('aac_stack', f"'campaign>{self.window}'"), (self.v('alive'), "'yes'"), (self.v('missing'), "''"),
-                (self.v('sig'), "''"), (self.v('rollover'), ROLLOVER)]
+                (self.v('sig'), "''"), (self.v('rollover'), ROLLOVER),
+                *(((self.v('said_hold'), "''"),) if self.announces else ())]
 
     def release_changes(self) -> list[tuple[str, str]]:
         """Devolución del foco a Campaña desde el HUD; <prefijo>char vacío hace nueva la próxima apertura.
@@ -1207,7 +1275,11 @@ class Sheet:
             set_value('aac_generation', f"Select_CString(And({go}, {rollover}), Concatenate({get('aac_generation')}, 'g'), {get('aac_generation')})"),
             set_value('aac_revision', f"Select_CString({go}, Select_CString({rollover}, 'r', Concatenate({get('aac_revision')}, 'r')), {get('aac_revision')})"),
             set_value(self.outbox, f"Select_CString({go}, {wire}, {get(self.outbox)})"),
-            set_value(self.v('said'), f"Select_CString({go}, '', {said})")))
+            set_value(self.v('said'), f"Select_CString({go}, '', {said})"),
+            # 0.6.10 (run 513afd25): el productor del elemento enfocado pisaba el aviso aún sin enviar («Filtros restablecidos»
+            # con Abajo 0,2 s después; la revisión 206 se perdió). Mientras el aviso está en el buzón, los productores esperan.
+            set_value(self.v('said_hold'), f"Select_CString({go}, 'yes', Select_CString(EqualTo_string({get(self.outbox)}, ''), '', "
+                                           f"{self.g('said_hold')}))")))
         return f'''widget = {{ name = {self.p}announcer size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         {tick(self.p + 'announcer', statements)}
@@ -1293,6 +1365,7 @@ class Sheet:
                         [(self.v('notice'), "''"), (self.v('detail'), "'yes'"), (self.v('sig'), "''")]) +
             self.confirm_buttons() +
             self.menu_button() +
+            self.category_keys() +
             self.extra_keys())
         if self.yields and self.NATIVE_IN_WINDOW:
             worker += self.native_widgets()

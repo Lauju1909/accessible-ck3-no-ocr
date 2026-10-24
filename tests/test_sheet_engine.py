@@ -72,6 +72,18 @@ def sheet(**options) -> Sheet:
     return Sheet(**values)
 
 
+class FilterViewTests(unittest.TestCase):
+    def test_every_sheet_with_edges_or_reset_is_listed_in_filter_views(self):
+        """0.6.10: la cesión de Inicio y X a la hoja depende de esta lista."""
+        found = set()
+        for spec in campaign_sheets.SHEETS:
+            for category in spec.load().SHEET.categories:
+                if category.edges or category.reset:
+                    self.assertTrue(category.edges and category.reset, category.key)
+                    found.add((spec.focus, category.key))
+        self.assertEqual(found, set(campaign_sheets.FILTER_VIEWS))
+
+
 class NestedSheetTests(unittest.TestCase):
     def setUp(self):
         self.log, self.opened = [], []

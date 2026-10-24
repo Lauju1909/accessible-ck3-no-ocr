@@ -123,6 +123,11 @@ class SheetHarness:
     def settle(self) -> None:
         """Un pulso del observador, del ciclo de 0,2 s y de las marcas pendientes."""
         p = self.sheet.p
+        # 0.6.10: los espejos del valor de una lista (filtros) copian la opción seleccionada a su variable.
+        for block, context in self.live():
+            for state in block.children:
+                if state.kind == 'state' and (state.get('name') or '').endswith('_mir'):
+                    self.execute(state, **context)
         for name in (self.sheet.root_widget, p + 'work', p + 'native', p + 'mine'):
             for block, context in self.named(name):
                 self.step(block, context)
@@ -189,6 +194,7 @@ class SheetHarness:
         if not wire or wire == before:
             return None
         self.e.values[self.sheet.outbox] = ''
+        self.step(announcer)   # el emisor vació el buzón: el aviso suelta a los productores (said_hold)
         return self.decode(wire).speech
 
     def speak(self, shortcut: str | None = None, **modifiers):

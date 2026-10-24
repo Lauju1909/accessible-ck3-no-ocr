@@ -30,6 +30,7 @@ from pathlib import Path
 import pickle
 import re
 
+import campaign_sheets
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import boolean, get, join, set_value
 
@@ -627,7 +628,7 @@ def adapt_hud(source: str, session: str) -> str:
     native = [b for b in tree.descendants() if any(p.key == 'shortcut' and p.value.strip('"') == 'go_to_capital' for p in b.properties)]
     if len(native) != 1 or native[0].get('enabled') is not None:
         raise ValueError('Receptor nativo de go_to_capital no reconocido.')
-    ceded = [(p.start, p.start, f'enabled = "[Not(And({ACTIVE}, {READING}))]"\n\t\t\t\t')
+    ceded = [(p.start, p.start, f'enabled = "[Not(Or(And({ACTIVE}, {READING}), {campaign_sheets.filter_keys_gate()}))]"\n\t\t\t\t')
              for p in native[0].properties if p.key == 'shortcut']
     return apply_edits(source, ceded + [(root.closing, root.closing, '\n' + hud_widgets(session))])
 

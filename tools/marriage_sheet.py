@@ -18,7 +18,6 @@ interacción genérica.
 """
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 
 import campaign_sheets
@@ -47,7 +46,11 @@ LABEL = "Localize('send_marriage_proposal_button_name')"
 LIST = f'{M}.GetCharacterList'
 CHOOSING = f'Not({PICKED})'
 BUILDING = f'{LIST}.IsBuildingList'
-FILTER_KEYS = ('religion_filter', 'culture_filter', 'alliance_filter')
+# 0.6.10: todos los filtros de la ventana (interaction_marriage.gui), primero los más usados para elegir pareja.
+COUNT = join([num(size(f'{LIST}.GetList')), "' de '", num(f'{LIST}.GetTotalNumber'), "' personas'"])
+FILTER_KEYS = ('religion_filter', 'culture_filter', 'alliance_filter', 'age_filter', 'age_diff_filter', 'adult_filter',
+               'fertility_filter', 'health_filter', 'trait_filter', 'sexuality_filter', 'gender_filter', 'prestige_filter',
+               'ruler_filter', 'dynasty_filter', 'claim_filter')
 
 
 def opinion(character: str) -> str:
@@ -209,12 +212,9 @@ CATEGORIES = (
                enabled=f'{INFO}.IsGrandWeddingPromiseValid', reason=f'{INFO}.GetGrandWeddingPromiseDesc',
                detail=f'{INFO}.GetGrandWeddingPromiseDesc'),
         PROMPT,
-        # Barra de ordenación de la captura: invertir y cinco habilidades, antes de la lista.
-        *(replace(row, available=CHOOSING) for row in controls.sorting(LIST)),
         Scalar('loading', "'Cargando candidatos.'", f'And({CHOOSING}, {BUILDING})'),
         CANDIDATES,
-        Scalar('candidate_count', join([num(size(f'{LIST}.GetList')), "' de '", num(f'{LIST}.GetTotalNumber'), "' personas'" ]),
-               f'And({CHOOSING}, Not({BUILDING}))'),
+        Scalar('candidate_count', COUNT, f'And({CHOOSING}, Not({BUILDING}))'),
         Scalar('info', f'{INFO}.GetMarriageOrBetrothal', PICKED),
         # vbox_marriage_interaction_marriage_details, en el orden de la ventana.
         child('children_house', f'{OFFER}.GetChildrensHouse', f'And({NO_MATRILINEAL}, {DIFFERENT_SEX})'),
@@ -241,11 +241,13 @@ CATEGORIES = (
         parts.cost(),
         parts.send(LABEL, PICKED),
     ), empty="Localize('NO_CHARACTERS_TO_SELECT')"),
-    Category('filters', "'Filtros de matrimonio'", (
-        Scalar('filter_heading', "'Filtros de matrimonio. Intro: seleccionar una opción.'"),
-        *controls.filters(LIST, FILTER_KEYS),
+    Category('filters', "'Ordenar y filtrar'", (
+        Scalar('filter_heading', "'Ordenar y filtrar candidatos. Intro en un filtro: ver sus opciones. Inicio y Fin saltan. X restablece.'"),
+        Scalar('filter_count', f"Select_CString({BUILDING}, 'Cargando candidatos.', {COUNT})"),
+        *controls.sorting(LIST),
+        *controls.filters(LIST, FILTER_KEYS, SPEC.prefix),
         controls.reset_filters(LIST),
-    ), available=CHOOSING),
+    ), available=CHOOSING, edges=True, reset=controls.reset_key(LIST)),
 )
 PICKED_JUMP = (f"Select_CString({PICKED}, 'elegido', 'eligiendo')", "'heading'", "'marriage'")
 SHEET = Sheet(
@@ -253,7 +255,7 @@ SHEET = Sheet(
     identity=join([f'{W}.GetSendName', "'/'", f'UIntToString({W}.GetRecipient.GetID)']),
     categories=CATEGORIES, tabs=(), fixed_count=len(CATEGORIES), notices=NOTICES, confirm=(parts.send_act(f'{M}.Send'),),
     jumps=(PICKED_JUMP,), confirm_ready=(PICKED, "'Elige antes con quién.'"))
-VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET), 'aac_mg_inspecting', *list_text.names(TRAIT_PREFIX, TRAIT_COLUMNS),
+VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET), 'aac_mg_inspecting', controls.open_variable(SPEC.prefix), *list_text.names(TRAIT_PREFIX, TRAIT_COLUMNS),
                                  *list_text.names(ALLY_PREFIX, ALLY_COLUMNS))
 MARKERS = ('datacontext = "[MarriageInteractionWindow.GetBaseWindow]"',
            'datacontext = "[MatchmakerInteractionWindow.GetCharacterInteractionConfirmationWindow]"',
@@ -275,7 +277,8 @@ def adapt_window(source: str, session: str) -> str:
     for state in tree.descendants():
         if state.kind == 'state' and state.get('name') in ('_show', '_hide'):
             extra.append((state.closing, state.closing,
-                          '\n on_start = "[GetVariableSystem.Set(\'aac_mg_inspecting\', \'\')]"\n'))
+                          '\n on_start = "[GetVariableSystem.Set(\'aac_mg_inspecting\', \'\')]"\n'
+                          f' on_start = "[GetVariableSystem.Set(\'{controls.open_variable(SPEC.prefix)}\', \'\')]"\n'))
     return main_tab_sheet.adapt_beating(source, SHEET, ROOT, MARKERS, session, extra)
 
 
