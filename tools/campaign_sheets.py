@@ -303,6 +303,24 @@ SHEETS = (
     SheetSpec('diarchy', 'diarchy_sheet', 'aac_dy_', 'AACDC1', 'aac_diarchy_outbox',
               "GetVariableSystem.HasValue('aac_dy_open', 'yes')", 'dialog', 'diarchy_sheet', 'diarchy_sheet',
               'native-diarchy-window/', yields=True, side='any'),
+    # 0.6.17: cultura y fe (Intro sobre «Cultura» y «Fe» en F1, la vista de condado o el ledger). Ventanas de barra lateral
+    # izquierda (Window_Size_Sidebar) que el juego abre encima de F1 y de la vista de condado; clase de ventana y modo sin
+    # comprobar (la sonda AACZ1 lo dirá). Van tras el título y la diarquía: desde la fe se abre la vista de un título.
+    SheetSpec('culture', 'culture_sheet', 'aac_cu_', 'AACCU1', 'aac_culture_outbox',
+              "GetVariableSystem.HasValue('aac_cu_open', 'yes')", 'dialog', 'culture_sheet', 'culture_sheet',
+              'native-culture-window/', yields=True, side='any'),
+    # 0.6.18: divergir de la cultura (se abre desde la vista de cultura, que se cierra). Ventana central de 1220x950: clases y modo
+    # declarados desde el principio (lección de 0.4.1); la sonda AACZ1 dirá cuáles activa.
+    SheetSpec('diverge_culture', 'diverge_culture_sheet', 'aac_dv_', 'AACDV1', 'aac_diverge_culture_outbox',
+              "GetVariableSystem.HasValue('aac_dv_open', 'yes')", 'dialog', 'diverge_culture_sheet', 'diverge_culture_sheet',
+              'native-diverge-culture-window/', yields=True, side='any', gui_mode=True, classes=DECLARABLE),
+    # 0.6.18: crear, modificar o reformar un rito (se abre desde Acciones de la vista de fe, que sigue debajo: va antes que ella).
+    SheetSpec('rite_creation', 'rite_creation_sheet', 'aac_rc_', 'AACRC1', 'aac_rite_creation_outbox',
+              "GetVariableSystem.HasValue('aac_rc_open', 'yes')", 'dialog', 'rite_creation_sheet', 'rite_creation_sheet',
+              'native-rite-creation-window/', yields=True, side='any', gui_mode=True, classes=DECLARABLE),
+    SheetSpec('faith', 'faith_sheet', 'aac_fh_', 'AACFH1', 'aac_faith_outbox',
+              "GetVariableSystem.HasValue('aac_fh_open', 'yes')", 'dialog', 'faith_sheet', 'faith_sheet',
+              'native-faith-window/', yields=True, side='any'),
     SheetSpec('domicile', 'domicile_sheet', 'aac_dm_', 'AACDM1', 'aac_domicile_outbox',
               "GetVariableSystem.HasValue('aac_dm_open', 'yes')", 'dialog', 'domicile_sheet',
               'domicile_sheet', 'native-domicile-window/', yields=True, side='any', classes=DECLARABLE, gui_mode=True),

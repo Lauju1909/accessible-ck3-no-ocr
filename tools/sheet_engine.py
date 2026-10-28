@@ -617,7 +617,9 @@ class Sheet:
                  confirm: tuple[Act, ...] = (), ceded: tuple[str | tuple[str, str, str], ...] = (),
                  jumps: tuple[tuple[str, ...], ...] = (), confirm_ready: tuple[str, str] | None = None,
                  menu: str | None = None, pause: bool = False, submenu: str | None = None,
-                 typing: str | None = None) -> None:
+                 typing: str | None = None, section_edges: bool = False) -> None:
+        # 0.6.18: Ctrl+Inicio y Ctrl+Fin saltan al primer y último elemento de la categoría actual (F1, cultura, fe…).
+        self.section_edges = section_edges
         self.yields = yields            # cede ante ventanas nativas sin lectura (campaign_sheets)
         # 0.3.8: Mayús+Intro abre el menú de interacciones de la persona enfocada; fuera de una
         # persona, el de este personaje (F1: el mostrado). Decisión del jugador del 12 de octubre.
@@ -1391,6 +1393,7 @@ class Sheet:
             self.button(f'{self.p}detail', '_shift_v', f'And({self.keys_live}, {SHIFT_ONLY})',
                         [(self.v('notice'), "''"), (self.v('detail'), "'yes'"), (self.v('sig'), "''")]) +
             self.confirm_buttons() +
+            self.section_edge_buttons() +
             self.menu_button() +
             self.category_keys() +
             self.extra_keys())
@@ -1402,6 +1405,17 @@ class Sheet:
         {keys}
         {self.segment_widgets(session)}
     }}'''
+
+    def section_edge_buttons(self) -> str:
+        """Ctrl+Inicio y Ctrl+Fin: primer y último elemento de la categoría del cursor, con cualquier cursor."""
+        if not self.section_edges:
+            return ''
+        cursor = self.v('cursor')
+        first = chain([(self.cat_is(c), self.category_first(c)) for c in self.categories], self.g('cursor'))
+        last = chain([(self.cat_is(c), self.category_last(c)) for c in self.categories], self.g('cursor'))
+        enabled = f'And({self.keys_live}, {CTRL_ONLY})'
+        return (self.button(f'{self.p}section_start', '_ctrl_home', enabled, [(cursor, first), *self.quiet()]) +
+                self.button(f'{self.p}section_end', '_ctrl_end', enabled, [(cursor, last), *self.quiet()]))
 
     @property
     def keys_live(self) -> str:

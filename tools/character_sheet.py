@@ -281,6 +281,8 @@ CULTURE_DETAIL = join([
     "'. Idioma: '", f'{W}.GetCulture.GetLanguage.GetNameNoTooltip', "'. Tradición marcial: '",
     f'{W}.GetCulture.GetMartial.GetNameNoTooltip', "'. Personajes de esta cultura: '", num(f'{W}.GetCulture.GetNumberOfCharacters'),
     "'.'"])
+OPEN_FAITH = Act("OpenGameViewData('faith', Rite.Self)", reread=False)
+OPEN_CULTURE = Act("OpenGameViewData('culture_window', Culture.GetID)", reread=False)
 FIXED = (
     Category('identity', "'Identidad'", (
         # El jugador pidió nombre y edad juntos al abrir: «Rey Haraldr IV «Hardrada» de Noruega. 51 años».
@@ -342,8 +344,12 @@ FIXED = (
              'SkillItem.GetSkillBreakdownTooltip'),
         Scalar('prowess', labelled('Destreza', num(f'{W}.GetProwess')), detail=f'{W}.GetProwessBreakdown'),
         Scalar('dread', labelled('Temor', fixed(f'{W}.GetDread')), f'{W}.HasLandedTitles', f'{W}.GetDreadBreakdown'),
-        Scalar('faith', labelled('Fe', f'{W}.GetRite.GetAdjectiveNoTooltip'), detail=FAITH_DETAIL),
-        Scalar('culture', labelled('Cultura', f'{W}.GetCulture.GetNameNoTooltip'), detail=CULTURE_DETAIL),
+        # 0.6.17: Intro abre la vista del rito y la de la cultura (el clic nativo de sus botones, con su datacontext), que tienen
+        # hoja propia (faith_sheet, culture_sheet); la fila lo dice como Casa y Dinastía.
+        Scalar('faith', join([labelled('Fe', f'{W}.GetRite.GetAdjectiveNoTooltip'), "'. Intro para abrir'"]), detail=FAITH_DETAIL,
+               context=f'{W}.GetRite', action=OPEN_FAITH),
+        Scalar('culture', join([labelled('Cultura', f'{W}.GetCulture.GetNameNoTooltip'), "'. Intro para abrir'"]), detail=CULTURE_DETAIL,
+               context=f'{W}.GetCulture', action=OPEN_CULTURE),
     )),
     Category('persons', "'Personas clave'", PERSONS, empty="'Sin personas clave.'"),
     Category('realm', "'Señorío y recursos'", (
@@ -488,7 +494,7 @@ SHEET = CharacterSheet(
     # Retroceso es del botón nativo button_back con historial; la hoja solo avisa sin él.
     fixed_count=len(FIXED), notices=NOTICES, shared_keys=('go_back_2',),
     # 0.3.8: Mayús+Intro abre el menú de interacciones del personaje mostrado (o de la persona enfocada).
-    menu=W)
+    menu=W, section_edges=True)
 VARIABLES = SHEET.variables() + COURT_VARIABLES + (controls.open_variable(SPEC.prefix),)
 
 
