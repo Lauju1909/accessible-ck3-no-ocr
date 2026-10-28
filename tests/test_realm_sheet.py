@@ -15,17 +15,27 @@ from gui_source import parse
 from protocol import Decoder
 from test_gui_diagnostics import GuiEvaluator
 from window_navigation import PARENTS
+from test_courtier_item import courtier, skill
 
 SESSION = 'realm-test'
 CATEGORIES = rs.contract()['categories']
 CONTEXTS = {'MyRealmWindow.GetDomainItems': 'DuchyGroup', 'DuchyGroup.GetCounties': 'CountyGroup',
             'CountyGroup.GetHoldings': 'HoldingItem', 'CountyGroup.GetEmptyHoldings': 'HoldingItem',
             'MyRealmWindow.GetRealmLaws': 'GuiLawGroup', 'GuiLawGroup.GetLaws': 'GuiLaw',
-            'MyRealmWindow.GetTitlesCanVote': 'TitleItem'}
+            'MyRealmWindow.GetTitlesCanVote': 'TitleItem', 'MyRealmWindow.GetLineOfSuccession': 'LineOfSuccessionItem',
+            'MyRealmWindow.GetMyPartitionShare': 'TitleItem', 'MyRealmWindow.GetSuccessionExceptions': 'TitleItem',
+            'MyRealmWindow.GetTitleSuccession': 'TitleSuccessionItem', 'TitleSuccessionItem.GetPartitionTitles': 'TitleItem',
+            'TitleSuccessionItem.GetExceptionTitles': 'TitleItem', 'TitleSuccessionItem.GetRequiredGovernmentTitles': 'TitleItem',
+            'MyRealmWindow.GetKurultaiSuccession.GetElectors': 'Character', 'GetAllVassalStances': 'VassalStance',
+            'MyRealmWindow.GetPowerfulVassals.GetList': 'CharacterListItem', 'MyRealmWindow.GetTributaries.GetList': 'CharacterListItem',
+            'MyRealmWindow.GetRegularVassals.GetList': 'CharacterListItem', "GetNullCharacterDataModel('(int32)2')": 'Character'}
 # datacontext de los datos fijos (contrato con el señor y con el soberano) y de las leyes.
 DATACONTEXTS = {'MyRealmWindow.GetCharacter.GetLiege': 'Character', 'MyRealmWindow.GetCharacter.GetSuzerain': 'Character',
                 'GuiLawGroup.GetLawGroup': 'LawGroup', 'GuiLaw.GetLaw': 'Law', 'TitleItem.GetTitle': 'Title',
-                'MyRealmWindow.GetKurultaiSuccession': 'KurultaiSuccession'}
+                'MyRealmWindow.GetKurultaiSuccession': 'KurultaiSuccession', 'MyRealmWindow.GetCharacter.GetPlayerHeir': 'Character',
+                'TitleSuccessionItem.GetHeir': 'Character', 'LineOfSuccessionItem.GetCharacter': 'Character',
+                'CharacterListItem.GetCharacter': 'Character', 'MyRealmWindow.GetVassalInfo( Character.Self )': 'MyRealmWindowVassalItem',
+                'MyRealmWindowVassalItem.GetContract': 'SubjectContract'}
 
 
 def number(value):
@@ -193,6 +203,8 @@ class RealmSheetTests(unittest.TestCase):
         self.e.environment['ObjectsEqual'] = lambda a, b: a is b
         self.enacted = []
         self.add_laws()
+        self.add_succession()
+        self.add_subjects()
         self.sheet = parse(rs.window_widgets(SESSION))
         self.hud = parse(rs.hud_widgets(SESSION))
 
@@ -240,6 +252,126 @@ class RealmSheetTests(unittest.TestCase):
             OpenGameViewData=lambda view, target: self.views.append(view) or self.elections.append(target),
             Add_int32=lambda a, b: number(a) + number(b))
 
+
+    def add_succession(self):
+        """Pestaña Sucesión: heredero con su retrato, reparto, títulos perdidos con excepciones, línea y un kurultái."""
+        self.heir = courtier('Brian', 20, GetAge=20, GetRelationToString=lambda other: 'Tu hijo', GetShortUINameNoTooltip='Brian')
+        self.cousin = courtier('Donnchad', 21, GetAge=33, GetRelationToString=lambda other: 'Tu sobrino')
+        self.stranger = courtier('Ailean', 22, GetAge=40, GetRelationToString=lambda other: '', IsLocalPlayer=False)
+        for who in (self.heir, self.cousin, self.stranger):
+            who.GetHouse.GetDynasty = Obj(Self=None)
+        dynasty = Obj(Self=None)
+        dynasty.Self = dynasty
+        self.heir.GetHouse.GetDynasty = self.cousin.GetHouse.GetDynasty = dynasty
+        other = Obj(Self=None)
+        other.Self = other
+        self.stranger.GetHouse.GetDynasty = other
+        self.e.environment.update(StringIsEmpty=lambda text: text == '')
+        player = self.e.environment['GetPlayer']
+        player.__dict__.update(GetActiveLawInGroupWithFlag=lambda flag: Obj(GetName='Reparto confederado'),
+                               GetHouse=Obj(GetDynasty=dynasty), GetPlayerHeir=self.heir)
+        player.GetGovernment.HasRule = lambda rule: False
+        self.window.GetKurultaiSuccession.__dict__.update(IsStable=True, GetElectors=[], GetStatusTooltip='')
+
+        def title(name, laws=False, heir=None, **values):
+            made = Obj(GetNameNoTooltip=name, HasLaws=laws, GetCOADefaultTooltip=f'Escudo de {name}', GetID=name,
+                       GetTitleLawsTooltip='Elección por nobleza', GetHeir=heir or Obj(IsValid=False), **values)
+            made.Self = made
+            return Obj(GetTitle=made)
+
+        self.shares = [title('Reino de Munster', True), title('Condado de Desmond')]
+        self.lost = [Obj(GetHeir=self.stranger, GetTitlesLostToText=lambda who: 'Títulos perdidos para Ailean',
+                         GetPartitionTitles=[title('Ducado de Tiperary')], GetExceptionTitles=[title('Condado de Kerry')],
+                         GetRequiredGovernmentTitles=[]),
+                     Obj(GetHeir=self.cousin, GetTitlesLostToText=lambda who: 'Títulos perdidos para Donnchad',
+                         GetPartitionTitles=[title('Condado de Cork'), title('Condado de Waterford')], GetExceptionTitles=[],
+                         GetRequiredGovernmentTitles=[title('Condado de Clare')]),
+                     Obj(GetHeir=Obj(IsValid=False), GetTitlesLostToText=None, GetPartitionTitles=[title('Condado huérfano')],
+                         GetExceptionTitles=[], GetRequiredGovernmentTitles=[])]
+        self.exceptions = [title('Ducado de Kerry', True, heir=self.cousin), title('Condado de Clare', True)]
+        self.line = [Obj(GetCharacter=self.heir, GetOrder=1), Obj(GetCharacter=self.cousin, GetOrder=2)]
+        stances = {20: 'Conservadores', 21: ''}
+        self.primary.GetHeir = self.heir
+        self.player.__dict__.update(GetPlayerHeir=self.heir, GetPrimaryTitle=self.primary,
+                                    GetVassalStancesThatPrefer=lambda who: stances.get(who.GetID, ''))
+        self.window.__dict__.update(HasHeir=True, CanDesignateHeir=False, GetDesignateTooltip='Necesitas 100 de oro',
+                                    GetNumTitlesLost=3, HasPartition=True, GetMyPartitionShare=self.shares,
+                                    GetTitleSuccession=self.lost, GetSuccessionExceptions=self.exceptions, HasSingleHeir=True,
+                                    GetLineOfSuccession=self.line)
+
+    def open_succession(self):
+        self.claim()
+        self.publish()
+        self.e.values['bookmark'] = 'succession'
+        self.settle()
+        return self.publish().speech
+
+    def add_subjects(self):
+        """Pestaña Súbditos: un poderoso feudal con lealtad de título, un tributario y un vasallo de un clan; tres posturas."""
+        self.interactions = []
+        calls = self.interactions
+        valid = {'give_vassal_directive_interaction', 'liege_modify_vassal_contract_interaction'}
+
+        def vassal(name, ident, group, *, tributary=False, loyal=None, **values):
+            base = dict(
+                GetAge=40, HasOverlord=True, UsesObedience=True, IsObedientTo=lambda other: ident != 31, GetOverlord=Obj(),
+                GetVassalStance=Obj(GetNameNoTooltip='Leal', GetDescription='Les importa la tradición'), IsVassalOf=lambda who: not tributary, HasSuzerain=tributary,
+                GetLiege=Obj(IsLocalPlayer=not tributary), GetPrimaryTitle=Obj(GetNameNoTooltip=f'Condado de {name}', GetTierFrame=3),
+                RealmSize=5, NumberOfDirectlyHeldCounties=2, IsAssignedAsTaxpayer=False, GetShortUINameNoTooltip=name,
+                IsPlayerInteractionShown=lambda key: key in valid or (tributary and key == 'release_tributary_interaction'),
+                IsPlayerInteractionValid=lambda key: key in valid or (tributary and key == 'release_tributary_interaction'),
+                GetPlayerInteractionTooltip=lambda key: f'Tooltip de {key}',
+                OpenPlayerInteraction=lambda key: calls.append((ident, key)),
+                Custom=lambda key: {'vassal_directive_text_and_icon': 'Sin directiva', 'vassal_directive_text': 'No tiene directiva',
+                                    'SubjectStanding': 'Posición', 'SubjectStandingLoss': 'Pierde posición si no paga'}[key])
+            who = courtier(name, ident, **{**base, **values})
+            contract = Obj(
+                GetContractGroup=Obj(GetName=group, IsType=lambda kind: kind == {'Contrato feudal': 'feudal_vassal',
+                                                                                'Contrato de clan': 'clan_vassal'}.get(group)),
+                GetTaxRatioForLiege=0.5, GetLevyRatioForLiege=0.5 if not tributary else 0, GetPietyRatioForLiege=0, GetHerdRatioForLiege=0,
+                GetBarterGoodsRatioForLiege=0, IsRightfulLiege=ident != 32, GetSubjectStanding=3, GetCeasePayingTributeChanceLabel='Baja',
+                GetCeasePayingTributeChanceDesc='Poco probable', GetTitleAllegiance=Obj(IsValid=loyal is not None, **(
+                    {'GetNameNoTooltip': loyal} if loyal else {})),
+                GetShortObligationLevelNameWithHighlightFor=lambda key: {'feudal_government_taxes': 'Moderados',
+                                                                          'feudal_government_levies': 'Altas'}[key])
+            info = Obj(GetContract=contract, GetCachedTax=2.7, GetCachedLeviesFormatted='120', GetCachedPiety=0, GetCachedHerd=0,
+                       GetCachedBarterGoods=0)
+            return Obj(GetCharacter=who, info=info), who
+
+        def entry(who):
+            names = zip(('Diplomacy', 'Martial', 'Stewardship', 'Intrigue', 'Learning'), ('Diplomacia', 'Marcial', 'Administración', 'Intriga', 'Saber'))
+            return Obj(GetCharacter=who, **{f'Get{key}Skill': skill(name, 10 + n) for n, (key, name) in enumerate(names)})
+
+        (powerful, self.baron), (tribute, self.tributary), (regular, self.clan) = (
+            vassal('Cormac', 30, 'Contrato feudal', loyal='Reino de Munster', IsMyPowerfulVassal=True),
+            vassal('Mathgamain', 31, 'Contrato de tributo', tributary=True),
+            vassal('Domnall', 32, 'Contrato de clan'))
+        self.vassal_info = {item.GetCharacter.GetID: item.info for item in (powerful, tribute, regular)}
+        stances = [Obj(GetNameNoTooltip=name, GetModifierValueFor=lambda who, n=n: n, GetModifierDescriptionFor=lambda who, n=name: f'Fuente de {n}')
+                   for name, n in (('Leal', 10), ('Oportunista', -5), ('Rebelde', 0))]
+        counts = {'Leal': 2, 'Oportunista': 1, 'Rebelde': 0}
+        self.e.environment.update(
+            GetAllVassalStances=stances, GetNullCharacterDataModel=lambda count: [Obj(), Obj()],
+            NotEqualTo_int32=lambda a, b: number(a) != number(b), GreaterThanOrEqualTo_CFixedPoint=lambda a, b: number(a) >= number(b))
+        self.e.environment['GetPlayer'].__dict__.update(GetDread=25, GetDreadBreakdown='Temor base +20')
+        self.player.__dict__.update(GetNumVassalsTowardsLimit=3, GetVassalLimit=2, GetVassalLimitTooltip='Límite por tu rango')
+        self.window.__dict__.update(
+            GetVassalCount=3, GetVassalOpinion=12, GetVassalOpinionBreakdown='Cormac +10',
+            GetNumVassalsWithStance=lambda stance: counts[stance.GetNameNoTooltip], HasActiveGovernmentTypeFilter=False,
+            HasActiveVassalStanceFilter=False,
+            GetActiveGovernmentTypeFilter=Obj(GetVassalsLabel='Gobiernos feudales (2)'),
+            GetActiveVassalStanceFilter=Obj(GetNameNoTooltip='Leal'), GetVassalInfo=lambda who: self.vassal_info[who.GetID],
+            GetPowerfulVassals=Obj(IsBuildingList=False, GetList=[entry(self.baron)]),
+            GetTributaries=Obj(IsBuildingList=False, GetList=[entry(self.tributary)]),
+            GetRegularVassals=Obj(IsBuildingList=False, GetList=[entry(self.clan)]))
+
+    def open_subjects(self):
+        self.claim()
+        self.publish()
+        self.e.values['bookmark'] = 'subjects'
+        self.settle()
+        return self.publish().speech
+
     # --- simulador de modelos anidados ---
     def evaluate(self, expression, **context):
         environment = {**self.e.environment, **context}
@@ -258,9 +390,9 @@ class RealmSheetTests(unittest.TestCase):
         visible = block.get('visible')
         if visible is not None and not self.evaluate(visible, **context):
             return
-        bound = block.get('datacontext')
-        if bound and bound[1:-1] in DATACONTEXTS:
-            context = {**context, DATACONTEXTS[bound[1:-1]]: self.evaluate(bound, **context)}
+        for prop in block.properties:
+            if prop.key == 'datacontext' and prop.value[1:-1] in DATACONTEXTS:
+                context = {**context, DATACONTEXTS[prop.value[1:-1]]: self.evaluate(prop.value, **context)}
         yield block, context
         model = block.get('datamodel')
         for child in block.children:
@@ -373,7 +505,8 @@ class RealmSheetTests(unittest.TestCase):
             self.speak('_down')
         self.press('confirm')
         self.assertEqual(self.views, ['diarchy'])
-        self.assertEqual(self.e.values['aac_mr_said'], 'Ventana de la diarquía. Su ventana aún no tiene lectura; Escape la cierra')
+        # La ventana de la diarquía tiene hoja (0.6.16) y se anuncia sola: la acción ya no dice nada.
+        self.assertNotIn('Su ventana aún no tiene lectura', self.e.values.get('aac_mr_said', ''))
 
     def test_active_diarchy_reads_its_balance(self):
         self.player.GetDiarchy = Obj(IsValid=True, GetPowerLevel=3)
@@ -531,8 +664,10 @@ class RealmSheetTests(unittest.TestCase):
         self.assertEqual(self.publish().speech, 'Pestaña Leyes. Leyes del señorío. Autoridad baja, nivel 1.')
         self.e.values['bookmark'] = 'subjects'
         self.settle()
-        self.assertEqual(self.publish().speech, 'Pestaña Súbditos. Lectura pendiente.')
-        # Súbditos comparte la categoría Ingresos con Dominio (el mismo pie nativo).
+        self.assertEqual(self.publish().speech, 'Pestaña Súbditos. Opinión de vasallos: 12.')
+        # Súbditos comparte la categoría Ingresos con Dominio (el mismo pie nativo), tras sus cuatro categorías.
+        for _ in range(3):
+            self.speak('zoom_in')
         self.assertEqual(self.speak('zoom_in'), 'Ingresos. Oro: 24,1. Vasallos 14,5. Dominio 9,6. Intro: plegar el desglose.')
 
     def test_overlord_opens_character_sheet_and_contract(self):
@@ -741,7 +876,8 @@ class RealmSheetTests(unittest.TestCase):
     def test_kurultai_replaces_nothing_but_is_read_by_nomads(self):
         self.window.GetPowerfulVassalLawVoteCount = 0
         self.e.environment['IsNomad'] = lambda character: True
-        self.window.GetKurultaiSuccession = Obj(IsValid=True, GetVoteCount=4, GetObedientCount=3, GetDisobedientCount=1)
+        self.window.GetKurultaiSuccession = Obj(IsValid=True, GetVoteCount=4, GetObedientCount=3, GetDisobedientCount=1, IsStable=True,
+                                                GetElectors=[], GetStatusTooltip='')
         self.open_laws()
         self.assertEqual(self.speak('_down'), 'Aprobación de sucesión de kurultái: 3 aprueban, 1 se oponen, de 4.')
         self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Los personajes obedientes aceptarán al sucesor que elijas.')
@@ -771,6 +907,238 @@ class RealmSheetTests(unittest.TestCase):
                          'game/localization/spanish/laws_l_spanish.yml'):
             known |= set(re.findall(pattern, (GAME/relative).read_text(encoding='utf-8-sig')))
         self.assertEqual(sorted(set(re.findall(pattern, text)) - known), [])
+
+
+    # --- pestaña Sucesión (0.6.15) ---
+    def test_heir_is_read_with_the_portrait_and_who_prefers_them(self):
+        self.assertEqual(self.open_succession(), 'Pestaña Sucesión. Heredero. Al morir, pasarás a controlar a tu heredero jugable.')
+        self.assertEqual(self.speak('_down'), 'Heredero jugable: Brian, 20 años, Tu hijo, opinión +5. Preferida por Conservadores.')
+        detail = self.speak('_shift_v', IsShiftDown=True)
+        self.assertIn('Cortesano tuyo', detail)
+        self.assertIn('Preferida por Conservadores', detail)
+        # Intro abre la ficha del heredero (F1), no otra cosa.
+        self.press('confirm')
+        self.assertEqual(self.opened, [self.heir.GetID])
+
+    def test_designate_heir_is_announced_but_never_opened(self):
+        self.open_succession()
+        self.speak('_down')
+        self.assertEqual(self.speak('_down'), 'Nombrar heredero. No disponible.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Cambiar heredero designado. Necesitas 100 de oro')
+        self.window.CanDesignateHeir = True
+        self.assertEqual(self.speak('_alt_v', IsAltDown=True),
+                         'Nombrar heredero. Se puede, pero su ventana aún no tiene lectura y la hoja no la abre.')
+        # Ninguna acción de Intro sobre esta fila: ni abre la ventana nativa ni la menciona la hoja.
+        self.assertEqual([b.get('name') for b, _ in self.live() if b.kind == 'button' and 'designate' in (b.get('name') or '')], [])
+        self.assertEqual(self.views, [])
+        self.assertNotIn('designate_heir', rs.window_widgets(SESSION))
+
+    def test_not_primary_heir_warns_only_for_vassals(self):
+        self.e.environment['GetPlayer'].IsIndependentRuler = False
+        self.primary.GetHeir = self.cousin
+        self.open_succession()
+        self.speak('_down')
+        self.speak('_down')
+        self.assertEqual(self.speak('_down'), 'Brian no es tu heredero principal.')
+
+    def test_titles_read_the_share_the_losses_and_the_exceptions(self):
+        self.open_succession()
+        self.assertEqual(self.speak('zoom_in'), 'Títulos de la sucesión. Títulos heredados de Reparto confederado del señorío.')
+        self.assertEqual(self.speak('_down'), 'Reino de Munster, con sus propias leyes de sucesión. Intro: abrir el título.')
+        self.press('confirm')
+        self.assertEqual(self.titles, ['Reino de Munster'])
+        self.speak('_down')
+        self.assertEqual(self.speak('_down'), 'Títulos perdidos en la sucesión: 3.')
+        self.assertEqual(self.speak('_down'), 'Títulos perdidos para Ailean. No es parte de tu dinastía. 1 título. 1 título con excepción.')
+        self.assertEqual(self.speak('_down'), 'Ducado de Tiperary. Intro: abrir el título.')
+        # El reparto de un heredero sin ficha válida no se lee; sigue el del siguiente.
+        self.assertEqual(self.speak('_down'), 'Títulos perdidos para Donnchad. 2 títulos.')
+        self.speak('_down')
+        self.speak('_down')
+        self.assertEqual(self.speak('_down'),
+                         'Condados perdidos por el tipo de posesión. No hay sucesor válido que posea estos condados.')
+        self.assertEqual(self.speak('_down'), 'Condado de Clare. Intro: abrir el título.')
+        self.assertEqual(self.speak('_down'), 'Títulos con sus propias leyes de sucesión.')
+        self.assertEqual(self.speak('_down'), 'Ducado de Kerry: Elección por nobleza. Heredero: Donnchad. Intro: abrir el título.')
+        self.assertEqual(self.speak('_down'), 'Condado de Clare: Elección por nobleza. Sin heredero. Intro: abrir el título.')
+        self.assertEqual(self.speak('_up'), 'Ducado de Kerry: Elección por nobleza. Heredero: Donnchad. Intro: abrir el título.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Escudo de Ducado de Kerry')
+
+    def test_line_of_succession_reads_each_person_with_their_portrait(self):
+        self.open_succession()
+        self.assertEqual(self.speak('zoom_in').split('.')[0], 'Títulos de la sucesión')
+        self.assertEqual(self.speak('zoom_in'), 'Línea de sucesión. Línea de sucesión (Reparto confederado).')
+        self.assertEqual(self.speak('_down'), 'Brian, 20 años, Tu hijo, opinión +5, heredero jugable. Preferido por Conservadores.')
+        self.assertEqual(self.speak('_down'), 'Donnchad, 33 años, Tu sobrino, opinión +5.')
+        self.assertIn('Orden 2', self.speak('_shift_v', IsShiftDown=True))
+        self.press('confirm')
+        self.assertEqual(self.opened, [self.cousin.GetID])
+        # Sin heredero único la línea desaparece.
+        self.window.HasSingleHeir = False
+        self.assertEqual(self.speak('zoom_out').split('.')[0], 'Títulos de la sucesión')
+        self.assertEqual(self.speak('zoom_in').split('.')[0], 'Títulos de la sucesión')
+
+    def test_without_an_heir_nothing_about_them_is_evaluated(self):
+        """GetPlayerHeir y GetHeir del título primario son nulos: solo IsValid y Self existen (cualquier otro dato es un error)."""
+        nobody = Obj(IsValid=False)
+        nobody.Self = nobody
+        self.player.GetPlayerHeir = nobody
+        self.primary.GetHeir = nobody
+        self.e.environment['GetPlayer'].GetPlayerHeir = nobody
+        self.window.__dict__.update(HasHeir=False, HasSingleHeir=False, HasPartition=False, GetMyPartitionShare=[],
+                                    GetTitleSuccession=[], GetSuccessionExceptions=[], GetLineOfSuccession=[])
+        self.assertEqual(self.open_succession(),
+                         'Pestaña Sucesión. Heredero. No tienes heredero. La partida terminará cuando mueras.')
+        self.assertEqual(self.speak('_down'), 'Nombrar heredero. No disponible.')
+        self.assertEqual(self.speak('zoom_in'), 'Heredero. Nombrar heredero. No disponible.')
+
+    def test_kurultai_replaces_the_normal_heir_block_and_reads_electors(self):
+        self.e.environment['IsNomad'] = lambda character: True
+        self.window.GetKurultaiSuccession.__dict__.update(
+            IsValid=True, IsStable=False, GetVoteCount=4, GetObedientCount=3, GetDisobedientCount=1,
+            GetStatusTooltip='Un kurultái desobediente', GetElectors=[self.cousin, self.stranger])
+        self.assertEqual(self.open_succession(), 'Pestaña Sucesión. Heredero. Sucesión caótica.')
+        self.assertIn('Un kurultái desobediente', self.speak('_shift_v', IsShiftDown=True))
+        self.assertEqual(self.speak('_down'), 'Tu sucesor preferido: Brian, 20 años, Tu hijo, opinión +5. Preferido por Conservadores.')
+        self.assertEqual(self.speak('_down'), '¡Sucederá una consecuencia al azar!.')
+        self.assertEqual(self.speak('_down'), 'Nombrar heredero. No disponible.')
+        self.assertEqual(self.speak('_down'), 'Aprobación de sucesión de kurultái: 3 aprueban, 1 se oponen, de 4.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Los personajes obedientes aceptarán al sucesor que elijas.')
+        # La línea de sucesión normal no existe con kurultái; los electores sí.
+        self.assertEqual(self.speak('zoom_in').split('.')[0], 'Títulos de la sucesión')
+        self.assertEqual(self.speak('zoom_in'), 'Kurultái. El kurultái y otra gente que tengan impacto en esta sucesión.')
+        self.assertEqual(self.speak('_down'), 'Donnchad, 33 años, Tu sobrino, opinión +5.')
+
+    def test_succession_uses_only_gui_functions(self):
+        """Las funciones de la pestaña son las de window_my_realm.gui o las claves de su localización (lección de IsHeldBy)."""
+        text = rs.window_widgets(SESSION)
+        pattern = r'\b((?:MyRealmWindow|LineOfSuccessionItem|TitleSuccessionItem|KurultaiSuccession)\.\w+)'
+        known = set(re.findall(pattern, (GAME/'game/gui/window_my_realm.gui').read_text(encoding='utf-8-sig')))
+        for path in (GAME/'game/localization/spanish').glob('*.yml'):
+            known |= set(re.findall(pattern, path.read_text(encoding='utf-8-sig')))
+        # La clave del juego en español repite GetPowerfulVassalLawApproves en «se opone»: lo lee la pestaña Leyes, no ésta.
+        known.add('MyRealmWindow.GetPowerfulVassalLawOpposes')
+        self.assertEqual(sorted(set(re.findall(pattern, text)) - known), [])
+        self.assertNotIn('designate_heir', text)
+
+
+    # --- pestaña Súbditos (0.6.15) ---
+    def test_subjects_overview_reads_opinion_dread_limit_and_stances(self):
+        self.assertEqual(self.open_subjects(), 'Pestaña Súbditos. Opinión de vasallos: 12.')
+        self.assertIn('Cormac +10', self.speak('_shift_v', IsShiftDown=True))
+        self.assertEqual(self.speak('_down'), 'Temor: 25.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Temor base +20')
+        self.assertEqual(self.speak('_down'), 'Límite de vasallaje: 3 de 2. Superado.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Límite por tu rango')
+        self.assertEqual(self.speak('_down'), 'Posturas vasallas.')
+        # La postura sin vasallos (Rebelde) no se lee; cada una dice su opinión y sus fuentes con Mayús+V.
+        self.assertEqual(self.speak('_down'), 'Leal: 2.')
+        self.assertEqual(self.speak('_down'), 'Oportunista: 1.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
+                         'Opinión de Oportunista: -5. Vasallos con la postura Oportunista: 1. Fuentes: Fuente de Oportunista')
+        self.assertEqual(self.speak('_down'), 'Oportunista: 1.')
+
+    def test_active_government_filter_is_announced_but_cannot_be_changed(self):
+        self.window.HasActiveGovernmentTypeFilter = True
+        self.open_subjects()
+        for _ in range(7):
+            self.speak('_down')
+        self.assertEqual(self.speak('_down'), 'Filtrando por gobierno: Gobiernos feudales (2). La hoja no puede cambiar el filtro.')
+
+    def test_each_powerful_vassal_is_read_in_three_lines(self):
+        self.open_subjects()
+        self.assertEqual(self.speak('zoom_in'),
+                         'Vasallos poderosos: 1. Cormac, Cortesano, postura Leal, obediente, opinión +5. '
+                         'Diplomacia 10, Marcial 11, Administración 12, Intriga 13, Saber 14. Directiva: Sin directiva. Ctrl+Intro: dar directiva. 1 de 1.')
+        self.assertEqual(self.speak('_down'), 'Señorío: Condado de Cormac. Tamaño del señorío: 5 condados. Oro 2,7. Levas 120.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
+                         'Tamaño del señorío: 5 condados. Condados en su dominio: 2. Condados en señoríos vasallos: 3')
+        self.assertEqual(self.speak('_down'),
+                         'Contrato: Contrato feudal. Impuestos: Moderados, levas: Altas. Es leal al título Reino de Munster en vez de a ti. '
+                         'Ctrl+Intro: modificar el contrato.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), '. Reino de Munster: Cormac es leal a ese título en vez de a ti')
+        # Intro abre la ficha desde cualquiera de las tres líneas.
+        self.press('confirm')
+        self.assertEqual(self.opened, [self.baron.GetID])
+        self.speak('_up')
+        self.press('confirm')
+        self.assertEqual(self.opened, [self.baron.GetID] * 2)
+        self.speak('_up')
+        detail = self.speak('_shift_v', IsShiftDown=True)
+        self.assertIn('Cortesano tuyo', detail)
+        self.assertIn('Postura: Leal. Les importa la tradición', detail)
+        self.assertIn('Diplomacia 10: Base de Diplomacia', detail)
+
+    def test_tributaries_and_clan_vassals_read_only_what_their_contract_has(self):
+        self.open_subjects()
+        self.speak('zoom_in')
+        self.assertEqual(self.speak('zoom_in'),
+                         'Tributarios: 1. Mathgamain, Cortesano, desobediente, opinión +5. Diplomacia 10, Marcial 11, Administración 12, Intriga 13, Saber 14. 1 de 1.')
+        self.assertEqual(self.speak('_down'), 'Señorío: Condado de Mathgamain. Tamaño del señorío: 5 condados. Oro 2,7. '
+                                              'Ctrl+Intro: liberar tributario.')
+        self.assertEqual(self.speak('_down'), 'Contrato: Contrato de tributo. Posición actual: 3. '
+                                              'Probabilidad de cese de pago de tributo: Baja. Ctrl+Intro: modificar el contrato.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), '. Pierde posición si no paga. Poco probable')
+        self.assertEqual(self.speak('zoom_in'),
+                         'Vasallos: 1. Domnall, Cortesano, postura Leal, obediente, opinión +5. '
+                         'Diplomacia 10, Marcial 11, Administración 12, Intriga 13, Saber 14. Directiva: Sin directiva. Ctrl+Intro: dar directiva. 1 de 1.')
+        self.assertEqual(self.speak('_down'), 'Señorío: Condado de Domnall. Tamaño del señorío: 5 condados. Oro 2,7. Levas 120. '
+                                              'Se reducen las levas y los impuestos porque no eres su señor de iure.')
+        self.assertEqual(self.speak('_down'), 'Contrato: Contrato de clan. Circunscripción fiscal: sin asignar '
+                                              '(su ventana aún no tiene lectura). Ctrl+Intro: modificar el contrato.')
+
+    def test_ctrl_enter_runs_the_interaction_of_the_line(self):
+        self.open_subjects()
+        self.speak('zoom_in')
+        self.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.interactions, [(30, 'give_vassal_directive_interaction')])
+        self.speak('_down')
+        # En la línea 2 de un vasallo no hay nada que hacer: ni abre una ventana ni dice nada.
+        self.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(len(self.interactions), 1)
+        self.speak('_down')
+        self.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.interactions[-1], (30, 'liege_modify_vassal_contract_interaction'))
+        # El tributario: liberarlo en la línea 2; la línea 1 no tiene directiva.
+        self.speak('zoom_in')
+        self.assertEqual([b.get('name') for b, _ in self.live() if b.kind == 'button' and 'tributaries_ctrl' in (b.get('name') or '')], [])
+        self.speak('_down')
+        self.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.interactions[-1], (31, 'release_tributary_interaction'))
+
+    def test_a_list_still_building_is_skipped(self):
+        self.window.GetPowerfulVassals.IsBuildingList = True
+        self.open_subjects()
+        self.assertEqual(self.speak('zoom_in').split('.')[0], 'Tributarios: 1')
+
+    def test_without_subjects_the_sheet_says_so(self):
+        for name in ('GetPowerfulVassals', 'GetTributaries', 'GetRegularVassals'):
+            getattr(self.window, name).GetList = []
+        self.window.GetVassalCount = 0
+        self.assertEqual(self.open_subjects(), 'Pestaña Súbditos. No tienes súbditos.')
+        self.assertEqual(self.speak('zoom_in').split('.')[0], 'Ingresos')
+
+    def test_subjects_use_only_gui_functions(self):
+        """Las funciones de la pestaña figuran en la ventana, en shared/lists.gui o en la localización del juego."""
+        text = rs.window_widgets(SESSION)
+        pattern = r'\b((?:MyRealmWindowVassalItem|SubjectContract|VassalStance|SubjectContractGroup|MyRealmWindow)\.\w+)'
+        known = set()
+        for path in (GAME/'game/gui/window_my_realm.gui', GAME/'game/gui/shared/lists.gui', *(GAME/'game/localization/spanish').glob('*.yml')):
+            known |= set(re.findall(pattern, path.read_text(encoding='utf-8-sig')))
+        known.add('MyRealmWindow.GetPowerfulVassalLawOpposes')
+        # La ventana llama a GetContractGroup desde SubjectContract y a la ley con SubjectContractGroup: ambos son del juego.
+        known |= {'SubjectContract.GetContractGroup'}
+        # La localización del juego llama a GetNameNoTooltip por VassalStanceFilter.GetVassalStance; aquí el receptor es el propio VassalStance.
+        known.add('VassalStance.GetNameNoTooltip')
+        self.assertEqual(sorted(set(re.findall(pattern, text)) - known), [])
+        characters = set(re.findall(r'\bCharacter\.(\w+)', text))
+        game = ''.join(path.read_text(encoding='utf-8-sig') for path in (
+            GAME/'game/gui/window_my_realm.gui', GAME/'game/gui/shared/lists.gui', GAME/'game/gui/window_character.gui'))
+        for name in ('GetVassalStance', 'UsesObedience', 'IsObedientTo', 'HasSuzerain', 'IsAssignedAsTaxpayer', 'IsPlayerInteractionValid',
+                     'IsPlayerInteractionShown', 'GetPlayerInteractionTooltip', 'OpenPlayerInteraction', 'RealmSize'):
+            self.assertIn(name, characters)
+            self.assertIn(f'Character.{name}', game)
+        self.assertNotIn('GetActiveVassalStanceFilter', text)
 
     def test_decoder_contract_and_emitter(self):
         self.assertEqual(PARENTS['realm_sheet'], ['campaign'])

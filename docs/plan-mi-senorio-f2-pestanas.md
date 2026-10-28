@@ -1,6 +1,6 @@
 # Mi señorío (F2): plan para las pestañas Leyes, Sucesión y Súbditos (Ctrl+2 a Ctrl+4)
 
-Estado: **plan para una sesión nueva**. Escrito el 24 de octubre de 2026 tras el commit `226ac81` (0.6.13), que dejó terminada la
+Estado: **fases B (0.6.14), C y D (0.6.15) implementadas** ([sucesion-subditos-mi-senorio-0.6.15.md](sucesion-subditos-mi-senorio-0.6.15.md)); lo que sigue es el análisis de partida. Plan original para una sesión nueva: Escrito el 24 de octubre de 2026 tras el commit `226ac81` (0.6.13), que dejó terminada la
 **fase A** (Dominio, Resumen e Ingresos). Quedan las fases **B (Leyes)**, **C (Sucesión)** y **D (Súbditos)**: sus pestañas dicen
 hoy «Pestaña X. Lectura pendiente.» (`sheet_engine.pending`). Análisis de partida y comparación con la ventana en
 [plan-mi-senorio-f2-rediseno.md](plan-mi-senorio-f2-rediseno.md); lo hecho en la fase A en [mi-senorio-0.6.11.md](mi-senorio-0.6.11.md).
@@ -49,7 +49,7 @@ Ventana nativa: `vbox_my_realm_laws_body` y `vbox_law_item` en `game/gui/window_
 **que una función figure en `data_types` no garantiza que la GUI la acepte**: 0.6.12, `Title.IsHeldBy`; preferir las que usa
 algún `.gui` del juego).
 
-## Fase C: Sucesión (Ctrl+4)
+## Fase C: Sucesión (Ctrl+4) — hecha en 0.6.15
 
 Ventana nativa: `vbox_my_realm_succession_body_top`, `vbox_succession_content_default`, `vbox_succession_content_kurultai`.
 
@@ -67,7 +67,9 @@ Ventana nativa: `vbox_my_realm_succession_body_top`, `vbox_succession_content_de
 
 Ojo con los nulos: sin heredero `GetPlayerHeir` es nulo (usar `Variant`/`lazy` o el guardián de `title_sheet.TitleSheet.extra_keys`).
 
-## Fase D: Súbditos (Ctrl+2)
+## Fase D: Súbditos (Ctrl+2) — hecha en 0.6.15
+
+Desviaciones del plan (la diarquía de la pestaña Resumen tiene hoja desde 0.6.16): los filtros de gobierno y de postura no se pueden cambiar (solo tienen `onselectionchanged`); «Nombrar heredero» solo se anuncia (su botón primario hereda Intro); la circunscripción fiscal del clan solo se dice si está asignada. Ver el documento de la versión.
 
 Ventana nativa: `vbox_my_realm_subjects_top` y `vbox_my_realm_subjects_body`; tarjeta `widget_vassal_list_item` en `shared/lists.gui`.
 

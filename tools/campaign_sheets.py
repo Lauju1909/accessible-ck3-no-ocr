@@ -298,6 +298,11 @@ SHEETS = (
     SheetSpec('title', 'title_sheet', 'aac_ti_', 'AACTI1', 'aac_title_outbox',
               "GetVariableSystem.HasValue('aac_ti_open', 'yes')", 'dialog', 'title_sheet', 'title_sheet',
               'native-title-window/', yields=True, side='any', classes=ALL_CLASSES),
+    # 0.6.16: reparto de poder (diarchy_window): se abre desde Mi señorío o con el botón de diarquía y va encima. La sonda AACZ1
+    # (24-28 de octubre de 2026) no vio ninguna clase de ventana ni cambio de modo con ella abierta: sin clases. Latido y _show/_hide.
+    SheetSpec('diarchy', 'diarchy_sheet', 'aac_dy_', 'AACDC1', 'aac_diarchy_outbox',
+              "GetVariableSystem.HasValue('aac_dy_open', 'yes')", 'dialog', 'diarchy_sheet', 'diarchy_sheet',
+              'native-diarchy-window/', yields=True, side='any'),
     SheetSpec('domicile', 'domicile_sheet', 'aac_dm_', 'AACDM1', 'aac_domicile_outbox',
               "GetVariableSystem.HasValue('aac_dm_open', 'yes')", 'dialog', 'domicile_sheet',
               'domicile_sheet', 'native-domicile-window/', yields=True, side='any', classes=DECLARABLE, gui_mode=True),

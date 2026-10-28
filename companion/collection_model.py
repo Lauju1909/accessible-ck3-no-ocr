@@ -41,6 +41,10 @@ DESCRIPTION_ICONS = {
     'parochial_icon': 'Provinciano',
     'glory_hound_icon': 'Cazador de gloria',
     'courtly_icon': 'Refinado',
+    'zealot_icon': 'Fervoroso',
+    'minority_icon': 'Minoritario',
+    'belligerent_icon': 'Beligerante',
+    'barons_and_minor_landholders_icon': 'Terrateniente menor',
     'story_content_icon': 'Contenido especial de historia',
     'legends_of_ck_icon': 'Leyendas de Crusader Kings III',
     'diplomacy_lifestyle_icon': 'Estilo de vida: diplomacia',
@@ -90,7 +94,9 @@ def _describe_icon(match: re.Match[str], icons: Mapping[str, str] | None = None)
     if (re.search(r'(?<!\w)' + label + r'[ \t\xa0]*:?[ \t\xa0]*\Z', before, re.IGNORECASE)
             or re.match(r'[ \t\xa0]*' + label + r'(?!\w)', after, re.IGNORECASE)):
         return ' '
-    ending = ' ' if after.lstrip(' \t\xa0').startswith((':', ',', ';', '.', '!', '?')) else '. '
+    rest = after.lstrip(' \t\xa0')
+    # Una lista de iconos («A, B y C») sigue sin punto: la conjunción continúa la frase (0.6.15, posturas vasallas).
+    ending = ' ' if rest.startswith((':', ',', ';', '.', '!', '?')) or re.match(r'(?:y|e|o|u)[ \t\xa0]', rest) else '. '
     return ' ' + meaning + ending
 
 

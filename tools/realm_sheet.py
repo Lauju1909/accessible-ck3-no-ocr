@@ -1,10 +1,12 @@
 """Mi señorío (F2, my_realm_window) navegable con el motor común de hojas.
 
-0.6.14: pestaña Leyes (tools/realm_laws.py, docs/leyes-mi-senorio-0.6.14.md). Súbditos y Sucesión siguen pendientes.
+0.6.15: pestañas Sucesión y Súbditos (tools/realm_succession.py, tools/realm_subjects.py,
+docs/sucesion-subditos-mi-senorio-0.6.15.md). 0.6.14: pestaña Leyes (tools/realm_laws.py, docs/leyes-mi-senorio-0.6.14.md).
+Las cuatro pestañas de F2 tienen lectura.
 
 Sonda 0.3.0: Resumen (cabecera nativa), Dominio como lista anidada (ducado,
 condado, posesiones y posesiones vacías) e Ingresos (pie nativo, solo en
-Dominio y Súbditos con señorío). Súbditos, Leyes y Sucesión anuncian que su
+Dominio y Súbditos con señorío). (histórico, 0.3.0) Súbditos, Leyes y Sucesión anunciaban que su
 lectura llegará más adelante.
 
 El foco «realm» se toma desde el HUD con IsGameViewOpen('my_realm'), la misma
@@ -33,7 +35,9 @@ from gui_expr import ONE, ZERO, decimal, has_items, minus, more, plus, size, who
 from gui_source import apply_edits, parse
 from breakdown_parts import TEXT as BREAKDOWN_TEXT, Breakdowns
 import realm_laws
-from sheet_engine import (INDEX, PLAIN, Act, Category, Custom, Rows, Scalar, Sheet, Tab, num, pending, resolver,
+import realm_subjects
+import realm_succession
+from sheet_engine import (INDEX, PLAIN, Act, Category, Custom, Rows, Scalar, Sheet, Tab, num, resolver,
                           sheet_options, window_output)
 from shortcut_diagnostics import get, join, set_value
 
@@ -67,9 +71,8 @@ RANK_DETAIL = join([f'{P}.GetGovernment.GetName', "': '", f'{P}.GetGovernment.Ge
                     num(f'{P}.RealmSize'), "' condados. Condados en tu dominio: '", num(f'{P}.NumberOfDirectlyHeldCounties'),
                     "'. Condados en señoríos vasallos: '",
                     num(f'Subtract_int32({P}.RealmSize, {P}.NumberOfDirectlyHeldCounties)')])
-# La balanza abre la ventana de diarquía, que aún no tiene hoja (DIARCHY_WINDOW_OPEN_TOOLTIP rearmado).
-OPEN_DIARCHY = Act(f"ToggleGameViewData('diarchy', {P}.GetID)", reread=False,
-                   said="'Ventana de la diarquía. Su ventana aún no tiene lectura; Escape la cierra'")
+# La balanza abre la ventana de diarquía, que tiene hoja desde 0.6.16 (diarchy_sheet) y se anuncia sola.
+OPEN_DIARCHY = Act(f"ToggleGameViewData('diarchy', {P}.GetID)", reread=False)
 DIARCHY_ON = f'{P}.GetDiarchy.IsValid'
 SUMMARY = Category('summary', "'Resumen'", (
     Scalar('title', f'{P}.GetPrimaryTitle.GetNameNoTooltip', detail=f'{P}.GetPrimaryTitle.GetCOADefaultTooltip',
@@ -510,7 +513,7 @@ INCOME = Category('income', "'Ingresos'", (
 # Intro sobre una persona abre F1: si Mi señorío sigue abierto, cede el foco a la
 # ficha (aac_cs_open) y lo recupera al cerrarla, sin pasar por «Campaña».
 OPENED = campaign_sheets.opened(SPEC)
-CATEGORIES = (SUMMARY, DOMAIN, pending(TABS[1]), INCOME, *realm_laws.CATEGORIES, pending(TABS[3]))
+CATEGORIES = (SUMMARY, DOMAIN, *realm_subjects.CATEGORIES, INCOME, *realm_laws.CATEGORIES, *realm_succession.CATEGORIES)
 
 class RealmSheet(Sheet):
     def quiet(self) -> list[tuple[str, str]]:
@@ -522,7 +525,7 @@ SHEET = RealmSheet(
     **sheet_options(SPEC), root=P, root_widget='aac_realm_sheet', identity=f'UIntToString({P}.GetID)',
     categories=CATEGORIES, tabs=TABS, fixed_count=1, notices=NOTICES)
 VARIABLES = SHEET.variables() + ('aac_mr_d', 'aac_mr_c', 'aac_mr_from', 'aac_mr_toggled', 'aac_mr_bd', 'aac_mr_bi',
-                                   'aac_mr_bn') + FLAGS.variables + realm_laws.VARIABLES
+                                   'aac_mr_bn') + FLAGS.variables + realm_laws.VARIABLES + realm_succession.VARIABLES + realm_subjects.VARIABLES
 
 
 def window_widgets(session: str) -> str:
@@ -566,9 +569,11 @@ def contract() -> dict[str, object]:
                 tab_source='bookmark',
                 shortcuts={'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
                            'open': 'Intro (título, ducado y condado: su vista; señor: F1; posesiones; vacías; diarquía; contratos; '
-                                   'niveles de ley; cambiar ley de sucesión; elección de título; presupuesto)',
+                                   'niveles de ley; cambiar ley de sucesión; elección de título; presupuesto; heredero, títulos y línea de '
+                                   'sucesión; súbditos: su ficha)',
                            'breakdown': 'Intro (desarrollo, control, oro, levas, pago al señor, niveles de un grupo de leyes)',
-                           'enact': 'Ctrl+Intro (promulgar la ley de un nivel; la confirmación la lee la hoja de diálogos)',
+                           'enact': 'Ctrl+Intro (promulgar la ley de un nivel; la confirmación la lee la hoja de diálogos; en Súbditos, '
+                                    'dar directiva, modificar el contrato o liberar a un tributario)',
                            'repeat': 'Alt+V',
                            'detail': 'Shift+V', 'close': 'Escape (nativo)'},
                 script_effects=False, human_validation=False)

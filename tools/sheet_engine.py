@@ -218,7 +218,7 @@ class NestedRows(Custom):
                  ctrl: tuple[Act, ...] = (), child_ctrl: tuple[Act, ...] = (),
                  child_variants: tuple[Variant, ...] = (), available: str = YES,
                  inspect: tuple[str, ...] | None = None, unfolded: 'str | Callable[[Sheet], str]' = '',
-                 current: tuple[str, str] | None = None, lazy: bool = False) -> None:
+                 current: tuple[str, str] | None = None, lazy: bool = False, child_lazy: bool = False) -> None:
         if '/' in key or ':' in key:
             raise ValueError('Clave de lista con separadores.')
         if sum(map(bool, (toggle, action, person))) > 1 or (child_action and child_person):
@@ -252,6 +252,10 @@ class NestedRows(Custom):
         # todos los elementos del modelo, también de los que no existen para este jugador (grupos de leyes no
         # disponibles). La navegación y los resolutores de marcas quedan fuera, para saltar las filas ocultas.
         self.lazy = lazy
+        # 0.6.15: lo mismo para las variantes de hijo: el productor de cada una cuelga de un contenedor visible solo con su
+        # condición, así una línea que lee un dato que no existe en todos los hijos (la lealtad del título de un súbdito,
+        # la directiva de quien no es vasallo) no lo evalúa en los demás (Rows.lazy hace lo mismo con sus variantes).
+        self.child_lazy = child_lazy
         self.toggled_text = toggled_text or (None if current else TOGGLED_STATE.format(expanded or YES))
         self.uses_toggle = toggle is not None
 
@@ -457,9 +461,14 @@ class NestedRows(Custom):
             children += s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl)
             for n, variant in enumerate(self.child_variants):
                 vfocused = f'And({cfocused}, {variant.condition})'
-                children += (intro(f'{s.p}{key}_child{n}_open', vfocused, variant.action, variant.person) +
-                             s.publisher(session, f'{s.p}{key}_child{n}_publish', vfocused, kind, variant.text,
-                                         variant.detail, *ordinal(self.children)))
+                part = s.publisher(session, f'{s.p}{key}_child{n}_publish', vfocused, kind, variant.text,
+                                   variant.detail, *ordinal(self.children))
+                if self.child_lazy:
+                    part = f'''widget = {{ name = {s.p}{key}_child{n}_lazy size = {{ 1 1 }} alwaystransparent = yes
+                visible = "[{variant.condition}]"
+                {part}
+            }}'''
+                children += intro(f'{s.p}{key}_child{n}_open', vfocused, variant.action, variant.person) + part
         else:
             children += (intro(f'{s.p}{key}_child_open', cfocused, self.child_action, self.child_person) +
                          s.ctrl_buttons(f'{s.p}{key}_child_ctrl', cfocused, self.child_ctrl) +
