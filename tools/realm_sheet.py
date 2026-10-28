@@ -1,5 +1,7 @@
 """Mi señorío (F2, my_realm_window) navegable con el motor común de hojas.
 
+0.6.14: pestaña Leyes (tools/realm_laws.py, docs/leyes-mi-senorio-0.6.14.md). Súbditos y Sucesión siguen pendientes.
+
 Sonda 0.3.0: Resumen (cabecera nativa), Dominio como lista anidada (ducado,
 condado, posesiones y posesiones vacías) e Ingresos (pie nativo, solo en
 Dominio y Súbditos con señorío). Súbditos, Leyes y Sucesión anuncian que su
@@ -30,6 +32,7 @@ import campaign_sheets
 from gui_expr import ONE, ZERO, decimal, has_items, minus, more, plus, size, whole
 from gui_source import apply_edits, parse
 from breakdown_parts import TEXT as BREAKDOWN_TEXT, Breakdowns
+import realm_laws
 from sheet_engine import (INDEX, PLAIN, Act, Category, Custom, Rows, Scalar, Sheet, Tab, num, pending, resolver,
                           sheet_options, window_output)
 from shortcut_diagnostics import get, join, set_value
@@ -507,7 +510,7 @@ INCOME = Category('income', "'Ingresos'", (
 # Intro sobre una persona abre F1: si Mi señorío sigue abierto, cede el foco a la
 # ficha (aac_cs_open) y lo recupera al cerrarla, sin pasar por «Campaña».
 OPENED = campaign_sheets.opened(SPEC)
-CATEGORIES = (SUMMARY, DOMAIN, pending(TABS[1]), INCOME, pending(TABS[2]), pending(TABS[3]))
+CATEGORIES = (SUMMARY, DOMAIN, pending(TABS[1]), INCOME, *realm_laws.CATEGORIES, pending(TABS[3]))
 
 class RealmSheet(Sheet):
     def quiet(self) -> list[tuple[str, str]]:
@@ -519,7 +522,7 @@ SHEET = RealmSheet(
     **sheet_options(SPEC), root=P, root_widget='aac_realm_sheet', identity=f'UIntToString({P}.GetID)',
     categories=CATEGORIES, tabs=TABS, fixed_count=1, notices=NOTICES)
 VARIABLES = SHEET.variables() + ('aac_mr_d', 'aac_mr_c', 'aac_mr_from', 'aac_mr_toggled', 'aac_mr_bd', 'aac_mr_bi',
-                                   'aac_mr_bn') + FLAGS.variables
+                                   'aac_mr_bn') + FLAGS.variables + realm_laws.VARIABLES
 
 
 def window_widgets(session: str) -> str:
@@ -562,6 +565,10 @@ def contract() -> dict[str, object]:
                 categories={c.key: c.tab or 'fixed' for c in CATEGORIES}, notices=list(NOTICES), opened=OPENED,
                 tab_source='bookmark',
                 shortcuts={'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág', 'tabs': 'Ctrl+1…4 (nativo)',
-                           'open': 'Intro (título, ducado y condado: su vista; señor: F1; posesiones; vacías; diarquía; contratos)', 'breakdown': 'Intro (desarrollo, control, oro, levas, pago al señor)', 'repeat': 'Alt+V',
+                           'open': 'Intro (título, ducado y condado: su vista; señor: F1; posesiones; vacías; diarquía; contratos; '
+                                   'niveles de ley; cambiar ley de sucesión; elección de título; presupuesto)',
+                           'breakdown': 'Intro (desarrollo, control, oro, levas, pago al señor, niveles de un grupo de leyes)',
+                           'enact': 'Ctrl+Intro (promulgar la ley de un nivel; la confirmación la lee la hoja de diálogos)',
+                           'repeat': 'Alt+V',
                            'detail': 'Shift+V', 'close': 'Escape (nativo)'},
                 script_effects=False, human_validation=False)

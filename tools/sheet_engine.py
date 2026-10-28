@@ -218,7 +218,7 @@ class NestedRows(Custom):
                  ctrl: tuple[Act, ...] = (), child_ctrl: tuple[Act, ...] = (),
                  child_variants: tuple[Variant, ...] = (), available: str = YES,
                  inspect: tuple[str, ...] | None = None, unfolded: 'str | Callable[[Sheet], str]' = '',
-                 current: tuple[str, str] | None = None) -> None:
+                 current: tuple[str, str] | None = None, lazy: bool = False) -> None:
         if '/' in key or ':' in key:
             raise ValueError('Clave de lista con separadores.')
         if sum(map(bool, (toggle, action, person))) > 1 or (child_action and child_person):
@@ -247,6 +247,11 @@ class NestedRows(Custom):
         # evalúan en el contexto de cada hijo: un espejo oculto copia el texto del hijo que cumple la condición a una
         # variable, y el padre la lee sin recorrer sus hijos. Así los filtros se recorren en una fila cada uno.
         self.current = current
+        # 0.6.14: con filas ocultas (visible), el texto, las acciones y el productor del padre cuelgan de un contenedor
+        # visible solo con su condición: su ciclo corre una vez al crearse aunque no se vea y evaluaría el texto de
+        # todos los elementos del modelo, también de los que no existen para este jugador (grupos de leyes no
+        # disponibles). La navegación y los resolutores de marcas quedan fuera, para saltar las filas ocultas.
+        self.lazy = lazy
         self.toggled_text = toggled_text or (None if current else TOGGLED_STATE.format(expanded or YES))
         self.uses_toggle = toggle is not None
 
@@ -376,10 +381,11 @@ class NestedRows(Custom):
                          f'Select_CString({first_row}, {previous}, {backward}))')]) +
             resolver(s, f'{s.p}{key}_next', f"Concatenate({here}, '/next')", [
                 (cursor, f'Select_CString({more(self.model)}, {following}, {onward})')]) +
-            intro(f'{s.p}{key}_open', focused, self.action, self.person, self.toggle) +
-            s.ctrl_buttons(f'{s.p}{key}_ctrl', focused, self.ctrl) +
-            (s.inspect_widgets(f'{s.p}{key}_inspect', focused, self.inspect) if self.inspect is not None else '') +
-            s.publisher(session, f'{s.p}{key}_publish', focused, kind, text, self.detail, *ordinal(self.model)))
+            self._gated(s, key, visible, (
+                intro(f'{s.p}{key}_open', focused, self.action, self.person, self.toggle) +
+                s.ctrl_buttons(f'{s.p}{key}_ctrl', focused, self.ctrl) +
+                (s.inspect_widgets(f'{s.p}{key}_inspect', focused, self.inspect) if self.inspect is not None else '') +
+                s.publisher(session, f'{s.p}{key}_publish', focused, kind, text, self.detail, *ordinal(self.model)))))
 
         if category.edges:
             parent += s.edge_buttons(f'{s.p}{key}', nav(focused), category, [(origin, "''")])
@@ -489,6 +495,14 @@ class NestedRows(Custom):
             {self._bound(parent)}
         }} }}
     }}'''
+
+    def _gated(self, s: 'Sheet', key: str, visible: str, content: str) -> str:
+        if not self.lazy or visible == YES:
+            return content
+        return f'''widget = {{ name = {s.p}{key}_lazy size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[{visible}]"
+            {content}
+        }}'''
 
     def _bound(self, parent: str) -> str:
         if not self.context:

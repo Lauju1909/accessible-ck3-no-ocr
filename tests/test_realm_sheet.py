@@ -19,9 +19,13 @@ from window_navigation import PARENTS
 SESSION = 'realm-test'
 CATEGORIES = rs.contract()['categories']
 CONTEXTS = {'MyRealmWindow.GetDomainItems': 'DuchyGroup', 'DuchyGroup.GetCounties': 'CountyGroup',
-            'CountyGroup.GetHoldings': 'HoldingItem', 'CountyGroup.GetEmptyHoldings': 'HoldingItem'}
-# datacontext de los datos fijos (contrato con el señor y con el soberano).
-DATACONTEXTS = {'MyRealmWindow.GetCharacter.GetLiege': 'Character', 'MyRealmWindow.GetCharacter.GetSuzerain': 'Character'}
+            'CountyGroup.GetHoldings': 'HoldingItem', 'CountyGroup.GetEmptyHoldings': 'HoldingItem',
+            'MyRealmWindow.GetRealmLaws': 'GuiLawGroup', 'GuiLawGroup.GetLaws': 'GuiLaw',
+            'MyRealmWindow.GetTitlesCanVote': 'TitleItem'}
+# datacontext de los datos fijos (contrato con el señor y con el soberano) y de las leyes.
+DATACONTEXTS = {'MyRealmWindow.GetCharacter.GetLiege': 'Character', 'MyRealmWindow.GetCharacter.GetSuzerain': 'Character',
+                'GuiLawGroup.GetLawGroup': 'LawGroup', 'GuiLaw.GetLaw': 'Law', 'TitleItem.GetTitle': 'Title',
+                'MyRealmWindow.GetKurultaiSuccession': 'KurultaiSuccession'}
 
 
 def number(value):
@@ -95,6 +99,23 @@ def duchy(name, counties, held=True):
                GetCounties=counties)
 
 
+def law(name, index, *, enacted=False, can=False, cost='', why='', effects='', enact_effects=''):
+    """Un nivel de un grupo de leyes (GuiLaw y su Law). La propiedad Enact la sustituye el grupo."""
+    return Obj(GetLaw=Obj(GetName=name, GetNameNoTooltip=name, GetPassLawPhrase=f'Promulgar {name}', HasSubName=False,
+                          GetSubName='', GetEffectDescription=effects, GetIndexInLawGroup=index),
+               IsEnacted=enacted, CanEnact=can, HasCost=bool(cost), GetShortCostString=cost, GetCostDescription=f'{cost} de oro',
+               GetCanEnactDescription=why, GetEnactEffectDescription=enact_effects)
+
+
+def law_group(name, flags, levels, current, *, available=True, can_change=True, why=''):
+    levels = list(levels)
+    group = Obj(GetLawGroup=Obj(HasFlag=lambda flag: flag in flags, GetNameSingular=name, CanRulerChange=lambda ruler: can_change),
+                IsAvailable=available, GetLaws=levels, GetCanChangeTooltip=why)
+    if current is not None:
+        group.GetCurrentLevel = levels[current]
+    return group
+
+
 class RealmSheetTests(unittest.TestCase):
     def setUp(self):
         self.e = GuiEvaluator()
@@ -157,7 +178,12 @@ class RealmSheetTests(unittest.TestCase):
                                                        'MY_REALM_WINDOW_BODY_TITLE_SUBJECTS': 'Súbditos',
                                                        'MY_REALM_WINDOW_BODY_TITLE_LAWS': 'Leyes',
                                                        'MY_REALM_WINDOW_BODY_TITLE_SUCCESSION': 'Sucesión',
-                                                       'REALM_CAPITAL_TOOLTIP': 'Capital del señorío'}.get(key, key),
+                                                       'REALM_CAPITAL_TOOLTIP': 'Capital del señorío',
+                                                       'MY_REALM_WINDOW_LAWS_REALM_LAWS': 'Leyes del señorío',
+                                                       'MY_REALM_WINDOW_LAWS_PROVINCIAL_LAWS': 'Leyes provinciales',
+                                                       'MY_REALM_WINDOW_LAWS_TREASURY_BUDGET_LAWS': 'Leyes de presupuesto del tesoro',
+                                                       'MY_REALM_WINDOW_LAWS_SPECIFIC_SUCCESSION_LAWS':
+                                                           'Leyes de sucesión específica'}.get(key, key),
             IsLandlessAdventurer=lambda c: False, IsNomad=lambda c: False,
             GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0))),
             DefaultOnCharacterClick=self.opened.append, DefaultOnCoatOfArmsClick=self.titles.append,
@@ -165,8 +191,54 @@ class RealmSheetTests(unittest.TestCase):
         for item in self.duchies:
             item.GetDuchy.GetHolder = self.e.environment['GetPlayer'] if item.GetDuchy.GetHolder else Obj(IsValid=True)
         self.e.environment['ObjectsEqual'] = lambda a, b: a is b
+        self.enacted = []
+        self.add_laws()
         self.sheet = parse(rs.window_widgets(SESSION))
         self.hud = parse(rs.hud_widgets(SESSION))
+
+    def add_laws(self):
+        """Leyes de la ventana: autoridad con cuatro niveles, sucesión, provincial, un grupo oculto y un título con voto."""
+        enacted = self.enacted
+
+        class Level(Obj):
+            @property
+            def Enact(self):
+                enacted.append(self.GetLaw.GetName)
+
+        def level(*args, **kwargs):
+            made = law(*args, **kwargs)
+            return Level(**made.__dict__)
+
+        crown = [level('Autoridad baja', 0, enacted=True), level('Autoridad limitada', 1, can=True, cost='150', effects='Menos guerras',
+                                                                enact_effects='Los vasallos se quejan'),
+                 level('Autoridad alta', 2, why='Necesitas más prestigio')]
+        self.groups = [
+            law_group('Autoridad de la corona', {'realm_law'}, crown, 0),
+            law_group('Orden de sucesión', {'succession_order_laws'}, [level('Primogenitura', 0, enacted=True)], 0, can_change=False,
+                      why='Solo el gobernante puede cambiarla'),
+            law_group('Género de sucesión', {'succession_gender_laws'}, [level('Igualdad', 0, enacted=True)], 0),
+            law_group('Política eclesiástica', {'church_policy'}, [], None, available=False),
+            law_group('Reforma agraria', {'admin_law'}, [level('Tradicional', 0, enacted=True)], 0),
+            law_group('Presupuesto', {'treasury_budget_law'}, [level('Equilibrado', 0, enacted=True)], 0)]
+        self.primary = self.player.GetPrimaryTitle
+        self.other_title = Obj(GetNameNoTooltip='Ducado de Vestlandet', GetTitleLawsTooltip='Elección por nobleza', Self=None)
+        self.other_title.Self = self.other_title
+        self.elections = []
+        government = Obj(GetName='Feudal', GetDescription='Gobierno de vasallaje', IsType=lambda kind: False,
+                         HasRule=lambda rule: False, HasGovernmentFlag=lambda flag: False)
+        self.e.environment['GetPlayer'].__dict__.update(
+            GetGovernment=government, HasTreasury=False, IsIndependentRuler=True, HasOverlord=False, GetPrimaryTitle=self.primary,
+            GetTopLiege=Obj(Custom=lambda key: 'el', GetTitleAsName='rey', GetPrimaryTitle=Obj(GetDefinitiveName='Noruega')))
+        self.government = government
+        self.window.__dict__.update(
+            GetRealmLaws=self.groups, GetPowerfulVassalLawVoteCount=5, GetPowerfulVassalLawApproves=3,
+            GetPowerfulVassalLawOpposes=2, CanVote=True, HasBudgetLaws=False,
+            GetTitlesCanVote=[Obj(GetTitle=self.primary), Obj(GetTitle=self.other_title)],
+            GetKurultaiSuccession=Obj(IsValid=False, GetVoteCount=0, GetObedientCount=0, GetDisobedientCount=0))
+        self.e.environment.update(
+            ProvincialLawCharacter=lambda character: True, And3=lambda a, b, c: a and b and c,
+            OpenGameViewData=lambda view, target: self.views.append(view) or self.elections.append(target),
+            Add_int32=lambda a, b: number(a) + number(b))
 
     # --- simulador de modelos anidados ---
     def evaluate(self, expression, **context):
@@ -217,8 +289,10 @@ class RealmSheetTests(unittest.TestCase):
         for name in ('aac_realm_sheet', 'aac_mr_work'):
             for block, context in self.named(name):
                 self.step(block, context)
-        for _ in range(4):
-            markers = [(b, c) for b, c in self.live() if re.search(r'_(last|next)$', b.get('name') or '') and b.kind == 'widget']
+        # Cada grupo de leyes oculto cuesta un pulso del resolutor «/f».
+        for _ in range(16):
+            markers = [(b, c) for b, c in self.live()
+                       if re.search(r'_(last|next|forward|back|first|firstk|lastk)$', b.get('name') or '') and b.kind == 'widget']
             if not markers:
                 return
             self.assertEqual(len(markers), 1, [b.get('name') for b, _ in markers])
@@ -454,7 +528,7 @@ class RealmSheetTests(unittest.TestCase):
         # Ctrl+3 es nativo: el mod observa «bookmark» y anuncia la pestaña sin repetir su nombre.
         self.e.values['bookmark'] = 'laws'
         self.settle()
-        self.assertEqual(self.publish().speech, 'Pestaña Leyes. Lectura pendiente.')
+        self.assertEqual(self.publish().speech, 'Pestaña Leyes. Leyes del señorío. Autoridad baja, nivel 1.')
         self.e.values['bookmark'] = 'subjects'
         self.settle()
         self.assertEqual(self.publish().speech, 'Pestaña Súbditos. Lectura pendiente.')
@@ -543,6 +617,160 @@ class RealmSheetTests(unittest.TestCase):
         self.step(self.hud.children[0], {})
         self.step(self.hud.children[0], {})
         self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+
+    # --- pestaña Leyes (0.6.14) ---
+    def open_laws(self):
+        self.claim()
+        self.publish()
+        self.e.values['bookmark'] = 'laws'
+        self.settle()
+        return self.publish().speech
+
+    def test_laws_tab_reads_each_group_in_one_line_and_skips_unavailable_ones(self):
+        self.assertEqual(self.open_laws(), 'Pestaña Leyes. Leyes del señorío. Autoridad baja, nivel 1.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Autoridad baja')
+        self.assertEqual(self.speak('_down'), 'Aprobación de vasallos poderosos: 3 a favor, 2 en contra, de 5.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
+                         'Para cambiar las leyes de tu señorío, necesitas la aprobación de tus vasallos poderosos.')
+        self.assertEqual(self.speak('_down'), 'Aprobación de vasallos poderosos: 3 a favor, 2 en contra, de 5.')
+        self.assertEqual(self.speak('zoom_in'), 'Leyes de sucesión. Orden de sucesión: Primogenitura. No se puede cambiar.')
+        # El grupo no disponible (política eclesiástica) no se lee y no se evalúa su ley vigente (no existe).
+        self.assertEqual(self.speak('_down'), 'Género de sucesión: Igualdad. Intro: cambiar.')
+        self.assertEqual(self.speak('_down'), 'Ver elección: Reino de Noruega. Intro: abrir.')
+
+    def test_authority_levels_unfold_with_enter_and_say_state_and_cost(self):
+        self.open_laws()
+        self.press('confirm')
+        self.assertEqual(self.e.values['aac_mr_law_open'], 'authority/0')
+        levels = [self.speak('_down') for _ in range(3)]
+        self.assertEqual(levels, ['Autoridad baja, nivel 1, vigente.',
+                                  'Autoridad limitada, nivel 2, se puede promulgar. Ctrl+Intro: promulgar. Coste: 150.',
+                                  'Autoridad alta, nivel 3, no disponible.'])
+        self.speak('_up')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
+                         'Promulgar Autoridad limitada. Menos guerras. Los vasallos se quejan. Coste: 150. 150 de oro. '
+                         'Ctrl+Intro: promulgar')
+        self.speak('_down')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Promulgar Autoridad alta. Necesitas más prestigio')
+        # Abajo desde el último nivel sigue con la fila siguiente; Arriba vuelve al último nivel.
+        self.assertEqual(self.speak('_down'), 'Aprobación de vasallos poderosos: 3 a favor, 2 en contra, de 5.')
+        self.assertEqual(self.speak('_up'), 'Autoridad alta, nivel 3, no disponible.')
+
+    def test_ctrl_enter_enacts_only_what_can_be_enacted(self):
+        self.open_laws()
+        self.press('confirm')
+        self.speak('_down')
+        # Vigente: no se promulga y se dice por qué.
+        self.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.enacted, [])
+        self.assertEqual(self.e.values['aac_mr_said'], 'Es la ley vigente')
+        self.speak('_down')
+        # Intro solo no promulga (en un nivel no hay acción de Intro).
+        self.assertEqual([b.get('name') for b, _ in self.live()
+                          if b.kind == 'button' and 'authority_laws_child_open' in (b.get('name') or '')], [])
+        self.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.enacted, ['Autoridad limitada'])
+        self.assertEqual(self.e.values['aac_mr_said'], 'Promulgando Autoridad limitada')
+        self.speak('_down')
+        self.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.enacted, ['Autoridad limitada'])
+        self.assertEqual(self.e.values['aac_mr_said'], 'Necesitas más prestigio')
+
+    def test_only_one_group_is_unfolded_at_a_time(self):
+        crown = law_group('Dominancia', {'realm_law', 'realm_law_no_number'}, [law('Fuerte', 0, enacted=True), law('Débil', 1)], 0)
+        self.groups.insert(1, crown)
+        self.open_laws()
+        self.press('confirm')
+        self.assertEqual(self.e.values['aac_mr_law_open'], 'authority/0')
+        for _ in range(3):
+            self.speak('_down')
+        self.assertEqual(self.speak('_down'), 'Fuerte.')
+        self.press('confirm')
+        self.assertEqual(self.e.values['aac_mr_law_open'], 'authority/1')
+        self.assertEqual(self.speak('_down'), 'Fuerte, vigente.')
+        self.assertEqual(self.speak('_down'), 'Débil, no disponible.')
+
+    def test_succession_laws_open_the_change_window_or_say_why_not(self):
+        self.open_laws()
+        self.speak('zoom_in')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
+                         'Primogenitura. No se puede cambiar: Solo el gobernante puede cambiarla')
+        self.press('confirm')
+        self.assertEqual(self.views, [])
+        self.assertEqual(self.e.values['aac_mr_said'], 'Solo el gobernante puede cambiarla')
+        self.speak('_down')
+        self.press('confirm')
+        self.assertEqual(self.views, ['succession_law_change'])
+        self.assertEqual(self.e.values['aac_mr_said'], 'Cambio de ley. Su ventana aún no tiene lectura; Escape la cierra')
+
+    def test_elections_open_the_title_election_sheet(self):
+        self.open_laws()
+        self.speak('zoom_in')
+        self.speak('_down')
+        self.speak('_down')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Proponer heredero. Intro: proponer un heredero.')
+        self.press('confirm')
+        self.assertEqual(self.views, ['title_election'])
+        self.assertIs(self.elections[-1], self.primary)
+        self.assertEqual(self.speak('_down'), 'Leyes de sucesión específica.')
+        self.assertEqual(self.speak('_down'), 'Ducado de Vestlandet: Elección por nobleza. Intro: ver elección.')
+        self.press('confirm')
+        self.assertIs(self.elections[-1], self.other_title)
+
+    def test_provincial_and_budget_laws_follow_their_conditions(self):
+        player = self.e.environment['GetPlayer']
+        self.open_laws()
+        self.assertEqual(self.speak('zoom_in'), 'Leyes de sucesión. Orden de sucesión: Primogenitura. No se puede cambiar.')
+        self.assertEqual(self.speak('zoom_in'), 'Leyes provinciales. Solo el rey de Noruega puede cambiar las leyes provinciales.')
+        self.assertEqual(self.speak('_down'), 'Reforma agraria: Tradicional. Intro: cambiar.')
+        player.HasOverlord = True
+        self.assertEqual(self.speak('_alt_v', IsAltDown=True), 'Reforma agraria: Tradicional. No se puede cambiar.')
+        self.press('confirm')
+        self.assertEqual(self.e.values['aac_mr_said'], 'Solo el rey de Noruega puede cambiar las leyes provinciales')
+        player.HasOverlord = False
+        # Sin tesoro ni presupuesto la categoría no existe (Av Pág no avanza); con ellos, grupos de solo lectura y el botón.
+        self.assertEqual(self.speak('zoom_in'), 'Leyes provinciales. Reforma agraria: Tradicional. Intro: cambiar.')
+        player.HasTreasury = True
+        self.window.HasBudgetLaws = True
+        self.assertEqual(self.speak('zoom_in'), 'Leyes de presupuesto del tesoro. Presupuesto: Equilibrado.')
+        self.assertEqual(self.speak('_down'), 'Gestionar presupuesto del tesoro. Su ventana aún no tiene lectura.')
+        # Su botón primario nativo hereda Intro: la hoja no abre la ventana hasta tener lectura propia.
+        self.assertEqual([b.get('name') for b, _ in self.live() if b.kind == 'button' and 'budget_manage_open' in (b.get('name') or '')], [])
+        self.assertNotIn('treasury_budget_change', rs.window_widgets(SESSION))
+
+    def test_kurultai_replaces_nothing_but_is_read_by_nomads(self):
+        self.window.GetPowerfulVassalLawVoteCount = 0
+        self.e.environment['IsNomad'] = lambda character: True
+        self.window.GetKurultaiSuccession = Obj(IsValid=True, GetVoteCount=4, GetObedientCount=3, GetDisobedientCount=1)
+        self.open_laws()
+        self.assertEqual(self.speak('_down'), 'Aprobación de sucesión de kurultái: 3 aprueban, 1 se oponen, de 4.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Los personajes obedientes aceptarán al sucesor que elijas.')
+
+    def test_unavailable_group_text_is_never_evaluated(self):
+        """Su ley vigente no existe (GetCurrentLevel ausente): el productor del padre cuelga de un contenedor con el filtro."""
+        self.assertFalse(hasattr(self.groups[3], 'GetCurrentLevel'))
+        self.open_laws()
+        self.speak('zoom_in')
+        lazy = {(b.get('name'), c['PdxGuiWidget'].GetIndexInDataModel) for b, c in self.live()
+                if (b.get('name') or '').endswith('_lazy') and 'PdxGuiWidget' in c}
+        self.assertIn(('aac_mr_succession_laws_lazy', 1), lazy)
+        self.assertNotIn(('aac_mr_succession_laws_lazy', 3), lazy)
+
+    def test_laws_use_only_gui_functions(self):
+        """Las funciones de las leyes son las de window_my_realm.gui, shared/cooltip.gui o las claves de localización de leyes."""
+        text = rs.window_widgets(SESSION)
+        for name in ('GuiLaw.Enact', 'GuiLaw.CanEnact', 'GuiLaw.GetCanEnactDescription', 'GuiLaw.GetEnactEffectDescription',
+                     'GuiLaw.GetCostDescription', 'GuiLaw.GetShortCostString',
+                     'GuiLawGroup.GetCanChangeTooltip', 'LawGroup.CanRulerChange', 'MyRealmWindow.GetTitlesCanVote'):
+            self.assertIn(name, text)
+        self.assertNotIn('GetEnactCostForPlayer', text)
+        self.assertNotIn('GetEnactBreakdownForPlayer', text)
+        pattern = r'\b((?:GuiLawGroup|GuiLaw|LawGroup|Law)\.\w+)'
+        known = set()
+        for relative in ('game/gui/window_my_realm.gui', 'game/gui/shared/cooltip.gui', 'game/gui/window_succession_change_law.gui',
+                         'game/localization/spanish/laws_l_spanish.yml'):
+            known |= set(re.findall(pattern, (GAME/relative).read_text(encoding='utf-8-sig')))
+        self.assertEqual(sorted(set(re.findall(pattern, text)) - known), [])
 
     def test_decoder_contract_and_emitter(self):
         self.assertEqual(PARENTS['realm_sheet'], ['campaign'])
