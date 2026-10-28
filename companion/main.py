@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import threading
 import time
-from protocol import Decoder, Focus, Item, ClockState, NotificationMessage, SummaryState
+from protocol import Decoder, Focus, Item, ClockState, NotificationMessage, SummaryState, announcement
 from province_model import ProvinceMessage, neighbor_text
 from character_sheet_model import CAMPAIGN_NOTICES, CharacterSheetMessage, SheetOpenWatch
 import character_sheet_model as sheet_icons
@@ -176,6 +176,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     dialog_surfaces = {surface for surface, entry in manifest.get('sheets', {}).items() if entry.get('layer') == 'dialog'}
     reported_icons: set[str] = set()
     last_spoken: tuple[object, ...] | None = None
+    spoken_section: str | None = None  # sección del último elemento del menú principal dicho (0.6.22)
     keyboard_error_reported = False
     recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
     if gui_config:
@@ -524,8 +525,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                        last_item.name, last_item.enabled, last_item.description, last_item.value,
                        last_item.checked, last_item.selected, last_item.busy, last_item.actions)
                 if active and speech and key != last_spoken:
-                    speech.say(last_item.speech)
+                    speech.say(announcement(last_item, spoken_section))
                     last_spoken = key
+                    spoken_section = last_item.section if last_item.window == 'main' else None
                 last_item = None
             time.sleep(0.025)
         recorder.write({'event': 'game_disconnected'})

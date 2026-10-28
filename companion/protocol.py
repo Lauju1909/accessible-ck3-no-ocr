@@ -9,7 +9,7 @@ from window_state import WindowTransition, parse_transition
 from identity_model import IdentityObservation, parse_identity
 from event_model import EventMessage, parse_event
 from province_model import ProvinceMessage, parse_province
-from character_sheet_model import CharacterSheetMessage, parse_sheet
+from character_sheet_model import CharacterSheetMessage, clean_sheet_text, parse_sheet
 
 PREFIX = b'Running console command: help help AAC1|'
 PREFIX2 = b'Running console command: help help AAC2|'
@@ -62,6 +62,7 @@ class Item:
     actions: tuple[str, ...] = ()
     source: str = ''
     speech_override: str = ''
+    tooltip: bool = False  # Mayús+V en el menú principal: el mensaje lleva el texto del tooltip
 
     @property
     def speech(self) -> str:
@@ -85,6 +86,37 @@ class Item:
         if self.enabled:
             return f'{self.name}. {self.description}'.strip() if self.window != 'main' and self.description else self.name
         return f'{self.name}. No disponible. {self.description}'.strip()
+
+# Menú principal (0.6.22): lo que se dice al entrar en una sección distinta (tools/main_menu.HEADINGS).
+HEADINGS = {'single': 'Un jugador', 'multi': 'Multijugador', 'week': 'Personaje de la semana',
+            'socials': 'Redes sociales', 'dlc': 'DLC'}
+NO_TOOLTIP = 'Sin información adicional.'
+
+
+# Estilos encadenados («#high;bold»): la limpieza de las hojas solo retira el primero y dejaría «bold» en la voz.
+STYLES = re.compile(r'(?:#|\x15)(?:high|medium|low|bold|italic|weak)(?:;(?:high|medium|low|bold|italic|weak))*[ \t]?')
+
+
+def clean_menu_text(text: str) -> str:
+    return flatten(clean_sheet_text(STYLES.sub('', text)))
+
+
+def flatten(text: str) -> str:
+    """Una línea por párrafo del juego: el menú lee los textos de varias líneas sin saltos."""
+    result = ''
+    for line in (line.strip() for line in re.split(r'\n+', text)):
+        if line:
+            result = line if not result else result + (' ' if result[-1] in '.!?:;,…' else '. ') + line
+    return result
+
+
+def announcement(item: 'Item', previous_section: str | None) -> str:
+    """Lo que se dice de un elemento del menú: con su sección delante si cambia respecto a lo último dicho."""
+    heading = HEADINGS.get(item.section)
+    if item.window != 'main' or item.tooltip or previous_section is None or item.section == previous_section or not heading:
+        return item.speech
+    return f'{heading}. {item.speech}'
+
 
 @dataclass(frozen=True)
 class ClockState:
@@ -352,7 +384,8 @@ class Decoder:
             raise ValueError('Mensaje demasiado largo.')
         if version == 2:
             return self.parse_reading(payload)
-        fields = payload.decode('utf-8', errors='strict').split('|')
+        # La descripción es el último campo: un «|» en un tooltip del juego no rompe el mensaje (en el nombre, sí).
+        fields = payload.decode('utf-8', errors='strict').split('|', 9)
         if len(fields) != 10:
             raise ValueError('Campos de protocolo inválidos.')
         session, window, generation, revision, logical, identity, section, state, name, description = fields
@@ -362,14 +395,16 @@ class Decoder:
             raise ValueError('Ventana, generación o revisión inválida.')
         if self.identities.get(identity) != (logical, section):
             raise ValueError('Identidad ajena al contrato verificado.')
-        if state not in ('enabled', 'disabled') or not name.strip():
+        if state not in ('enabled', 'disabled', 'tooltip', 'tooltip_disabled') or not name.strip():
             raise ValueError('Estado o etiqueta inválida.')
-        if '[' in name or ']' in name or any(ord(c) < 32 for c in name):
+        # Los textos del juego traen marcas tipográficas, iconos y saltos de línea: se limpian como en las hojas.
+        name, description = clean_menu_text(name), clean_menu_text(description)
+        if not name or any(ord(c) < 32 for c in name):
             raise ValueError('Etiqueta sin resolver o con caracteres de control.')
-        if '[' in description or ']' in description:
-            raise ValueError('Descripción sin resolver.')
-        # Solo formato tipográfico documentado; no se borran expresiones ni iconos.
-        description = re.sub(r'#(?:weak|bold|italic|P|N|V|EMP|low)\s*|#!', '', description)
+        if state.startswith('tooltip'):
+            return Item(session, window, len(generation), len(revision), logical, identity, section,
+                        state == 'tooltip', name, description, tooltip=True,
+                        speech_override=description or NO_TOOLTIP)
         return Item(session, window, len(generation), len(revision), logical, identity, section,
                     state == 'enabled', name, description)
 

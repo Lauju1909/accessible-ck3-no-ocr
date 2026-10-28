@@ -9,9 +9,10 @@ import uuid
 from gui_source import Block, apply_edits, parse
 from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
+import main_menu
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.6.21-experimental'
+VERSION = '0.6.22-experimental'
 GAME_VERSION = '1.20.1.2'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -37,7 +38,7 @@ HASHES = {
     'game/common/game_rules/01_empire_faith_gate_rules.txt': 'C04DC35C7D3CD4A0C414A1B61435D013D8601014D378CBED102E7B12733D64A9',
     'game/dlc_metadata/00_dlc_metadata.txt': 'A18ADDEAB0DC91255F3B8498CE734485722B84CB4793FA089DAAAC902858558A',
 }
-ORDER = ('continue', 'new', 'load', 'host', 'join', 'exit', 'achievements', 'encyclopedia', 'credits', 'account', 'settings')
+ORDER = main_menu.ORDER
 NAMES = {'continue_button': 'continue', 'continue_button_disabled': 'continue', 'new_game_button': 'new', 'load_game_button': 'load', 'load_game_button_disabled': 'load', 'host_button': 'host', 'join_button': 'join', 'exit_game_button': 'exit'}
 GROUPS = {'[OpenAchievements]': 'achievements', '[ToggleEncyclopedia]': 'encyclopedia', '[FrontEndMainView.OnCredits]': 'credits', '[FrontEndMainView.OnLogin]': 'account', '[FrontEndMainView.OnSettings]': 'settings'}
 
@@ -114,119 +115,17 @@ def controls(source: str, document: Block) -> list[Control]:
     return result
 
 
-def focus_expression(direction: int) -> str:
-    value = "GetVariableSystem.Get('aac_focus')"
-    for index, logical in reversed(list(enumerate(ORDER))):
-        target = ORDER[max(0, min(len(ORDER)-1, index + direction))]
-        value = f"Select_CString(GetVariableSystem.HasValue('aac_focus', '{logical}'), '{target}', {value})"
-    return value
-
-
 def annotation(control: Control, session: str) -> str:
     # Emite desde un hijo del control original: conserva su contexto y visibilidad heredada.
     # La etiqueta y habilitación proceden de las propiedades originales verificadas.
-    message = concatenate([
-        f"'help help AAC1|{session}|main|'", "GetVariableSystem.Get('aac_generation')", "'|'",
-        "GetVariableSystem.Get('aac_revision')", f"'|{control.logical_id}|{control.identity}|{control.section}|'",
-        f"Select_CString({control.enabled}, 'enabled', 'disabled')", "'|'", control.label,
-        "'|'", f"Select_CString({control.enabled}, '', {control.description})", "'|AAC_END|'",
-        "' " + 'x'*8192 + "'",
-    ])
-    return f'''
-    widget = {{
-        name = "aac_focus_{control.identity}"
-        size = {{ 100% 100% }}
-        alwaystransparent = yes
-        visible = "[And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.HasValue('aac_focus', '{control.logical_id}'))]"
-        background = {{ color = {{ 1 0.8 0.1 0.25 }} }}
-        widget = {{
-            name = "aac_publish_{control.identity}"
-            size = {{ 1 1 }}
-            alwaystransparent = yes
-            visible = "[GetVariableSystem.Exists('aac_transport_pulse')]"
-            state = {{
-                name = _show
-                duration = 0.01
-                on_finish = "[GetVariableSystem.Set('aac_pending', Select_CString(And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.HasValue('aac_focus', '{control.logical_id}')), {message}, GetVariableSystem.Get('aac_pending')))]"
-            }}
-        }}
-    }}
-'''
+    # El tooltip (Mayús+V) es el del botón; el de Continuar suma el de los iconos de su partida (main_menu).
+    tooltip = main_menu.continue_tooltip() if control.identity == 'continue_button' else control.description
+    return main_menu.annotation(session, control.logical_id, control.identity, control.section, control.enabled,
+                                control.label, tooltip, tooltip, legacy=True)
 
 
 TRANSPORT = transport()
-
-def navigation(test: bool) -> str:
-    # En la versión verificada, las mutaciones en on_start avanzaban dos veces.
-    # on_finish con duración explícita se verifica mediante el recorrido vivo.
-    content = '''
-    state = {
-        name = aac_initialize
-        on_start = "[GetVariableSystem.Clear('aac_focus')]"
-        on_start = "[GetVariableSystem.Clear('aac_active')]"
-        on_start = "[GetVariableSystem.Clear('aac_pending')]"
-        on_start = "[GetVariableSystem.Clear('aac_dispatch')]"
-        trigger_on_create = yes
-        duration = 1
-        on_finish = "[GetVariableSystem.Set('aac_generation', Concatenate(GetVariableSystem.Get('aac_generation'), 'g'))]"
-        on_finish = "[GetVariableSystem.Set('aac_revision', 'r')]"
-        on_finish = "[GetVariableSystem.Set('aac_focus', Select_CString(GetVariableSystem.Exists('aac_return_main'), 'new', 'continue'))]"
-        on_finish = "[GetVariableSystem.Set('aac_active', 'yes')]"
-        on_finish = "[GetVariableSystem.Clear('aac_return_main')]"
-    }
-'''
-    for direction, delta in [('up', -1), ('down', 1)]:
-        content += f'''
-    state = {{
-        name = aac_move_{direction}
-        duration = 0.01
-        on_finish = "[GetVariableSystem.Set('aac_generation', Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*1024}'), Concatenate(GetVariableSystem.Get('aac_generation'), 'g'), GetVariableSystem.Get('aac_generation')))]"
-        on_finish = "[GetVariableSystem.Set('aac_revision', Select_CString(GetVariableSystem.HasValue('aac_revision', '{'r'*1024}'), 'r', Concatenate(GetVariableSystem.Get('aac_revision'), 'r')))]"
-        on_finish = "[GetVariableSystem.Set('aac_focus', {focus_expression(delta)})]"
-    }}
-    button = {{
-        name = aac_key_{direction}
-        size = {{ 1 1 }}
-        alpha = 0
-        enabled = "[And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.Exists('aac_focus'))]"
-        shortcut = _{direction}
-        onclick = "[PdxGuiWidget.AccessParent.TriggerAnimation('aac_move_{direction}')]"
-    }}
-'''
-    content += '''
-    button = {
-        name = aac_block_confirm
-        size = { 1 1 }
-        alpha = 0
-        enabled = "[And(GetVariableSystem.Exists('aac_active'), And(Not(GetVariableSystem.HasValue('aac_focus', 'new')), Not(GetVariableSystem.HasValue('aac_focus', 'continue'))))]"
-        shortcut = confirm
-        onclick = "[NOP]"
-    }
-    button = {
-        name = aac_block_alt_confirm
-        size = { 1 1 }
-        alpha = 0
-        enabled = "[GetVariableSystem.Exists('aac_active')]"
-        shortcut = confirm_2
-        onclick = "[NOP]"
-    }
-'''
-    if test:
-        content = content.replace('name = aac_initialize', 'name = aac_initialize\n        next = aac_test_1')
-        for i in range(1, 24):
-            direction = 'down' if 2 <= i <= 12 else 'up'
-            start = ''
-            next_state = f'next = aac_test_{i+1}' if i < 23 else ''
-            content += f'''
-    state = {{
-        name = aac_test_{i}
-        {start}
-        {next_state}
-        duration = {3 if i == 1 else 1}
-        on_finish = "[PdxGuiWidget.TriggerAnimation('aac_move_{direction}')]"
-    }}
-'''
-    return content
+navigation = main_menu.navigation
 
 
 def verify_game_contract(game: Path) -> None:
@@ -274,6 +173,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     root = roots[0]
     inventory = controls(source, tree)
     edits: list[tuple[int, int, str]] = [(root.closing, root.closing, navigation(test) + TRANSPORT)]
+    edits.extend(main_menu.edits(tree, session))
     for control in inventory:
         edits.append((control.block.closing, control.block.closing, annotation(control, session)))
     new_button = next(c for c in inventory if c.logical_id == 'new')
@@ -307,6 +207,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
                     "GetVariableSystem.Set('aac_pending', Select_CString(GetVariableSystem.Exists('aac_return_main'), '', GetVariableSystem.Get('aac_pending')))",
                     "GetVariableSystem.Set('aac_dispatch', Select_CString(GetVariableSystem.Exists('aac_return_main'), '', GetVariableSystem.Get('aac_dispatch')))",
                     action,
+                    "GetVariableSystem.Clear('aac_tip')",
+                    "GetVariableSystem.Clear('aac_nav')",
                 ]
                 edits.append((state.closing, state.closing, '\n' + '\n'.join(f'on_finish = "[{a}]"' for a in actions) + '\n'))
             else:
@@ -475,7 +377,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
                    'shortcut_queries': 'unvalidated', 'counter_limit': 256,
                    'guard_policy': 'fixed-shortcuts-live-enabled-v1'}
     manifest: dict[str, object] = {'session': session, 'version': version, 'test_navigation': test, 'hashes': HASHES, 'reading_controls': contracts(), 'gui_diagnostics': diagnostics, 'collection_probe': collection_contract, 'collections': collections,
-        'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory]}
+        'controls': [{'logical_id': c.logical_id, 'identity': c.identity, 'section': c.section, 'source': f'game/gui/frontend_main.gui:{c.line}'} for c in inventory] + main_menu.controls()}
     manifest['windows'] = PARENTS if collection_reading else {}
     manifest['campaign_clock'] = clock_contract() if details else {'enabled': False}
     manifest['event_accessibility'] = event_contract() if details else {'enabled': False}
