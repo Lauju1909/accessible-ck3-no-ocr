@@ -84,6 +84,7 @@ def widgets(session: str) -> str:
     return f'''widget = {{ name = aac_campaign_clock size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         state = {{ name = aac_timeline_wait trigger_on_create = yes duration = 0.05 next = aac_timeline_step on_finish = "[NOP]" }}
+        state = {{ name = _show duration = 0.01 next = aac_timeline_step on_finish = "[NOP]" }}
         state = {{ name = aac_timeline_step duration = 0.01 next = aac_timeline_wait {heartbeat} }}
         button = {{ name = aac_clock_query size = {{ 1 1 }} alpha = 0
             shortcut = _shift_z enabled = "[{QUERY}]" {capture()} {pending('query')}

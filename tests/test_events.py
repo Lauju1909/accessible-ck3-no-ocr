@@ -448,6 +448,25 @@ class CampaignTransportTests(unittest.TestCase):
         self.assertTrue(command.endswith(CONSOLE_PAD[1:-1]))
         return command[:-len(CONSOLE_PAD[1:-1])]
 
+    def test_interrupted_emitter_recovers_when_the_next_campaign_shows_the_transport(self) -> None:
+        # 0.6.22.1 (sesión ca4c2365): salir de la partida cortó el _show del emisor con un mensaje
+        # pendiente. En la partida siguiente seguía «visible» sin transición y no volvía a emitir.
+        self.e.values.update(aac_console_ready='yes', aac_console_age='c' * 10, aac_console_quiet='yes',
+                             aac_clock_outbox='help help AACT1|viejo|AAC_END|')
+        self.assertTrue(self.emitter_visible())
+        self.step('aac_campaign_transport', '_show')
+        self.assertFalse(self.emitter_visible())
+        self.assertEqual(self.e.values['aac_console_age'], '')
+        # Cinco pasos después vuelve a verse: la transición de visibilidad dispara su _show.
+        self.assertIsNotNone(self.emit())
+
+    def test_main_menu_clears_the_campaign_emitter_state(self) -> None:
+        from event_accessibility import OUTBOXES
+        adapted = frontend((GAME/'game/gui/frontend_main.gui').read_text(encoding='utf-8-sig'))
+        for name in ('aac_console_ready', 'aac_console_age', 'aac_console_quiet', 'aac_console_kind',
+                     'aac_console_wire', *(box for _, box in OUTBOXES)):
+            self.assertIn(f"GetVariableSystem.Clear('{name}')", adapted, name)
+
     def test_fresh_campaign_publishes_campaign_focus_through_single_emitter(self) -> None:
         self.e.values.update(aac_generation='ggggg', aac_revision='rr')
         # TimelineWidget no existe en meta_info: sin latido del reloj no hay dueño.
@@ -574,6 +593,38 @@ class CampaignTransportTests(unittest.TestCase):
                 extra = 1 if relative == 'gui/hud.gui' else 0
                 self.assertEqual(generated.count('ExecuteConsoleCommand'),
                                  native.count('ExecuteConsoleCommand') + extra, relative)
+
+
+class CampaignCycleResumeTests(unittest.TestCase):
+    """0.6.22.1: salir al menú y empezar otra partida en el mismo proceso dejaba muda la compañera.
+
+    El HUD no se recrea; los ciclos cuyo visible propio exige estar en partida se detenían al
+    ocultarse en el menú y solo arrancaban con trigger_on_create. _show debe reanudarlos.
+    """
+    def test_campaign_cycles_resume_on_show(self) -> None:
+        from generation_cache import generate
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            generate(GAME, output, '6f0c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f', False)
+            cycles = {}
+            for path in (output/'gui').rglob('*.gui'):
+                for block in parse(path.read_text(encoding='utf-8-sig')).descendants():
+                    name, visible = block.get('name') or '', block.get('visible') or ''
+                    if not name.startswith('aac_') or 'HasGameStartedForTheFirstTime' not in visible:
+                        continue
+                    states = [c for c in block.children if c.kind == 'state']
+                    for state in states:
+                        if state.get('trigger_on_create') == 'yes' and state.get('next'):
+                            shows = [s.get('next') for s in states if s.get('name') == '_show']
+                            cycles[name] = (state.get('next'), shows)
+        for name in ('aac_campaign_transport', 'aac_campaign_clock', 'aac_campaign_focus_state',
+                     'aac_campaign_summary', 'aac_campaign_summary_watch', 'aac_province_navigation',
+                     'aac_province_view'):
+            self.assertIn(name, cycles)
+            self.assertEqual(cycles[name][1], [cycles[name][0]], name)
+        # Cualquier otro ciclo de partida necesita su _show (los avisos ya lo tenían, con su propio destino).
+        for name, (_step, shows) in cycles.items():
+            self.assertEqual(len(shows), 1, name)
 
 
 class NameRowTests(unittest.TestCase):

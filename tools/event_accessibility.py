@@ -130,9 +130,11 @@ def tail_generation(index: str = INDEX) -> str:
     return join(["'aac_event_tail_generation/'", f'IntToString({index})'])
 
 
-def tick(name: str, statements: str, *, duration: str = '0.05') -> str:
+def tick(name: str, statements: str, *, duration: str = '0.05', resume: bool = False) -> str:
     # El ciclo existe en el motor, incluso pausado; no usa efectos de script.
-    return f'''state = {{ name = {name}_wait trigger_on_create = yes duration = {duration} next = {name}_step on_finish = "[NOP]" }}
+    # resume: un widget cuyo visible propio se apaga detiene su cadena; _show la reanuda (0.6.22.1).
+    show = f'\n        state = {{ name = _show duration = 0.01 next = {name}_step on_finish = "[NOP]" }}' if resume else ''
+    return f'''state = {{ name = {name}_wait trigger_on_create = yes duration = {duration} next = {name}_step on_finish = "[NOP]" }}{show}
         state = {{ name = {name}_step duration = 0.01 next = {name}_wait {statements} }}'''
 
 
@@ -414,7 +416,7 @@ def campaign(source: str, session: str) -> str:
     # observado mediante el latido. El foco y el emisor viven en widgets separados.
     widget = f'''widget = {{ name = aac_campaign_focus_state size = {{ 1 1 }} alwaystransparent = yes
         visible = "[And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))]"
-        {tick('aac_campaign_focus', changes, duration='0.15')} {publication}
+        {tick('aac_campaign_focus', changes, duration='0.15', resume=True)} {publication}
     }}
     {campaign_emitter()}'''
     return apply_edits(source, [(root.closing, root.closing, '\n' + widget)])
@@ -491,6 +493,14 @@ def campaign_emitter() -> str:
     return f'''widget = {{ name = aac_campaign_transport size = {{ 1 1 }} alwaystransparent = yes
         visible = "[And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))]"
         state = {{ name = aac_console_clock_wait trigger_on_create = yes duration = {float(CONSOLE_TICK) - 0.01:.2f} next = aac_console_clock_step on_finish = "[NOP]" }}
+        # 0.6.22.1: fuera de la partida el emisor se oculta y su reloj se detiene; al empezar otra
+        # partida en el mismo proceso el HUD no se recrea, así que _show lo reanuda. Salir de la
+        # partida puede cortar el _show del emisor antes de vaciar su buzón: aac_console_ready se
+        # quedaba en «yes» y el emisor, visible desde el principio, no volvía a dispararse. Se
+        # reinicia el enfriamiento para que el emisor se oculte y su _show vuelva a correr.
+        state = {{ name = _show duration = 0.01 next = aac_console_clock_step
+            {set_value('aac_console_age', "''")} {set_value('aac_console_ready', "''")} {set_value('aac_console_quiet', "''")}
+        }}
         state = {{ name = aac_console_clock_step duration = 0.01 next = aac_console_clock_wait
             {clock}
         }}
@@ -519,6 +529,9 @@ def frontend(source: str) -> str:
                      'aac_event_seen_1', 'aac_event_seen_2', 'aac_event_seen_3',
                      'aac_event_pending', 'aac_event_pending_transition', 'aac_nm_edit', 'aac_nm_fin',
                      'aac_clock_pending', 'aac_clock_outbox', 'aac_console_last', 'aac_console_retry',
+                     # 0.6.22.1: el emisor de la partida empieza la siguiente sin mensaje ni enfriamiento a medias.
+                     'aac_console_ready', 'aac_console_age', 'aac_console_quiet', 'aac_console_kind', 'aac_console_wire',
+                     *(box for _, box in OUTBOXES if box not in ('aac_clock_outbox', 'aac_province_outbox', 'aac_event_pending', 'aac_event_pending_transition')),
                      'aac_campaign_owner', 'aac_timeline_alive',
                      'aac_province_request', 'aac_province_armed', 'aac_province_target',
                      'aac_province_open', 'aac_province_view_id', 'aac_province_outbox',

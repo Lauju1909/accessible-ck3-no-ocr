@@ -1,3 +1,7 @@
+## 0.6.22.1: la compañera ya no enmudece en la segunda partida
+
+Al salir al menú principal y empezar o cargar otra partida sin cerrar CK3, el mod dejaba de hablar en la partida nueva (ni reloj, ni F1, ni eventos). Ahora el mod se reinicia al volver a una partida. Probado por el jugador. Detalle en [docs/segunda-partida-0.6.22.1.md](docs/segunda-partida-0.6.22.1.md).
+
 ## 0.6.22: menú principal por secciones
 
 La pantalla de inicio ya se lee entera, en secciones que se alternan con **Re Pág y Av Pág**: **Menú** (las once opciones y, al final, la suscripción), **Personaje de la semana** (nombre y edad, fecha, escudo, cultura, rito, gobierno, señorío, dificultad, logros, historia, Empezar y Reglas de juego), **Redes sociales**, **DLC** y **Versión**. Arriba y Abajo recorren la sección sin salir de ella; al cambiar de sección se dice su nombre (también «Un jugador» y «Multijugador»). **Mayús+V** lee el tooltip del elemento con el texto del juego: en Continuar, la partida guardada y los iconos del botón (Ironman, DLC que faltan, logros desactivados); en Reglas de juego, el estado de los logros. Intro solo actúa en Continuar y Nueva partida: **Empezar, Reglas de juego, suscripción, redes, DLC y versión solo se leen** por ahora. Probado por el jugador (lectura, secciones, Re Pág/Av Pág y Mayús+V); sin ver aún los tooltips de logros, DLC, escudo y Reglas de juego. Detalle en [docs/menu-principal-0.6.22.md](docs/menu-principal-0.6.22.md).

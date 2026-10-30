@@ -522,7 +522,9 @@ def _stamp_value(field: str) -> str:
 
 
 def tick(name: str, statements: str) -> str:
+    # _show reanuda el ciclo al volver a la partida (su visible propio se apaga en el menú).
     return f'''state = {{ name = {name}_wait trigger_on_create = yes duration = 0.05 next = {name}_step on_finish = "[NOP]" }}
+        state = {{ name = _show duration = 0.01 next = {name}_step on_finish = "[NOP]" }}
         state = {{ name = {name}_step duration = 0.01 next = {name}_wait {statements} }}'''
 
 

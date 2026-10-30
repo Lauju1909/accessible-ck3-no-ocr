@@ -176,6 +176,7 @@ def topbar_widgets(session: str) -> str:
     return f'''widget = {{ name = aac_campaign_summary size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         state = {{ name = aac_summary_wait trigger_on_create = yes duration = 0.05 next = aac_summary_step on_finish = "[NOP]" }}
+        state = {{ name = _show duration = 0.01 next = aac_summary_step on_finish = "[NOP]" }}
         state = {{ name = aac_summary_step duration = 0.01 next = aac_summary_wait {set_value('aac_summary_alive', "'yes'")} }}
         {button('aac_summary_toggle', '_alt_z', TOGGLE, toggle)}
         {button('aac_summary_up', '_up', NAV, [('aac_summary_cursor', moved('up')), ('aac_summary_request', "'move'")])}
@@ -202,6 +203,7 @@ def meta_widgets() -> str:
     return f'''widget = {{ name = aac_campaign_summary_watch size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
         state = {{ name = aac_summary_watch_wait trigger_on_create = yes duration = 0.15 next = aac_summary_watch_step on_finish = "[NOP]" }}
+        state = {{ name = _show duration = 0.01 next = aac_summary_watch_step on_finish = "[NOP]" }}
         state = {{ name = aac_summary_watch_step duration = 0.01 next = aac_summary_watch_wait {statements} }}
     }}'''
 
