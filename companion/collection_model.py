@@ -28,6 +28,11 @@ DESCRIPTION_ICONS = {
     'virtue_icon': 'Virtuoso',
     'gold_icon': 'Oro',
     'spiritual_fulfillment_icon': 'Realización espiritual',
+    # 0.6.23 (duelo, sesión 2fc5d921): tras «Pierdes 12 de realización espiritual» se rechazaba la opción entera.
+    'spiritual_fulfillment_gain_icon': 'Ganancia de realización espiritual',
+    'spiritual_fulfillment_loss_icon': 'Pérdida de realización espiritual',
+    # «Celebrar corte: Conclusión» (0.6.23, sesión 192156a9); game_concept_legitimacy.
+    'legitimacy_icon': 'Legitimidad',
     'influence_icon': 'Influencia',
     'time_icon': 'Tiempo',
     'piety_icon': 'Piedad',
@@ -127,6 +132,22 @@ class CollectionMessage:
     focus_identity: str = ''
 
 
+# Formatos de texto del juego 1.20 (gui/preload/textformatting.gui y jomini/basetextformatting.gui) que no están en la
+# lista histórica de _clean_description. Los más largos primero, para que «G» no corte «G_light».
+GAME_TEXT_FORMATS = '|'.join(sorted('''
+    B BER BOL D DIE1 DIE2 DIE3 ENC G G_light I M POE R SUCGLOW TS TUT TUT_KW UND XB Xlight Y Z alert_bold
+    aptitude_average aptitude_excellent aptitude_good aptitude_poor aptitude_terrible attacker_color charioteer_blue
+    clickable color_black color_blue_gray color_dark_blue color_dark_gray color_dark_green color_goldy_yellow
+    color_gray color_green color_light_blue color_light_red color_porple color_red color_white color_yellow
+    credits_entries credits_header credits_subheader credits_title date debug default_glow defender_color
+    difficulty_very_hard editor_formatting emphasis explanation_link explanation_link_light_background flatulence
+    flavor game_link help help_light_background highlight instruction light_background light_background_underline
+    medium medium_glow mixed_value no_glow positive_value_toast same scheme_odds_abysmal scheme_odds_excellent
+    scheme_odds_high scheme_odds_low scheme_odds_medium strong_glow tooltip_heading tooltip_heading_small
+    tooltip_subheading trigger_inactive true_white value variable warning weak_glow zero_value
+'''.split(), key=len, reverse=True))
+
+
 def _clean_description(value: str, icons: Mapping[str, str] | None = None) -> str:
     if any(c in value for c in '[]$'):
         raise ValueError('Descripción de colección sin resolver.')
@@ -140,13 +161,22 @@ def _clean_description(value: str, icons: Mapping[str, str] | None = None) -> st
     value = re.sub(r'\x15TOOLTIP:GAME_TRAIT,[A-Za-z0-9_]+,([1-9][0-9]{0,9})[ \t]+',
                    lambda match: '' if int(match.group(1)) <= 4294967295 else match.group(0), value)
     value = re.sub(r'\x15(?:ONCLICK|TOOLTIP):TENET,[A-Za-z0-9_]+[ \t]+', '', value)
-    value = re.sub(r'\x15(?:E;|L;|T;|F;|V;|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE|SCHEME_TYPE|RELIGION|VASSAL_STANCE|STATIC_MODIFIER),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
+    # 0.6.23 (duelo, sesión 2fc5d921): «\x15L;V; » encadena dos formatos y dejaba «V;» suelto («rasgo V; Herido»).
+    # Evento de corte «Un sitio en la corte» (0.6.23, sesión 65b4fee5): TOOLTIP:COURT_POSITION_TYPE rechazaba las opciones.
+    # Los tipos desconocidos siguen siendo un error (test_lobby_text, test_geography_text).
+    value = re.sub(r'\x15(?:(?:[ELTFV];)+|TOOLTIP:(?:GAME_CONCEPT|GOVERNMENT_TYPE|SCHEME_TYPE|RELIGION|VASSAL_STANCE|STATIC_MODIFIER|COURT_POSITION_TYPE),[A-Za-z0-9_]+|font:TitleFont|size:[0-9]+)[ \t]*', '', value)
     # CK3 serializa las marcas tipográficas con U+0015 en el log vivo.
     # Quitar solo formatos conocidos, sin consumir los saltos de párrafo.
     value = re.sub(r'(?:#|\x15)(?:!|(?:difficulty_(?:easy|medium|hard)|indent_newline:[0-9]+|alert_trial|positive_value|negative_value|bold|italic|weak|P|N|V|EMP|low|high|T|F|L|E|S|X)(?=[ \t\r\n]|$)[ \t]*)',
                    '', value, flags=re.IGNORECASE)
+    # 0.6.23 (duelo, sesión 45aa58b1): \x15BOL no estaba en la lista y se rechazó cada opción. El resto de formatos de
+    # textformatting.gui, solo tras U+0015; un nombre desconocido sigue rechazándose.
+    value = re.sub(rf'\x15(?:{GAME_TEXT_FORMATS})(?=[ \t\r\n]|$)[ \t]*', '', value)
     # Las etiquetas pueden estar dentro de enlaces y estilos: expandir los
     # iconos después de retirar esos metadatos permite detectar duplicados.
+    # «Un sitio en la corte» (0.6.23, sesión 91a14fd2): «es \x16aptitude:3:inherit_color!media». El icono de aptitud lleva
+    # el nivel como parámetro y el juego escribe el nombre después: se retira el icono.
+    value = re.sub(r'\x16aptitude:[0-9]+(?::[A-Za-z_]+)*!', '', value)
     value = re.sub(r'(?:\x16|@)([A-Za-z0-9_]+)!', lambda match: _describe_icon(match, icons), value)
     # Run 70cfe571 (0.3.10): la fecha corta del juego acaba en espacio duro y se oía «1066 .».
     value = re.sub(r'[ \t\xa0]+([:;,]|\.(?!\.))', r'\1', value)

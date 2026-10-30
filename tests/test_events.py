@@ -394,6 +394,49 @@ class EventGuiTests(unittest.TestCase):
         self.assertNotIn('IsGameViewOpen', adapted)
         parse(adapted)
 
+    def test_open_court_event_claims_focus_from_the_court_sheet_once(self) -> None:
+        # 0.6.23 (prueba del 30 de octubre): con «Celebrar corte» abierto desde antes, entrar en la corte dejaba
+        # el foco en la hoja (sonda «p1 … s0 … froyal_court»). Un latido propio reclama mientras no sea suyo.
+        from types import SimpleNamespace
+        sys.path.insert(0, str(ROOT/'tests'))
+        from test_gui_diagnostics import GuiEvaluator
+        provider = next(p for p in PROVIDERS if p.surface == 'court_event')
+        adapted = adapt((GAME/'game'/provider.path).read_text(encoding='utf-8-sig'), provider, SESSION)
+        widget = next(b for b in parse(adapted).descendants() if b.get('name') == 'aac_event_claim_tick_court_event')
+        step = next(b for b in widget.children if b.get('name') == 'aac_event_claim_tick_step')
+        self.assertEqual(next(b for b in widget.children if b.get('name') == 'aac_event_claim_tick_wait').get('trigger_on_create'), 'yes')
+        e = GuiEvaluator()
+        e.environment.update(GameHasMultiplePlayers=False, IsPauseMenuShown=False, Localize=lambda key: '\n\n',
+            EventWindowViewInsert=SimpleNamespace(HasOpenEvent=True), CourtEventWindow=SimpleNamespace(IsVisible=True),
+            EventWindowData=SimpleNamespace(GetTitle='Celebrar corte: Comienzo', GetDescription='Sentado en el trono',
+                                            GetOptions=[1, 2], IsShowingTransition=False),
+            GetDataModelSize=len, IntToString=str)
+        e.values.update(aac_court_window_active='yes', aac_campaign_focus='royal_court', aac_generation='gggg')
+        e.run(step)
+        self.assertEqual((e.values['aac_campaign_focus'], e.values['aac_event_surface']), ('event', 'court_event'))
+        self.assertEqual(e.values['aac_generation'], 'ggggg')
+        self.assertIn('campaign>event', e.values['aac_event_pending_transition'])
+        # Ya es suyo: el siguiente paso no vuelve a reclamar, aunque la huella cambie.
+        e.values['aac_event_fingerprint'] = 'otra'
+        e.run(step)
+        self.assertEqual(e.values['aac_generation'], 'ggggg')
+        # Sin la corte marcada no reclama.
+        e.values.update(aac_campaign_focus='royal_court', aac_court_window_active='')
+        e.run(step)
+        self.assertEqual((e.values['aac_campaign_focus'], e.values['aac_generation']), ('royal_court', 'ggggg'))
+
+    def test_court_event_never_reads_portrait_slots(self) -> None:
+        # 0.6.23 (crash 17:01:20, minidump: RSI = 'left_portrait', pila con aac_event_person_0/noop): elegir una
+        # opción cambia la escena de la corte y las posiciones de retrato se leyeron sobre un nulo. El evento de
+        # corte no tiene posiciones (GetInvolvedCharacters); las demás superficies las conservan.
+        for provider in PROVIDERS:
+            adapted = adapt((GAME/'game'/provider.path).read_text(encoding='utf-8-sig'), provider, SESSION)
+            reads = 'PortraitCharacter' in adapted or 'ShouldShowPortraitInfo' in adapted
+            self.assertEqual(reads, provider.portraits, provider.surface)
+        court = next(p for p in PROVIDERS if p.surface == 'court_event')
+        adapted = adapt((GAME/'game'/court.path).read_text(encoding='utf-8-sig'), court, SESSION)
+        self.assertNotIn('aac_event_person', adapted)
+
 
 class CampaignTransportTests(unittest.TestCase):
     """0.2.4: emisor único de partida, prioridades, reenvío y primer foco «Campaña»."""

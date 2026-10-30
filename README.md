@@ -1,3 +1,7 @@
+## 0.6.23: corte real (Mayús+F2), primera entrega
+
+La corte real ya tiene lectura: el encabezado («Corte real de Alba, nivel 3 de grandeza…»), las cuatro pestañas (Salón del Trono, Artefactos, Grandeza y Elementos visuales; Intro las activa y Ctrl+1…3 siguen igual) y el Salón del Trono con las situaciones de corte y «Celebrar corte» o «Pedir audiencia». Grandeza, Artefactos y Visuales dicen «Lectura pendiente». Sin probar en el juego. Detalle en [docs/corte-real-0.6.23.md](docs/corte-real-0.6.23.md).
+
 ## 0.6.22.1: la compañera ya no enmudece en la segunda partida
 
 Al salir al menú principal y empezar o cargar otra partida sin cerrar CK3, el mod dejaba de hablar en la partida nueva (ni reloj, ni F1, ni eventos). Ahora el mod se reinicia al volver a una partida. Probado por el jugador. Detalle en [docs/segunda-partida-0.6.22.1.md](docs/segunda-partida-0.6.22.1.md).

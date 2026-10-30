@@ -388,6 +388,12 @@ SHEETS = (
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
+    # 0.6.23: corte real (Mayús+F2, royal_court_window). Ventana a pantalla completa con _show/_hide propios; la abre el HUD, la
+    # ficha, el inventario y la vista de idioma. Va tras el detalle de decisión (que ella abre con Celebrar corte y debe ganarle).
+    # gui_mode y classes se declaran desde el principio: no consta si la escena 3D cambia el modo de la interfaz.
+    SheetSpec('royal_court', 'royal_court_sheet', 'aac_rk_', 'AACRK1', 'aac_royal_court_outbox',
+              "GetVariableSystem.HasValue('aac_rk_open', 'yes')", 'maintab', 'royal_court_sheet', 'royal_court_sheet',
+              'native-royal-court-window/', yields=True, side='any', gui_mode=True, classes=DECLARABLE),
     # 0.3.6: diálogos con lista de candidatos que se abren encima de F4 y F5 (o desde una
     # pista); como el detalle, su apertura es su _show/_hide y su lado no está comprobado
     # (la sonda AACZ1 lo dirá).

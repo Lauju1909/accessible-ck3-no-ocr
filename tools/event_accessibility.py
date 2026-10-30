@@ -37,6 +37,9 @@ class Provider:
     visible: str
     letter: bool = False
     foldout: bool = False
+    # Retratos por posición (left_portrait…). El evento de corte no los tiene: sus personajes son GetInvolvedCharacters y,
+    # al elegir una opción, consultar las posiciones durante el cambio de escena cerró el juego (0.6.23, crash 17:01:20).
+    portraits: bool = True
 
 
 PROVIDERS = (
@@ -52,7 +55,7 @@ PROVIDERS = (
     Provider('gui/window_activity_locale.gui', 'type widget_activity_locale_fullscreen_event', '', 'activity_locale_fullscreen',
              "And(EventWindowViewInsert.HasOpenEvent, GetVariableSystem.HasValue('aac_locale_window_active', 'yes'))"),
     Provider('gui/window_court_events.gui', 'type widget_court_event', '', 'court_event',
-             "And(EventWindowViewInsert.HasOpenEvent, And(CourtEventWindow.IsVisible, GetVariableSystem.HasValue('aac_court_window_active', 'yes')))", foldout=True),
+             "And(EventWindowViewInsert.HasOpenEvent, And(CourtEventWindow.IsVisible, GetVariableSystem.HasValue('aac_court_window_active', 'yes')))", foldout=True, portraits=False),
 )
 
 
@@ -203,12 +206,18 @@ def narrative(provider: Provider) -> str:
                                 "' '", 'EventWindowData.GetSignature'])
     if provider.surface == 'court_event':
         description = join([description, "Localize('double_line_break')",
-            "Select_CString(EventWindowData.ShouldShowTimeoutInfo, Localize('COURT_EVENT_TIME_WARNING'), '')"])
+            # Localize('COURT_EVENT_TIME_WARNING') no usa el contexto del widget (6288 errores en la prueba de la corte real):
+            # se arma con la función de datos de la clave.
+            "Select_CString(EventWindowData.ShouldShowTimeoutInfo, Concatenate('Se elegirá la última opción al cabo de ', "
+            "Concatenate(IntToString(EventWindowData.GetDaysRemaining), ' días')), '')"])
     return join([description, "Localize('double_line_break')", get('aac_event_extra')])
 
 
 def widgets(provider: Provider, session: str) -> str:
     live = active(provider)
+    first_person = event_names.FIRST_PERSON if provider.portraits else "''"
+    before_options = (event_names.BEFORE_OPTIONS if provider.portraits
+                      else event_names.BEFORE_OPTIONS.replace(event_names.BEFORE_WIDGETS, "'description'"))
     claim = set_value('aac_event_claim_allowed', f"Select_CString({presence(provider)}, 'yes', '')") + '\n'
     claim += '\n'.join(guarded_set(k, v, "GetVariableSystem.HasValue('aac_event_claim_allowed', 'yes')") for k, v in (
         ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"),
@@ -244,7 +253,7 @@ def widgets(provider: Provider, session: str) -> str:
                  navigate('title_up', '_up', title_gate, "'title'") +
                  navigate('description_up', '_up', desc_gate, "'title'") +
                  navigate('description_down', '_down', desc_gate,
-                          f"Select_CString(EqualTo_string({event_names.FIRST_PERSON}, ''), Select_CString({event_names.HAS}, Concatenate('nm/0/', {get('aac_nm_first')}), Select_CString(GreaterThan_int32({COUNT}, '(int32)0'), 'option/0', 'description')), {event_names.FIRST_PERSON})"))
+                          f"Select_CString(EqualTo_string({first_person}, ''), Select_CString({event_names.HAS}, Concatenate('nm/0/', {get('aac_nm_first')}), Select_CString(GreaterThan_int32({COUNT}, '(int32)0'), 'option/0', 'description')), {first_person})"))
     owned = f"And({presence(provider)}, And({EVENT_FOCUS}, GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}')))"
     root_tick = guarded_set('aac_event_alive', "'yes'", owned)
     publications = publish(session, provider.surface, 'title', title(provider), "''",
@@ -263,7 +272,7 @@ def widgets(provider: Provider, session: str) -> str:
     next_index = f"Add_int32({INDEX}, '(int32)1')"
     last_row = f"EqualTo_int32({next_index}, {COUNT})"
     previous_tail = f"Select_CString(EqualTo_string(GetVariableSystem.Get({tail_generation(prev_index)}), {get('aac_generation')}), GetVariableSystem.Get({tail(prev_index)}), {option(prev_index)})"
-    previous = f"Select_CString(EqualTo_int32({INDEX}, '(int32)0'), {event_names.BEFORE_OPTIONS}, {previous_tail})"
+    previous = f"Select_CString(EqualTo_int32({INDEX}, '(int32)0'), {before_options}, {previous_tail})"
     following = f'Select_CString({last_row}, {option()}, {option(next_index)})'
     row_nav = (navigate('option_up', '_up', option_gate, previous) +
                navigate('option_down', '_down', option_gate, f'Select_CString({TIP_VISIBLE}, {tooltip()}, {following})') +
@@ -312,10 +321,21 @@ def widgets(provider: Provider, session: str) -> str:
     fingerprint = f"EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT})"
     diagnosis = join([f"'{provider.surface} p'", bit(presence(provider)), "' t'", bit('EventWindowData.IsShowingTransition'),
                       "' fp'", bit(fingerprint), "' s'", bit(f"GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}')"),
-                      "' a'", bit(active(provider))])
+                      "' a'", bit(active(provider)), "' k'", bit("GetVariableSystem.HasValue('aac_event_claim_allowed', 'yes')"),
+                      "' f'", get('aac_campaign_focus')])
     observer += f'''widget = {{ name = aac_event_diagnosis_{provider.surface} size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{actual_presence}]"
         {tick('aac_event_diagnosis', set_value(DIAGNOSIS, diagnosis), duration='0.25')}
+    }}'''
+    if provider.surface == 'court_event':
+        # Corte real (0.6.23, prueba del 30 de octubre): con el evento de corte abierto desde antes de entrar en la corte, ni
+        # trigger_on_create ni _show de aac_event_claim reclamaron el foco (sonda: «p1 … s0 … fcampaign» y luego froyal_court).
+        # El latido del diagnóstico, con esta misma visibilidad, sí corría: el reclamo va en un latido propio. Sin huella en la
+        # condición, para que una huella que no coincida no reclame en cada paso; los cambios de etapa siguen en aac_event_claim.
+        unclaimed = f"And({presence(provider)}, Not(And({EVENT_FOCUS}, GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}'))))"
+        observer += f'''widget = {{ name = aac_event_claim_tick_{provider.surface} size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{actual_presence}]"
+        {tick('aac_event_claim_tick', claim.replace(presence(provider), unclaimed))}
     }}'''
     transitioning = f'And({presence(provider)}, EventWindowData.IsShowingTransition)'
     lifecycle = f'''widget = {{ name = aac_event_transition_generation size = {{ 1 1 }} alwaystransparent = yes
@@ -328,7 +348,7 @@ def widgets(provider: Provider, session: str) -> str:
         state = {{ name = _show duration = 0.01 {claim} }}
         state = {{ name = aac_event_initial trigger_on_create = yes duration = 0.02 {claim.replace(presence(provider), needs_claim)} }}
         {transition_states}
-        {claim_widget} {lifecycle} {first} {last} {repeat} {text_rows} {passive} {rows} {publications} {event_names.persons(session, provider.surface, live)}
+        {claim_widget} {lifecycle} {first} {last} {repeat} {text_rows} {passive} {rows} {publications} {event_names.persons(session, provider.surface, live) if provider.portraits else ''}
         {tick('aac_event_root', root_tick)}
     }}'''
 

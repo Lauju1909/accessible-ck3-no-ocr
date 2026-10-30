@@ -46,6 +46,34 @@ class DescriptionIconTests(unittest.TestCase):
         trait = _clean_description('\x15TOOLTIP:GAME_TRAIT,humble,32980 \x15L; Humilde\x15!\x15!')
         self.assertEqual(trait, 'Humilde')
 
+    def test_any_game_text_format_after_u0015_is_removed(self):
+        # Duelo (0.6.23, sesión 45aa58b1): \x15BOL rechazaba cada opción con «caracteres de control».
+        raw = ('\x15indent_newline:0 \x15!\x15indent_newline:3 • \x15BOL Ataque inseguro:\x15! intentas atacar, '
+               'miserablemente\x15!\x15indent_newline:0 \n\x15color_light_red Herida\x15! \x15aptitude_good Buena\x15!')
+        cleaned = _clean_description(raw)
+        self.assertNotIn('\x15', cleaned)
+        self.assertIn('• Ataque inseguro: intentas atacar, miserablemente', cleaned)
+        self.assertIn('Herida Buena', cleaned)
+        # Duelo (sesión 2fc5d921): formatos encadenados y el icono de pérdida de realización espiritual.
+        wounded = _clean_description('Has recibido el \x15E; \x15TOOLTIP:GAME_CONCEPT,trait rasgo\x15!\x15! \x15L;V; '
+                                     '\x15TOOLTIP:GAME_TRAIT,wounded_1,15160 \x15L; Herido\x15!\x15!\x15!\x15!')
+        self.assertEqual(wounded, 'Has recibido el rasgo Herido')
+        loss = _clean_description('Pierdes \x15negative_value 12\x15! de \x15E; \x15TOOLTIP:GAME_CONCEPT,spiritual_fulfillment '
+                                  'realización espiritual\x15!\x15!\xa0\x16spiritual_fulfillment_loss_icon! \x15weak (Los actos)\x15!')
+        self.assertNotIn('\x16', loss)
+        self.assertIn('Pierdes 12 de realización espiritual', loss)
+        # Evento de corte «Un sitio en la corte» (sesión 65b4fee5): enlace a un puesto de la corte.
+        position = _clean_description('• Nombrarás a \x15ONCLICK:CHARACTER,15411 \x15TOOLTIP:CHARACTER,15411 \x15L \x15high Gran cacique\x15! '
+                                      '\x15high Áed\x15!\x15!\x15!\x15! tu \x15TOOLTIP:COURT_POSITION_TYPE,royal_architect_court_position '
+                                      '\x15L; Arquitecto real\x15!\x15!\x15!')
+        self.assertEqual(position, '• Nombrarás a Gran cacique Áed tu Arquitecto real')
+        # Misma opción, más abajo (sesión 91a14fd2): icono de aptitud con parámetros.
+        aptitude = _clean_description('• Su \x15E; \x15TOOLTIP:GAME_CONCEPT,aptitude aptitud\x15!\x15! es '
+                                      '\x15aptitude_average \x16aptitude:3:inherit_color!media\x15!\x15!')
+        self.assertEqual(aptitude, '• Su aptitud es media')
+        # El texto normal con almohadilla no se toca.
+        self.assertEqual(_clean_description('Lema #unidos'), 'Lema #unidos')
+
     def test_real_related_tooltips_keep_names_ages_culture_and_rite(self):
         evidence = json.loads((ROOT / 'docs/evidencia/relacionados-bd376690-0.1.27.json').read_text(encoding='utf-8-sig'))
         payload = evidence['rejected_frame']
