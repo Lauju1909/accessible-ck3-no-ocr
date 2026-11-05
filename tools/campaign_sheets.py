@@ -318,6 +318,11 @@ SHEETS = (
     SheetSpec('rite_creation', 'rite_creation_sheet', 'aac_rc_', 'AACRC1', 'aac_rite_creation_outbox',
               "GetVariableSystem.HasValue('aac_rc_open', 'yes')", 'dialog', 'rite_creation_sheet', 'rite_creation_sheet',
               'native-rite-creation-window/', yields=True, side='any', gui_mode=True, classes=DECLARABLE),
+    # 0.7.2: creencias personales (Ctrl+Alt+R, el botón del HUD o el de la vista de fe, que queda debajo: va antes que ella).
+    # Window_Size_MainTab: clases y modo declarados desde el principio (lección de 0.4.1); la sonda AACZ1 dirá cuáles activa.
+    SheetSpec('personal_beliefs', 'personal_beliefs_sheet', 'aac_pb_', 'AACPB1', 'aac_personal_beliefs_outbox',
+              "GetVariableSystem.HasValue('aac_pb_open', 'yes')", 'dialog', 'personal_beliefs_sheet', 'personal_beliefs_sheet',
+              'native-personal-beliefs-window/', yields=True, side='any', classes=DECLARABLE, gui_mode=True),
     SheetSpec('faith', 'faith_sheet', 'aac_fh_', 'AACFH1', 'aac_faith_outbox',
               "GetVariableSystem.HasValue('aac_fh_open', 'yes')", 'dialog', 'faith_sheet', 'faith_sheet',
               'native-faith-window/', yields=True, side='any'),

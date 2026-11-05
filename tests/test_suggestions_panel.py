@@ -541,6 +541,27 @@ class SuggestionsTests(unittest.TestCase):
         self.hud_pulse()
         self.assertEqual(self.e.values['aac_campaign_focus'], 'realm')
 
+    def test_a_dialog_over_a_sheet_opened_from_the_panel_does_not_put_the_panel_back_on_top(self):
+        """0.7.2 (run 18e48e80): creencias personales desde una alerta, confirmación del juego encima y aceptarla."""
+        import campaign_sheets
+        dialog = campaign_sheets.spec('game_dialog').raw
+        self.open_panel()
+        self.assertEqual(self.e.values['aac_sg_top'], 'yes')
+        self.e.values['aac_pb_open'] = 'yes'
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_sg_top'], '')
+        self.assertIn("'aac_gd_open'", dialog)
+        self.e.values['aac_gd_open'] = 'yes'
+        self.hud_pulse()
+        self.e.values['aac_gd_open'] = ''
+        self.hud_pulse()
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_sg_top'], '')
+        # Al cerrar las creencias (que sí taparon al panel), el panel vuelve encima.
+        self.e.values['aac_pb_open'] = ''
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_sg_top'], 'yes')
+
     def test_decoder_contract_and_emitter(self):
         self.assertEqual(PARENTS['suggestions'], ['campaign'])
         self.assertIn(('suggestions', sp.OUTBOX), OUTBOXES)

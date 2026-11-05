@@ -324,8 +324,11 @@ class FaithTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), 'Fervor: 62 %, en aumento.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Más prestigio. Cruzada')
         self.assertEqual(h.speak('_down'), 'No hay ritos separados.')
-        self.assertEqual(h.speak('_down'), 'Cumplimiento espiritual: Devoto.')
+        self.assertEqual(h.speak('_down'), 'Realización espiritual: Devoto. Intro: ver tus creencias personales.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Puntos: 1,5')
+        # 0.7.2: Intro pulsa el botón de las creencias personales (button_personal_beliefs).
+        h.press('confirm')
+        self.assertEqual(self.log[-1][0], 'personal_beliefs_window')
 
     def test_a_separate_heretical_rite_shows_its_divergence_and_how_it_is_seen(self):
         self.rite.__dict__.update(IsMain=False, GetNameNoTooltip='Rito galo', GetHeadOfRite=person('Obispo Galo', 12))

@@ -78,9 +78,13 @@ RITES_COUNT = Scalar('rites_count', join([num(f"Subtract_int32({size(f'{F}.GetRi
 NO_RITES = Scalar('no_rites', text('No hay ritos separados'), f"And({R}.IsMain, EqualTo_int32({size(f'{F}.GetRites')}, '(int32)1'))")
 CHALLENGERS_COUNT = Scalar('challengers_count', join([num(size(f'{F}.GetChallengers')), text(' aspirantes a cabeza de la fe')]),
                            f'And({R}.IsMain, {has_items(f"{F}.GetChallengers")})')
+# 0.7.2: el juego la llama «Realización espiritual» (game_concept_spiritual_fulfillment); al lado está el botón de las creencias
+# personales (button_personal_beliefs, el mismo onclick que Ctrl+Alt+R), que Intro pulsa.
 FULFILMENT = Scalar(
-    'fulfilment', join([text('Cumplimiento espiritual: '), 'Character.GetSpiritualFulfillmentLevelWithTooltip']), OWN_FAITH,
-    join([text('Puntos: '), decimal('GetPlayer.GetSpiritualFulfillment')]), context='GetPlayer', lazy=True)
+    'fulfilment', join([text('Realización espiritual: '), 'Character.GetSpiritualFulfillmentLevelWithTooltip',
+                        text('. Intro: ver tus creencias personales')]), OWN_FAITH,
+    join([text('Puntos: '), decimal('GetPlayer.GetSpiritualFulfillment')]), context='GetPlayer', lazy=True,
+    action=Act("ToggleGameViewData('personal_beliefs_window', GetPlayer.Self)", reread=False))
 HOSTILITY = f'And(Not({OWN_FAITH}), {R}.IsVisibleInGui)'
 OUR_VIEW = Scalar('our_view', join([text('Consideramos este rito de condición '), f'GetPlayer.GetRite.GetRelationNameTo({R}.Self)']), HOSTILITY)
 THEIR_VIEW = Scalar('their_view', join([text('Nos consideran de condición '), f'{R}.GetRelationNameTo(GetPlayer.GetRite)']), HOSTILITY)

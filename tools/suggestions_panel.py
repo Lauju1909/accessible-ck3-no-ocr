@@ -311,7 +311,8 @@ SHEET = SuggestionsSheet(
     categories=CATEGORIES, tabs=(), fixed_count=len(CATEGORIES), notices=NOTICES)
 VARIABLES = SHEET.variables() + tuple(SHEET.v(n) for n in (
     'g', 'gnext', 'from', 'toggled', 'unread', 'readall', 'dismissed', 'pending', 'hold', 'stuck', 'watch', 'native',
-    'native_go', 'native_back', 'native_free', 'session', 'top', 'was', *(s.tag + '_was' for s in UNDER),
+    'native_go', 'native_back', 'native_free', 'session', 'top', 'top_prev', 'was', *(s.tag + '_was' for s in UNDER),
+    *(s.tag + '_over' for s in UNDER),
     'tips_base', 'tips_calm', 'tips_go', 'tips_warm', 'alerts_base', 'alerts_calm', 'alerts_go', 'alerts_warm',
     'alerts_any', 'alert_count')) + ('aac_sg_open', NOTIFY)
 
@@ -319,18 +320,31 @@ VARIABLES = SHEET.variables() + tuple(SHEET.v(n) for n in (
 def order_widget() -> str:
     """aac_sg_top: el panel es lo último abierto (flanco de subida) frente a las hojas.
 
-    Si una hoja se cierra con el panel abierto, el panel vuelve a quedar encima
+    Si una hoja que tapó al panel se cierra con el panel abierto, el panel vuelve a quedar encima
     (F1 abierta desde una pista con F2 debajo: al cerrarla, el panel y no F2).
     Hay un flanco por hoja registrada bajo el panel (aac_sg_<hoja>_was).
+
+    0.7.2 (run 18e48e80): creencias personales, abierta desde una alerta, abrió la confirmación del juego encima; al
+    aceptarla, el panel volvió encima y se quedó el foco nueve segundos, aunque las creencias seguían abiertas. Solo
+    restaura el panel el cierre de una hoja que se abrió con el panel encima (aac_sg_<hoja>_over).
     """
     was = SHEET.has('was', 'yes')
     risen = f'And({PANEL_RAW}, Not({was}))'
-    sheet_risen = any_of([f"And({s.raw}, Not({SHEET.has(s.tag + '_was', 'yes')}))" for s in UNDER])
-    sheet_fallen = any_of([f"And(Not({s.raw}), {SHEET.has(s.tag + '_was', 'yes')})" for s in UNDER])
+
+    def rose(s) -> str:
+        return f"And({s.raw}, Not({SHEET.has(s.tag + '_was', 'yes')}))"
+    sheet_risen = any_of([rose(s) for s in UNDER])
+    sheet_fallen = any_of([f"And(Not({s.raw}), And({SHEET.has(s.tag + '_was', 'yes')}, {SHEET.has(s.tag + '_over', 'yes')}))"
+                           for s in UNDER])
     top = (f"Select_CString(Not({PANEL_RAW}), '', Select_CString({risen}, 'yes', "
            f"Select_CString({sheet_risen}, '', Select_CString({sheet_fallen}, 'yes', {SHEET.g('top')}))))")
+    above = SHEET.has('top_prev', 'yes')
     statements = '\n'.join((
+        set_value(SHEET.v('top_prev'), SHEET.g('top')),
         set_value(SHEET.v('top'), top),
+        # Se abrió con el panel encima: al cerrarse, el panel vuelve encima. Cerrada, se olvida.
+        *(set_value(SHEET.v(s.tag + '_over'), f"Select_CString({rose(s)}, Select_CString({above}, 'yes', ''), "
+                                              f"Select_CString({s.raw}, {SHEET.g(s.tag + '_over')}, ''))") for s in UNDER),
         set_value(SHEET.v('was'), f"Select_CString({PANEL_RAW}, 'yes', '')"),
         *(set_value(SHEET.v(s.tag + '_was'), f"Select_CString({s.raw}, 'yes', '')") for s in UNDER)))
     return f'''widget = {{ name = aac_sg_order size = {{ 1 1 }} alwaystransparent = yes
