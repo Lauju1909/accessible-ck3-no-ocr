@@ -120,6 +120,8 @@ class SheetTests(unittest.TestCase):
             MakeScope=Obj(ScriptValue=lambda key: {'current_extra_languages': 1, 'language_soft_cap': 2}[key]),
             GetLegitimacy=450,
             ShouldShowDreadEffectIconFor=lambda other: True, GetDreadEffectTooltipFor=lambda other: 'Temor: +5 de opinión',
+            # 0.7.3: el icono de temor del recuadro de opinión del retrato principal.
+            ShouldShowDreadEffectIcon=False, GetPlayerDreadEffectTooltip='',
             GetPlayerSuccessionResultTypeName='Primogenitura', GetPlayerSuccessionResultTypeDesc='Hereda el hijo mayor.',
             HasCustomFallbackSuccession=True, GetFallbackSuccessionTitle=Obj(IsValid=False, GetName=''),
             GetFallbackSuccessionCharacter=Obj(GetShortUIName='Magnús'),
@@ -303,6 +305,24 @@ class SheetTests(unittest.TestCase):
         self.e.environment['DefaultOnHouseCoatOfArmsClick'] = clicked.append
         self.press('aac_cs_dynasty_open0')
         self.assertEqual(clicked, [77])
+
+    def test_other_character_says_opinion_of_you_with_breakdown_and_dread(self):
+        """0.7.3: el recuadro de opinión del retrato principal (Jarl Ivar, −29) en el primer elemento de Identidad."""
+        ivar = self.window_character
+        ivar.IsLocalPlayer = ivar.IsPlayer = False
+        ivar.GetOpinionOf = lambda other: -29
+        self.claim()
+        self.assertEqual(self.publish().speech,
+                         'Rey Haraldr IV «Hardrada» de Noruega. 51 años. Opinión hacia ti: -29.')
+        self.press('aac_cs_detail', IsShiftDown=True)
+        self.assertEqual(self.publish().speech, 'Nació en 1015. Opinión sobre ti: Amistad +10')
+        ivar.ShouldShowDreadEffectIcon, ivar.GetPlayerDreadEffectTooltip = True, 'Te teme: +15 de opinión'
+        self.assertEqual(self.read('identity', 'name', True).speech,
+                         'Nació en 1015. Opinión sobre ti: Amistad +10. Te teme: +15 de opinión')
+        # Muerto no tiene opinión, como el recuadro nativo.
+        ivar.IsAlive, ivar.IsDeadAndValid = False, True
+        self.assertEqual(self.read('identity', 'name').speech,
+                         'Rey Haraldr IV «Hardrada» de Noruega. 51 años (muerto).')
 
     def test_shift_v_reads_detail(self):
         self.claim()

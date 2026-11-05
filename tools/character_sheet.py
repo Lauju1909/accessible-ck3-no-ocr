@@ -281,13 +281,19 @@ CULTURE_DETAIL = join([
     "'. Idioma: '", f'{W}.GetCulture.GetLanguage.GetNameNoTooltip', "'. Tradición marcial: '",
     f'{W}.GetCulture.GetMartial.GetNameNoTooltip', "'. Personajes de esta cultura: '", num(f'{W}.GetCulture.GetNumberOfCharacters'),
     "'.'"])
+# 0.7.3: opinión del personaje de la ficha hacia ti (el recuadro del retrato principal) y su icono de temor.
+OWN_OPINION = opinion('Opinión hacia ti', f'{W}.GetOpinionOf(GetPlayer)', alive_other(W))
+OWN_DREAD = (f"Select_CString(And({alive_other(W)}, {W}.ShouldShowDreadEffectIcon), "
+             f"Concatenate('. ', {W}.GetPlayerDreadEffectTooltip), '')")
 OPEN_FAITH = Act("OpenGameViewData('faith', Rite.Self)", reread=False)
 OPEN_CULTURE = Act("OpenGameViewData('culture_window', Culture.GetID)", reread=False)
 FIXED = (
     Category('identity', "'Identidad'", (
         # El jugador pidió nombre y edad juntos al abrir: «Rey Haraldr IV «Hardrada» de Noruega. 51 años».
-        Scalar('name', join([f'{W}.GetUINameNotMeNoTooltip', "'. '", years(f'{W}.GetAge'), dead(W)]),
-               detail=f'{W}.GetDeathOrBirthDateInfo'),
+        # 0.7.3: y la opinión hacia ti, el recuadro bajo el retrato principal (portrait_opinion de portraits.gui); Mayús+V
+        # da su desglose y el efecto del temor, el tooltip de ese recuadro (petición del jugador con Jarl Ivar, −29).
+        Scalar('name', join([f'{W}.GetUINameNotMeNoTooltip', "'. '", years(f'{W}.GetAge'), dead(W), OWN_OPINION]),
+               detail=join([f'{W}.GetDeathOrBirthDateInfo', breakdown(W, 'GetPlayer', alive_other(W)), OWN_DREAD])),
         Scalar('health', f'{W}.GetHealthInfo', f'Not({W}.IsDeadAndValid)'),
         Scalar('death', f'{W}.GetDeathOrBirthDateInfo', f'{W}.IsDeadAndValid'),
         Scalar('relation', join([f"Select_CString(EqualTo_string({RELATION}, ''), 'Sin relación contigo', {RELATION})",
