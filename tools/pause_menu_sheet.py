@@ -3,7 +3,7 @@
 Alcance pedido por el jugador (23 de octubre de 2026): Arriba y Abajo recorren todo lo que
 muestra el menú, en el orden de la ventana; lo que está bloqueado se anuncia «no disponible»; las
 teclas del juego (1, 2, 3, 0 y Escape) se dicen en cada elemento y, al pulsarlas, se anuncia lo que
-hacen. Por ahora solo se anuncia: Intro no activa nada (queda para la fase siguiente).
+hacen. Intro abre guardar, cargar, salir (0.6.2, 0.6.3) y Configuración (0.6.24).
 
 Todo lo que no es un botón (el estado de Ironman y de los logros, la versión) es una fila más del
 recorrido. Los textos salen de las claves de la propia ventana. El bloque de multijugador no se
@@ -22,7 +22,8 @@ import campaign_sheets
 import main_tab_sheet
 from gui_source import apply_edits, parse
 from sheet_engine import Act, Category, NativeKey, Scalar, Sheet, sheet_options
-from shortcut_diagnostics import join
+from settings_sheet import SAVED
+from shortcut_diagnostics import get, join
 
 SPEC = campaign_sheets.spec('pause_menu')
 SOURCE = 'game/gui/frontend_ingame_menu.gui'
@@ -71,7 +72,9 @@ SEGMENTS = (
     # 0.6.3: Intro abre la confirmación de salir (pause_exit_sheet); salir se hace allí con Ctrl+Intro.
     Scalar('exit', f'{P}.GetExitName', action=Act(f"{P}.ExitGame( '(bool)yes' )", reread=False)),
     Scalar('account', labelled('ACCOUNT')),
-    Scalar('settings', labelled('SETTINGS', hotkey='0')),
+    # 0.6.24: Intro abre Configuración (hoja propia, settings_sheet). Al cerrarla, la relectura de esta fila antepone
+    # «Configuración guardada» (la ventana guarda siempre al cerrarse); el aviso lo borra la propia hoja a los 1,5 s.
+    Scalar('settings', join([get(SAVED), labelled('SETTINGS', hotkey='0')]), action=Act(f'{P}.OpenSettings', reread=False)),
     Scalar('achievements', labelled('ACHIEVEMENTS_LABEL', blocked='Not(AreAchievementsAvailable)'),
            detail='GetAchievementsAvailableString'),
     Scalar('rules', labelled('GAME_RULES')),
@@ -82,13 +85,11 @@ SEGMENTS = (
     Scalar('version', "Localize('VERSION_SHORT')"),
 )
 CATEGORIES = (Category('menu', "'Menú de pausa'", SEGMENTS, empty="'Menú de pausa vacío.'"),)
-# Teclas del juego que actúan en el menú: se dejan actuar y se anuncian. Guardar (1) y cargar (2) abren ventanas con hoja
-# propia (0.6.2) que se anuncian ellas solas, y Escape o Continuar cierran el menú.
+# Teclas del juego que actúan en el menú: se dejan actuar y se anuncian. Guardar (1), cargar (2) y Configuración (0, 0.6.24)
+# abren ventanas con hoja propia que se anuncian ellas solas, y Escape o Continuar cierran el menú.
 NATIVE_KEYS = (
     NativeKey('resume', 'close_window', f'[{P}.Resume]', "'Menú de pausa cerrado'"),
     NativeKey('switch', 'menu_switch', f'[{P}.SwitchCharacter]', "Localize('FRONTEND_SWITCH_CHARACTER')"),
-    NativeKey('settings', 'menu_settings', f'[{P}.OpenSettings]',
-              join(["Localize('SETTINGS')", "'. Esta ventana aún no tiene lectura; Escape vuelve al menú de pausa'"])),
 )
 SHEET = Sheet(
     **sheet_options(SPEC), root=P, root_widget='aac_pause_menu_sheet', identity="'pause'",
@@ -128,6 +129,6 @@ def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple
 
 def contract() -> dict[str, object]:
     return main_tab_sheet.contract(SPEC, SHEET, tab_source=None,
-                                   shortcuts={'items': 'Arriba/Abajo', 'open': 'Intro (abre guardar o cargar)',
+                                   shortcuts={'items': 'Arriba/Abajo', 'open': 'Intro (abre guardar, cargar, salir o Configuración)',
                                               'close': 'Escape (nativo)',
                                               'keys': '1 guardar, 2 cargar, 3 cambiar personaje, 0 configuración (nativas)'})

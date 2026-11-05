@@ -19,6 +19,8 @@ CONTRACT = Path(__file__).with_name('event_contract.json')
 EVENT_FOCUS = "GetVariableSystem.HasValue('aac_campaign_focus', 'event')"
 BACKGROUND = f'Not({EVENT_FOCUS})'
 PAUSE_MENU = 'gui/frontend_ingame_menu.gui'
+# 0.6.24: Configuración abierta desde el menú de pausa también está delante del evento.
+SETTINGS_WINDOW = 'gui/settings/setting_types.gui'
 PLAIN = f'And(Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown))), {event_names.NOT_EDITING})'
 COUNT = 'GetDataModelSize(EventWindowData.GetOptions)'
 INDEX = 'PdxGuiWidget.GetIndexInDataModel'
@@ -596,7 +598,7 @@ def block_background(source: str, path: str) -> str:
         current_event = f"Or(Not({EVENT_FOCUS}), EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT}))"
         preserve = native_event and (path == 'gui/shared/event_windows.gui' or all(s != 'close_window' for s in shortcuts))
         guard = current_event if preserve else BACKGROUND
-        if path == PAUSE_MENU:
+        if path in (PAUSE_MENU, SETTINGS_WINDOW):
             # 0.6.1: el menú de pausa está delante del evento; sus teclas (Escape, 1, 2, 3, 0) no son de fondo.
             guard = f'Or(IsPauseMenuShown, {guard})'
         enabled = block.get('enabled')

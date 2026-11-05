@@ -304,7 +304,7 @@ class PauseMenuEnterTests(unittest.TestCase):
         for spec in (ps.SPEC, pl.SPEC):
             self.assertEqual(spec.layer, 'pause')
             self.assertEqual(campaign_sheets.peers(spec), ())
-        self.assertEqual({s.submenu for s in campaign_sheets.SHEETS if s.layer == 'pause'}, {None, 'save', 'load', 'exit'})
+        self.assertEqual({s.submenu for s in campaign_sheets.SHEETS if s.layer == 'pause'}, {None, 'save', 'load', 'exit', 'settings'})
         self.assertIn('pause_submenu', pm.SHEET.live)
         self.assertNotIn('pause_submenu', ps.SHEET.live.replace("'pause_submenu', 'save'", ''))
 

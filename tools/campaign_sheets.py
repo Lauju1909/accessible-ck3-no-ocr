@@ -502,6 +502,11 @@ SHEETS = (
     SheetSpec('pause_exit', 'pause_exit_sheet', 'aac_px_', 'AACPX1', 'aac_pause_exit_outbox',
               "GetVariableSystem.HasValue('aac_px_open', 'yes')", 'pause', 'pause_exit_sheet',
               'pause_exit_sheet', 'native-pause-exit/', side='any', submenu='exit'),
+    # 0.6.24: Configuración (jomini_settings_window) abierta desde el menú de pausa. El propio juego fija pause_submenu = 'settings'
+    # al terminar su _show (el menú principal también la abre, pero allí IsPauseMenuShown es falso y sigue nativa).
+    SheetSpec('pause_settings', 'pause_settings_sheet', 'aac_cfg_', 'AACST1', 'aac_pause_settings_outbox',
+              f"And(IsPauseMenuShown, {PAUSE_SUBMENU}'settings'))", 'pause', 'settings_sheet', 'settings_sheet',
+              'native-pause-settings/', side='any', submenu='settings'),
 )
 REGISTRY = Registry(SHEETS)
 # 0.4.4: modo de acantonar de la sonda (station_probe). No se sabe si saca la interfaz del modo
