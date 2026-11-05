@@ -14,7 +14,7 @@ import campaign_sheets
 import interaction_parts as parts
 import main_tab_sheet
 import proposal_parts as pp
-from sheet_engine import Category, Rows, Scalar, Sheet, sheet_options
+from sheet_engine import Category, Rows, Scalar, sheet_options
 from shortcut_diagnostics import join
 
 SPEC = campaign_sheets.spec('call_ally_proposal')
@@ -39,7 +39,7 @@ CATEGORIES = (
         *pp.answers(REJECT_DETAIL),
     )),
 )
-SHEET = Sheet(
+SHEET = pp.ProposalSheet(
     **sheet_options(SPEC), root=N, root_widget='aac_call_ally_proposal_sheet', identity=pp.IDENTITY,
     categories=CATEGORIES, tabs=(), fixed_count=1, notices=pp.NOTICES, ceded=(pp.ACCEPT,), jumps=(pp.effects_jump(),))
 VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET),)
@@ -48,7 +48,7 @@ WINDOWS = (
      (f'onclick = "{pp.ACCEPT}"', f'onclick = "[{N}.Reject]"', 'vbox_sender_portrait_message = {',
       f'datamodel = "[{W}.GetSecondaryAllies]"', f'datamodel = "[{W}.GetSecondaryEnemies]"',
       f'datacontext = "[{W}.GetPrimaryAlly]"', f'datacontext = "[{W}.GetPrimaryEnemy]"',
-      'vbox_character_interaction_effects = {'), (pp.ACCEPT,)),
+      'vbox_character_interaction_effects = {', f'onclick = "{pp.CALL_ALLY_CLOSE}"'), (pp.ACCEPT, pp.CALL_ALLY_CLOSE)),
 )
 SOURCE = WINDOWS[0][0]
 

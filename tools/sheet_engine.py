@@ -1619,6 +1619,10 @@ class Sheet:
         """(onclick, propiedad que también debe tener) de cada control nativo cedido."""
         return [(c, None) if isinstance(c, str) else (c[0], (c[1], c[2])) for c in self.ceded]
 
+    def cede_guard(self, click: str) -> str:
+        """Condición que se añade al enabled de un control cedido; una subclase puede dar otra a un control concreto."""
+        return self.ceded_guard()
+
     def ceded_guard(self) -> str:
         """Un control nativo cedido solo actúa sin hoja ni evento con el foco (Campaña o «native»)."""
         foreign = [f"GetVariableSystem.HasValue('aac_campaign_focus', '{focus}')" for focus, _ in self.peers]
@@ -1656,7 +1660,7 @@ class Sheet:
             if not controls:
                 raise ValueError(f'Control nativo cedido no encontrado: {click}')
             for control in controls:
-                edit = self.guard_enabled(control, self.ceded_guard(), click)
+                edit = self.guard_enabled(control, self.cede_guard(click), click)
                 if isinstance(edit, str):
                     first = next(p for p in control.properties if p.key == 'onclick')
                     edits.append((first.start, first.start, edit))

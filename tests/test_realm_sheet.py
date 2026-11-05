@@ -1000,7 +1000,7 @@ class RealmSheetTests(unittest.TestCase):
         self.assertEqual(self.open_succession(), 'Pestaña Sucesión. Heredero. Sucesión caótica.')
         self.assertIn('Un kurultái desobediente', self.speak('_shift_v', IsShiftDown=True))
         self.assertEqual(self.speak('_down'), 'Tu sucesor preferido: Brian, 20 años, Tu hijo, opinión +5. Preferido por Conservadores.')
-        self.assertEqual(self.speak('_down'), '¡Sucederá una consecuencia al azar!.')
+        self.assertEqual(self.speak('_down'), '¡Sucederá una consecuencia al azar!')
         self.assertEqual(self.speak('_down'), 'Nombrar heredero. No disponible.')
         self.assertEqual(self.speak('_down'), 'Aprobación de sucesión de kurultái: 3 aprueban, 1 se oponen, de 4.')
         self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Los personajes obedientes aceptarán al sucesor que elijas.')

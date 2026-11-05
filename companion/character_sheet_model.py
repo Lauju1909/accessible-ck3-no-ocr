@@ -25,7 +25,9 @@ LINK = re.compile(r'\x15(?:ONCLICK|TOOLTIP):[A-Z_]+(?:,[^\s\x15]*)?[ \t]+')
 # Run 7ee7ae27: salud y diplomacia traen códigos de formato no catalogados
 # (\x15Z, \x15I, \x15attacker_color, \x15zero_value, \x15indent_newline:6…).
 # En la ficha se retira cualquier código de formato; el texto se conserva.
-FORMAT = re.compile(r'\x15(?!!)[A-Za-z_][A-Za-z0-9_]*(?::[0-9]+)?;?[ \t]?')
+# 0.7.1 (run cc6994f8): «\x15V;L; 50%» (TITLE_VIEW_COUNTIES, $PERCENTAGE|0%VL$) encadena formatos y dejaba «L;» suelto,
+# como en eventos en 0.6.23 (collection_model).
+FORMAT = re.compile(r'\x15(?:(?:[A-Z];){2,}[ \t]?|(?!!)[A-Za-z_][A-Za-z0-9_]*(?::[0-9]+)?;?[ \t]?)')
 
 
 # Run d3e9cc6f: los tooltips de rasgos, recursos y derechos usan iconos con
@@ -86,6 +88,13 @@ CLICK = re.compile(r'\b(?:[Hh]az )?[Cc]lic\b')
 
 
 DOUBLE_STOP = re.compile(r'(?<![.])[.][.](?![.])')
+# 0.7.1 (run cc6994f8): la carta de una propuesta acabada en «!» seguida de «. Firmado» se oía «Lodbrok!. Firmado».
+MARK_STOP = re.compile(r'([!?])[.](?![.])')
+
+
+def tidy_stops(text: str) -> str:
+    """Quita el punto que sobra tras otro punto, una exclamación o una interrogación."""
+    return MARK_STOP.sub(r'\1', DOUBLE_STOP.sub('.', text))
 
 
 def keys_for_clicks(text: str) -> str:
@@ -140,7 +149,7 @@ class CharacterSheetMessage:
                 # 0.3.5: sobre uno mismo la línea ya trae punto («Eres tú.») y se oía «Eres tú..».
                 return ', '.join(line.strip() for line in self.text.splitlines() if line.strip()).rstrip('.') + '.'
             # Run dd93601f: tooltips que acaban en punto seguidos de «. Efecto…» sonaban «señor..».
-            return DOUBLE_STOP.sub('.', self.text)
+            return tidy_stops(self.text)
         parts: list[str] = []
         # Al abrir basta el nombre con la edad; «Ficha de personaje. Identidad» sobraba (run d3e9cc6f).
         if self.notice == 'tab' and self.tab_label:
@@ -158,7 +167,7 @@ class CharacterSheetMessage:
             parts.append(f'{self.index + 1} de {self.count}')
         # Run fbd78cb3: una descripción del juego acabada en punto y seguida de otra («…guerras..
         # Gracias a tu educación…»).
-        return DOUBLE_STOP.sub('.', '. '.join(part.rstrip('.') for part in parts if part) + '.')
+        return tidy_stops('. '.join(part.rstrip('.') for part in parts if part) + '.')
 
 
     @property
@@ -178,7 +187,7 @@ class CharacterSheetMessage:
         parts = {'open': [self.category_label], 'category': [self.category_label],
                  'dismiss': ['Descartada'], 'reset': ['Restablecidas']}.get(self.notice, [])
         # Run 143a6d8b: una etiqueta que acaba en punto más «. Nueva» sonaba «de 11.. Nueva».
-        parts.append(DOUBLE_STOP.sub('.', self.text))
+        parts.append(tidy_stops(self.text))
         return '. '.join(part.rstrip('.') for part in parts if part) + '.'
 
 

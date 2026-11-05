@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion'), str(ROOT / 'tests')]
 from build_mod import GAME  # noqa: E402
 import call_ally_proposal_sheet as ca  # noqa: E402
+from gui_expr import ACTIVE  # noqa: E402
+import proposal_parts as pp  # noqa: E402
 import campaign_sheets  # noqa: E402
 import character_sheet as cs  # noqa: E402
 from gui_source import parse  # noqa: E402
@@ -145,6 +147,53 @@ class ProposalTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), 'Aceptar: Ctrl+Intro.')
         self.assertEqual(h.speak('_down'), 'Rechazar: Ctrl+Intro.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Perderás prestigio')
+
+    WARNING = ('Escape no cierra esta propuesta, para no rechazarla sin querer. '
+               'Responde con Control Intro sobre Aceptar o Rechazar.')
+
+    def test_escape_warns_instead_of_rejecting_the_call_to_war(self):
+        """0.7.1: Escape (la X nativa) rechazaba la llamada a la guerra; ahora la hoja solo avisa, cada vez."""
+        w = 'CallAllyInteractionNotificationWindow'
+        h = self.make(ca, 'aac_pg_', contexts={f'{w}.GetSecondaryAllies': 'Character', f'{w}.GetSecondaryEnemies': 'Character'},
+                      **{w: Obj(GetPrimaryAlly=candidate('Svend', 5), GetSecondaryAllies=[], GetPrimaryEnemy=candidate('Guillermo', 6),
+                                GetSecondaryEnemies=[], HasRejectEffectDescription=False, GetRejectEffectDescription='')},
+                      window=dict(GetContextName='Llamar a la guerra', GetNotificationText='¡Únete a mí en la guerra!',
+                                  GetCharacterInteraction=Obj(ShowEffectsInNotification=False)))
+        h.claim()
+        h.publish()
+        # Run cc6994f8: «…Lodbrok!. Firmado»; la compañera quita el punto tras la exclamación.
+        self.assertEqual(h.speak('_down'), '¡Únete a mí en la guerra! Atentamente, Ragnar.')
+        for _ in range(2):
+            h.press('close_window')
+            self.assertEqual(h.announce(), self.WARNING)
+        self.assertEqual(self.log, [])
+        self.assertEqual(h.speak('_alt_v', IsAltDown=True), '¡Únete a mí en la guerra! Atentamente, Ragnar.')
+
+    def test_escape_is_native_on_an_auto_accepted_proposal(self):
+        """Con «Enterado» cerrar no rechaza nada: la hoja no toma Escape y la X nativa cierra como en el juego."""
+        h = self.make(pr, 'aac_pr_', window=dict(IsAutoAcceptNotification=True, CanPotentiallyBeBlocked=False,
+                                                 GetCharacterInteraction=Obj(ShowEffectsInNotification=False)))
+        h.claim()
+        h.publish()
+        keys = {'IsAltDown': False, 'IsCtrlDown': False, 'IsShiftDown': False}
+        own = [b.get('name') for b, c in h.live() if b.kind == 'button' and b.get('shortcut') == 'close_window'
+               and h.evaluate(b.get('enabled'), **c, **keys)]
+        self.assertEqual(own, [])
+
+    def test_generated_windows_disable_the_native_close_while_unanswered(self):
+        hud = (GUI / 'hud.gui').read_text(encoding='utf-8-sig')
+        for module, files in ((pr, ('interaction_notification_window', 'interaction_interfere_in_war_notification')),
+                              (mp, ('interaction_marriage_notification_window',)),
+                              (ca, ('interaction_call_ally_notification_window',))):
+            _, windows = module.build(GAME, hud, SESSION, BINDINGS)
+            for name in files:
+                tree = parse(windows[f'gui/{name}.gui'])
+                close = [b for b in tree.descendants() if not (b.get('name') or '').startswith('aac_')
+                         and any(p.key == 'onclick' and p.value in (pp.CLOSE, pp.CALL_ALLY_CLOSE) for p in b.properties)]
+                self.assertEqual(len(close), 1, name)
+                enabled = close[0].get('enabled')
+                self.assertIn(f'Or(Not({ACTIVE}), {N}.IsAutoAcceptNotification)', enabled, name)
+                self.assertTrue(any(b.get('name') == f'{module.SPEC.prefix}escape' for b in tree.descendants()), name)
 
     def test_generated_windows_beat_and_cede_their_buttons(self):
         hud = (GUI / 'hud.gui').read_text(encoding='utf-8-sig')

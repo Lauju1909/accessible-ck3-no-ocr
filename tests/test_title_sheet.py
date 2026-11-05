@@ -194,6 +194,15 @@ class TitleTests(unittest.TestCase):
         text = '\n'.join(s for s in (h.speak('_down') for _ in range(3)) if s)
         self.assertNotIn('Titular:', text)
         self.assertNotIn('Arrendado', text)
+        # Run cc6994f8: sin descripción de sucesión se oía «Sin texto».
+        duchy.GetSuccessionDescription = ''
+        h.settle()
+        h.speak('zoom_in')
+        self.assertTrue(h.speak('zoom_in').startswith('Sucesión. Donnchad'))
+        w.view.GetLineOfSuccession = []
+        h.settle()
+        self.assertEqual(h.speak('zoom_out'), 'Vasallos y títulos de iure por debajo. Vasallos de iure del título.')
+        self.assertEqual(h.speak('zoom_in'), 'Sucesión. Sin sucesión que mostrar.')
 
     def test_create_the_title_needs_ctrl_enter_and_native_enter_is_ceded(self):
         w = self.w
@@ -218,6 +227,8 @@ class TitleTests(unittest.TestCase):
         self.assertIn('Oro mínimo: 300, sin cumplir', text)
         self.assertIn('Crear el título: Ganas prestigio. Ctrl+Intro: pedir la confirmación', text)
         self.assertTrue(text.index('Crear el título') > 0)
+        # Run cc6994f8: el requisito de títulos de su nivel, cumplido, no se muestra (como en el juego).
+        self.assertNotIn('Sin otro ducado', text)
         h.press('_ctrl_return', IsCtrlDown=True)
         self.assertIn(('popup', 'crear'), w.log)
         # Intro con la hoja con el foco no llega al botón nativo: lo desactiva la cesión.

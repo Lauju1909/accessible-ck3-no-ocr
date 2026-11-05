@@ -157,7 +157,9 @@ VASSALS = (
 # --- Sucesión ---
 SUCCESSION = (
     Scalar('destroyed', "'El título se destruye al suceder'", f'{T}.IsDestroyedOnSuccession'),
-    Scalar('succession_rule', f'{T}.GetSuccessionDescription', f'Not({T}.IsDestroyedOnSuccession)'),
+    # 0.7.1 (run cc6994f8): un título sin crear no tiene descripción de sucesión y se oía «Sin texto».
+    Scalar('succession_rule', f'{T}.GetSuccessionDescription',
+           f"And(Not({T}.IsDestroyedOnSuccession), Not(EqualTo_string({T}.GetSuccessionDescription, '')))"),
     Scalar('election', "'Elección del heredero. Intro: abrir la ventana de la elección'",
            f"And(Not({T}.IsDestroyedOnSuccession), And({T}.HasSuccessionOrder('election'), Not({T}.HasClericalRegion)))",
            "'Muestra la ventana de la elección.'", action=Act(f'{W}.OpenElection', reread=False)),
@@ -245,7 +247,9 @@ ACTIONS = (
     # Crear el título: los requisitos que muestra el juego y su botón (Intro nativo cedido: pide una confirmación).
     requirement('create_dejure', f'{W}.GetMinimumDeJureText', f'{W}.HasEnoughCounties'),
     requirement('create_gold', f'{W}.GetMinimumGoldText', f'{W}.HasEnoughGold'),
-    requirement('create_titles', f'{W}.GetTitlesOfTierText', f'{W}.HasTitlesOfTier'),
+    # 0.7.1 (run cc6994f8): como el juego, solo mientras no se cumple; cumplido, su texto viene vacío («, cumplido»).
+    requirement('create_titles', f'{W}.GetTitlesOfTierText', f'{W}.HasTitlesOfTier',
+                f'And(Not({PIETY}), Not({W}.HasTitlesOfTier))'),
     Scalar('create_piety', f'{W}.GetMinimumPietyText', f'And({CREATE_SHOWN}, {PIETY})', f'{W}.GetMinimumPietyCostTooltip',
            lazy=True),
     requirement('create_piety_level', f'{W}.GetMinimumPietyLevelText', f'{W}.HasEnoughPietyLevel',
@@ -263,7 +267,7 @@ ACTIONS = (
 CATEGORIES = (
     Category('summary', "'Resumen del título'", SUMMARY),
     Category('vassals', "'Vasallos y títulos de iure por debajo'", VASSALS, empty="'Sin títulos de iure por debajo.'"),
-    Category('succession', "'Sucesión'", SUCCESSION),
+    Category('succession', "'Sucesión'", SUCCESSION, empty="'Sin sucesión que mostrar.'"),
     Category('actions', "'Acciones'", ACTIONS, empty="'Sin acciones.'"),
 )
 class TitleSheet(Sheet):

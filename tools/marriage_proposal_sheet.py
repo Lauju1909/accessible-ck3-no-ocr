@@ -15,7 +15,7 @@ import campaign_sheets
 import interaction_parts as parts
 import main_tab_sheet
 import proposal_parts as pp
-from sheet_engine import Category, Scalar, Sheet, sheet_options
+from sheet_engine import Category, Scalar, sheet_options
 from shortcut_diagnostics import join
 
 SPEC = campaign_sheets.spec('marriage_proposal')
@@ -45,7 +45,7 @@ CATEGORIES = (
         *pp.answers(),
     )),
 )
-SHEET = Sheet(
+SHEET = pp.ProposalSheet(
     **sheet_options(SPEC), root=N, root_widget='aac_marriage_proposal_sheet', identity=pp.IDENTITY,
     categories=CATEGORIES, tabs=(), fixed_count=1, notices=pp.NOTICES, ceded=(pp.ACCEPT,))
 VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET),)
@@ -53,7 +53,8 @@ WINDOWS = (
     ('game/gui/interaction_marriage_notification_window.gui', 'marriage_interaction_notification_window',
      (f'onclick = "{pp.ACCEPT}"', f'onclick = "[{N}.Reject]"', 'vbox_sender_portrait_message = {',
       f'datacontext = "[{INFO}]"', 'datacontext = "[MarriageInfo.GetBaseOffer]"', 'text = "MARRIAGE_PRESTIGE_DESC_OUR"',
-      'text = "MARRIAGE_PRESTIGE_DESC_THEIR"', 'vbox_marriage_interaction_marriage_details = {'), (pp.ACCEPT,)),
+      'text = "MARRIAGE_PRESTIGE_DESC_THEIR"', 'vbox_marriage_interaction_marriage_details = {', f'onclick = "{pp.CLOSE}"'),
+     (pp.ACCEPT, pp.CLOSE)),
 )
 SOURCE = WINDOWS[0][0]
 

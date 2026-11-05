@@ -18,7 +18,7 @@ from pathlib import Path
 import campaign_sheets
 import main_tab_sheet
 import proposal_parts as pp
-from sheet_engine import Category, Sheet, sheet_options
+from sheet_engine import Category, sheet_options
 
 SPEC = campaign_sheets.spec('proposal')
 N = pp.N
@@ -31,7 +31,7 @@ CATEGORIES = (
         pp.block(),
     )),
 )
-SHEET = Sheet(
+SHEET = pp.ProposalSheet(
     **sheet_options(SPEC), root=N, root_widget='aac_proposal_sheet', identity=pp.IDENTITY,
     categories=CATEGORIES, tabs=(), fixed_count=1, notices=pp.NOTICES, ceded=pp.CEDED, jumps=(pp.effects_jump(),))
 VARIABLES = SHEET.variables() + (main_tab_sheet.seen(SHEET),)
@@ -39,9 +39,10 @@ ANSWER_MARKERS = (f'onclick = "{pp.ACCEPT}"', f'onclick = "[{N}.Reject]"', 'vbox
                   'vbox_character_interaction_effects = {', f'datacontext = "[{pp.EFFECTS}]"')
 WINDOWS = (
     ('game/gui/interaction_notification_window.gui', 'character_interaction_notification_window',
-     ANSWER_MARKERS + (f'onclick = "{pp.ACKNOWLEDGE}"', f'onclick = "[{N}.Block]"'), pp.CEDED),
+     ANSWER_MARKERS + (f'onclick = "{pp.ACKNOWLEDGE}"', f'onclick = "[{N}.Block]"', f'onclick = "{pp.CLOSE}"'),
+     pp.CEDED + (pp.CLOSE,)),
     ('game/gui/interaction_interfere_in_war_notification.gui', 'interfere_in_war_interaction_notification_window',
-     ANSWER_MARKERS, (pp.ACCEPT,)),
+     ANSWER_MARKERS + (f'onclick = "{pp.CLOSE}"',), (pp.ACCEPT, pp.CLOSE)),
 )
 SOURCE = WINDOWS[0][0]
 

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import interaction_parts as parts
 import main_tab_sheet
+from gui_expr import ACTIVE
 from sheet_engine import Act, Scalar, Sheet
 from shortcut_diagnostics import join
 
@@ -37,6 +38,30 @@ IDENTITY = join([f'{N}.GetContextName', "'/'", f'UIntToString({N}.GetSender.GetI
 # Los botones nativos de respuesta (button_primary: Intro y Alt+C) ceden mientras la hoja,
 # otra hoja o un evento tienen el foco; su acción la hace Ctrl+Intro sobre el elemento.
 CEDED = (ACCEPT, ACKNOWLEDGE)
+# 0.7.1: la X de la cabecera (Escape, close_window). En la llamada a la guerra cerrar es rechazar (comprobado por el
+# jugador); las otras tres ventanas cierran con el Close genérico, sin comprobar desde 0.3.9, y se protegen igual.
+CLOSE = f'[{N}.Close]'
+CALL_ALLY_CLOSE = '[CallAllyInteractionNotificationWindow.Close]'
+ESCAPE_WARNING = join(["'Escape no cierra esta propuesta, para no rechazarla sin querer. Responde con Control Intro sobre '",
+                       f'{N}.GetAnswerAcceptText', "' o '", f'{N}.GetAnswerRejectText'])
+
+
+class ProposalSheet(Sheet):
+    """Hoja de propuesta recibida: Escape no responde por el jugador (0.7.1).
+
+    Un jugador desorientado pulsa Escape para volver a la campaña, y la X nativa cerraba la propuesta: en la llamada
+    a la guerra, rechazarla. Mientras la propuesta espera respuesta la X no actúa con el mod activo, tenga quien tenga
+    el foco, y el Escape de la hoja solo avisa. Las que el juego acepta solas («Enterado») cierran como siempre.
+    """
+
+    def cede_guard(self, click: str) -> str:
+        if click in (CLOSE, CALL_ALLY_CLOSE):
+            return f'And(Or(Not({ACTIVE}), {AUTO}), {self.native_guard()})'
+        return super().cede_guard(click)
+
+    def extra_keys(self) -> str:
+        return self.button(f'{self.p}escape', 'close_window', f'And({self.live}, Not({AUTO}))',
+                           [(self.v('said'), ESCAPE_WARNING)])
 
 
 def title() -> Scalar:
@@ -99,4 +124,5 @@ def build(sheet: Sheet, windows: tuple[tuple[str, str, tuple[str, ...], tuple[st
 
 SHORTCUTS = {'answer': 'Ctrl+Intro sobre Aceptar, Rechazar, Enterado o Bloquear (los botones nativos ceden Intro)',
              'effects': 'Ctrl+1…3 (nativo: efectos al aceptar, bajo veto, al rechazar)',
-             'close': 'Escape (nativo)'}
+             'close': 'Escape solo avisa mientras la propuesta espera respuesta (la X nativa la rechazaría); '
+                      'con «Enterado», Escape (nativo) cierra'}
