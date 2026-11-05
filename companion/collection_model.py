@@ -155,7 +155,12 @@ def _clean_description(value: str, icons: Mapping[str, str] | None = None) -> st
     # GetUINameNoTooltip conserva el enlace del apodo: clave y personaje
     # son metadatos; el texto localizado aparece después y debe leerse.
     value = re.sub(r'\x15TOOLTIP:NICKNAME,[A-Za-z0-9_]+,[0-9]+[ \t]+', '', value)
-    value = re.sub(r'\x15(?:ONCLICK:(?:CHARACTER|CULTURE|TITLE|PROVINCE|RITE)|TOOLTIP:(?:CHARACTER|CULTURE|LANDED_TITLE|PROVINCE|RITE)),[1-9][0-9]*[ \t]+', '', value)
+    # 0.7.2 (run 258d1d40, «Una conjura en la corte»): \x15TOOLTIP:SCHEME,16777772 dejó la opción sin leer y, como la
+    # compañera no deja elegir a ciegas, Intro no elegía y el juego quedó bloqueado. Se añaden la conjura y otros objetos
+    # con id que pueden salir en un evento (artefacto, actividad, guerra). Un tipo desconocido o un id 0 o no numérico
+    # siguen siendo un error (test_lobby_text).
+    value = re.sub(r'\x15(?:ONCLICK|TOOLTIP):(?:CHARACTER|CULTURE|TITLE|LANDED_TITLE|PROVINCE|RITE|SCHEME|ARTIFACT|ACTIVITY|WAR),'
+                   r'[1-9][0-9]*[ \t]+', '', value)
     # GAME_TRAIT sin propietario usa el centinela uint32 observado del motor.
     # Con propietario (tooltip de efecto de un evento, 0.6.9) lleva su id de personaje.
     value = re.sub(r'\x15TOOLTIP:GAME_TRAIT,[A-Za-z0-9_]+,([1-9][0-9]{0,9})[ \t]+',

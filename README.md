@@ -1,3 +1,7 @@
+## 0.7.3.1: opciones de evento con enlace a una conjura
+
+En «Una conjura en la corte» la opción no se leía («No se pudo leer este elemento del evento») y por eso Intro no la elegía: el mod no deja elegir una opción que no ha podido leerte. Ahora se lee («¡Debemos detener a quien esté maquinando esto!», con su consecuencia «Se destapa la existencia de la conjura Asesinato…») y se elige con Intro. Lo mismo vale para opciones que nombren un artefacto, una actividad o una guerra. Probado en el juego. Detalle en [docs/enlaces-conjura-evento-0.7.3.1.md](docs/enlaces-conjura-evento-0.7.3.1.md).
+
 ## 0.7.3: Opinión hacia ti en la ficha de personaje
 
 En la ficha de otro personaje (F1), el primer elemento de Identidad dice ahora su **opinión hacia ti**, el número que el juego muestra bajo su retrato: «Jarl Ivar «el/la Deshuesado» de las Suðreyjar. 23 años. Opinión hacia ti: -29». **Mayús+V** en ese elemento añade, tras la fecha de nacimiento, por qué tiene esa opinión (el desglose del juego) y el efecto del temor si lo hay. Tu propia ficha y la de un personaje muerto no cambian. Probado con las fichas de Ivar, Halfdan y la tuya. En el desglose, la relación de casa se oye sin su nivel («… es (relación de casa): 0»): es un fallo de la traducción española del juego, que también tiene su ventana. Detalle en [docs/opinion-ficha-0.7.3.md](docs/opinion-ficha-0.7.3.md).

@@ -71,6 +71,16 @@ class DescriptionIconTests(unittest.TestCase):
         aptitude = _clean_description('• Su \x15E; \x15TOOLTIP:GAME_CONCEPT,aptitude aptitud\x15!\x15! es '
                                       '\x15aptitude_average \x16aptitude:3:inherit_color!media\x15!\x15!')
         self.assertEqual(aptitude, '• Su aptitud es media')
+        # «Una conjura en la corte» (0.7.2, run 258d1d40): el enlace a la conjura dejaba la opción sin leer y la compañera,
+        # que no deja elegir a ciegas, bloqueaba Intro. Cualquier enlace a un objeto con id numérico válido se retira.
+        scheme = _clean_description('\x15indent_newline:0 \x15!\x15indent_newline:3 • Se destapa la existencia de la \x15E; '
+                                    '\x15TOOLTIP:GAME_CONCEPT,scheme conjura\x15!\x15! \x15EMP \x15L; \x15TOOLTIP:SCHEME,16777772 '
+                                    '\x15TOOLTIP:SCHEME,16777772 Asesinato\x15! Cacique Cathalán\x15!\x15!\x15!\x15!')
+        self.assertEqual(scheme, '• Se destapa la existencia de la conjura Asesinato Cacique Cathalán')
+        self.assertEqual(_clean_description('\x15ONCLICK:ARTIFACT,42 \x15TOOLTIP:ARTIFACT,42 Corona\x15!'), 'Corona')
+        for invalid in ('\x15TOOLTIP:SCHEME,0 Asesinato', '\x15TOOLTIP:SCHEME,x Asesinato'):
+            with self.assertRaises(ValueError):
+                _clean_description(invalid)
         # El texto normal con almohadilla no se toca.
         self.assertEqual(_clean_description('Lema #unidos'), 'Lema #unidos')
 
