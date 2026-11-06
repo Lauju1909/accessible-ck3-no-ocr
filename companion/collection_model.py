@@ -21,6 +21,8 @@ DESCRIPTION_ICONS = {
     # Efectos y posturas presentes en GetFullDescription de rasgos.
     'stress_gain_icon': 'Ganancia de estrés',
     'stress_loss_icon': 'Pérdida de estrés',
+    # «Malos augurios de Oriel» (0.7.6.1, sesión af1283c7): «Ganas 20 [stress_critical_icon] de Estrés (crítico)».
+    'stress_critical_icon': 'Estrés crítico',
     'dread_icon': 'Temor',
     'command_modifier_icon': 'Modificador de mando',
     'advantage_icon': 'Ventaja',
@@ -90,6 +92,10 @@ def _describe_icon(match: re.Match[str], icons: Mapping[str, str] | None = None)
     meaning = meanings[icon]
     label = re.escape(meaning)
     before, after = match.string[:match.start()], match.string[match.end():]
+    # Los efectos de estrés de los eventos escriben el concepto tras el icono («Ganas 20 [icono] de Estrés (crítico)»);
+    # leer el icono daba «Pierdes 8 Ganancia de estrés. de estrés» (0.7.6.1, sesión af1283c7).
+    if icon.startswith('stress_') and re.match(r'[ \t\xa0]*(?:\x15![ \t\xa0]*)*de[ \t\xa0]+estr[eé]s(?!\w)', after, re.IGNORECASE):
+        return ' '
     # El efecto nativo inserta el terreno entre «Ventaja» y su valor.
     if icon == 'advantage_icon' and re.search(
             r'(?<!\w)' + label + r' en [^:\r\n.!?]+:[ \t\xa0]*\Z', before, re.IGNORECASE):
@@ -158,8 +164,9 @@ def _clean_description(value: str, icons: Mapping[str, str] | None = None) -> st
     # 0.7.2 (run 258d1d40, «Una conjura en la corte»): \x15TOOLTIP:SCHEME,16777772 dejó la opción sin leer y, como la
     # compañera no deja elegir a ciegas, Intro no elegía y el juego quedó bloqueado. Se añaden la conjura y otros objetos
     # con id que pueden salir en un evento (artefacto, actividad, guerra). Un tipo desconocido o un id 0 o no numérico
-    # siguen siendo un error (test_lobby_text).
-    value = re.sub(r'\x15(?:ONCLICK|TOOLTIP):(?:CHARACTER|CULTURE|TITLE|LANDED_TITLE|PROVINCE|RITE|SCHEME|ARTIFACT|ACTIVITY|WAR),'
+    # siguen siendo un error (test_lobby_text). 0.7.6.1 («Malos augurios de Oriel», sesión ea6554ef): el enlace a la
+    # epidemia (\x15ONCLICK:EPIDEMIC,3) dejó sin leer toda la descripción del evento.
+    value = re.sub(r'\x15(?:ONCLICK|TOOLTIP):(?:CHARACTER|CULTURE|TITLE|LANDED_TITLE|PROVINCE|RITE|SCHEME|ARTIFACT|ACTIVITY|WAR|EPIDEMIC),'
                    r'[1-9][0-9]*[ \t]+', '', value)
     # GAME_TRAIT sin propietario usa el centinela uint32 observado del motor.
     # Con propietario (tooltip de efecto de un evento, 0.6.9) lleva su id de personaje.

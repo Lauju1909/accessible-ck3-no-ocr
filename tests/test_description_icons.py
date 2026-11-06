@@ -78,6 +78,20 @@ class DescriptionIconTests(unittest.TestCase):
                                     '\x15TOOLTIP:SCHEME,16777772 Asesinato\x15! Cacique Cathalán\x15!\x15!\x15!\x15!')
         self.assertEqual(scheme, '• Se destapa la existencia de la conjura Asesinato Cacique Cathalán')
         self.assertEqual(_clean_description('\x15ONCLICK:ARTIFACT,42 \x15TOOLTIP:ARTIFACT,42 Corona\x15!'), 'Corona')
+        # «Malos augurios de Oriel» (0.7.6.1, sesión ea6554ef): enlace a una epidemia en la descripción del evento.
+        epidemic = _clean_description('La última vez que pregunté, el brote de \x15ONCLICK:EPIDEMIC,3 \x15TOOLTIP:EPIDEMIC,3 '
+                                      '\x15L; gripe del humor frío\x15!\x15!\x15! estaba bajo control…')
+        self.assertEqual(epidemic, 'La última vez que pregunté, el brote de gripe del humor frío estaba bajo control…')
+        # Misma sesión (af1283c7): la opción 2 traía stress_critical_icon, desconocido; el icono de estrés seguido de «de
+        # estrés» se omite, porque el texto ya lo nombra («Pierdes 8 Ganancia de estrés. de estrés» en la opción 1).
+        critical = _clean_description('• Ganas \x15negative_value 20\x15!\xa0\x15TOOLTIP:GAME_CONCEPT,stress_critical_i '
+                                      '\x16stress_critical_icon!\x15! de \x15E; \x15TOOLTIP:GAME_CONCEPT,stress Estrés\x15!\x15! '
+                                      '(crítico) porque eres \x15TOOLTIP:GAME_TRAIT,generous,13199 \x15L; Generoso\x15!\x15!\x15!')
+        self.assertEqual(critical, '• Ganas 20  de Estrés (crítico) porque eres Generoso')
+        gain = _clean_description('• Pierdes \x15positive_value 8\x15!\xa0\x15TOOLTIP:GAME_CONCEPT,stress_gain_i '
+                                  '\x16stress_gain_icon!\x15! de \x15E; \x15TOOLTIP:GAME_CONCEPT,stress estrés\x15!\x15! porque eres Generoso')
+        self.assertEqual(gain, '• Pierdes 8  de estrés porque eres Generoso')
+        self.assertEqual(_clean_description('+10 \x16stress_gain_icon!'), '+10 Ganancia de estrés.')
         for invalid in ('\x15TOOLTIP:SCHEME,0 Asesinato', '\x15TOOLTIP:SCHEME,x Asesinato'):
             with self.assertRaises(ValueError):
                 _clean_description(invalid)
