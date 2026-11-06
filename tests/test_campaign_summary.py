@@ -25,10 +25,10 @@ def number(value):
     return value
 
 
-def item(value, balance, level='', progress='', maximum=''):
+def item(value, balance, level='', progress='', maximum='', bar=''):
     return SimpleNamespace(GetBalance=balance, GetCurrentLevelName=level, HasNextLevel=bool(progress),
-                           GetProgressTowardNextLevelLabel=progress, HasNonStandardLevel=lambda c: bool(maximum),
-                           GetMaxLevel=lambda c: maximum)
+                           GetProgressTowardNextLevelLabel=progress, GetProgressTooltip=bar,
+                           HasNonStandardLevel=lambda c: bool(maximum), GetMaxLevel=lambda c: maximum)
 
 
 class SummaryTests(unittest.TestCase):
@@ -48,7 +48,8 @@ class SummaryTests(unittest.TestCase):
             IsAltDown=True, IsCtrlDown=False, IsShiftDown=False, GetPlayer=self.player,
             InGameTopbar=SimpleNamespace(GetGoldBalance=9.7, GetTreasuryBalance=0, GetBarterGoodsBalance=0,
                                          GetCurrentTroopsCount=3140,
-                                         GetPrestigeItem=item(1200, 4.7, 'Distinguido', '60 % hacia Ilustre'),
+                                         GetPrestigeItem=item(1200, 4.7, 'Distinguido', 'Progreso a: Ilustre',
+                                                              bar='Progreso: 600/1000 para el siguiente nivel de fama'),
                                          GetMilitaryTooltip='Levas: 3000',
                                          GetPietyItem=item(200, 1.5, 'Devoto', '', 'Nivel máximo: 3'),
                                          GetInfluenceItem=item(0, 0), GetDynastyPrestigeItem=item(475, 1.2, 'Ilustre')),
@@ -152,7 +153,9 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual((detail.kind, detail.entry, detail.speech), ('detail', 'gold', 'Oro: 378\nIngresos: +11,2'))
         self.assertEqual(self.press_shift('aac_summary_detail').revision, 3)
         self.assertEqual(self.press('aac_summary_down').speech, 'Prestigio: 1200, +4,7 al mes. Nivel de fama: Distinguido.')
-        self.assertEqual(self.press_shift('aac_summary_detail').speech, 'Prestigio: 1200. 60 % hacia Ilustre')
+        # 0.7.9: el nivel siguiente y la cifra de la barra de progreso (su tooltip).
+        self.assertEqual(self.press_shift('aac_summary_detail').speech,
+                         'Prestigio: 1200. Progreso a: Ilustre. Progreso: 600/1000 para el siguiente nivel de fama')
         self.assertEqual(self.press('aac_summary_down').entry, 'piety')
         self.assertEqual(self.press_shift('aac_summary_detail').speech, 'Piedad: 200. Nivel máximo: 3')
         self.press('aac_summary_down')
@@ -229,6 +232,19 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(self.e.values['aac_summary_open'], 'yes')
         self.watch()
         self.assertEqual(self.e.values['aac_summary_open'], '')
+
+    def test_level_relay_writes_progress_only_while_f1_is_open(self):
+        """0.7.9: la barra deja el progreso de fama y devoción en variables para F1, solo con F1 abierta."""
+        relay = self.top['aac_level_relay']
+        visible = lambda: eval(relay.get('visible')[1:-1], {'__builtins__': {}}, self.e.environment)
+        self.assertFalse(visible())
+        self.e.values['aac_cs_open'] = 'yes'
+        self.assertTrue(visible())
+        self.e.run(self.top['aac_level_relay_step'])
+        self.assertEqual(self.e.values['aac_level_prestige'],
+                         '. Progreso a: Ilustre. Progreso: 600/1000 para el siguiente nivel de fama')
+        self.assertEqual(self.e.values['aac_level_piety'], '. Nivel máximo: 3')
+        self.assertNotIn('ExecuteConsoleCommand', summary.relay_widgets())
 
     def test_single_emitter_owns_summary_outbox_and_menu_clears_state(self):
         self.assertIn(('summary', summary.OUTBOX), OUTBOXES)

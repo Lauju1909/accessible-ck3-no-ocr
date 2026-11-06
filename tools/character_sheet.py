@@ -21,10 +21,10 @@ import campaign_sheets
 import character_list_controls as controls
 import courtier_item
 import neighbors_sheet
-from gui_expr import ALT_ONLY, ONE, ZERO, years
+from gui_expr import ALT_ONLY, ONE, ZERO, whole, years
 from gui_source import apply_edits, parse
-from sheet_engine import (ACTIVE, PLAIN, YES, Act, Category, Rows, Scalar, Sheet, Tab, fixed, labelled, num, sheet_options,
-                          signed, window_output)
+from sheet_engine import (ACTIVE, PLAIN, YES, Act, Category, FromModel, Rows, Scalar, Sheet, Tab, fixed, labelled, num,
+                          sheet_options, signed, window_output)
 from shortcut_diagnostics import get, join, set_value
 
 SPEC = campaign_sheets.spec('character')
@@ -314,10 +314,81 @@ LANGUAGES_DETAIL = join([
     "'Idiomas conocidos: '", f'{W}.GetKnownLanguagesString', "'. Límite de idiomas actual: '",
     fixed(f"{W}.MakeScope.ScriptValue('current_extra_languages')"), "' de '",
     fixed(f"{W}.MakeScope.ScriptValue('language_soft_cap')"), "'.'"])
-# Legitimidad: el tooltip del juego (legitimacy_hud_tt) dice el nombre del nivel para el tipo de gobierno.
+# 0.7.9: nivel de fama y de devoción, que la ventana muestra con el dibujo del icono (GetPrestigeLevelTexture,
+# GetPietyLevelTexture). Para ti, Mayús+V añade el progreso al nivel siguiente, que solo está en la barra superior
+# (campaign_summary.LEVEL_RELAY lo deja en una variable mientras F1 está abierta).
+def level_progress(variable: str) -> str:
+    return f"Select_CString({W}.IsLocalPlayer, {get(variable)}, '')"
+
+
+PRESTIGE_LEVEL = join(["'. Nivel de fama: '", f'GetPrestigeLevelName({W}.GetPrestigeLevel)'])
+PIETY_LEVEL = join(["'. Nivel de devoción: '", f'GetPietyLevelName({W}.GetPietyLevel)'])
+INFLUENCE_LEVEL = join(["'. Nivel de influencia: '", f'GetInfluenceLevelName({W}.GetInfluenceLevel)'])
+# 0.7.9: el tooltip de legitimidad del juego (legitimacy_hud_tooltip de hud.gui) completo. Orden: primero el valor y lo
+# que falta para el nivel siguiente (la pista de niveles, cuyo marcador dice «Necesita al menos X de legitimidad»), después
+# los efectos y la legitimidad que esperan los vasallos; la voz es lineal y lo largo va al final.
+# Dentro del dato, «LegitimacyLevel» es el nivel siguiente (FromModel con el índice acotado al último nivel); el actual se
+# lee siempre como {W}.GetLegitimacyLevel.
+LEGITIMACY_TYPE = f'{W}.GetLegitimacyType'
+LEGITIMACY_LEVEL = f'{W}.GetLegitimacyLevel'
+LAST_LEVEL = f"Subtract_int32(GetDataModelSize({LEGITIMACY_TYPE}.GetLevels), {ONE})"
+HAS_NEXT_LEVEL = f'LessThan_int32({LEGITIMACY_LEVEL}.GetIndex, {LAST_LEVEL})'
+NEXT_LEVEL = FromModel(f'{LEGITIMACY_TYPE}.GetLevels', f'Min_int32(Add_int32({LEGITIMACY_LEVEL}.GetIndex, {ONE}), {LAST_LEVEL})')
+
+
+def level_name(level: str) -> str:
+    """«Legítimo, 3 de 5» (legitmacy_flavor_and_level)."""
+    return join([f'{LEGITIMACY_TYPE}.GetFlavorName({level}.Self)', "', '", num(f'{level}.GetIndex'), "' de '", num(LAST_LEVEL)])
+
+
+def threshold(level: str) -> str:
+    return whole(f'{level}.GetThreshold({W}.Self)')
+
+
+def expectation(label: str, level: str) -> str:
+    return join([f"'{label}: '", level_name(level)])
+
+
+DENY_POWERFUL = f"{W}.GetGovernment.HasRule('deny_powerful_vassal')"
+POWERFUL_EXPECTED = f'{W}.GetAveragePowerfulVassalLegitimacyExpectation'
+VASSAL_EXPECTED = f'{W}.GetAverageVassalLegitimacyExpectation'
+BELOW_EXPECTED = (f"Or(And(Not({DENY_POWERFUL}), LessThan_int32({LEGITIMACY_LEVEL}.GetIndex, {POWERFUL_EXPECTED}.GetIndex)), "
+                  f"And({DENY_POWERFUL}, LessThan_int32({LEGITIMACY_LEVEL}.GetIndex, {VASSAL_EXPECTED}.GetIndex)))")
+NEXT_LEVEL_TEXT = join([
+    "'. Siguiente nivel: '", level_name('LegitimacyLevel'), "', necesita al menos '", threshold('LegitimacyLevel'),
+    "' de legitimidad; faltan '", whole(f'Subtract_CFixedPoint(LegitimacyLevel.GetThreshold({W}.Self), {W}.GetLegitimacy)')])
+POWERFUL_TEXT = f"Select_CString({DENY_POWERFUL}, '', {join([expectation('vasallos poderosos', POWERFUL_EXPECTED), "'; '"])})"
+EXPECTED_TEXT = join(["'. Legitimidad esperada media: '", POWERFUL_TEXT, expectation('vasallos', VASSAL_EXPECTED)])
 LEGITIMACY_DETAIL = join([
-    f'{W}.GetLegitimacyType.GetFlavorName({W}.GetLegitimacyLevel.Self)', "' gobernante. Legitimidad: '",
-    fixed(f'{W}.GetLegitimacy'), "'.'"])
+    # Título y subtítulo: «Legítimo gobernante, 3 de 5. Nivel de legitimidad para Rango de conde».
+    f'{LEGITIMACY_TYPE}.GetFlavorName({LEGITIMACY_LEVEL}.Self)', "' gobernante, '", num(f'{LEGITIMACY_LEVEL}.GetIndex'), "' de '",
+    num(LAST_LEVEL), "'. Nivel de legitimidad para '", f'{LEGITIMACY_TYPE}.GetName',
+    # LEGITIMACY_TRACK_TITLE y el cambio mensual (que el juego omite con legitimidad 0).
+    "'. Legitimidad: '", whole(f'{W}.GetLegitimacy'), "' de '", whole(f'{LEGITIMACY_TYPE}.GetMaxLegitimacy({W}.Self)'),
+    f"Select_CString(EqualTo_CFixedPoint({W}.GetLegitimacy, '(CFixedPoint)0'), '', "
+    f"Concatenate('. Cambio mensual: ', {W}.GetMonthlyLegitimacy))",
+    # La pista de niveles: el siguiente (LEGITIMACY_TRACK_TOOLTIP) y el umbral del actual, por debajo del cual se baja.
+    f"Select_CString({HAS_NEXT_LEVEL}, {NEXT_LEVEL_TEXT}, '. Es el nivel más alto')",
+    "'. El nivel actual necesita al menos '", threshold(LEGITIMACY_LEVEL),
+    # LEGITIMACY_EFFECTS: lo que pasa al entrar en el nivel (casi siempre vacío) y sus efectos.
+    f"Select_CString(StringIsEmpty({LEGITIMACY_LEVEL}.GetOnLevelEnteredDesc({W}.Self)), '', "
+    f"Concatenate('. ', {LEGITIMACY_LEVEL}.GetOnLevelEnteredDesc({W}.Self)))",
+    "'. Efectos: '", f'{LEGITIMACY_LEVEL}.GetModifierDesc',
+    f"Select_CString({HAS_NEXT_LEVEL}, Concatenate('. Efectos del siguiente nivel: ', LegitimacyLevel.GetModifierDesc), '')",
+    # LEGITIMACY_AVERAGE_EXPECTATIONS (con vasallos) y su aviso.
+    f"Select_CString({W}.HasVassals, {EXPECTED_TEXT}, '')",
+    f"Select_CString(And({W}.HasVassals, {BELOW_EXPECTED}), '. Por debajo de la legitimidad esperada por todos los vasallos', '')",
+    "'.'"])
+# 0.7.9: CHARACTER_WINDOW_MILITARY_STRENGTH_TOOLTIP añade, si existe, a qué hombres de armas darías acceso como su señor.
+MAA_POTENTIAL = 'CharacterWindow.GetMenAtArmsSubjectRecruitmentPotentialTooltip'
+MILITARY_DETAIL = join([
+    'CharacterWindow.GetMilitaryStrengthTooltip',
+    f"Select_CString(StringIsEmpty({MAA_POTENTIAL}), '', Concatenate('. Proporcionará acceso a hombres de armas nuevos si "
+    f"fuera tributario o vasallo tuyo: ', {MAA_POTENTIAL}))"])
+# La barra bajo la fuerza militar (soldiers_max): soldados actuales sobre el máximo, si hay máximo.
+SOLDIERS = (f"Select_CString(NotEqualTo_int32(CharacterWindow.GetMaxSoldiers, {ZERO}), Concatenate('. Soldados: ', "
+            f"Concatenate(IntToString(CharacterWindow.GetCurrentSoldiers), Concatenate(' de ', "
+            f"IntToString(CharacterWindow.GetMaxSoldiers)))), '')")
 # Cultura: etos, herencia, idioma y tradición marcial, los pilares que el tooltip del juego lista primero.
 CULTURE_DETAIL = join([
     "'Etos: '", f'{W}.GetCulture.GetEthos.GetNameNoTooltip', "'. Herencia: '", f'{W}.GetCulture.GetHeritage.GetNameNoTooltip',
@@ -413,20 +484,21 @@ FIXED = (
         Scalar('gold', labelled('Oro', fixed(f'{W}.GetGold')), f'{W}.IsAlive', f'{W}.GetGoldTooltipWithBalance'),
         Scalar('treasury', labelled('Tesoro', fixed(f'{W}.GetTreasury')), f'{W}.HasTreasury',
                f'{W}.GetTreasuryTooltipWithBalance'),
-        Scalar('prestige', labelled('Prestigio', fixed(f'{W}.GetPrestige')), f'{W}.IsAlive',
-               f'{W}.GetPrestigeTooltipWithBalance'),
-        Scalar('piety', labelled('Piedad', fixed(f'{W}.GetPiety')), f'{W}.IsAlive', f'{W}.GetPietyTooltipWithBalance'),
+        Scalar('prestige', join([labelled('Prestigio', fixed(f'{W}.GetPrestige')), PRESTIGE_LEVEL]), f'{W}.IsAlive',
+               join([f'{W}.GetPrestigeTooltipWithBalance', level_progress('aac_level_prestige')])),
+        Scalar('piety', join([labelled('Piedad', fixed(f'{W}.GetPiety')), PIETY_LEVEL]), f'{W}.IsAlive',
+               join([f'{W}.GetPietyTooltipWithBalance', level_progress('aac_level_piety')])),
         Scalar('herd', labelled('Rebaño', fixed(f'{W}.GetDomicile.GetHerd')), f'And({W}.IsAlive, IsNomad({W}))',
                f'{W}.GetDomicile.GetHerdBreakdown'),
-        Scalar('influence', labelled('Influencia', fixed(f'{W}.GetInfluence')), f'And({W}.IsAlive, {INFLUENCE})',
-               f'{W}.GetInfluenceTooltipWithBalance'),
-        Scalar('legitimacy', join(["'Legitimidad: nivel '", num(f'{W}.GetLegitimacyLevel.GetIndex'), "' de '",
-                                   num(f"Subtract_int32(GetDataModelSize({W}.GetLegitimacyType.GetLevels), '(int32)1')")]),
-               f'And({W}.IsAlive, {W}.ShouldShowLegitimacy)', LEGITIMACY_DETAIL),
+        Scalar('influence', join([labelled('Influencia', fixed(f'{W}.GetInfluence')), INFLUENCE_LEVEL]),
+               f'And({W}.IsAlive, {INFLUENCE})', f'{W}.GetInfluenceTooltipWithBalance'),
+        # 0.7.9: el detalle lee el nivel siguiente en su contexto (NEXT_LEVEL); perezoso, solo existe con legitimidad.
+        Scalar('legitimacy', join(["'Legitimidad: nivel '", num(f'{LEGITIMACY_LEVEL}.GetIndex'), "' de '", num(LAST_LEVEL)]),
+               f'And({W}.IsAlive, {W}.ShouldShowLegitimacy)', LEGITIMACY_DETAIL, lazy=True, context=NEXT_LEVEL),
         Scalar('barter', labelled('Bienes de trueque', fixed(f"{W}.GetCurrency('barter_goods')")),
                f'And({W}.IsAlive, {W}.HasBarterGoods)', f'{W}.GetBarterGoodsTooltipWithBalance'),
-        Scalar('military', labelled('Fuerza militar', 'CharacterWindow.GetCachedMilitaryStrengthText'),
-               f'And({W}.IsAlive, {W}.HasLandedTitles)', 'CharacterWindow.GetMilitaryStrengthTooltip'),
+        Scalar('military', join([labelled('Fuerza militar', 'CharacterWindow.GetCachedMilitaryStrengthText'), SOLDIERS]),
+               f'And({W}.IsAlive, {W}.HasLandedTitles)', MILITARY_DETAIL),
         Scalar('domain', join(["'Límite de dominio: '", num(f'{W}.GetDomainSize'), "' de '", num(f'{W}.GetDomainLimit')]),
                f'And(Not({W}.GetPrimaryTitle.HasFaction), And({W}.HasLandedTitles, {W}.IsAlive))',
                f'{W}.GetDomainLimitTooltip'),

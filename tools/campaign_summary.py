@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from gui_expr import ACTIVE, ALT_ONLY, PLAIN, SHIFT_ONLY, balance, chain, tenths, whole
+from gui_expr import ACTIVE, ALT_ONLY, PLAIN, SHIFT_ONLY, balance, chain, tenths, tick, whole
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import get, join, set_value
 from campaign_clock import SPEED
@@ -33,7 +33,8 @@ NO_DETAIL = "'Sin información adicional.'"
 P = 'GetPlayer'
 KINDS = ('open', 'move', 'detail', 'close')
 VARIABLES = ('aac_summary_open', 'aac_summary_cursor', 'aac_summary_request', 'aac_summary_generation',
-             'aac_summary_revision', 'aac_summary_alive', 'aac_summary_missing', OUTBOX)
+             'aac_summary_revision', 'aac_summary_alive', 'aac_summary_missing', OUTBOX,
+             'aac_level_prestige', 'aac_level_piety')
 
 
 def resource(label: str, value: str, monthly: str, level: tuple[str, str] | None = None) -> str:
@@ -52,9 +53,28 @@ class Entry:
 
 
 def levels(item: str) -> str:
-    """Parte de nivel del tooltip nativo widget_resource_value_tooltip (value_breakdown.gui)."""
-    return join([f"Select_CString({item}.HasNextLevel, Concatenate('. ', {item}.GetProgressTowardNextLevelLabel), '')",
+    """Parte de nivel del tooltip nativo widget_resource_value_tooltip (value_breakdown.gui).
+
+    0.7.9: «Progreso a: Distinguido» solo nombra el nivel siguiente; la cifra es el tooltip de la barra de progreso
+    (GetProgressTooltip, PRESTIGE_PROGRESS_TOOLTIP: «Progreso: X/Y para el siguiente nivel de fama»).
+    """
+    progress = f"Concatenate({item}.GetProgressTowardNextLevelLabel, Concatenate('. ', {item}.GetProgressTooltip))"
+    return join([f"Select_CString({item}.HasNextLevel, Concatenate('. ', {progress}), '')",
                  f"Select_CString({item}.HasNonStandardLevel({P}), Concatenate('. ', {item}.GetMaxLevel({P})), '')"])
+
+
+# 0.7.9: el progreso de fama y devoción solo existe en la barra superior (PlayerValueItem de InGameTopbar); F1 no tiene
+# ese contexto. Mientras F1 está abierta, la barra lo deja en estas variables cada medio segundo y F1 las lee para ti.
+LEVEL_RELAY = {'aac_level_prestige': 'InGameTopbar.GetPrestigeItem', 'aac_level_piety': 'InGameTopbar.GetPietyItem'}
+F1_OPEN = "GetVariableSystem.HasValue('aac_cs_open', 'yes')"
+
+
+def relay_widgets() -> str:
+    statements = '\n'.join(set_value(variable, levels(item)) for variable, item in LEVEL_RELAY.items())
+    return f'''widget = {{ name = aac_level_relay size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[And({ACTIVE}, {F1_OPEN})]"
+        {tick('aac_level_relay', statements, '0.5')}
+    }}'''
 
 
 def value_tooltip(breakdown: str, item: str) -> str:
@@ -185,7 +205,8 @@ def topbar_widgets(session: str) -> str:
         {button('aac_summary_detail', '_shift_v', DETAIL, [('aac_summary_request', "'detail'")])}
         {button('aac_summary_close', 'close_window', NAV, [('aac_summary_request', "'close'"), ('aac_summary_open', "''")])}
         {producers}
-    }}'''
+    }}
+    {relay_widgets()}'''
 
 
 def meta_widgets() -> str:

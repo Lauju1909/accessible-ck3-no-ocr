@@ -53,6 +53,12 @@ def character(identifier, name, age, **extra):
 
 INVALID = Obj(IsValid=False, IsAlive=False, IsLocalPlayer=False, GetUINameNoTooltip='', GetAge=0, GetID=0,
               GetOpinionOf=lambda other: 0)
+# 0.7.9: niveles de legitimidad 0…5 con su umbral, efectos y nombre (legitimacy_level_N de 00_legitimacy_values.txt).
+THRESHOLDS = (0, 60, 140, 240, 480.4, 600)
+LEGITIMACY_LEVELS = [Obj(GetIndex=i, Self=f'nivel {i}', GetThreshold=lambda c, t=t: t, GetModifierDesc=f'+{i} % de impuestos',
+                         GetOnLevelEnteredDesc=lambda c: '') for i, t in enumerate(THRESHOLDS)]
+FLAVORS = {f'nivel {i}': name for i, name in enumerate(('Ilegítimo', 'Pretendiente', 'Reconocido', 'Legítimo', 'Auténtico',
+                                                       'Ordenado'))}
 
 
 class Recorder(Obj):
@@ -103,6 +109,14 @@ class SheetTests(unittest.TestCase):
             EqualTo_int32=lambda a, b: number(a) == number(b), NotEqualTo_int32=lambda a, b: number(a) != number(b),
             Add_int32=lambda a, b: number(a) + number(b), Subtract_int32=lambda a, b: number(a) - number(b),
             GreaterThan_CFixedPoint=lambda a, b: number(a) > number(b),
+            # 0.7.9: niveles, umbrales y redondeo (gui_expr.whole).
+            LessThan_int32=lambda a, b: number(a) < number(b), Min_int32=lambda a, b: min(number(a), number(b)),
+            Abs_int32=abs, Divide_int32=lambda a, b: number(a) // number(b), Modulo_int32=lambda a, b: number(a) % number(b),
+            Multiply_CFixedPoint=lambda a, b: a * number(b), Subtract_CFixedPoint=lambda a, b: number(a) - number(b),
+            EqualTo_CFixedPoint=lambda a, b: number(a) == number(b),
+            GetPrestigeLevelName=lambda level: ('Desacreditado', 'Consolidado', 'Distinguido', 'Ilustre')[level],
+            GetPietyLevelName=lambda level: ('Pecador', 'Obediente', 'Fiel', 'Sirviente devoto')[level],
+            GetInfluenceLevelName=lambda level: 'Irrelevante',
             GetDataModelSize=len, GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)), Localize=lambda key: {'CV_DIPLOMACY': 'Diplomacia', 'CV_TAB_FAMILY': 'Familia',
                                                        'CV_CHILDREN_HEADING': 'Hijos (3)', 'PARENTS': 'Progenitores'}.get(key, key),
             ObjectsEqual=lambda a, b: a is b, GetRelation=lambda key: key, IsNomad=lambda c: False,
@@ -128,11 +142,19 @@ class SheetTests(unittest.TestCase):
                                 GetSuccessionResultTypeName='Gavelkind', GetSuccessionResultTypeDesc='Se reparte entre los hijos.'),
             GetLiegeEvenWhenDead=INVALID, GetSuzerain=INVALID, HasSuzerain=False, GetReligiousSuperior=INVALID,
             IsRuler=True, GetHomeCourt=INVALID, Custom=lambda key: {'GetCourtierPlural': 'cortesanos'}.get(key, 'Señorío feudal'), GetLocationDesc='',
-            GetGovernment=Obj(GetName='Feudal', HasGovernmentFlag=lambda flag: False, GetDescription='Gobierno basado en vasallos.'), GetGold=505,
+            GetGovernment=Obj(GetName='Feudal', HasGovernmentFlag=lambda flag: False, GetDescription='Gobierno basado en vasallos.',
+                              HasRule=lambda rule: False), GetGold=505,
             GetGoldTooltipWithBalance='oro', HasTreasury=False, GetTreasury=0, GetTreasuryTooltipWithBalance='',
             GetPrestige=1200, GetPrestigeTooltipWithBalance='', GetPiety=1400, GetPietyTooltipWithBalance='',
             GetDomicile=Obj(GetHerd=0, GetHerdBreakdown=''), GetInfluence=0, GetInfluenceTooltipWithBalance='',
-            GetLegitimacyLevel=Obj(GetIndex=3, Self='nivel 3'), GetLegitimacyType=Obj(GetLevels=[0] * 6, GetFlavorName=lambda level: 'Respetado'), ShouldShowLegitimacy=True,
+            # 0.7.9: el tooltip completo de legitimidad (umbrales, efectos y expectativas de los vasallos).
+            GetLegitimacyLevel=LEGITIMACY_LEVELS[3], GetLegitimacyType=Obj(
+                GetLevels=[0] * 6, GetFlavorName=lambda level: FLAVORS[level], GetName='Rango de conde',
+                GetMaxLegitimacy=lambda c: 1000), ShouldShowLegitimacy=True,
+            GetMonthlyLegitimacy='+0,5/mes', HasVassals=True,
+            GetAveragePowerfulVassalLegitimacyExpectation=LEGITIMACY_LEVELS[4],
+            GetAverageVassalLegitimacyExpectation=LEGITIMACY_LEVELS[2],
+            GetPrestigeLevel=2, GetPietyLevel=3, GetInfluenceLevel=0,
             HasBarterGoods=False, GetCurrency=lambda key: 0, GetBarterGoodsTooltipWithBalance='',
             GetDomainSize=5, GetDomainLimit=6, GetDomainLimitTooltip='', GetMaxSpouses=1, GetMaxConsorts=0, GetDefaultRealmFlagTooltipPrimaryTitleClickInfo='Reino de Noruega. Clic para ver',
             CalcUnusedSecondarySpouseSlots=0, IsAdult=True, GetLiege=INVALID,
@@ -142,7 +164,7 @@ class SheetTests(unittest.TestCase):
             # 0.5.13: idiomas, legitimidad, cultura y «Encontrar cónyuge».
             GetKnownLanguages=['irlandés', 'latín'], GetKnownLanguagesString='irlandés, latín',
             MakeScope=Obj(ScriptValue=lambda key: {'current_extra_languages': 1, 'language_soft_cap': 2}[key]),
-            GetLegitimacy=450,
+            GetLegitimacy=377,
             ShouldShowDreadEffectIconFor=lambda other: True, GetDreadEffectTooltipFor=lambda other: 'Temor: +5 de opinión',
             # 0.7.3: el icono de temor del recuadro de opinión del retrato principal.
             ShouldShowDreadEffectIcon=False, GetPlayerDreadEffectTooltip='',
@@ -158,7 +180,8 @@ class SheetTests(unittest.TestCase):
         return Recorder(_actions=('Close',), _calls=sheet.calls, GetCharacter=sheet.window_character, IsTabShown=lambda tab: tab == sheet.tab,
                    GetTabItemsCount=lambda tab: 10, GetSecondaryCharater=character(20, 'Ellisif', 40, opinion=-4),
                    GetSecondaryText='Cónyuge', ShouldShowSecondary=True, ShowMarriageIcon=True, GetMarriageIconTooltip='Matrimonio matrilineal', HasLiegeEvenWhenDead=False, GetCourtOwner=INVALID,
-                   GetCachedMilitaryStrengthText='4728', GetMilitaryStrengthTooltip='',
+                   GetCachedMilitaryStrengthText='4728', GetMilitaryStrengthTooltip='Levas: 3000',
+                   GetCurrentSoldiers=4200, GetMaxSoldiers=5000, GetMenAtArmsSubjectRecruitmentPotentialTooltip='',
                    GetTraitArrays=Obj(GetPersonalityTraits=sheet.lists['CharacterWindow.GetTraitArrays.GetPersonalityTraits'],
                                       GetTraits=sheet.lists['CharacterWindow.GetTraitArrays.GetTraits']),
                    GetSkills=[Obj(GetName='Diplomacia', GetValue=8, GetSkillBreakdownTooltip='base 8')],
@@ -578,7 +601,8 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(self.read('identity', 'languages').text, 'Idiomas: irlandés, latín')
         self.assertEqual(self.read('identity', 'languages', True).speech,
                          'Idiomas conocidos: irlandés, latín. Límite de idiomas actual: 1 de 2.')
-        self.assertIn('Respetado gobernante. Legitimidad: 450.', self.read('realm', 'legitimacy', True).speech)
+        self.bind_next_legitimacy_level()
+        self.assertIn('Legítimo gobernante, 3 de 5.', self.read('realm', 'legitimacy', True).speech)
         self.assertIn('Etos: Comunitario. Herencia: Gaélico. Idioma: Irlandés. Tradición marcial: Hombres de armas',
                       self.read('skills', 'culture', True).speech)
         self.window_character.GetPlayerHeir = INVALID
@@ -589,6 +613,61 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(self.read('persons', 'find_spouse', True).speech, 'Buscar cónyuge. Sin bloqueos.')
         self.press('aac_cs_find_spouse_open0')
         self.assertEqual(self.opened, ['marry_off_interaction'])
+
+    def bind_next_legitimacy_level(self):
+        """El datacontext_from_model del dato de legitimidad, como lo resolvería el motor: LegitimacyLevel es ese elemento."""
+        tree = parse(cs.window_widgets(SESSION))
+        [bound] = [b for b in tree.descendants() if b.kind == 'datacontext_from_model']
+        self.assertEqual(bound.get('datamodel'), '[CharacterWindow.GetCharacter.GetLegitimacyType.GetLevels]')
+        index = self.evaluate(bound.get('index'))
+        self.e.environment['LegitimacyLevel'] = LEGITIMACY_LEVELS[index]
+        return index
+
+    def test_fame_devotion_legitimacy_and_soldiers(self):
+        """0.7.9: nivel de fama y devoción (y su progreso para ti), tooltip completo de legitimidad y barra de soldados."""
+        self.window_character.GetPrestigeTooltipWithBalance = 'Prestigio: 1200\n+1.1/mes\n\nNivel de fama: Distinguido'
+        self.window_character.GetPietyTooltipWithBalance = 'Piedad: 1400'
+        self.e.values['aac_level_prestige'] = '. Progreso a: Ilustre. Progreso: 600/1000 para el siguiente nivel de fama'
+        self.e.values['aac_level_piety'] = ''
+        self.claim()
+        self.assertEqual(self.read('realm', 'prestige').text, 'Prestigio: 1200. Nivel de fama: Distinguido')
+        self.assertEqual(self.read('realm', 'prestige', True).speech,
+                         'Prestigio: 1200\n+1.1/mes\n\nNivel de fama: Distinguido. Progreso a: Ilustre. '
+                         'Progreso: 600/1000 para el siguiente nivel de fama')
+        self.assertEqual(self.read('realm', 'piety').text, 'Piedad: 1400. Nivel de devoción: Sirviente devoto')
+        self.assertEqual(self.read('realm', 'piety', True).speech, 'Piedad: 1400')
+        self.assertEqual(self.read('realm', 'military').text, 'Fuerza militar: 4728. Soldados: 4200 de 5000')
+        self.assertEqual(self.read('realm', 'military', True).speech, 'Levas: 3000')
+        self.assertEqual(self.read('realm', 'legitimacy').text, 'Legitimidad: nivel 3 de 5')
+        self.assertEqual(self.bind_next_legitimacy_level(), 4)
+        self.assertEqual(self.read('realm', 'legitimacy', True).speech,
+                         'Legítimo gobernante, 3 de 5. Nivel de legitimidad para Rango de conde. Legitimidad: 377 de 1000. '
+                         'Cambio mensual: +0,5/mes. Siguiente nivel: Auténtico, 4 de 5, necesita al menos 480 de legitimidad; '
+                         'faltan 103. El nivel actual necesita al menos 240. Efectos: +3 % de impuestos. '
+                         'Efectos del siguiente nivel: +4 % de impuestos. Legitimidad esperada media: vasallos poderosos: '
+                         'Auténtico, 4 de 5; vasallos: Reconocido, 2 de 5. Por debajo de la legitimidad esperada por todos '
+                         'los vasallos.')
+
+    def test_other_character_without_progress_top_legitimacy_and_maa_potential(self):
+        """0.7.9: el progreso es solo tuyo; en el nivel más alto no hay siguiente; sin vasallos no hay expectativas."""
+        self.window_character.IsLocalPlayer = False
+        self.window_character.GetPrestigeTooltipWithBalance = 'Prestigio: 1200'
+        self.window_character.GetLegitimacyLevel = LEGITIMACY_LEVELS[5]
+        self.window_character.HasVassals = False
+        self.window_character.GetLegitimacy = 0
+        self.e.values['aac_level_prestige'] = '. Progreso a: Ilustre'
+        self.claim()
+        self.assertEqual(self.read('realm', 'prestige', True).speech, 'Prestigio: 1200')
+        self.assertEqual(self.bind_next_legitimacy_level(), 5)
+        self.assertEqual(self.read('realm', 'legitimacy', True).speech,
+                         'Ordenado gobernante, 5 de 5. Nivel de legitimidad para Rango de conde. Legitimidad: 0 de 1000. '
+                         'Es el nivel más alto. El nivel actual necesita al menos 600. Efectos: +5 % de impuestos.')
+        self.e.environment['CharacterWindow'].GetMenAtArmsSubjectRecruitmentPotentialTooltip = 'Arqueros nubios'
+        self.e.environment['CharacterWindow'].GetMaxSoldiers = 0
+        self.assertEqual(self.read('realm', 'military').text, 'Fuerza militar: 4728')
+        self.assertEqual(self.read('realm', 'military', True).speech,
+                         'Levas: 3000. Proporcionará acceso a hombres de armas nuevos si fuera tributario o vasallo tuyo: '
+                         'Arqueros nubios')
 
     def test_allies_in_diplomacy_read_detail_and_open_sheet_with_enter(self):
         """0.5.13: Mayús+V da quién es el aliado e Intro abre su ficha; sin personaje (lucha), Intro no hace nada."""
@@ -844,6 +923,14 @@ class SheetProtocolTests(unittest.TestCase):
                  '\x15E; \x15TOOLTIP:GAME_CONCEPT,piety Piedad\x15!\x15! mensual: \x15TOOLTIP:GAME_CONCEPT,piety_i '
                  '\x16piety_icon_christian!\x15!\x15P +20%\x15!')
         self.assertEqual(parse_sheet(trait.encode(), SESSION, CATEGORIES).text, 'Ferviente. Piedad mensual: Piedad. +20%')
+        # 0.7.9, sesión 57eedcc7: el icono de nivel precede a su nombre y no se dice («Progreso a: Nivel de fama. Distinguido»).
+        progress = (head + 'realm|scalar|-1|0|AAC_CATEGORY|Señorío y recursos|AAC_TAB|Familia 5|AAC_TEXT|Prestigio: 905. '
+                    'Progreso a: \x16prestige_level_2_icon! \x15L; \x15TOOLTIP:STATIC_MODIFIER,prestige_level_2 \x15V \x15L; '
+                    'Distinguido\x15!\x15!\x15!\x15!. Progreso: \x15V; 685\x15!/1000 para el siguiente nivel de fama')
+        csm.unknown_icons.clear()
+        self.assertEqual(parse_sheet(progress.encode(), SESSION, CATEGORIES).text,
+                         'Prestigio: 905. Progreso a: Distinguido. Progreso: 685/1000 para el siguiente nivel de fama')
+        self.assertEqual(csm.unknown_icons, set())
         army = (head + 'realm|scalar|-1|0|AAC_CATEGORY|Señorío y recursos|AAC_TAB|Familia 10|AAC_TEXT|'
                 '\x16danish_huskarls_icon!\x15TOOLTIP:MEN_AT_ARMS_TYPE,huscarl \x15L; Huscarles\x15!\x15!: \x15V; 300\x15!')
         self.assertEqual(parse_sheet(army.encode(), SESSION, CATEGORIES).text, 'Huscarles: 300')

@@ -1,3 +1,7 @@
+## 0.7.9: nivel de fama y devoción, legitimidad completa y soldados (F1)
+
+En la ficha F1, **Prestigio** dice ahora tu nivel de fama («Prestigio: 905. Nivel de fama: Consolidado») y **Piedad** tu nivel de devoción, que la ventana solo muestra con el dibujo del icono. En tu propia ficha, **Mayús+V** sobre Prestigio o Piedad dice cuánto te falta para el siguiente nivel («Progreso: X/Y para el siguiente nivel de fama»); en el resumen **Alt+Z** también. **Legitimidad** lee con Mayús+V el tooltip completo: el valor sobre el máximo, el cambio mensual, cuánta legitimidad necesita el nivel siguiente y cuánta falta, los efectos del nivel actual y del siguiente, y lo que esperan tus vasallos. **Fuerza militar** añade los soldados actuales sobre el máximo. Detalle en [docs/fama-legitimidad-soldados-0.7.9.md](docs/fama-legitimidad-soldados-0.7.9.md).
+
 ## 0.7.8.1: opción de evento con fervor y divergencia
 
 En la carta que anuncia que un rito adopta un dogma, la opción «Que así sea» no se leía («No se pudo leer este elemento del evento») por los iconos de fervor y divergencia y por los enlaces al rito romano y a la fe calcedonia. Ahora se lee con sus consecuencias. También se reconocen de una vez los demás iconos de conceptos del juego (aliado, desarrollo, estrés, tesoro, opinión…), para que no bloqueen otros eventos. Detalle en [docs/iconos-dogma-evento-0.7.8.1.md](docs/iconos-dogma-evento-0.7.8.1.md).

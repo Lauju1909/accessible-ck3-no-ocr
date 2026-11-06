@@ -39,9 +39,7 @@ SHEET_ICONS = {**EVENT_ICONS, 'control_icon': 'Control', 'supply_icon': 'Suminis
                # a658fd02: la variante inactiva aparece también en requisitos normales cumplidos.
                'trigger_pass': 'Cumple', 'trigger_fail': 'No cumple',
                'trigger_pass_inactive': 'Cumple', 'trigger_fail_inactive': 'No cumple', 'fervor_icon': 'Fervor'}
-ICON_PATTERNS = ((re.compile(r'piety_level_\d+_icon\w*'), 'Nivel de devoción'),
-                 (re.compile(r'prestige_level_\d+_icon\w*'), 'Nivel de fama'),
-                 (re.compile(r'piety_icon\w*'), 'Piedad'), (re.compile(r'prestige_icon\w*'), 'Prestigio'))
+ICON_PATTERNS = ((re.compile(r'piety_icon\w*'), 'Piedad'), (re.compile(r'prestige_icon\w*'), 'Prestigio'))
 # Run dd93601f (0.3.6): la aptitud de un candidato trae parámetros («aptitude:4:inherit_color!»);
 # sin ellos el \x16 quedaba suelto y la compañera rechazaba el mensaje (caracteres de control).
 ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)(?::[A-Za-z0-9_:]*)?!')
@@ -49,7 +47,10 @@ ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)(?::[A-Za-z0-9_:]*)?!')
 # («Desconocido», «Calidad decente»); se omiten sin registrarlos como desconocidos.
 # La aptitud va seguida de su nombre («Buena»): su icono no se dice.
 # Run de las 0.3.6 (15:00): la relación «Tu Médico personal» trae el icono del puesto.
-SILENT_ICONS = re.compile(r'(?:dynasty_prestige_icon|army_quality_icon)_\d+\w*|aptitude|\w+_court_position_icon')
+# 0.7.9 (sesión 57eedcc7): los iconos de nivel de fama y devoción también preceden a su nombre; dichos como «Nivel de
+# fama» daban «Progreso a: Nivel de fama. Distinguido» y «Tu nivel de fama es Nivel de fama. Ilustre (3)».
+SILENT_ICONS = re.compile(r'(?:dynasty_prestige_icon|army_quality_icon|piety_level|prestige_level)_\d+\w*|aptitude'
+                          r'|\w+_court_position_icon')
 # Iconos sin significado conocido; se omiten (suelen acompañar a su etiqueta) y se registran.
 unknown_icons: set[str] = set()
 

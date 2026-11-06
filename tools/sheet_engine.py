@@ -110,6 +110,21 @@ class Variant:
 
 
 @dataclass(frozen=True)
+class FromModel:
+    """0.7.9: datacontext de un elemento de un modelo por índice (`datacontext_from_model`, como los marcadores de nivel
+    de legitimidad de hud.gui). El índice debe estar siempre dentro del modelo."""
+    datamodel: str
+    index: str
+
+    def bind(self) -> str:
+        return f'datacontext_from_model = {{ datamodel = "[{self.datamodel}]" index = "[{self.index}]" }}'
+
+
+def bind_context(expression: 'str | FromModel') -> str:
+    return expression.bind() if isinstance(expression, FromModel) else f'datacontext = "[{expression}]"'
+
+
+@dataclass(frozen=True)
 class Scalar:
     key: str
     text: str
@@ -134,8 +149,8 @@ class Scalar:
     # función (HoldingView.GetGUIHoldingBuilding.OnClick) cerró el juego; la ventana nativa la llama dentro de un
     # datacontext con el nombre del tipo (GUIBuildingItem.OnClick). Con «context» (una expresión o varias, de fuera a dentro)
     # todos los widgets del dato cuelgan de esos datacontext y su texto, detalle y acciones usan los nombres de tipo.
-    # La disponibilidad se sigue evaluando fuera, con la expresión completa.
-    context: 'str | tuple[str, ...] | None' = None
+    # La disponibilidad se sigue evaluando fuera, con la expresión completa. 0.7.9: un FromModel toma un elemento de un modelo.
+    context: 'str | FromModel | tuple[str | FromModel, ...] | None' = None
 
 
 @dataclass(frozen=True)
@@ -1183,8 +1198,9 @@ class Sheet:
             result += self.action_button(f'{self.p}{scalar.key}_open', focused, scalar.action, after)
         result += self.ctrl_buttons(f'{self.p}{scalar.key}_ctrl', focused, scalar.ctrl)
         if scalar.context:
-            for expression in reversed((scalar.context,) if isinstance(scalar.context, str) else scalar.context):
-                result = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes datacontext = "[{expression}]"
+            contexts = scalar.context if isinstance(scalar.context, tuple) else (scalar.context,)
+            for expression in reversed(contexts):
+                result = f'''widget = {{ size = {{ 1 1 }} alwaystransparent = yes {bind_context(expression)}
         {result}
     }}'''
         if scalar.lazy and scalar.available != YES:
