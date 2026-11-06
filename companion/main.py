@@ -13,7 +13,7 @@ from pathlib import Path
 import threading
 import time
 from protocol import Decoder, Focus, Item, ClockState, NotificationMessage, SummaryState, announcement
-from province_model import ProvinceMessage, neighbor_text
+from province_model import LocationMap, ProvinceMessage, location_text, neighbor_text
 from character_sheet_model import CAMPAIGN_NOTICES, CharacterSheetMessage, SheetOpenWatch
 import character_sheet_model as sheet_icons
 from speech import Speech
@@ -168,6 +168,12 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     notice_stamp = (0, 0)
     # 0.4: centros de los condados para el rumbo del menú de vecinos del señorío (Ctrl+Mayús+G).
     neighbor_centers = manifest.get('neighbors_map', {}).get('centers', {})
+    # 0.7.5: provincias y vecindad para el rumbo y los condados de distancia de la ubicación en F1 (AACLOC).
+    location_map = LocationMap.from_manifest(manifest.get('neighbors_map', {}))
+    # 0.7.5 (run 1e2b6fb0): Ctrl+Intro sobre la ubicación de F1 publica «Cámara en …» y, medio segundo después, el
+    # cierre de la ficha dice «Campaña.», que lo cortaba. El anuncio se repite en cola si el mensaje siguiente es «Campaña.».
+    located: str | None = None
+    requeued: str | None = None  # se dice en cola tras el anuncio del foco, al final del ciclo
     # Último aviso del juego por tipo (toast, feed): el emisor reenvía una vez el último mensaje.
     notifications: dict[str, NotificationMessage] = {}
     sheet_watch = SheetOpenWatch()
@@ -274,6 +280,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                                     'messages': len(decoded),
                                     'decode_ms': round((time.perf_counter() - read_perf) * 1000, 3)})
                 for item in decoded:
+                    # Solo el mensaje inmediatamente posterior al anuncio «locate» puede repetirlo.
+                    after_locate, located = located, None
                     if isinstance(item, EventMessage):
                         if (item.generation, item.revision) < stack.stamp:
                             recorder.write({'event': 'event_background_rejected', 'message': asdict(item)})
@@ -294,6 +302,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         if changed_instance:
                             focus.latest = None
                         recorder.write({'event': 'event_focus', 'message': asdict(item), 'foreground': active})
+                        # Item no guarda el tipo del mensaje de evento (run cf26df54: AttributeError cerraba la compañera).
+                        to_campaign = item.kind == 'campaign'
                         item = Item(item.session, item.path[-1], item.generation, item.revision,
                             item.kind, item.identity, 'event', item.enabled, item.name, item.description,
                             role='button' if item.kind in ('option', 'name', 'suggest') else 'text',
@@ -302,6 +312,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         if focus.accept(item):
                             stack.remember(item.identity, item.generation, item.revision)
                             last_item = item
+                        if to_campaign and after_locate:
+                            recorder.write({'event': 'province_locate_requeued', 'text': after_locate, 'foreground': active})
+                            requeued = after_locate
                         continue
                     if isinstance(item, ClockState):
                         stamp = (item.generation, item.revision)
@@ -335,6 +348,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                                         'foreground': active})
                         if active and speech:
                             speech.say(item.speech)
+                        located = item.speech if item.kind == 'locate' else None
                         continue
                     if isinstance(item, CharacterSheetMessage) and item.text.startswith('AACNB~'):
                         # 0.4: nodo del menú de vecinos: datos técnicos que la compañera convierte en voz
@@ -342,6 +356,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         node = neighbor_text(item.text, neighbor_centers)
                         # Al abrir se dice la categoría («Vecinos por tierra») para orientarse.
                         item = replace(item, text=f'{item.category_label}. {node}' if item.notice == 'open' and item.category_label else node)
+                    if isinstance(item, CharacterSheetMessage) and item.text.startswith('AACLOC~'):
+                        item = replace(item, text=location_text(item.text, location_map))
                     if isinstance(item, NotificationMessage):
                         # Toast o entrada del feed: no cambia la pila ni el foco y no interrumpe lo que
                         # se está diciendo (decisión del jugador del 12 de octubre de 2026).
@@ -529,6 +545,10 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     last_spoken = key
                     spoken_section = last_item.section if last_item.window == 'main' else None
                 last_item = None
+            if requeued is not None:
+                if active and speech:
+                    speech.say(requeued, interrupt=False)
+                requeued = None
             time.sleep(0.025)
         recorder.write({'event': 'game_disconnected'})
     finally:

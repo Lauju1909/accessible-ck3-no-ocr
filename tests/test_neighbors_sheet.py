@@ -418,7 +418,11 @@ class GenerationTests(unittest.TestCase):
             manifest = json.loads((output / 'aac-manifest.json').read_text(encoding='utf-8-sig'))
             self.assertIn('neighbors_sheet', manifest['sheets'])
             self.assertIn('c_middlesex', manifest['neighbors_map']['centers'])
-            self.assertEqual(manifest['version'], '0.7.4-experimental')
+            # 0.7.5: provincias (centro y condado; vacío en el mar) y vecindad por tierra o estrecho para la ubicación de F1.
+            self.assertEqual(manifest['neighbors_map']['provinces']['13'][2], 'c_ulster')
+            self.assertIn('c_ailech', manifest['neighbors_map']['links']['c_ulster'])
+            self.assertNotIn('sea_irish', manifest['neighbors_map']['links']['c_ulster'])
+            self.assertEqual(manifest['version'], '0.7.5-experimental')
 
 
 if __name__ == '__main__':

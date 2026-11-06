@@ -12,7 +12,7 @@ from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookma
 import main_menu
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.7.4-experimental'
+VERSION = '0.7.5-experimental'
 GAME_VERSION = '1.20.1.2'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -396,8 +396,14 @@ def generate(game: Path, output: Path, session: str, test: bool,
     # 0.4: centros de los condados (provinces.png) para el rumbo de los vecinos del señorío (Ctrl+Mayús+G).
     from station_probe import contract as station_contract
     manifest['station_probe'] = station_contract() if details else {'enabled': False}
+    # 0.7.5: centro y condado de cada provincia y vecindad por tierra o estrecho de cada condado: la compañera dice
+    # el rumbo y los condados de distancia de la ubicación de un personaje en F1 (AACLOC).
     manifest['neighbors_map'] = ({'enabled': True, 'centers': {county: [round(x), round(y)] for county, (x, y)
-                                                              in sorted(province_map.centers.items())}}
+                                                              in sorted(province_map.centers.items())},
+                                  'provinces': {str(province): list(point) for province, point
+                                                in sorted(province_map.provinces.items())},
+                                  'links': {county: [n.key for n in neighbors if n.kind != 'sea']
+                                            for county, neighbors in sorted(province_map.neighbors.items())}}
                                  if details else {'enabled': False})
     manifest['hashes'] = {**HASHES, **verify_events(game), **verify_province(game)}
     manifest['game_version'] = GAME_VERSION

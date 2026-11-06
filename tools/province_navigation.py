@@ -23,7 +23,7 @@ Ctrl+Mayús+1…9 y 0 con todas las vecinas en sentido horario desde el norte.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import math
 from pathlib import Path
@@ -101,6 +101,9 @@ class ProvinceMap:
     # 0.4: centro de cada condado en píxeles de provinces.png (y crece hacia el sur). La
     # compañera calcula con él el rumbo de los vecinos del señorío (menú AACNB1).
     centers: dict[str, tuple[float, float]]
+    # 0.7.5: centro de cada provincia (baronía o zona de mar) por su ID, con su condado (vacío en el mar). La
+    # compañera orienta con él la ubicación de un personaje en F1 desde tu capital (AACLOC).
+    provinces: dict[int, tuple[int, int, str]] = field(default_factory=dict)
 
 
 def verify(game: Path) -> dict[str, str]:
@@ -156,7 +159,7 @@ def _sea_keys(game: Path) -> dict[int, str]:
 
 CACHE = Path(__file__).resolve().parents[1] / 'out/cache'
 # Cambiar al modificar el cálculo de vecinas o de hashes: invalida la caché en disco.
-CACHE_VERSION = 'province-map-2'
+CACHE_VERSION = 'province-map-3'
 
 
 def _cached(name: str, fingerprint: str, compute):
@@ -271,7 +274,9 @@ def _compute_map(game: Path) -> ProvinceMap:
             name = sea_keys.get(int(key[4:]), key) if kind == 'sea' else key
             result.append(Neighbor(kind, name, '' if kind == 'sea' else capitals.get(key, ''), direction(angle), angle))
         neighbors[county] = tuple(sorted(result, key=lambda n: (n.angle, n.key)))
-    return ProvinceMap(dict(capitals), neighbors, {c: centers[c] for c in capitals if c in centers})
+    provinces = {province: (round(x / n), round(y / n), province_county.get(province, ''))
+                 for province, (x, y, n) in centroid.items() if province in province_county or province in seas}
+    return ProvinceMap(dict(capitals), neighbors, {c: centers[c] for c in capitals if c in centers}, provinces)
 
 
 def murmur3(key: str, seed: int = 0) -> int:
@@ -580,6 +585,8 @@ def hud_widgets(session: str) -> str:
                 {set_value('aac_province_target', "''")}
             }}
         }}'''
+    # 0.7.5: Ctrl+Intro sobre la ubicación de F1 enfoca allí, cierra la ficha y pide «locate»: el anuncio espera al foco
+    # Campaña para no perderse con la ficha cerrándose.
     focus_gate = f"And({READING}, And(Not(IsPauseMenuShown), Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown)))))"
     return f'''widget = {{ name = aac_province_navigation size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{ACTIVE}]"
@@ -592,6 +599,7 @@ def hud_widgets(session: str) -> str:
         }}
         {''.join(slot_button(slot) for slot in SLOTS)}
         {producer(session, 'aac_province_focus', 'focus', FOCUS, ALWAYS, ('query', 'home'))}
+        {producer(session, 'aac_province_locate', 'focus', FOCUS, CAMPAIGN, ('locate', 'locate'))}
         {''.join(slot_producer(session, 'aac_province_focus_slot', 'focus', FOCUS, ALWAYS, slot) for slot in SLOTS)}
         {opener}
         {capital_opener}

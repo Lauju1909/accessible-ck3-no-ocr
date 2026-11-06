@@ -6,7 +6,7 @@ import re
 
 DIRECTIONS = {'n': 'norte', 'ne': 'noreste', 'e': 'este', 'se': 'sureste',
               's': 'sur', 'so': 'suroeste', 'o': 'oeste', 'no': 'noroeste'}
-KINDS = ('query', 'neighbor', 'select', 'view', 'home')
+KINDS = ('query', 'neighbor', 'select', 'view', 'home', 'locate')
 SOURCES = ('capital', 'view', 'focus')
 SLOTS = ('-', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0')
 SECTIONS = ('AAC_NAME', 'AAC_CULTURE', 'AAC_FAITH', 'AAC_HOLDER', 'AAC_NEIGHBOR', 'AAC_NEIGHBOR_HOLDER')
@@ -50,6 +50,9 @@ class ProvinceMessage:
         holder = self.holder or 'sin gobernante'
         if self.kind == 'home':
             return f'Cámara en tu capital. {self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
+        if self.kind == 'locate':
+            # 0.7.5: Ctrl+Intro sobre la ubicación de un personaje en F1.
+            return f'Cámara en {self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
         return f'{self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
 
 
@@ -71,7 +74,7 @@ def parse_province(payload: bytes, session: str) -> ProvinceMessage | None:
         raise ValueError('Secuencia AACP1 inválida.')
     if kind not in KINDS or source not in SOURCES or not province.isdigit() or slot not in SLOTS:
         raise ValueError('Solicitud, origen o casilla AACP1 inválidos.')
-    if (slot == '-') != (kind in ('query', 'view', 'home')):
+    if (slot == '-') != (kind in ('query', 'view', 'home', 'locate')):
         raise ValueError('Casilla AACP1 incoherente con la solicitud.')
     if not re.fullmatch(r'c_[\w-]+', county):
         raise ValueError('Condado AACP1 inválido.')
@@ -151,3 +154,87 @@ def neighbor_text(text: str, centers: dict[str, list[float]]) -> str:
         tail.append('desplegado' if state == 'des' else 'plegado')
         sentences.append(', '.join(tail) + '.')
     return ' '.join(sentences)
+
+
+# --- 0.7.5: ubicación de un personaje en F1 (AACLOC) ---------------------------------------
+from collections import deque
+
+
+@dataclass(frozen=True)
+class LocationMap:
+    """Mapa del manifiesto (neighbors_map): provincia -> (x, y, condado) y vecindad por tierra o estrecho."""
+    provinces: dict[str, list]
+    links: dict[str, list[str]]
+
+    @classmethod
+    def from_manifest(cls, entry: dict) -> 'LocationMap':
+        return cls(entry.get('provinces', {}), entry.get('links', {}))
+
+    def hops(self, origin: str, target: str, limit: int = 200) -> int | None:
+        """Condados de distancia por tierra o estrecho (búsqueda en anchura); None sin camino."""
+        if origin == target:
+            return 0
+        seen, queue = {origin: 0}, deque([origin])
+        while queue:
+            county = queue.popleft()
+            if seen[county] >= limit:
+                break
+            for neighbor in self.links.get(county, ()):
+                if neighbor not in seen:
+                    if neighbor == target:
+                        return seen[county] + 1
+                    seen[neighbor] = seen[county] + 1
+                    queue.append(neighbor)
+        return None
+
+
+# Umbrales del juego en píxeles del mapa (common/script_values/00_distance_values.txt: squared_distance_small, _medium,
+# _large); el juego no nombra estas bandas ante el jugador. Solo se usan sin camino por tierra ni estrecho (el canal de la
+# Mancha no tiene estrecho: de Irlanda a Francia solo se va por mar).
+BANDS = ((150, 'cerca'), (250, 'a media distancia'), (650, 'lejos'))
+
+
+def band(origin: list, target: list) -> str:
+    distance = math.hypot(target[0] - origin[0], target[1] - origin[1])
+    return next((name for limit, name in BANDS if distance <= limit), 'muy lejos')
+
+
+def _direction(origin: list, target: list) -> str:
+    angle = math.degrees(math.atan2(target[0] - origin[0], origin[1] - target[1])) % 360
+    return DIRECTIONS[('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')[int(((angle + 22.5) % 360) // 45)]]
+
+
+def location_text(text: str, data: LocationMap) -> str:
+    """Fila de ubicación de F1: «AACLOC~c|u~provincia origen~provincia~texto del juego~ayuda».
+
+    «Ubicación: Ailech. Oeste, condado vecino de tu capital. Intro para ver la propiedad, …». El origen es tu
+    capital (c) o, si no tienes, tu ubicación (u). Sin datos del mapa queda el texto del juego con la ayuda.
+    """
+    fields = text.split('~')
+    if len(fields) != 6 or fields[0] != 'AACLOC':
+        return text.removeprefix('AACLOC~')
+    _, kind, origin_id, target_id, game, hint = fields
+    mine = 'tu capital' if kind == 'c' else 'tu ubicación'
+    origin, target = data.provinces.get(origin_id), data.provinces.get(target_id)
+    where = ''
+    if origin and target:
+        if origin_id == target_id:
+            where = f'en {mine}'
+        else:
+            direction = _direction(origin, target)
+            if not target[2]:
+                where = f'en el mar, {direction} de {mine}'
+            elif not origin[2]:
+                where = f'{direction} de {mine}'
+            elif origin[2] == target[2]:
+                where = f'{direction}, en el condado de {mine}'
+            else:
+                hops = data.hops(origin[2], target[2])
+                if hops is None:
+                    where = f'{direction} de {mine}, por mar, {band(origin, target)}'
+                elif hops == 1:
+                    where = f'{direction}, condado vecino de {mine}'
+                else:
+                    where = f'{direction}, a {hops} condados de {mine}'
+    parts = [game.rstrip('.'), where[:1].upper() + where[1:], hint]
+    return '. '.join(part for part in parts if part)

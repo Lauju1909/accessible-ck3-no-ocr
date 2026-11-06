@@ -55,10 +55,33 @@ INVALID = Obj(IsValid=False, IsAlive=False, IsLocalPlayer=False, GetUINameNoTool
               GetOpinionOf=lambda other: 0)
 
 
+class Recorder(Obj):
+    """Objeto cuyas llamadas sin argumentos del motor (PanCameraTo, Close) se anotan en «calls»."""
+    def __getattr__(self, name):
+        if name in self.__dict__.get('_actions', ()):
+            self.__dict__['_calls'].append(name)
+            return None
+        return super().__getattr__(name)
+
+
+def location(calls, province=3311, land=True, name='Niðaróss'):
+    """0.7.5: ubicación del personaje de la ficha (provincia de tierra o de mar)."""
+    title = Obj(IsValid=land, GetKey='b_nidaros' if land else '')
+    coa = Obj(GetNameWithUnderlyingNoTooltip='Niðaróss', GetSpecialDescription='', GetRankConcept='Baronía',
+              GetCOADefaultTooltip='Titular: tú')
+    return Recorder(GetName=name, GetID=province, IsValid=True, GetTitle=title, GetCoATitle=coa,
+                    _actions=('PanCameraTo',), _calls=calls)
+
+
+def player_locations():
+    return dict(GetCapitalLocation=Obj(IsValid=True, GetID=3300), GetCurrentLocation=Obj(IsValid=True, GetID=3300))
+
+
 class SheetTests(unittest.TestCase):
     def setUp(self):
         self.e = GuiEvaluator()
         self.opened = []
+        self.calls = []
         self.tab = ''
         self.player = character(7, 'tú', 51, IsLocalPlayer=True)
         self.children = [character(10 + i, f'Hijo {i}', 20 + i, opinion=100 - i) for i in range(3)]
@@ -84,7 +107,8 @@ class SheetTests(unittest.TestCase):
                                                        'CV_CHILDREN_HEADING': 'Hijos (3)', 'PARENTS': 'Progenitores'}.get(key, key),
             ObjectsEqual=lambda a, b: a is b, GetRelation=lambda key: key, IsNomad=lambda c: False,
             GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetStressLevel=1, GetStress=60, StressLevelEffect='',
-                          StressProgressDesc='Faltan 40 puntos', GetOpinionOf=lambda other: 0),
+                          StressProgressDesc='Faltan 40 puntos', GetOpinionOf=lambda other: 0, **player_locations()),
+            OpenGameViewData=lambda view, target: self.opened.append((view, target)),
             GetMaxStress=100, DefaultOnCoatOfArmsClick=self.opened.append, StringIsEmpty=lambda v: v == '',
             DefaultOnCharacterClick=self.opened.append,
             CharacterWindow=self.make_window())
@@ -97,7 +121,7 @@ class SheetTests(unittest.TestCase):
                          HasHouseRelationWith=lambda other: False),
             IsHouseHead=True, IsDynast=True, IsLegitimateMemberOfHouse=True,
             GetDynasty=Obj(GetBaseNameNoTooltip='Yngling', GetPrestigeLevelProgressTooltip='Faltan 500'), IsImprisoned=False,
-            GetImprisonedBy=INVALID, GetCurrentLocation=Obj(GetName='Niðaróss'), GetProwess=23,
+            GetImprisonedBy=INVALID, GetCurrentLocation=location(self.calls), GetProwess=23,
             GetProwessBreakdown='desglose', GetDread=0, HasLandedTitles=True, GetDreadBreakdown='temor',
             GetPlayerHeir=character(30, 'Magnús', 18, opinion=100),
             GetPrimaryTitle=Obj(GetHeir=INVALID, GetNameNoTooltip='Reino de Noruega', HasFaction=False, GetTierFrame=4,
@@ -131,7 +155,7 @@ class SheetTests(unittest.TestCase):
 
     def make_window(self):
         sheet = self
-        return Obj(GetCharacter=sheet.window_character, IsTabShown=lambda tab: tab == sheet.tab,
+        return Recorder(_actions=('Close',), _calls=sheet.calls, GetCharacter=sheet.window_character, IsTabShown=lambda tab: tab == sheet.tab,
                    GetTabItemsCount=lambda tab: 10, GetSecondaryCharater=character(20, 'Ellisif', 40, opinion=-4),
                    GetSecondaryText='Cónyuge', ShouldShowSecondary=True, ShowMarriageIcon=True, GetMarriageIconTooltip='Matrimonio matrilineal', HasLiegeEvenWhenDead=False, GetCourtOwner=INVALID,
                    GetCachedMilitaryStrengthText='4728', GetMilitaryStrengthTooltip='',
@@ -464,6 +488,42 @@ class SheetTests(unittest.TestCase):
             self.press('aac_cs_detail', IsShiftDown=True)
         return self.publish()
 
+    def test_location_publishes_map_tail_and_enter_goes_there(self):
+        """0.7.5: la ubicación lleva la cola AACLOC para la compañera; Intro abre la propiedad y Ctrl+Intro cierra F1."""
+        self.claim()
+        item = self.read('identity', 'location')
+        self.assertEqual(item.text, 'AACLOC~c~3300~3311~Ubicación: Niðaróss~Intro para ver la propiedad, Control Intro para ir al mapa')
+        self.assertEqual(self.read('identity', 'location', True).speech,
+                         'Niðaróss. Baronía título. Titular: tú. Intro para ver la propiedad.')
+        self.press('aac_cs_location_open0')
+        self.assertEqual(self.calls, ['PanCameraTo'])
+        self.assertEqual(self.opened[-1][0], 'holding_view')
+        self.assertEqual(self.e.values['aac_province_focus'], 'b_nidaros')
+        self.assertNotEqual(self.e.values.get('aac_province_request'), 'locate')
+        self.calls.clear()
+        self.press('aac_cs_location_ctrl0', IsCtrlDown=True)
+        self.assertEqual(self.calls, ['PanCameraTo', 'Close'])
+        self.assertEqual(self.e.values['aac_province_request'], 'locate')
+
+    def test_location_of_prisoner_without_capital_and_at_sea(self):
+        """0.7.5: el encarcelado dice dónde está; sin capital el origen es tu ubicación; en el mar solo la cámara."""
+        self.window_character.IsImprisoned = True
+        self.window_character.GetImprisonedBy = character(40, 'Conde Ulf', 30)
+        self.e.environment['GetPlayer'].GetCapitalLocation = INVALID
+        self.claim()
+        self.assertIsNone(self.read('identity', 'location'))
+        self.assertEqual(self.read('identity', 'location_away').text,
+                         'AACLOC~u~3300~3311~Encarcelamiento por Conde Ulf, en Niðaróss~'
+                         'Intro para ver la propiedad, Control Intro para ir al mapa')
+        self.window_character.GetCurrentLocation = location(self.calls, 9001, False, 'Mar del Norte')
+        self.observe()
+        self.assertEqual(self.read('identity', 'location_sea_away').text,
+                         'AACLOC~u~3300~9001~Encarcelamiento por Conde Ulf, en Mar del Norte~Intro o Control Intro para mover la cámara')
+        self.press('aac_cs_location_sea_away_ctrl0', IsCtrlDown=True)
+        self.assertEqual(self.calls, ['PanCameraTo'])
+        self.assertEqual(self.e.values['aac_cs_said'], 'En el mar: cámara movida')
+        self.assertNotIn('holding_view', [o[0] for o in self.opened if isinstance(o, tuple)])
+
     def test_opinion_breakdown_succession_and_marriage_type(self):
         """0.5.13: Mayús+V da por qué tienen esa opinión, el tipo de heredero y el tipo de matrimonio."""
         self.claim()
@@ -540,7 +600,7 @@ class SheetTests(unittest.TestCase):
         self.lists['CharacterWindow.GetDiplomacyItems'].extend([
             {'tip': 'Aliado con Conde Richard', 'info': 'Alianza por matrimonio', 'who': ally},
             {'tip': 'Lucha por la hegemonía', 'info': '', 'who': struggle}])
-        self.e.environment['GetPlayer'] = Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetOpinionOf=lambda other: -3)
+        self.e.environment['GetPlayer'] = Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetOpinionOf=lambda other: -3, **player_locations())
         self.claim()
         self.e.values['aac_cs_cat'], self.e.values['aac_cs_cursor'] = 'diplomacy', 'diplomacy_rows/0'
         self.assertEqual(self.publish().text, 'Aliado con Conde Richard')
@@ -565,7 +625,7 @@ class SheetTests(unittest.TestCase):
         self.lists['CharacterWindow.GetDiplomacyItems'].extend([
             {'tip': 'Atacando a Rey Harold II. Clic para ver', 'info': '', 'who': enemy, 'war': True},
             {'tip': 'Aliado con Conde Richard', 'info': '', 'who': ally}])
-        self.e.environment['GetPlayer'] = Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetOpinionOf=lambda other: -3)
+        self.e.environment['GetPlayer'] = Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetOpinionOf=lambda other: -3, **player_locations())
         self.claim()
         self.e.values['aac_cs_cat'], self.e.values['aac_cs_cursor'] = 'diplomacy', 'diplomacy_rows/0'
         self.assertEqual(self.publish().text, 'Atacando a Rey Harold II. Clic para ver. Ctrl+Intro: ver la guerra')
@@ -893,7 +953,8 @@ class SheetGenerationTests(unittest.TestCase):
         self.assertNotIn('Proeza', cs.window_widgets(SESSION))
         step = next(b for b in parse(cs.window_widgets(SESSION)).descendants() if b.get('name') == 'aac_cs_observe_step')
         # 0.5: la categoría «Modificadores y muertes» suma sus variables al encadenado (8250 bytes); sigue lejos de los 49 KB del run 8ab339ae.
-        self.assertLess(step.closing - step.opening, 9216)
+        # 0.7.5: las cuatro variantes perezosas de la ubicación (capital o no, tierra o mar) suben a 9369 bytes.
+        self.assertLess(step.closing - step.opening, 9728)
 
     def test_member_names_exist_in_engine_or_native_gui(self):
         """Cada función usada existe en data_types o en las GUI/localización nativas."""

@@ -903,7 +903,7 @@ if __name__ == '__main__':
 
 
 class CompanionTests(unittest.TestCase):
-    def run_companion(self, log_text: bytes):
+    def run_companion(self, log_text: bytes, extra: dict | None = None):
         import json
         import tempfile
         from types import SimpleNamespace
@@ -916,7 +916,7 @@ class CompanionTests(unittest.TestCase):
             entry = campaign_sheets.manifest_entry(ia.SPEC, ia.contract())
             manifest = directory / 'manifest.json'
             manifest.write_text(json.dumps(dict(session=SESSION, controls=[], sheets={ia.SHEET.window: entry}, windows={'campaign': [''], **campaign_sheets.parents()},
-                                                character_sheet={'enabled': True, 'categories': {'identity': 'fixed'}})),
+                                                character_sheet={'enabled': True, 'categories': {'identity': 'fixed'}}, **(extra or {}))),
                                 encoding='utf-8')
             # La compañera lee desde el final del registro: se escribe en la primera vuelta.
             pending = [log_text]
@@ -929,7 +929,7 @@ class CompanionTests(unittest.TestCase):
             clock = iter(range(0, 1000, 2))
             spoken = []
             process = SimpleNamespace(alive=alive, foreground=lambda: True, close=lambda: None)
-            speech = SimpleNamespace(say=spoken.append, silence=lambda: None, close=lambda text: None)
+            speech = SimpleNamespace(say=lambda text, interrupt=True: spoken.append(text), silence=lambda: None, close=lambda text: None)
             keyboard = SimpleNamespace(drain=lambda: [], close=lambda: None, event_navigation=True)
             with patch.object(main, 'GameProcess', return_value=process), patch.object(main, 'Speech', return_value=speech), \
                     patch.object(main, 'KeyboardTrace', return_value=keyboard), patch.object(main.time, 'sleep'), \
@@ -951,3 +951,21 @@ class CompanionTests(unittest.TestCase):
         marker = '[02:31:08][D][character_window.cpp:1040]: Open character\n'
         rows, spoken = self.run_companion(marker.encode('utf-8'))
         self.assertTrue(any(row['event'] == 'character_sheet_unconfirmed' for row in rows))
+
+
+class LocateTests(CompanionTests):
+    def test_locate_is_said_again_after_campaign(self):
+        """0.7.5: Ctrl+Intro en la ubicación de F1 dice «Cámara en …» y el cierre de la ficha («Campaña.») lo cortaba
+        (run 1e2b6fb0); la repetición usó un atributo que Item no tiene y cerró la compañera (run cf26df54)."""
+        locate = (f'[02:31:08][D][console.cpp:1164]: Running console command: help help AACP1|{SESSION}|g|r|locate|focus|1593'
+                  '|c_west_riding|-|none|none|none|AAC_NAME|Riding Oeste|AAC_CULTURE|anglosajona|AAC_FAITH|Calcedonianismo'
+                  '|AAC_HOLDER|Jarl Halfdan|AAC_NEIGHBOR||AAC_NEIGHBOR_HOLDER||AAC_END| x\n')
+        campaign = (f'[02:31:09][D][console.cpp:1164]: Running console command: help help AACE1|{SESSION}|gg|rr|campaign|campaign'
+                    '|-1|0|0|0|1|AAC_TEXT|Campaña|AAC_DESCRIPTION||AAC_END| x\n')
+        rows, spoken = self.run_companion((locate + campaign).encode('utf-8'), dict(
+            province_navigation={'enabled': True}, event_accessibility={'surfaces': ['campaign', 'event']}))
+        self.assertFalse(any(row['event'] == 'companion_error' for row in rows), rows[-3:])
+        said = [s if isinstance(s, str) else getattr(s, 'text', s) for s in spoken]
+        located = 'Cámara en Riding Oeste. Cultura: anglosajona. Rito: Calcedonianismo. Gobernante: Jarl Halfdan.'
+        self.assertEqual(said[-2:], ['Campaña.', located], spoken)
+        self.assertTrue(any(row['event'] == 'province_locate_requeued' for row in rows))

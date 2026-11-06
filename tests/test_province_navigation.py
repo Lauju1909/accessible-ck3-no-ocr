@@ -11,7 +11,7 @@ from event_accessibility import OUTBOXES, campaign_emitter
 from gui_source import parse
 from keyboard_trace import KeyEdges
 from protocol import Decoder
-from province_model import ProvinceMessage
+from province_model import LocationMap, ProvinceMessage, location_text
 import province_navigation as provinces
 from test_gui_diagnostics import GuiEvaluator
 
@@ -297,6 +297,20 @@ class ProvinceGuiTests(unittest.TestCase):
         self.press('aac_province_query')
         self.assertEqual(self.run_producers().county_key, 'c_kaiserslautern')
 
+    def test_locate_from_the_character_sheet_waits_for_campaign_focus(self):
+        """0.7.5: Ctrl+Intro sobre la ubicación de F1 deja el foco en la baronía y pide «locate»; se anuncia en Campaña."""
+        self.mainz()
+        self.e.values['aac_province_focus'] = 'b_mainz'
+        self.e.values['aac_province_request'] = 'locate'
+        self.e.values['aac_campaign_focus'] = 'character'
+        self.assertIsNone(self.run_producers(prefix='aac_province_locate'))
+        self.assertIsNone(self.run_producers())
+        self.e.values['aac_campaign_focus'] = 'campaign'
+        item = self.run_producers(prefix='aac_province_locate')
+        self.assertEqual((item.kind, item.county_key), ('locate', 'c_mainz'))
+        self.assertTrue(item.speech.startswith('Cámara en Condado de Maguncia.'), item.speech)
+        self.assertEqual(self.e.values['aac_province_request'], '')
+
     def test_home_only_with_campaign_or_county_focus_and_no_modifiers(self):
         self.e.environment.update(IsCtrlDown=False, IsShiftDown=False)
         self.assertEqual(self.hud['aac_province_home'].get('shortcut'), '_home')
@@ -401,6 +415,30 @@ class ProvinceMapTests(unittest.TestCase):
         self.assertEqual({n.key for n in seas}, {'sea_thames_estuary', 'sea_dover'})
         self.assertTrue(all(provinces.slot_value('c_kent', n, 'barony') == 'none' for n in seas))
         self.assertTrue(all(provinces.slot_value('c_kent', n, 'direction').endswith(':sea') for n in seas))
+
+    def test_character_location_bearing_and_counties_away(self):
+        """0.7.5: ubicación de F1 desde la capital (Úlster, provincia 13) con el mapa real."""
+        data = LocationMap({str(k): list(v) for k, v in self.data.provinces.items()},
+                           {c: [n.key for n in ns if n.kind != 'sea'] for c, ns in self.data.neighbors.items()})
+        self.assertEqual(self.data.provinces[13][2], 'c_ulster')
+        self.assertEqual(self.data.provinces[9][2], 'c_ailech')
+
+        def say(target, kind='c', origin=13):
+            return location_text(f'AACLOC~{kind}~{origin}~{target}~Ubicación: X~Intro para ver la propiedad', data)
+        self.assertEqual(say(9), 'Ubicación: X. Oeste, condado vecino de tu capital. Intro para ver la propiedad')
+        self.assertEqual(say(13), 'Ubicación: X. En tu capital. Intro para ver la propiedad')
+        self.assertEqual(say(13, 'u'), 'Ubicación: X. En tu ubicación. Intro para ver la propiedad')
+        self.assertEqual(say(14), 'Ubicación: X. Sureste, en el condado de tu capital. Intro para ver la propiedad')
+        london = min(p for p, v in self.data.provinces.items() if v[2] == 'c_middlesex')
+        self.assertRegex(say(london), r'^Ubicación: X\. Sureste, a \d+ condados de tu capital\.')
+        # El canal de la Mancha no tiene estrecho: al continente solo se llega por mar (banda de distancia del juego).
+        aachen = min(p for p, v in self.data.provinces.items() if v[2] == 'c_aachen')
+        self.assertEqual(say(aachen), 'Ubicación: X. Sureste de tu capital, por mar, muy lejos. Intro para ver la propiedad')
+        sea = min(p for p, v in self.data.provinces.items() if not v[2])
+        self.assertTrue(say(sea).startswith('Ubicación: X. En el mar, '))
+        # Sin datos del mapa (manifiesto viejo) o con un texto ajeno queda el texto del juego.
+        self.assertEqual(location_text('AACLOC~c~13~999999~Ubicación: X~Intro', data), 'Ubicación: X. Intro')
+        self.assertEqual(location_text('AACLOC~roto', data), 'roto')
 
     def test_generated_custom_localization_per_slot_is_read_only(self):
         custom = provinces.customizable_localization(self.data, self.keys)

@@ -130,8 +130,10 @@ def subject_rows(key: str, model: str) -> Rows:
 
 
 GENDER = f"Select_CString({W}.IsFemale, 'femenino', 'masculino')"
-LOCATION = (f"Select_CString({W}.IsImprisoned, Concatenate('Encarcelamiento por ', {W}.GetImprisonedBy.GetUINameNoTooltip), "
-            f"Concatenate('Ubicación: ', {W}.GetCurrentLocation.GetName))")
+LOC = f'{W}.GetCurrentLocation'
+# 0.7.5: el encarcelado también dice dónde está (la ubicación de su carcelero): Intro y Ctrl+Intro lo llevan allí.
+LOCATION = (f"Select_CString({W}.IsImprisoned, {join(["'Encarcelamiento por '", f'{W}.GetImprisonedBy.GetUINameNoTooltip', "', en '", f'{LOC}.GetName'])}, "
+            f"Concatenate('Ubicación: ', {LOC}.GetName))")
 RELATION = f'{W}.GetRelationToString(GetPlayer)'
 LIEGE_OPINION = f'And({W}.GetLiege.IsValid, And({W}.IsAlive, Not({W}.IsLocalPlayer)))'
 # El botón «Encontrar cónyuge» de la ventana (button_marry_off, oculto con hide_ui_spouse o ya con cónyuge).
@@ -139,6 +141,47 @@ FIND_SPOUSE = 'marry_off_interaction'
 FIND_SPOUSE_SHOWN = (f"And(CharacterWindow.ShouldShowSecondary, And(Not(CharacterWindow.GetSecondaryCharater.IsValid), "
                      f"And(Not({W}.IsConcubine), Not(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('hide_ui_spouse').GetValue, "
                      f"'(CFixedPoint)0')))))")
+
+# 0.7.5: ubicación con rumbo y condados de distancia desde tu capital (o desde tu ubicación si no tienes capital).
+# CK3 no da distancia ni rumbo a la interfaz: la fila publica «AACLOC~origen~c|u~provincia origen~provincia~texto~ayuda»
+# y la compañera lo calcula con el mapa del manifiesto (como el menú de vecinos, AACNB). Cuatro variantes perezosas:
+# Select_CString no cortocircuita, y la capital de un jugador sin tierras o el título de una provincia de mar serían
+# objetos nulos (lección de 0.4.1 y 0.6).
+LAND = f'{LOC}.GetTitle.IsValid'
+HAS_CAPITAL = 'GetPlayer.GetCapitalLocation.IsValid'
+# Tooltip del enlace de la ubicación (ProvinceTooltip: LandedTitleTooltipBase sobre GetCoATitle): título con lo que tiene
+# debajo, rango (TV_TIER_INFO, compuesto: Localize pierde el título) o descripción especial, y el texto del título.
+LOCATION_TITLE = f'{LOC}.GetCoATitle'
+LOCATION_DETAIL = join([f'{LOCATION_TITLE}.GetNameWithUnderlyingNoTooltip', "'. '",
+                        f"Select_CString(StringIsEmpty({LOCATION_TITLE}.GetSpecialDescription), "
+                        f"Concatenate({LOCATION_TITLE}.GetRankConcept, ' título'), {LOCATION_TITLE}.GetSpecialDescription)",
+                        "'. '", f'{LOCATION_TITLE}.GetCOADefaultTooltip', "'. Intro para ver la propiedad.'"])
+# El foco de Alt+X y de las vecinas pasa a la ubicación, como al abrir una vecina (province_navigation).
+LOCATION_FOCUS = f"GetVariableSystem.Set('aac_province_focus', {LOC}.GetTitle.GetKey)"
+# Intro: el clic del enlace (abre la vista de la propiedad, que lee la hoja de condado) con la cámara allí.
+LOCATION_OPEN = Act(f'{LOC}.PanCameraTo', reread=False, then=(LOCATION_FOCUS, f"OpenGameViewData('holding_view', {LOC}.Self)"))
+# Ctrl+Intro (decisión del jugador, 7 de noviembre de 2026): enfoca el mapa y cierra F1; al volver a Campaña se anuncia
+# el condado enfocado («Cámara en …», petición «locate» de province_navigation).
+LOCATION_LOCATE = Act(f'{LOC}.PanCameraTo', reread=False,
+                      then=(LOCATION_FOCUS, "GetVariableSystem.Set('aac_province_request', 'locate')", 'CharacterWindow.Close'))
+# En el mar no hay propiedad que abrir: solo la cámara, sin cerrar F1 para poder anunciarlo.
+LOCATION_SEA = Act(f'{LOC}.PanCameraTo', said="'En el mar: cámara movida'")
+
+
+def location_row(key: str, land: bool, capital: bool) -> Scalar:
+    origin = 'GetPlayer.GetCapitalLocation' if capital else 'GetPlayer.GetCurrentLocation'
+    hint = ("'Intro para ver la propiedad, Control Intro para ir al mapa'" if land
+            else "'Intro o Control Intro para mover la cámara'")
+    text = join([f"'AACLOC~{'c' if capital else 'u'}~'", f'UIntToString({origin}.GetID)', "'~'",
+                 f'UIntToString({LOC}.GetID)', "'~'", LOCATION, "'~'", hint])
+    available = f"And({W}.IsAlive, And({LAND if land else f'Not({LAND})'}, {HAS_CAPITAL if capital else f'Not({HAS_CAPITAL})'}))"
+    if land:
+        return Scalar(key, text, available, LOCATION_DETAIL, lazy=True, action=LOCATION_OPEN, ctrl=(LOCATION_LOCATE,))
+    return Scalar(key, text, available, lazy=True, action=LOCATION_SEA, ctrl=(LOCATION_SEA,))
+
+
+LOCATION_ROWS = (location_row('location', True, True), location_row('location_away', True, False),
+                 location_row('location_sea', False, True), location_row('location_sea_away', False, False))
 
 PERSONS = (
     Scalar('spouse', person('CharacterWindow.GetSecondaryText', 'CharacterWindow.GetSecondaryCharater'),
@@ -319,7 +362,7 @@ FIXED = (
                action=OPEN_HOUSE),
         Scalar('dynasty', join(["'Dinastía: '", f'{W}.GetDynasty.GetBaseNameNoTooltip', "'. Intro para abrir'"]),
                f'{W}.HasDynasty', f'{W}.GetDynasty.GetPrestigeLevelProgressTooltip', lazy=True, action=OPEN_HOUSE),
-        Scalar('location', LOCATION, f'{W}.IsAlive'),
+        *LOCATION_ROWS,
         # 0.3.9: el botón de memorias de la cabecera (open_memories, solo con el ratón sobre el
         # retrato). Decisión del jugador: un elemento de F1; la ventana tiene su hoja (memories_sheet).
         Scalar('memories', "'Memorias: Intro para abrir'", detail="Localize('OPEN_MEMORIES_TOOLTIP')",
