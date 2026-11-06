@@ -477,6 +477,12 @@ SHEETS = (
     SheetSpec('situations', 'situations_sheet', 'aac_sl_', 'AACV1', 'aac_situations_outbox',
               "IsGameViewOpen('situations')", 'maintab', 'situations_sheet', 'situations_sheet',
               'native-situations-window/', yields=True, side=MAIN_TAB_SIDE),
+    # 0.7.4: Pestes (tecla P o Ctrl+3 en Situaciones). El juego no consulta IsGameViewOpen('epidemics') y la ventana no
+    # tiene _hide: apertura por latido. Window_Size_MainTab sin clasificación comprobada: lado «any» y modo declarado
+    # (lección de 0.4.1; abrirla cambia el modo de mapa a pestes); la sonda AACZ1 dirá qué activa.
+    SheetSpec('epidemics', 'epidemics_sheet', 'aac_ep_', 'AACEP1', 'aac_epidemics_outbox',
+              "GetVariableSystem.HasValue('aac_ep_open', 'yes')", 'maintab', 'epidemics_sheet', 'epidemics_sheet',
+              'native-epidemics-window/', yields=True, side='any', gui_mode=True),
     # 0.4.1: lista de guerras del jugador (Ctrl+Mayús+W). Menú propio con los estandartes de guerra
     # del HUD (InGameBottomBar.GetWarItems, solo en la raíz bottom_bar): lo abre la tecla y lo mantiene
     # un latido en esa raíz. Intro abre Ver guerra encima; al cerrarla se vuelve a la lista.

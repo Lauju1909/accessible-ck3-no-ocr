@@ -89,11 +89,12 @@ CLICK = re.compile(r'\b(?:[Hh]az )?[Cc]lic\b')
 
 DOUBLE_STOP = re.compile(r'(?<![.])[.][.](?![.])')
 # 0.7.1 (run cc6994f8): la carta de una propuesta acabada en «!» seguida de «. Firmado» se oía «Lodbrok!. Firmado».
-MARK_STOP = re.compile(r'([!?])[.](?![.])')
+# 0.7.4: tampoco tras dos puntos («Modificadores afectados:», la etiqueta de la ficha de una peste).
+MARK_STOP = re.compile(r'([!?:])[.](?![.])')
 
 
 def tidy_stops(text: str) -> str:
-    """Quita el punto que sobra tras otro punto, una exclamación o una interrogación."""
+    """Quita el punto que sobra tras otro punto, una exclamación, una interrogación o dos puntos."""
     return MARK_STOP.sub(r'\1', DOUBLE_STOP.sub('.', text))
 
 

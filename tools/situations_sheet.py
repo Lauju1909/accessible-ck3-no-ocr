@@ -2,7 +2,8 @@
 
 La ventana tiene tres pestañas nativas que son vistas distintas del juego
 (OpenGameView 'situations', 'legends', 'epidemics'): esta hoja lee la primera.
-Ctrl+2 y Ctrl+3 se anuncian («Leyendas: lectura pendiente»).
+Ctrl+2 se anuncia («Leyendas: lectura pendiente»); Ctrl+3 abre Pestes, que tiene hoja propia
+desde 0.7.4 (epidemics_sheet) y se anuncia sola.
 
 Grupos de situaciones (SituationGroupItem) plegables con Intro, con el plegado
 propio por posición de F8 (aac_sl_fold_N). Cada elemento es una historia en
@@ -57,7 +58,7 @@ CATEGORIES = (
              empty="Localize('SITUATION_LIST_NO_SITUATIONS')"),
 )
 NATIVE_KEYS = tuple(NativeKey(view, shortcut, f"[OpenGameView( '{view}' )]", join([f"Localize('{label}')", "': lectura pendiente'"]))
-                    for view, shortcut, label in (('legends', 'tab_2', 'LEGENDS_TITLE'), ('epidemics', 'tab_3', 'EPIDEMICS_TITLE')))
+                    for view, shortcut, label in (('legends', 'tab_2', 'LEGENDS_TITLE'),))
 SHEET = Sheet(
     **sheet_options(SPEC), root=L, root_widget='aac_situations_sheet', identity='UIntToString(GetPlayer.GetID)',
     categories=CATEGORIES, tabs=(), fixed_count=1, notices=NOTICES, native_keys=NATIVE_KEYS)
@@ -80,4 +81,4 @@ def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple
 def contract() -> dict[str, object]:
     return main_tab_sheet.contract(SPEC, SHEET, tab_source=None,
                                    shortcuts={'open': 'Intro (grupo: desplegar; situación: abrir su ventana)',
-                                              'tabs': 'Ctrl+2 y Ctrl+3 (nativo, anunciado: leyendas y epidemias)'})
+                                              'tabs': 'Ctrl+2 (nativo, anunciado: leyendas) y Ctrl+3 (Pestes, hoja propia)'})
