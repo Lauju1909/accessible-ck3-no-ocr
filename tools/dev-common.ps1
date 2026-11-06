@@ -142,6 +142,11 @@ $script:BeforeEpidemicsFiles = @($script:ManagedFiles | Select-Object -Unique)
 $script:EpidemicsFiles = @('gui/window_epidemics.gui')
 $script:ManagedFiles += $script:EpidemicsFiles
 $script:EventFiles += $script:EpidemicsFiles
+# 0.7.6: listas de opciones de las decisiones (widgets de decision_view_widgets que adapta la hoja del detalle).
+$script:BeforeDecisionOptionFiles = @($script:ManagedFiles | Select-Object -Unique)
+$script:DecisionOptionFiles = @('gui/decision_view_widgets/decision_view_widget_option_list_generic.gui', 'gui/decision_view_widgets/decision_view_widget_decision_option_list_controller.gui', 'gui/decision_view_widgets/decision_view_widget_generic_multichoice_with_effects.gui', 'gui/decision_view_widgets/decision_view_widget_unity_steer_house_direction.gui', 'gui/decision_view_widgets/decision_view_widget_pay_tribute.gui', 'gui/decision_view_widgets/decision_view_widget_pay_homage.gui', 'gui/decision_view_widgets/decision_view_widget_petition_liege.gui', 'gui/decision_view_widgets/decision_view_widget_petition_head_of_faith.gui', 'gui/decision_view_widgets/decision_view_widget_commission_artifact.gui', 'gui/decision_view_widgets/decision_view_widget_convert_to_mandala.gui', 'gui/decision_view_widgets/decision_view_widget_fp3_foundation_ending.gui')
+$script:ManagedFiles += $script:DecisionOptionFiles
+$script:EventFiles += $script:DecisionOptionFiles
 $script:ManagedFiles = @($script:ManagedFiles | Select-Object -Unique)
 
 function Resolve-DevGameRoot([string]$GameRoot) {
@@ -229,6 +234,7 @@ function Read-DevReceipt($Paths) {
     $beforeWarChoiceInventory = -not @(Compare-Object ($script:BeforeWarChoiceFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeNamePopeInventory = -not @(Compare-Object ($script:BeforeNamePopeFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeEpidemicsInventory = -not @(Compare-Object ($script:BeforeEpidemicsFiles | Sort-Object) ($names | Sort-Object)).Count
+    $beforeDecisionOptionInventory = -not @(Compare-Object ($script:BeforeDecisionOptionFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeRiteCreationInventory = -not @(Compare-Object ($script:BeforeRiteCreationFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeDiarchyInventory = -not @(Compare-Object ($script:BeforeDiarchyFiles | Sort-Object) ($names | Sort-Object)).Count
     $beforeLessonInventory = -not @(Compare-Object ($script:BeforeLessonFiles | Sort-Object) ($names | Sort-Object)).Count
@@ -258,7 +264,7 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeEpidemicsInventory -and -not $beforeRiteCreationInventory -and -not $beforeDiarchyInventory -and -not $beforeLessonInventory -and -not $beforeClaimantsInventory -and -not $beforeNamePopeInventory -and -not $beforeNameWidgetInventory -and -not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeDecisionOptionInventory -and -not $beforeEpidemicsInventory -and -not $beforeRiteCreationInventory -and -not $beforeDiarchyInventory -and -not $beforeLessonInventory -and -not $beforeClaimantsInventory -and -not $beforeNamePopeInventory -and -not $beforeNameWidgetInventory -and -not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path

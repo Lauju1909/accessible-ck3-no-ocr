@@ -530,7 +530,7 @@ class Detail(Obj):
                     GetEffectDescription='Empieza una fiesta', HasRequirements=False, GetRequirementsDescription='',
                     HasCost=True, GetCostDescription='Coste: 100 de oro', HasNextStep=False, GetNextStepButtonLabel='Siguiente',
                     GetConfirmText='Tomar decisión', CanConfirm=True, GetConfirmTooltip='Se puede tomar',
-                    GetDecision=Obj(GetKey='host_feast', IsValid=True))
+                    GetDecision=Choice(log))
         super().__init__(**{**base, **values})
         self.__dict__['log'] = log
 
@@ -538,43 +538,179 @@ class Detail(Obj):
     def Confirm(self):
         self.log.append('confirm')
 
+    @property
+    def ToggleCustomWidgetState(self):
+        self.log.append('toggle')
+        self.IsDefaultWidgetShown = not self.IsDefaultWidgetShown
+
+
+class Choice(Obj):
+    """La decisión del detalle (Decision): su casilla «Notificar cuando esté disponible»."""
+
+    def __init__(self, log):
+        super().__init__(GetKey='host_feast', IsValid=True, IsImportantForPlayer=False)
+        self.__dict__['log'] = log
+
+    @property
+    def OnToggleImportantForPlayer(self):
+        self.log.append('important')
+        self.IsImportantForPlayer = not self.IsImportantForPlayer
+
+
+class OptionList(Obj):
+    """DecisionViewWidgetOptionList: OnSelect marca la entrada elegida, como el juego."""
+
+    def __init__(self, log, entries):
+        super().__init__(GetEntries=entries)
+        self.__dict__['log'] = log
+
+    def OnSelect(self, entry):
+        self.log.append(('select', entry.GetName))
+        for other in self.GetEntries:
+            other.IsSelected = other is entry
+
+
+def entry(name: str, enabled: bool = True, tooltip: str = '') -> Obj:
+    return Obj(GetName=name, IsEnabled=enabled, IsSelected=False, GetTooltip=tooltip or f'Tooltip de {name}')
+
 
 class DecisionDetailTests(unittest.TestCase):
     def setUp(self):
         self.opened, self.log = [], []
         self.detail = Detail(self.log)
-        self.h = harness(self, dd, DecisionDetailView=self.detail, **environment((), self.opened))
+        self.h = harness(self, dd, {dd.ENTRIES: 'Entry'}, {'DecisionDetailView.GetDecision': 'Decision'},
+                         DecisionDetailView=self.detail, **environment((), self.opened))
         self.h.e.values['aac_dd_open'] = 'yes'
+
+    def with_options(self, name: str, entries: list) -> None:
+        """El widget de opciones dentro de custom_widgets_container (visible solo en la vista propia)."""
+        label, view = dd.OPTION_WIDGETS[name]
+        self.h.e.environment['DecisionViewWidgetOptionList'] = OptionList(self.log, entries)
+        widget = parse(f'''widget = {{ name = aac_test_custom visible = "[Not(DecisionDetailView.IsDefaultWidgetShown)]"
+            {dd.mirror(label, view)}
+            {dd.OPTION_LIST.file_widgets(dd.SHEET, SESSION)}
+        }}''')
+        self.h.window.children.extend(widget.children)
+        self.mirror()
+
+    def mirror(self) -> None:
+        for block, context in self.h.named('aac_dd_options_mirror'):
+            self.h.step(block, context)
 
     def test_reads_title_description_effects_cost_and_button(self):
         h = self.h
         h.claim()
         self.assertEqual(h.e.values['aac_campaign_focus'], 'decision_detail')
         self.assertEqual(h.speak(), 'Convocar fiesta.')
-        self.assertEqual([h.speak('_down') for _ in range(4)],
-                         ['Reúne a tu corte.', 'Efectos: Empieza una fiesta.', 'Coste: 100 de oro.', 'Tomar decisión: Intro.'])
+        self.assertEqual([h.speak('_down') for _ in range(5)],
+                         ['Reúne a tu corte.', 'Efectos: Empieza una fiesta.', 'Coste: 100 de oro.',
+                          'Tomar decisión, Control Intro.', 'DECISIONS_VIEW_MAJOR_TOGGLE: sin marcar.'])
+        h.press('confirm')
+        self.assertEqual((self.log, h.announce()), (['important'], 'Marcada.'))
+        h.press('_up')
         self.detail.CanConfirm = False
         self.detail.GetConfirmTooltip = 'Necesitas 100 de oro'
         self.assertEqual(h.speak('_alt_v', IsAltDown=True), 'Tomar decisión. No disponible. Necesitas 100 de oro.')
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual((self.log, h.announce()), (['important'], 'No se puede tomar la decisión. Necesitas 100 de oro.'))
 
-    def test_decision_with_its_own_options_warns_and_reads_the_next_step(self):
+    def test_decision_with_unread_widget_warns_and_reads_the_next_step(self):
         h = self.h
         self.detail.IsDefaultWidgetShown, self.detail.HasNextStep = False, True
         h.claim()
         h.publish()
         self.assertEqual([h.speak('_down') for _ in range(3)],
-                         ['Esta decisión tiene opciones sin lectura todavía.', 'Coste: 100 de oro.', 'Siguiente: Intro.'])
+                         ['Esta decisión tiene opciones sin lectura todavía.', 'Coste: 100 de oro.', 'Siguiente, Control Intro.'])
+
+    def test_isolate_capital_options_are_chosen_with_intro_and_ctrl_intro_takes_the_steps(self):
+        """Pedido del jugador (7 de noviembre de 2026): Aislar capital con una peste cerca."""
+        h, d = self.h, self.detail
+        d.GetTitle, d.GetDescription = 'Aislar capital', 'Cuando una peste se cierne sobre nuestra capital.'
+        d.IsDefaultWidgetShown, d.HasNextStep, d.HasEffect, d.HasCost = False, True, False, False
+        d.GetNextStepButtonLabel, d.GetConfirmText = 'Elegir una acción', 'Aislar capital'
+        h.e.environment['Localize'] = lambda key: {**LOC, 'SELECT_VALID_OPTION': 'Seleccionar una opción válida',
+                                                   'BACK_LABEL': 'Atrás'}.get(key, key)
+        self.with_options('decision_view_widget_option_list_generic.gui', [
+            entry('Aislar capital', tooltip='Debe haber una epidemia en tu señorío'),
+            entry('Fin del aislamiento de la capital', False, 'Tu capital debe encontrarse en aislamiento')])
+        h.claim()
+        self.assertEqual(h.speak(), 'Aislar capital.')
+        self.assertEqual([h.speak('_down') for _ in range(5)],
+                         ['Cuando una peste se cierne sobre nuestra capital.', 'Seleccionar una opción válida.',
+                          'Aislar capital.', 'Fin del aislamiento de la capital, no disponible.',
+                          'Elegir una acción, Control Intro.'])
+        self.assertEqual(h.speak('_up'), 'Fin del aislamiento de la capital, no disponible.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Tu capital debe encontrarse en aislamiento')
+        h.press('confirm')
+        self.assertEqual((self.log, h.announce()), ([], 'No disponible. Tu capital debe encontrarse en aislamiento.'))
+        h.press('_up')
+        h.press('confirm')
+        self.assertEqual((self.log, h.announce()), ([('select', 'Aislar capital')], 'Seleccionada: Aislar capital.'))
+        self.assertEqual(h.speak('_alt_v', IsAltDown=True), 'Aislar capital, seleccionada.')
+        # Ctrl+Intro desde la opción: «Elegir una acción»; la vista por defecto lee los efectos de la opción elegida.
+        d.HasEffect, d.GetEffectDescription, d.HasCost = True, 'Pierdes legitimidad', True
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.log[-1], 'toggle')
+        self.assertEqual(h.speak(), 'Efectos: Pierdes legitimidad.')
+        self.assertEqual([h.speak('_down') for _ in range(3)],
+                         ['Coste: 100 de oro.', 'Atrás.', 'Aislar capital, Control Intro.'])
+        # Atrás (Intro) vuelve a las opciones, con la elegida marcada.
+        h.press('_up')
+        h.press('confirm')
+        self.assertEqual(self.log[-1], 'toggle')
+        self.mirror()
+        self.assertEqual(h.speak(), 'Aislar capital, seleccionada.')
+        h.press('_ctrl_return', IsCtrlDown=True)
+        h.publish()
+        h.press('_ctrl_return', IsCtrlDown=True)
+        self.assertEqual(self.log[-1], 'confirm')
+        self.assertEqual(h.announce(), 'Decisión tomada: Aislar capital.')
+
+    def test_multichoice_widget_reads_effects_before_its_options(self):
+        h, d = self.h, self.detail
+        d.IsDefaultWidgetShown, d.HasNextStep, d.HasCost = False, True, False
+        self.with_options('decision_view_widget_generic_multichoice_with_effects.gui', [entry('Oro'), entry('Prestigio')])
+        h.claim()
+        h.publish()
+        self.assertEqual([h.speak('_down') for _ in range(3)],
+                         ['Efectos: Empieza una fiesta.', 'GENERIC_CHOOSE_OPTION.', 'Oro.'])
+
+    def test_option_widget_of_another_decision_is_not_read(self):
+        """El espejo anota el título: un widget de opciones de otra decisión no deja la lista presente."""
+        h, d = self.h, self.detail
+        d.IsDefaultWidgetShown, d.HasNextStep = False, True
+        self.with_options('decision_view_widget_pay_tribute.gui', [entry('Oro')])
+        d.GetTitle = 'Elegir heredero'
+        h.claim()
+        h.publish()
+        self.assertEqual(h.speak('_down'), 'Esta decisión tiene opciones sin lectura todavía.')
+
+    def test_native_buttons_are_ceded_and_option_widgets_have_no_native_keys(self):
+        source = dd.adapt_window((GAME / dd.SOURCE).read_text(encoding='utf-8-sig'), SESSION)
+        source = dd.SHEET.announce_native(source, GUI, BINDINGS)
+        guard = dd.SHEET.ceded_guard()
+        clicks = [b for b in parse(source).descendants() if not (b.get('name') or '').startswith('aac_')
+                  and any(p.key == 'onclick' and p.value in (dd.CONFIRM, dd.TOGGLE) for p in b.properties)]
+        self.assertEqual(len(clicks), 3)   # siguiente paso, Atrás y el tipo del botón de confirmar
+        for block in clicks:
+            self.assertIn(guard, block.get('enabled'))
+        self.assertTrue(next(b for b in clicks if b.get('onclick') == dd.CONFIRM).get('enabled')
+                        .startswith('[And(DecisionDetailView.CanConfirm, '))
+        _, windows = dd.build(GAME, (GUI / 'hud.gui').read_text(encoding='utf-8-sig'), SESSION, BINDINGS)
+        self.assertEqual(sorted(k.rsplit('/', 1)[-1] for k in windows if 'decision_view_widgets' in k), sorted(dd.OPTION_WIDGETS))
+        for relative, text in windows.items():
+            if 'decision_view_widgets' in relative:
+                with self.subTest(file=relative):
+                    original = (GAME / 'game' / relative).read_text(encoding='utf-8-sig')
+                    self.assertNotIn('shortcut', original)
+                    self.assertIn('aac_dd_options_mirror', text)
+                    self.assertIn(f'name = {dd.SHEET.p}options_first', text)
 
     def test_confirm_is_announced_after_the_window_closes(self):
         h = self.h
         h.claim()
         h.publish()
-        source = dd.adapt_window((GAME / dd.SOURCE).read_text(encoding='utf-8-sig'), SESSION)
-        source = dd.SHEET.announce_native(source, GUI, BINDINGS)
-        confirm = next(b for b in parse(source).descendants()
-                       if any(p.key == 'onclick' and p.value == '[DecisionDetailView.Confirm]' for p in b.properties))
-        self.assertTrue(confirm.get('enabled').startswith('[And(DecisionDetailView.CanConfirm, '))
-        h.execute(confirm, 'onclick')
+        h.press('_ctrl_return', IsCtrlDown=True)
         self.assertEqual(self.log, ['confirm'])
         # Tomar la decisión cierra el detalle: su hoja deja de latir, el aviso sale del HUD.
         h.e.values['aac_dd_open'] = ''
@@ -1082,7 +1218,9 @@ class RealWindowTests(unittest.TestCase):
                 source = (GAME / module.SOURCE).read_text(encoding='utf-8-sig')
                 self.assertEqual(module.SHEET.audit(source, GUI, BINDINGS), [])
                 hud, windows = module.build(GAME, (GUI / 'hud.gui').read_text(encoding='utf-8-sig'), SESSION, BINDINGS)
-                self.assertEqual(list(windows), [module.SOURCE.removeprefix('game/')])
+                # 0.7.6: el detalle de decisión adapta también los widgets de opciones (se prueban en DecisionDetailTests).
+                extra = [f'gui/decision_view_widgets/{n}' for n in dd.OPTION_WIDGETS] if module is dd else []
+                self.assertEqual(list(windows), [module.SOURCE.removeprefix('game/'), *extra])
                 tree = parse(next(iter(windows.values())))
                 root = next(b for b in tree.children if b.get('name') == module.ROOT)
                 self.assertTrue(any(b.get('name') == module.SHEET.root_widget for b in root.descendants()))

@@ -268,7 +268,7 @@ class GenerationTests(unittest.TestCase):
             output = Path(directory)
             manifest = generate(GAME, output, str(uuid.uuid4()), False)
             self.assertTrue(manifest['station_probe']['enabled'])
-            self.assertEqual(manifest['version'], '0.7.5-experimental')
+            self.assertEqual(manifest['version'], '0.7.6-experimental')
             for relative in ('gui/window_select_men_at_arms_origin.gui', 'gui/window_menatarms.gui'):
                 self.assertIn('aac_sp_', (output / relative).read_text(encoding='utf-8-sig'), relative)
             # Run 08f148ef: el icono del mapa no sirve para verificar; el archivo queda sin cambios.
