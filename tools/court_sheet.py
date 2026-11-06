@@ -55,7 +55,19 @@ NATIVE_KEYS = tuple(NativeKey(key, shortcut, f"[CourtWindow.MassPrisonerAction('
 RELATION = 'Character.GetRelationToString(GetPlayer)'
 # 0.6.5: cada cortesano en tres líneas, como la tarjeta de la ventana (courtier_item.py).
 COURTIER_ROWS, COURT_VARIABLES = courtier_item.courtiers('courtier_rows', 'CourtWindow.GetCourt.GetList', 'aac_ct_cr',
-                                                         'GetPlayer')
+                                                         'GetPlayer', guest=True)
+
+
+# 0.7.8: los botones de decisión de la cabecera de la pestaña (Invitar a Campeones, Invitar a pretendientes), visibles como en
+# window_court.gui solo con corte y con la decisión mostrada; Intro abre su detalle, ya accesible.
+def invite(key: str) -> Scalar:
+    decision = f"GetDecisionWithKey('{key}')"
+    return Scalar(key, join(['Decision.GetTitleForPlayer', "Select_CString(Decision.IsPossibleForPlayer, '', ', no disponible')"]),
+                  f'And(Not(IsDataModelEmpty(GetPlayer.GetCourt)), {decision}.IsShownForPlayer)', 'Decision.GetDescriptionForPlayer',
+                  action=Act("OpenGameViewData('decision_detail', Decision.Self)", reread=False), context=decision)
+
+
+INVITES = (invite('invite_knights_decision'), invite('invite_claimants_decision'))
 # Fila de prisionero: nombre, tipo de prisión y tiempo preso (textos de la fila nativa).
 PRISONER = join(['Character.GetUINameNoTooltip', "', '", "CharacterListItem.GetText('tooltip')", "', '",
                  "CharacterListItem.GetText('imprisoned_time')"])
@@ -124,7 +136,7 @@ RECRUIT = Scalar('recruit', f'{RECRUIT_DECISION}.GetTitleForPlayer', f'{RECRUIT_
                  action=Act(f"OpenGameViewData('decision_detail', {RECRUIT_DECISION}.Self)", reread=False))
 CATEGORIES = (
     Category('positions', TABS[0].label, (COURT_POSITIONS, DENIED, SALARIES, RECRUIT), empty="'Ninguno.'", tab='positions'),
-    Category('courtiers', TABS[1].label, (COURTIER_ROWS,), empty=f"{OWNER}.Custom('GetNoGuestsOrNot')", tab='court'),
+    Category('courtiers', TABS[1].label, (*INVITES, COURTIER_ROWS), empty=f"{OWNER}.Custom('GetNoGuestsOrNot')", tab='court'),
     courtier_item.list_controls('courtiers_sort', 'CourtWindow.GetCourt', courtier_item.COURT_FILTERS, 'court', SPEC.prefix),
     Category('prisoners', TABS[2].label, (
         Scalar('mass', MASS, "GreaterThan_int32(CourtWindow.GetPrisoners.GetTotalNumber, '(int32)0')", MASS_DETAIL),
@@ -139,7 +151,10 @@ VARIABLES = (SHEET.variables() + tuple(f'aac_ct_fold_{n}' for n in range(FOLDS))
 MARKERS = ('CourtWindow.IsShowPositions', 'CourtWindow.IsShowCourt', 'CourtWindow.IsShowPrison',
            'datacontext = "[CourtWindow.GetCourt]"', 'datacontext = "[CourtWindow.GetPrisoners]"',
            "CharacterListItem.GetText('imprisoned_time')", 'type hbox_mass_prison_actions',
-           'datacontext = "[CourtWindow.AccessCourtPositionWindow]"')
+           'datacontext = "[CourtWindow.AccessCourtPositionWindow]"',
+           "datacontext = \"[GetDecisionWithKey('invite_knights_decision')]\"",
+           "datacontext = \"[GetDecisionWithKey('invite_claimants_decision')]\"",
+           'Character.GetRelationAndGuestDesc')
 
 
 def adapt_window(source: str, session: str) -> str:

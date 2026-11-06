@@ -92,6 +92,25 @@ class DescriptionIconTests(unittest.TestCase):
                                   '\x16stress_gain_icon!\x15! de \x15E; \x15TOOLTIP:GAME_CONCEPT,stress estrés\x15!\x15! porque eres Generoso')
         self.assertEqual(gain, '• Pierdes 8  de estrés porque eres Generoso')
         self.assertEqual(_clean_description('+10 \x16stress_gain_icon!'), '+10 Ganancia de estrés.')
+        # Carta de un dogma adoptado (0.7.8.1, sesión bf8e3ebc): la consecuencia de «Que así sea» traía fervor_icon y
+        # divergence_icon, el rito principal con id 0 y la fe con su clave; la opción no se leía.
+        dogma = _clean_description(
+            '\x15indent_newline:0 \x15!\x15indent_newline:3 • El \x15E; \x15TOOLTIP:GAME_CONCEPT,rite rito\x15!\x15! del \x15E; '
+            '\x15ONCLICK:RITE,1 \x15TOOLTIP:RITE,1 \x15L; insularismo\x15!\x15!\x15!\x15! se ha desviado más del \x15E; '
+            '\x15TOOLTIP:GAME_CONCEPT,mainline_rite rito principal\x15!\x15! del \x15E; \x15ONCLICK:RITE,0 \x15TOOLTIP:RITE,0 '
+            '\x15L; rito romano\x15!\x15!\x15!\x15!, lo que provoca que el \x15E; \x15TOOLTIP:GAME_CONCEPT,fervor fervor\x15!\x15!\xa0'
+            '\x15TOOLTIP:GAME_CONCEPT,fervor_i \x16fervor_icon!\x15! anual disminuya más rápido\x15!\x15indent_newline:0 \n'
+            '\x15!\x15indent_newline:3 • La \x15E; \x15TOOLTIP:GAME_CONCEPT,rite_divergence divergencia\x15!\x15! aumenta en '
+            '\x15negative_value 5\x15!\xa0\x15TOOLTIP:GAME_CONCEPT,divergence_i \x16divergence_icon!\x15!\x15!\x15indent_newline:0 \n'
+            '\x15!\x15indent_newline:3 • El \x15E; \x15TOOLTIP:GAME_CONCEPT,fervor fervor\x15!\x15! \x15V; \x15ONCLICK:FAITH,12 '
+            '\x15TOOLTIP:FAITH,christian_faith \x15L; calcedonio\x15!\x15!\x15!\x15! disminuye en \x15negative_value 5.0\x15!\xa0'
+            '\x15TOOLTIP:GAME_CONCEPT,fervor_i \x16fervor_icon!\x15!\x15!')
+        self.assertEqual(dogma.split('\n'), [
+            '• El rito del insularismo se ha desviado más del rito principal del rito romano, lo que provoca que el fervor\xa0 anual '
+            'disminuya más rápido', '• La divergencia aumenta en 5\xa0 Divergencia. ', '• El fervor calcedonio disminuye en 5.0\xa0 Fervor.'])
+        for invalid in ('\x15TOOLTIP:RITE,-1 rito', '\x15ONCLICK:FAITH,x-1 fe', '\x15TOOLTIP:CHARACTER,0 Harold'):
+            with self.assertRaises(ValueError):
+                _clean_description(invalid)
         for invalid in ('\x15TOOLTIP:SCHEME,0 Asesinato', '\x15TOOLTIP:SCHEME,x Asesinato'):
             with self.assertRaises(ValueError):
                 _clean_description(invalid)

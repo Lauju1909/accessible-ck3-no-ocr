@@ -28,7 +28,7 @@ def courtier(name, ident, **values):
                 CanBePunished=False, PlayerHasHooksOrHookableSecrets=False, IsMyPowerfulVassal=False,
                 IsTributaryOf=lambda other: False, IsAcclaimedKnight=False, IsHouseHead=False,
                 IsVassalOf=lambda other: False, GetDynastyHeadRelationFrame=lambda flag: 9, IsImprisoned=False,
-                ShouldShowDreadEffectIcon=False, CourtierWantsToLeaveCourt=False, IsAdult=True, HasGuardian=True,
+                ShouldShowDreadEffectIcon=False, CourtierWantsToLeaveCourt=False, IsGuest=False, GetRelationAndGuestDesc='', IsAdult=True, HasGuardian=True,
                 GetHouse=Obj(GetBaseNameNoTooltip='Carthaigh', IsPowerful=False, IsDominant=False, IsPlayerMember=False,
                              HasHouseRelationWith=lambda other: False),
                 GetRite=Obj(Self='rito', GetAdjectiveNoTooltip='católica', IsMain=True, GetFaith=Obj(GetAdjective='católica'),
@@ -55,11 +55,13 @@ def item(character, traits=(), claims=0, skills=(10, 8, 19, 1, 10)):
 class CourtierTests(unittest.TestCase):
     CONTEXTS = {'CourtWindow.GetCourt.GetList': 'CharacterListItem', 'CourtWindow.GetPrisoners.GetList': 'CharacterListItem',
                 'CharacterListItem.GetTraits': 'Trait', "GetNullCharacterDataModel('(int32)2')": 'Character'}
-    DATACONTEXTS = {'CharacterListItem.GetCharacter': 'Character'}
+    DATACONTEXTS = {'CharacterListItem.GetCharacter': 'Character',
+                    **{f"GetDecisionWithKey('{key}')": 'Decision' for key in ('invite_knights_decision', 'invite_claimants_decision')}}
 
     def setUp(self):
         self.opened = []
-        self.sethna = courtier('Sétna', 5, GetOpinionOf=lambda other: -10, GetRelationToString=lambda other: 'Tu invitado')
+        self.sethna = courtier('Sétna', 5, GetOpinionOf=lambda other: -10, GetRelationToString=lambda other: 'Tu invitado',
+                                IsGuest=True, GetRelationAndGuestDesc='Tu invitado, busca un puesto de caballero')
         self.ronchu = courtier('Rónchú', 6, IsHostage=True, GetRelationToString=lambda other: 'Rehén', CourtierWantsToLeaveCourt=True,
                                IsAdult=False, HasGuardian=False, HasDynasty=False)
         owner = Obj(Custom=lambda key: {'GetCourtierPlural': 'cortesanos', 'GetCourtPositionPlural': 'puestos',
@@ -71,7 +73,7 @@ class CourtierTests(unittest.TestCase):
                           GetPrisoners=Obj(GetList=[], GetTotalNumber=0),
                           AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[], HasEmployedPositions=False))
         heir = person('Otro', 99)
-        self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
+        self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window, IsDataModelEmpty=lambda model: not model,
                          GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)), ObjectsEqual=lambda a, b: a is b,
                          **environment(('court_window',), self.opened,
                                        GetPlayer=player(GetPlayerHeir=heir, GetHouse=Obj(IsValid=False))))
@@ -97,7 +99,7 @@ class CourtierTests(unittest.TestCase):
 
     def test_three_lines_per_courtier_in_the_order_of_the_window(self):
         self.h.claim()
-        self.assertEqual(self.speak(), 'Pestaña Tus cortesanos. Sétna, 28 años, Tu invitado, opinión -10.')
+        self.assertEqual(self.speak(), 'Pestaña Tus cortesanos. Sétna, 28 años, Tu invitado, busca un puesto de caballero, opinión -10.')
         self.assertEqual(self.speak('_down'), 'Diplomacia 10, Marcial 8, Administración 19, Intriga 1, Saber 10.')
         self.assertEqual(self.speak('_down'), 'Casa Carthaigh. Rasgos: Valiente, Codicioso. Reclamaciones: 1. Fe: católica. Cultura: irlandesa.')
         # Rehén sin dinastía, aviso de salida y sin tutor (niño): todo en la primera línea.
@@ -128,7 +130,7 @@ class CourtierTests(unittest.TestCase):
         self.sethna.__dict__.update(IsTraveling=True, IsImprisoned=True, GetImprisonedBy=Obj(GetUINameNoTooltip='Muirchertach'),
                                     ShouldShowDreadEffectIcon=True)
         self.h.claim()
-        self.assertEqual(self.speak(), 'Pestaña Tus cortesanos. Sétna, 28 años, Tu invitado, opinión -10, viajando, encarcelado, temor.')
+        self.assertEqual(self.speak(), 'Pestaña Tus cortesanos. Sétna, 28 años, Tu invitado, busca un puesto de caballero, opinión -10, viajando, encarcelado, temor.')
         detail = self.speak('_shift_v', IsShiftDown=True)
         self.assertEqual(detail, 'Cortesano tuyo. Opinión sobre ti: Amistad +10. Viajando: está de viaje. '
                                  'Encarcelado por Muirchertach. Temor +5')
@@ -174,6 +176,30 @@ class CourtierTests(unittest.TestCase):
         import character_sheet
         f1 = [c.key for c in character_sheet.CATEGORIES]
         self.assertEqual(f1[f1.index('court') + 1], 'court_sort')
+
+    def test_invite_decisions_precede_the_courtiers_and_open_their_detail(self):
+        """0.7.8: los botones de la cabecera de la pestaña (window_court.gui), solo con corte y con la decisión mostrada."""
+        log = []
+        knights = Obj(IsShownForPlayer=True, IsPossibleForPlayer=True, GetTitleForPlayer='Invitar a Campeones',
+                      GetDescriptionForPlayer='Invita a guerreros a tu corte', Self='knights')
+        claimants = Obj(IsShownForPlayer=True, IsPossibleForPlayer=False, GetTitleForPlayer='Invitar a pretendientes',
+                        GetDescriptionForPlayer='Invita a pretendientes', Self='claimants')
+        decisions = {'invite_knights_decision': knights, 'invite_claimants_decision': claimants}
+        env = self.h.e.environment
+        env.update(GetDecisionWithKey=lambda key: decisions.get(key, Obj(IsShownForPlayer=False)), OpenGameViewData=lambda view, data: log.append((view, data)))
+        env['GetPlayer'].GetCourt = self.court
+        self.h.claim()
+        self.assertEqual(self.speak(), 'Pestaña Tus cortesanos. Invitar a Campeones.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Invita a guerreros a tu corte')
+        self.assertEqual(self.speak('_down', IsShiftDown=False), 'Invitar a pretendientes, no disponible.')
+        self.h.press('confirm')
+        self.assertEqual(log, [('decision_detail', 'claimants')])
+        self.assertTrue(self.speak('_down').startswith('Sétna, 28 años'))
+        # Sin decisión mostrada, la pestaña empieza por los cortesanos (setUp).
+        knights.IsShownForPlayer = claimants.IsShownForPlayer = False
+        self.h.e.values['aac_campaign_focus'] = 'campaign'
+        self.h.claim()
+        self.assertTrue(self.speak().startswith('Pestaña Tus cortesanos. Sétna'))
 
     def test_one_reader_per_sheet_with_its_own_prefix(self):
         self.assertIn(f'{PREFIX}_state', ct.VARIABLES)

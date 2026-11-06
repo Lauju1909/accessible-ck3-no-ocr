@@ -131,7 +131,8 @@ class LobbyTextTests(unittest.TestCase):
         self.assertTrue(all('\x15' not in i.value and '\x16' not in i.value for i in items))
         for malformed in ('\x15TOOLTIP:GAME_TRAIT,lazy,-1 Vago',
                           '\x15TOOLTIP:GAME_TRAIT,lazy,4294967296 Vago',
-                          '\x15TOOLTIP:RITE,0 insular', '\x15TOOLTIP:UNKNOWN,x texto',
+                          # 0.7.8.1: RITE,0 es el primer rito de la base de datos (rito romano); un id negativo sigue siendo un error.
+                          '\x15TOOLTIP:RITE,-1 insular', '\x15TOOLTIP:UNKNOWN,x texto',
                           '\x15unobserved_value +10', '\x16unknown_icon!'):
             with self.subTest(malformed=malformed), self.assertRaises(ValueError):
                 _clean_description(malformed)

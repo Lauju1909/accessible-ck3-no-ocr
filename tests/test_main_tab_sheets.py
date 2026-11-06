@@ -52,7 +52,7 @@ LOC = {
 
 def player(**values) -> Obj:
     base = dict(GetID=1, HasCompanionAI=False, HasActiveCompanionAISetting=lambda key: False, MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), Custom=lambda key: key,
-                GetLiege=Obj(Custom=lambda key: 'Reino'), GetTopLiege=Obj(Custom=lambda key: 'Imperio'))
+                GetLiege=Obj(Custom=lambda key: 'Reino'), GetTopLiege=Obj(Custom=lambda key: 'Imperio'), GetCourt=[])
     return Obj(**{**base, **values})
 
 
@@ -366,7 +366,7 @@ class CourtTests(unittest.TestCase):
                           AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[], HasEmployedPositions=False),
                           GetMassPrisonerActionTooltip=lambda key: f'Tooltip {key}',
                           MassPrisonerAction=self.actions.append)
-        self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
+        self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window, IsDataModelEmpty=lambda model: not model,
                          **environment(('court_window',), self.opened))
 
     def test_prison_reminds_mass_actions_and_announces_them(self):
@@ -925,9 +925,9 @@ class CourtPositionTests(unittest.TestCase):
                           GetPrisoners=Obj(GetList=[], GetTotalNumber=0))
         env = environment(('court_window',), [])
         self.recruit = Obj(IsShownForPlayer=True, GetTitleForPlayer='Reclutar un puesto en la corte', Self='recruit')
-        env.update(GetDecisionWithKey=lambda key: self.recruit if key == 'recruit_court_position_decision' else None,
+        env.update(GetDecisionWithKey=lambda key: self.recruit if key == 'recruit_court_position_decision' else Obj(IsShownForPlayer=False),
                    OpenGameViewData=lambda view, data: log.append((view, data)))
-        self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window,
+        self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window, IsDataModelEmpty=lambda model: not model,
                          PostCommand=log.append, IsValidCommand=lambda command: command is not None, **env)
         with_toggle(self.h)
 

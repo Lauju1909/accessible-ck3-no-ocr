@@ -92,9 +92,15 @@ def signed_opinion() -> str:
     return (f"Select_CString(GreaterThan_int32({value}, '(int32)0'), Concatenate('+', IntToString({value})), IntToString({value}))")
 
 
-def line_one(owner: str) -> str:
-    """«Sétna, 35 años, Tu invitado, opinión -10, rehén»: lo que rodea al nombre en la tarjeta."""
+def line_one(owner: str, guest: bool = False) -> str:
+    """«Sétna, 35 años, Tu invitado, opinión -10, rehén»: lo que rodea al nombre en la tarjeta.
+
+    0.7.8: con `guest` (Tus cortesanos de la Corte), un invitado dice la relación con su descripción de invitado, como la
+    fila de window_court.gui (SelectLocalization(Character.IsGuest, Character.GetRelationAndGuestDesc, …)).
+    """
     relation = f'Character.GetRelationToString({owner})'
+    if guest:
+        relation = f'Select_CString(Character.IsGuest, Character.GetRelationAndGuestDesc, {relation})'
     parts = ['Character.GetUINameNoTooltip', text(', '), years('Character.GetAge'), dead(),
              when(f"Not(EqualTo_string({relation}, ''))", text(', '), relation),
              *portrait()]
@@ -169,7 +175,7 @@ CULTURE_DETAIL = join([
     'Character.GetCulture.GetMartial.GetNameNoTooltip'])
 
 
-def courtiers(key: str, model: str, prefix: str, owner: str) -> tuple[NestedRows, tuple[str, ...]]:
+def courtiers(key: str, model: str, prefix: str, owner: str, guest: bool = False) -> tuple[NestedRows, tuple[str, ...]]:
     """La lista de cortesanos de una hoja: el segmento y las variables de su lector de rasgos.
 
     `prefix` es el del lector de rasgos (uno por hoja) y `owner` el personaje con el que se compara la relación
@@ -196,7 +202,7 @@ def courtiers(key: str, model: str, prefix: str, owner: str) -> tuple[NestedRows
                    f"Concatenate('{key}/', Concatenate({get(sheet.v(key + '_g'))}, '/1'))))")
         return list_text.reader(prefix, TRAITS, trait_owner, focused, TRAIT_COLUMNS, include='Trait.IsValid')
 
-    segment = NestedRows(key, model, line_one(owner), LINES, detail=detail_one(), context=character_list.ROW_CONTEXT,
+    segment = NestedRows(key, model, line_one(owner, guest), LINES, detail=detail_one(), context=character_list.ROW_CONTEXT,
                          child_context=character_list.ROW_CONTEXT, person=True, child_variants=lines, numbered=False,
                          unfolded=readers)
     return segment, list_text.names(prefix, TRAIT_COLUMNS)

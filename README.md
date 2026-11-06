@@ -1,3 +1,11 @@
+## 0.7.8.1: opción de evento con fervor y divergencia
+
+En la carta que anuncia que un rito adopta un dogma, la opción «Que así sea» no se leía («No se pudo leer este elemento del evento») por los iconos de fervor y divergencia y por los enlaces al rito romano y a la fe calcedonia. Ahora se lee con sus consecuencias. También se reconocen de una vez los demás iconos de conceptos del juego (aliado, desarrollo, estrés, tesoro, opinión…), para que no bloqueen otros eventos. Detalle en [docs/iconos-dogma-evento-0.7.8.1.md](docs/iconos-dogma-evento-0.7.8.1.md).
+
+## 0.7.8: invitar a la corte y descripción de invitado (F5)
+
+En la Corte, pestaña «Tus cortesanos», las primeras filas son ahora los botones de la ventana **Invitar a Campeones** e **Invitar a pretendientes** (cuando el juego los muestra). Dicen «no disponible» si no se pueden usar, **Mayús+V** lee la descripción de la decisión e **Intro** abre su detalle. Además, un invitado dice su descripción de invitado junto a la relación, como en la ventana. Detalle en [docs/invitar-cortesanos-0.7.8.md](docs/invitar-cortesanos-0.7.8.md).
+
 ## 0.7.7: ficha de los protagonistas de un evento
 
 En un evento, Intro sobre un protagonista (por ejemplo, los candidatos a médico de la corte) abre su ficha F1 para ver sus rasgos, habilidades y demás. Escape la cierra y el evento vuelve al mismo protagonista. Detalle en [docs/ficha-protagonistas-evento-0.7.7.md](docs/ficha-protagonistas-evento-0.7.7.md).
