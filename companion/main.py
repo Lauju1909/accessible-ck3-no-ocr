@@ -307,7 +307,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         item = Item(item.session, item.path[-1], item.generation, item.revision,
                             item.kind, item.identity, 'event', item.enabled, item.name, item.description,
                             role='button' if item.kind in ('option', 'name', 'suggest') else 'text',
-                            actions=('activate',) if item.kind in ('option', 'name', 'suggest') and item.enabled else (),
+                            actions=('activate',) if item.kind in ('option', 'name', 'suggest', 'person') and item.enabled else (),
                             source='native-event-window/' + item.surface, speech_override=text)
                         if focus.accept(item):
                             stack.remember(item.identity, item.generation, item.revision)

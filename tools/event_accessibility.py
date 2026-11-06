@@ -21,6 +21,9 @@ BACKGROUND = f'Not({EVENT_FOCUS})'
 PAUSE_MENU = 'gui/frontend_ingame_menu.gui'
 # 0.6.24: Configuración abierta desde el menú de pausa también está delante del evento.
 SETTINGS_WINDOW = 'gui/settings/setting_types.gui'
+# 0.7.7: focos desde los que el evento recupera el teclado tras consultar a un protagonista.
+INSPECT_RETURN = ("Or(GetVariableSystem.HasValue('aac_campaign_focus', 'campaign'), "
+                  "GetVariableSystem.HasValue('aac_campaign_focus', 'native'))")
 PLAIN = f'And(Not(Or(IsAltDown, Or(IsCtrlDown, IsShiftDown))), {event_names.NOT_EDITING})'
 COUNT = 'GetDataModelSize(EventWindowData.GetOptions)'
 INDEX = 'PdxGuiWidget.GetIndexInDataModel'
@@ -227,15 +230,20 @@ def widgets(provider: Provider, session: str) -> str:
         ('aac_window', "'event'"), ('aac_stack', "'campaign>event'"),
         ('aac_event_surface', f"'{provider.surface}'"),
         ('aac_event_priority', f"'{priority(provider)}'"),
-        ('aac_event_fingerprint', FINGERPRINT), ('aac_event_cursor', "'title'"),
+        ('aac_event_fingerprint', FINGERPRINT),
+        # 0.7.7: al volver de la ficha de un protagonista, la misma fila.
+        ('aac_event_cursor', f"Select_CString(EqualTo_string({get(event_names.INSPECT_FP)}, {FINGERPRINT}), {get(event_names.INSPECT_CURSOR)}, 'title')"),
         ('aac_event_sig', "''"), ('aac_event_busy', "''"), ('aac_event_extra', "''"),
-        ('aac_event_pending', "''"), ('aac_nm_edit', "''"), ('aac_nm_fin', "''"), ('aac_event_last', "'description'"), ('aac_event_alive', "'yes'")))
+        ('aac_event_pending', "''"), ('aac_nm_edit', "''"), ('aac_nm_fin', "''"), ('aac_event_last', "'description'"), ('aac_event_alive', "'yes'"),
+        (event_names.INSPECT_FP, "''"), (event_names.INSPECT, "''")))
     transition = join([f"'help help AACW1|{session}|'", get('aac_generation'), "'|'",
                        get('aac_revision'), "'|campaign>event|AAC_END|'"])
     claim += '\n' + guarded_set('aac_event_pending_transition', transition,
                                  "GetVariableSystem.HasValue('aac_event_claim_allowed', 'yes')")
     transition_states = ''
-    needs_claim = f"And({presence(provider)}, Not(And({EVENT_FOCUS}, And(GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}'), EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT})))))"
+    # 0.7.7: con la ficha de un protagonista abierta (u otra hoja abierta desde ella) el evento espera.
+    inspecting = f"And({event_names.INSPECTING}, Not(Or({EVENT_FOCUS}, {INSPECT_RETURN})))"
+    needs_claim = f"And({presence(provider)}, And(Not({inspecting}), Not(And({EVENT_FOCUS}, And(GetVariableSystem.HasValue('aac_event_surface', '{provider.surface}'), EqualTo_string({get('aac_event_fingerprint')}, {FINGERPRINT}))))))"
     # La primera creación, la reaparición y los cambios de contenido invalidan filas.
     claim_widget = f'''widget = {{ name = aac_event_claim size = {{ 1 1 }} alwaystransparent = yes
         visible = "[{needs_claim}]"
@@ -414,7 +422,7 @@ def campaign(source: str, session: str) -> str:
     next_priority = f"Select_CString({seen[2]}, '3', Select_CString({seen[1]}, '2', '1'))"
     changes = '\n'.join(guarded_set(k, v, initialize) for k, v in (
         ('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
-        ('aac_campaign_focus', "'campaign'"), ('aac_window', "'campaign'"),
+        ('aac_campaign_focus', f"Select_CString({event_names.INSPECTING}, 'native', 'campaign')"), ('aac_window', "'campaign'"),
         ('aac_stack', "'campaign'"), ('aac_event_priority', "'0'"),
         ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''")))
     # La bandera de transición se captura antes de mutar el foco.

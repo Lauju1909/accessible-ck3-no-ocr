@@ -54,6 +54,13 @@ def _last_person() -> str:
     return acc
 
 
+# 0.7.7: Intro sobre un protagonista abre su ficha (F1) con el clic nativo del retrato. Mientras se
+# consulta, el evento no recupera el foco; al cerrarse F1 lo recupera en la misma fila.
+INSPECT = 'aac_event_inspect'
+INSPECTING = f"GetVariableSystem.HasValue('{INSPECT}', 'yes')"
+INSPECT_FP = 'aac_event_inspect_fp'
+INSPECT_CURSOR = 'aac_event_inspect_cursor'
+
 FIRST_PERSON = _first_person()
 LAST_PERSON = _last_person()
 # Lo que hay antes de las filas de widgets / opciones: el último personaje o la descripción.
@@ -359,6 +366,16 @@ def persons(session: str, surface: str, live: str) -> str:
         for earlier in range(index):
             up = f"Select_CString({person_avail(earlier)}, 'char/{earlier}', {up})"
         rows += ea.navigate(f'person_up_{index}', '_up', here, up) + ea.navigate(f'person_down_{index}', '_down', here, down)
+        # 0.7.7: Intro abre la ficha del protagonista (clic nativo del retrato, portrait_base). El personaje solo
+        # se lee en el onclick, que no se evalúa sin el retrato (person_avail en enabled).
+        gate = f'And({here}, And({ea.PLAIN}, {person_avail(index)}))'
+        rows += f'''button = {{ name = aac_event_person_open_{index} size = {{ 1 1 }} alpha = 0
+            shortcut = confirm shortcut = confirm_2 enabled = "[{gate}]"
+            {set_value(INSPECT_CURSOR, cursor, 'onclick')}
+            {set_value(INSPECT_FP, ea.FINGERPRINT, 'onclick')}
+            {set_value(INSPECT, "'yes'", 'onclick')}
+            {set_value('aac_event_sig', "''", 'onclick')}
+            onclick = "[DefaultOnCharacterClick({pc}.GetID)]" }}'''
         published = ea.publish(session, surface, 'person', get(variable), "''", "'(bool)yes'", here, f"'(int32){index}'",
                                expanded="'(bool)no'", preview="'(bool)no'")
         rows += published.replace(f'aac_event_publish_{surface}_person', f'aac_event_publish_{surface}_person_{index}', 1)

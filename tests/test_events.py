@@ -691,6 +691,39 @@ class NameRowTests(unittest.TestCase):
             self.assertIn(f"'char/{index}'", patched)
         self.assertIn('aac_event_person_state', patched)
 
+    def test_enter_on_a_person_opens_the_character_sheet(self):
+        # 0.7.7 (Médico de la corte): Intro sobre un protagonista abre su ficha con el clic nativo del retrato.
+        provider = next(p for p in PROVIDERS if p.surface == 'character_event')
+        source = (GAME/'game'/provider.path).read_text(encoding='utf-8-sig')
+        patched = adapt(source, provider, SESSION)
+        blocks = {b.get('name'): b for b in parse(patched).descendants() if b.get('name')}
+        for index, slot in enumerate(('left_portrait', 'right_portrait', 'lower_left_portrait',
+                                      'lower_center_portrait', 'lower_right_portrait')):
+            button = blocks[f'aac_event_person_open_{index}']
+            enabled = button.get('enabled')
+            self.assertIn(f"'char/{index}'", enabled)
+            self.assertIn(f"ShouldShowPortraitInfo('{slot}')", enabled)
+            # El personaje solo se lee en el onclick, nunca en la condición.
+            self.assertNotIn('GetPortraitCharacter', enabled)
+            clicks = [prop.value for prop in button.properties if prop.key == 'onclick']
+            self.assertEqual(clicks[-1], f"[DefaultOnCharacterClick(EventWindowData.GetPortraitCharacter('{slot}').GetID)]")
+            self.assertTrue(any("'aac_event_inspect', 'yes'" in c for c in clicks))
+            self.assertTrue(any(f"'aac_event_inspect_cursor', 'char/{index}'" in c for c in clicks))
+        # Mientras la ficha tiene el foco, el evento no lo recupera; al volver, la misma fila.
+        claim = blocks['aac_event_claim']
+        self.assertIn("HasValue('aac_event_inspect', 'yes')", claim.get('visible'))
+        self.assertIn("Get('aac_event_inspect_cursor')", patched)
+
+    def test_character_sheet_takes_the_focus_from_an_inspecting_event(self):
+        import character_sheet
+        hud = character_sheet.SHEET.hud_widgets(SESSION)
+        self.assertIn("And(GetVariableSystem.HasValue('aac_campaign_focus', 'event'), "
+                      "GetVariableSystem.HasValue('aac_event_inspect', 'yes'))", hud)
+        # Al cerrarse vuelve por «native» (sin «Campaña») y suelta la consulta.
+        release = dict(character_sheet.SHEET.release_changes())
+        self.assertIn("HasValue('aac_event_inspect', 'yes')", release['aac_campaign_focus'])
+        self.assertEqual(release['aac_event_inspect'], "''")
+
     def test_parse_and_identity(self):
         first = self.message(index='13', kind='suggest', description='Lann', name='Como su padre, Cathal')
         self.assertEqual((first.kind, first.index), ('suggest', 13))

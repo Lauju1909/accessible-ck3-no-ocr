@@ -1,3 +1,7 @@
+## 0.7.7: ficha de los protagonistas de un evento
+
+En un evento, Intro sobre un protagonista (por ejemplo, los candidatos a médico de la corte) abre su ficha F1 para ver sus rasgos, habilidades y demás. Escape la cierra y el evento vuelve al mismo protagonista. Detalle en [docs/ficha-protagonistas-evento-0.7.7.md](docs/ficha-protagonistas-evento-0.7.7.md).
+
 ## 0.7.6.1: descripción de evento con enlace a una epidemia y estrés crítico
 
 En «Malos augurios de Oriel» la descripción del evento no se leía («No se pudo leer este elemento del evento») porque nombraba un brote de epidemia («la gripe del humor frío») con un enlace que el mod no conocía. Ahora se lee entera. Lo mismo vale para cualquier evento u opción que nombre una epidemia. La opción «Se las tendrán que arreglar» tampoco se leía, por el icono del estrés crítico; ahora dice «Ganas 20 de Estrés (crítico) porque eres Generoso», y la otra opción ya no repite el estrés («Pierdes 8 de estrés porque eres Generoso»). Detalle en [docs/enlace-epidemia-evento-0.7.6.1.md](docs/enlace-epidemia-evento-0.7.6.1.md).

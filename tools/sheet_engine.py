@@ -25,6 +25,9 @@ from gui_expr import (ACTIVE, ALT_ONLY, CTRL_ONLY, INDEX, ONE, PLAIN, ROLLOVER, 
                       has_items, labelled, more, num, q, signed, size, tick)
 from shortcut_diagnostics import boolean, get, join, set_value
 
+# 0.7.7: protagonista de un evento consultado con Intro (event_names.INSPECTING).
+EVENT_INSPECTING = "GetVariableSystem.HasValue('aac_event_inspect', 'yes')"
+
 # Mismo bloqueo nativo de los retratos (tutorial): alwaystransparent.
 PORTRAITS = "Not(GreaterThan_CFixedPoint(GetPlayer.MakeScope.Var('disable_clicking_portraits').GetValue, '(CFixedPoint)0'))"
 SHORTCUTS = ('_up', '_down', 'zoom_in', 'zoom_out', '_alt_v', '_shift_v')
@@ -1245,12 +1248,15 @@ class Sheet:
         """
         others = [s.raw for s in campaign_sheets.SHEETS if s.focus != self.focus_value and s.layer != 'pause']
         waiting = any_of([NATIVE_BLOCKER, *others]) if self.yields else any_of(others)
-        focus = f"Select_CString({waiting}, 'native', 'campaign')"
+        # 0.7.7: con un evento esperando debajo (protagonista consultado) se pasa por «native», que no se
+        # anuncia, y el evento recupera el foco en su fila.
+        focus = f"Select_CString(Or({waiting}, {EVENT_INSPECTING}), 'native', 'campaign')"
         # 0.3.9: tapada (su ventana sigue abierta y el foco espera en «native»), conserva la identidad.
         kept = f"Select_CString(And({self.raw}, {waiting}), {self.g('char')}, '')" if self.raw else "''"
         return [('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), ('aac_revision', "'r'"),
                 ('aac_campaign_focus', focus), ('aac_window', "'campaign'"), ('aac_stack', "'campaign'"),
-                ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), (self.v('char'), kept)]
+                ('aac_event_cursor', "'campaign'"), ('aac_event_sig', "''"), (self.v('char'), kept),
+                ('aac_event_inspect', "''")]
 
     @property
     def raw(self) -> str | None:
@@ -1488,6 +1494,9 @@ class Sheet:
         # no se anuncia «Campaña» entre las dos (run ad098774).
         closed = f'Not({opened})'
         source = FREE_FOCUS
+        if self.focus_value == 'character':
+            # 0.7.7: Intro sobre un protagonista de un evento abre F1, que toma el foco del evento.
+            source = f"Or({source}, And(GetVariableSystem.HasValue('aac_campaign_focus', 'event'), {EVENT_INSPECTING}))"
         for peer, peer_opened in self.peers:
             closed = f'And({closed}, Not({peer_opened}))'
             source = f"Or({source}, And(GetVariableSystem.HasValue('aac_campaign_focus', '{peer}'), Not({peer_opened})))"
