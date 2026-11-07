@@ -310,7 +310,7 @@ class RegistryTests(unittest.TestCase):
                      'intrigue', 'decisions', 'factions', 'situations', 'epidemics', 'wars', 'outliner']
         dialogs = ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'transfer_vassal', 'vassal_contract', 'interaction', 'marriage',
                    'interaction_menu', 'memories', 'kill_list', 'title_election', 'claimants', 'title', 'diarchy', 'culture', 'diverge_culture', 'rite_creation', 'personal_beliefs', 'faith', 'domicile', 'legacy', 'house_aspiration', 'house_relation_history', 'house_members', 'house', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
-                   'war_choice', 'war_overview', 'lesson']
+                   'war_choice', 'war_overview', 'battle_summary', 'lesson']
         self.assertEqual([s.focus for s in campaign_sheets.layer('maintab')], main_tabs)
         self.assertEqual([s.focus for s in campaign_sheets.layer('dialog')], dialogs)
         peers = campaign_sheets.peers(campaign_sheets.spec('character'))
@@ -337,7 +337,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.side == 'any' and s.layer not in ('panel', 'pause')],
                          ['game_dialog', 'proposal', 'marriage_proposal', 'call_ally_proposal', 'transfer_vassal', 'vassal_contract', 'interaction', 'marriage',
                           'interaction_menu', 'memories', 'kill_list', 'title_election', 'claimants', 'title', 'diarchy', 'culture', 'diverge_culture', 'rite_creation', 'personal_beliefs', 'faith', 'domicile', 'legacy', 'house_aspiration', 'house_relation_history', 'house_members', 'house', 'messages', 'lifestyle', 'education_focus', 'neighbors', 'declare_war',
-                          'war_choice', 'war_overview', 'lesson', 'decision_detail', 'royal_court', 'council_choice', 'court_appoint', 'county_building', 'holding_type', 'county', 'hired_troop', 'levy', 'maa_type', 'army_automation', 'knights', 'regiment', 'situation', 'epidemics', 'wars', 'outliner'])
+                          'war_choice', 'war_overview', 'battle_summary', 'lesson', 'decision_detail', 'royal_court', 'council_choice', 'court_appoint', 'county_building', 'holding_type', 'county', 'hired_troop', 'levy', 'maa_type', 'army_automation', 'knights', 'regiment', 'situation', 'epidemics', 'wars', 'outliner'])
         from gui_expr import any_of
         self.assertIn(f"And(IsRightSubwindowOpen, Not({any_of(unclassified)}))", campaign_sheets.NATIVE_BLOCKER)
         self.assertIn('native', FREE_FOCUS)

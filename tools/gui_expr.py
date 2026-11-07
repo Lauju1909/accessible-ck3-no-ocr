@@ -87,6 +87,17 @@ def whole(value: str) -> str:
                  f"IntToString(Divide_int32(Add_int32(Abs_int32({t}), '(int32)5'), '(int32)10'))"])
 
 
+def truncated(value: str) -> str:
+    """Entero truncado hacia cero, como el formato nativo |0 de las cifras de la batalla (0.7.13).
+
+    El juego mostraba 151 para un valor de 151,5 y 5 para 5,5 (muertes y bajas del resumen de batalla); `whole` daba 152 y 6.
+    Se pasa por milésimas, que son exactas: el redondeo de FixedPointToInt no puede alterar el resultado.
+    """
+    thousandths = f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)1000'))"
+    return join([f"Select_CString(LessThan_int32({thousandths}, '(int32)-999'), '-', '')",
+                 f"IntToString(Divide_int32(Abs_int32({thousandths}), '(int32)1000'))"])
+
+
 def balance(value: str) -> str:
     """Balance mensual con signo y un decimal, como el formato nativo |=1 («+9,7»)."""
     t = tenths(value)

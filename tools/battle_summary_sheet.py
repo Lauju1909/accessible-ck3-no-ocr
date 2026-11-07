@@ -31,14 +31,12 @@ from pathlib import Path
 import campaign_sheets
 import interaction_parts as parts
 import main_tab_sheet
-from gui_expr import chain, num, signed, whole
+from gui_expr import chain, num, signed, truncated, whole as rounded
 from sheet_engine import Act, Category, Rows, Scalar, Sheet, Variant
 from shortcut_diagnostics import join
 
-# Fuera del registro (campaign_sheets.BATTLE_SUMMARY): un registro propio con la hoja tras Ver guerra da su apertura y sus pares.
-_ORDER = list(campaign_sheets.SHEETS)
-_ORDER.insert(_ORDER.index(campaign_sheets.spec('war_overview')) + 1, campaign_sheets.BATTLE_SUMMARY)
-REGISTRY = campaign_sheets.Registry(tuple(_ORDER))
+# 0.7.13: otra vez en el registro de campaña (experimento de memoria); antes tenía un registro propio.
+REGISTRY = campaign_sheets.REGISTRY
 SPEC = REGISTRY.spec('battle_summary')
 OPTIONS = dict(prefix=SPEC.prefix, focus=SPEC.focus, window=SPEC.window, protocol=SPEC.protocol, outbox=SPEC.outbox,
                opened=REGISTRY.opened(SPEC), peers=REGISTRY.peers(SPEC), yields=SPEC.yields, pause=False, submenu=SPEC.submenu)
@@ -48,6 +46,7 @@ NOTICES = ('', 'open', 'category', 'native', 'nativekey')
 W = 'BattleSummaryWindow'
 RESULT = f'{W}.GetCombatResultData'
 name = parts.name
+whole = truncated   # |0 del juego: trunca (151,5 se ve 151). La puntuación bélica (|%0+=) sigue con `rounded`.
 optional = parts.optional
 
 
@@ -101,7 +100,7 @@ def reward(key: str, shown: str, value: str, concept: str, leader_concept: str |
 WAR_SCORE = f'{W}.GetWarScore'
 HUNDRED = f"Multiply_CFixedPoint({WAR_SCORE}, '(CFixedPoint)100')"
 # |%0+=: porcentaje redondeado con signo («+26%»).
-WAR_SCORE_TEXT = join([f"Select_CString(GreaterThan_CFixedPoint({WAR_SCORE}, '(CFixedPoint)0'), '+', '')", whole(HUNDRED), text('% '),
+WAR_SCORE_TEXT = join([f"Select_CString(GreaterThan_CFixedPoint({WAR_SCORE}, '(CFixedPoint)0'), '+', '')", rounded(HUNDRED), text('% '),
                        loc('game_concept_war_score')])
 CONTRIBUTION = f'{RESULT}.GetWarContribution(GetPlayer)'
 # END_OF_COMBAT_CONTRIBUTION_TOOLTIP lee BattleSummaryWindow en la cadena: se monta igual.
@@ -265,14 +264,31 @@ def knight_view(key: str, label: str, on: str) -> Scalar:
                              said=join([loc(label), text(', seleccionado')])))
 
 
-def fate(character: str) -> str:
+def fate(character: str, killed: str | None = None) -> str:
+    """Herido y caído; la ventana consulta lo caído con RegimentCombatStats.GetKnight, no con Character.Self (0.7.13)."""
+    killed = killed or character
     return join([optional(f'{W}.IsKnightWounded({character})', join([text(', '), loc('BATTLE_SUMMARY_KNIGHTS_WOUNDED_TT')])),
-                 optional(f'{W}.IsKnightKilled({character})', join([text(', '), loc('BATTLE_SUMMARY_KNIGHTS_KILLED_TT')]))])
+                 optional(f'{W}.IsKnightKilled({killed})', join([text(', '), loc('BATTLE_SUMMARY_KNIGHTS_KILLED_TT')]))])
 
 
-# Fila de caballero (widget_knight_left/right, datacontext RegimentCombatStats.GetKnight): nombre, muertes, destreza.
-KNIGHT_ROW = join([name('Character'), text(', '), loc('BATTLE_SUMMARY_KILLS'), text(': '), whole(f'{R}.GetTotalKills'), text(', '),
-                   loc('game_concept_prowess'), text(': '), num('Character.GetProwess'), fate('Character.Self')])
+# Fila de caballero (widget_knight_left/right, datacontext RegimentCombatStats.GetKnight): nombre, muertes, destreza y lo que
+# muestra el retrato (opinión hacia ti, calavera si ha muerto). La ventana pone Character.GetNameNoTooltip (nombre corto: sin
+# patronímico), no el nombre completo de la interfaz (0.7.13).
+KNIGHT_NAME = 'Character.GetNameNoTooltip'
+
+
+def portrait_status(character: str) -> str:
+    """Opinión hacia el jugador (el número del retrato) y «muerto» si el retrato lleva la calavera y la batalla no lo da por caído."""
+    killed = f'{W}.IsKnightKilled({R}.GetKnight)'
+    dead = f"Select_CString({character}.IsFemale, ', muerta', ', muerto')"
+    return join([optional(f'Not({character}.IsLocalPlayer)',
+                          join([text(', opinión '), signed(f'{character}.GetOpinionOf(GetPlayer)')])),
+                 optional(f'And(Not({character}.IsAlive), Not({killed}))', dead)])
+
+
+KNIGHT_ROW = join([KNIGHT_NAME, text(', '), loc('BATTLE_SUMMARY_KILLS'), text(': '), whole(f'{R}.GetTotalKills'), text(', '),
+                   loc('game_concept_prowess'), text(': '), num('Character.GetProwess'), portrait_status('Character'),
+                   fate('Character.Self', f'{R}.GetKnight')])
 KNIGHT_TIP = join([loc('BATTLE_SUMMARY_KILLS_TOTAL_TT'), text('. '), loc('game_concept_prowess')])
 LEFT_KNIGHTS = f'{W}.GetLeftKnightsStats'
 RIGHT_KNIGHTS = f'{W}.GetRightKnightsStats'
@@ -292,7 +308,7 @@ RIGHT_EVENT = f'BattleEvent.GetRightCharacter({ATTACKER})'
 
 
 def fighter(character: str, wound: str) -> str:
-    return join([name(character), text(', '), loc('BATTLE_SUMMARY_KILLS'), text(': '), whole(f'{W}.GetKnightKills({character})'),
+    return join([f'{character}.GetNameNoTooltip', text(', '), loc('BATTLE_SUMMARY_KILLS'), text(': '), whole(f'{W}.GetKnightKills({character})'),
                  text(', '), loc('game_concept_prowess'), text(': '), num(f'{character}.GetProwess'),
                  optional(wound, join([text(', '), loc('BATTLE_SUMMARY_KNIGHTS_WOUNDED_TT')])),
                  optional(f'{W}.IsKnightKilled({character})', join([text(', '), loc('BATTLE_SUMMARY_KNIGHTS_KILLED_TT')]))])

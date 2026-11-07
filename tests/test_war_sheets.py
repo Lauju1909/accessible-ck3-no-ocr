@@ -648,7 +648,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.gui_mode],
                          ['transfer_vassal', 'vassal_contract', 'title_election', 'diverge_culture', 'rite_creation',
                           'personal_beliefs', 'domicile', 'lifestyle', 'education_focus', 'declare_war', 'war_choice',
-                          'war_overview', 'royal_court', 'epidemics'])
+                          'war_overview', 'battle_summary', 'royal_court', 'epidemics'])
 
     def test_windows_are_already_event_outputs(self):
         """Las dos ventanas ya las adapta la capa de eventos: no cambia el inventario del instalador."""

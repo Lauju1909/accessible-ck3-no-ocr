@@ -384,6 +384,11 @@ SHEETS = (
     SheetSpec('war_overview', 'war_overview_sheet', 'aac_wo_', 'AACWO1', 'aac_war_overview_outbox',
               "GetVariableSystem.HasValue('aac_wo_open', 'yes')", 'dialog', 'war_overview_sheet', 'war_overview_sheet',
               'native-war-overview-window/', yields=True, side='any', gui_mode=True, classes=CLASSES),
+    # 0.7.13 (docs/memoria-resumen-batalla-0.7.13.md): resumen de batalla otra vez en el registro. Desde 0.7.11 estaba fuera
+    # porque el arranque se quedaba sin memoria; medido tras 0.7.12 aporta unos 0,4 GB al pico de arranque.
+    SheetSpec('battle_summary', 'battle_summary_sheet', 'aac_bs_', 'AACBS1', 'aac_battle_summary_outbox',
+              "GetVariableSystem.HasValue('aac_bs_open', 'yes')", 'dialog', 'battle_summary_sheet', 'battle_summary_sheet',
+              'native-battle-summary-window/', yields=True, side='any', gui_mode=True, classes=ALL_CLASSES),
     # 0.6.9: lecciones del tutorial y consejos reactivos (tutorial_window). Ventana no modal que sigue abierta mientras se
     # juega: la hoja solo se abre con Ctrl+Mayús+T (aac_lc_open) y las demás funcionan con la lección a la vista. Se ve con
     # Tutorial.ShouldBeVisible y no activa ninguna clase de ventana central (el run 6b4e6e37 no cedió ante ella).
@@ -520,12 +525,6 @@ SHEETS = (
               'native-pause-settings/', side='any', submenu='settings'),
 )
 REGISTRY = Registry(SHEETS)
-# 0.7.11: resumen de batalla (battle_summary_sheet), FUERA DEL REGISTRO. Registrada, CK3 se quedaba sin memoria al arrancar
-# (31,5 GB; solo la ventana adaptada subía el pico de 15,9 a 26,2 GB; docs/resumen-batalla-0.7.11.md). El módulo usa su propio
-# registro con la hoja tras Ver guerra (battle_summary_sheet.REGISTRY); para activarla, volver a ponerla en SHEETS tras Ver guerra.
-BATTLE_SUMMARY = SheetSpec('battle_summary', 'battle_summary_sheet', 'aac_bs_', 'AACBS1', 'aac_battle_summary_outbox',
-              "GetVariableSystem.HasValue('aac_bs_open', 'yes')", 'dialog', 'battle_summary_sheet', 'battle_summary_sheet',
-              'native-battle-summary-window/', yields=True, side='any', gui_mode=True, classes=ALL_CLASSES)
 # 0.4.4: modo de acantonar de la sonda (station_probe). No se sabe si saca la interfaz del modo
 # normal; si lo hiciera, meta_info (emisor único) se ocultaría y la sonda no publicaría nada.
 STATION_PROBE_FLAG = 'aac_sp_mode'

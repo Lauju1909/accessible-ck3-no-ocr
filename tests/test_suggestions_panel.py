@@ -631,7 +631,6 @@ class SuggestionsTests(unittest.TestCase):
         self.hud_pulse()
         self.assertEqual(self.e.values['aac_sg_top'], 'yes')
 
-    @unittest.skip('0.7.11: el resumen de batalla está fuera del registro (memoria de arranque); volver a activar con la hoja')
     def test_battle_summary_opened_from_diplomacy_takes_the_focus_from_the_panel(self):
         """0.7.11 (sesión 20bae2bb): Intro sobre «¡Victoria!» abrió el resumen y las flechas siguieron leyendo el panel."""
         import battle_summary_sheet as bs

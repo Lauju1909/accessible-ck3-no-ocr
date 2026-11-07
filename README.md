@@ -1,3 +1,7 @@
+## 0.7.13: resumen de batalla activado
+
+El resumen de batalla vuelve al mod. Intro sobre una batalla en la categoría Diplomacia del panel Tab abre el resumen y se lee en el orden de la ventana, con Detalles, Soldados y Campeones. Se corrigieron las cifras (el juego redondea hacia abajo), el nombre corto de los campeones, su opinión y si han muerto. La hoja casi no usa memoria: el pico de unos 27 GB al arrancar CK3 con el mod existe con o sin ella y sigue sin explicarse (CK3 sin mod llega a 10,5 GB). El mod ocupa 129 MB, 16 MB menos que en 0.7.11.
+
 ## 0.7.12: CK3 ocupa unos 4 GB menos de memoria
 
 El mod hacía que CK3 ocupara 13,2 GB de memoria en partida, frente a 7,8 GB sin él. Casi toda la diferencia venía del navegador geográfico de Nueva partida (G en «Elegir otro personaje»): sus datos estaban escritos como cerca de 147.000 instrucciones de interfaz que el juego conservaba durante toda la sesión, también en campaña. Ahora esos datos están en archivos de texto del juego y un solo cargador los lee al abrir cada lista. Con la misma partida, CK3 ocupa ahora 9,1 GB. Lo has probado en 867: regiones, posiciones, Retroceso, Germania y Alt+V funcionan igual que antes. También el Reino de Inglaterra y uno de sus ducados. Detalle en [docs/memoria-vestibulo-0.7.12.md](docs/memoria-vestibulo-0.7.12.md).

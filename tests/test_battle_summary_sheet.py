@@ -53,9 +53,14 @@ class BattleSummaryTests(unittest.TestCase):
         self.opened = []
         self.shown = None                       # None, 'soldiers' o 'knights'
         test = self
-        self.me = person('Ívar', 1, IsLocalPlayer=True, IsRuler=True, GetProwess=12, Custom=lambda key: 'caballeros')
-        self.enemy = person('Áed', 2, IsRuler=True, GetProwess=8, Custom=lambda key: 'campeones')
-        self.knight = person('Ulf', 3, GetProwess=15)
+        self.me = person('Ívar', 1, IsLocalPlayer=True, IsRuler=True, GetProwess=12, Custom=lambda key: 'caballeros',
+                         GetNameNoTooltip='Ívar', IsAlive=True, IsFemale=False)
+        self.enemy = person('Áed', 2, IsRuler=True, GetProwess=8, Custom=lambda key: 'campeones',
+                            GetNameNoTooltip='Áed', IsAlive=True, IsFemale=False)
+        # La ventana pone Character.GetNameNoTooltip (nombre corto), no el nombre completo de la interfaz.
+        self.knight = person('Ulf Ragnarsson de Dublín', 3, GetProwess=15, GetNameNoTooltip='Ulf', IsAlive=True, IsFemale=False)
+        self.fallen = person('Domuel mac Fergus', 4, GetProwess=13, GetNameNoTooltip='Domuel', IsAlive=False, IsFemale=False,
+                             GetOpinionOf=lambda other: -3)
 
         def side(commander, initial, lost):
             return Obj(GetCommander=commander, GetInitialNumberOfSoldiers=initial, GetNumberOfLostSoldiers=lost,
@@ -63,7 +68,8 @@ class BattleSummaryTests(unittest.TestCase):
         result = Obj(PlayerGotGold=False, PlayerGotPrestige=True, GetPlayerPrestigeGain=35, PlayerGotPiety=False,
                      PlayerIsWinnerWarLeader=True, GotWarContribution=lambda who: True, GetWarContribution=lambda who: 40,
                      GetPlayerGoldGain=0, GetPlayerPietyGain=0)
-        knight_stats = Obj(GetKnight=self.knight, GetTotalKills=24)
+        knight_stats = Obj(GetKnight=self.knight, GetTotalKills=24.5)
+        fallen_stats = Obj(GetKnight=self.fallen, GetTotalKills=15)
         self.window = Live(
             GetWonLostLabel='Victoria', IsMinorBattle=False, IsBigLosses=False,
             GetLocation=Obj(GetNameNoTooltip='Ailech', GetTerrain=Obj(GetNameNoTooltip='Colina', GetEffects='Ventaja del defensor: +5',
@@ -77,9 +83,9 @@ class BattleSummaryTests(unittest.TestCase):
             GetLeftTotalTooltip='Tamaño inicial del ejército: 5135', GetRightTotalTooltip='Tamaño inicial del ejército: 1500',
             IsAutoExpand=False, IsSortDescending=True, IsPlayerAttacker=True,
             GetLeftSoldiersStats=[regiment('levy', 4915, 5135, 700, 220), regiment('maa', 100, 100, 80, 0, 'Huscarles')],
-            GetRightSoldiersStats=[regiment('levy', 600, 1500, 220, 900)],
-            GetLeftKnightsStats=[knight_stats], GetRightKnightsStats=[], GetBattleEvents=[],
-            GetKnightKills=lambda who: 24, GetEventSequenceSizeText=lambda who: '',
+            GetRightSoldiersStats=[regiment('levy', 600, 1500, 220.5, 900)],
+            GetLeftKnightsStats=[knight_stats], GetRightKnightsStats=[fallen_stats], GetBattleEvents=[],
+            GetKnightKills=lambda who: 24.5, GetEventSequenceSizeText=lambda who: '',
             live={'IsSoldiersShown': lambda: test.shown == 'soldiers', 'IsKnightsShown': lambda: test.shown == 'knights',
                   'OnShowSoldiers': lambda: (log.append('soldiers'), setattr(test, 'shown', 'soldiers'))[0],
                   'OnShowKnights': lambda: (log.append('knights'), setattr(test, 'shown', 'knights'))[0],
@@ -182,17 +188,19 @@ class BattleSummaryTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), 'Eventos.')
         self.assertEqual(h.speak('_down'), 'Cambiar ordenación: descendente.')
         self.assertEqual(h.speak('_down'), 'Tus caballeros (1).')
-        self.assertEqual(h.speak('_down'), 'Ulf, Muertes: 24, Destreza: 15.')
+        # 0.7.13: el |0 del juego trunca (24,5 se ve 24), el nombre es el corto y se añade la opinión del retrato.
+        self.assertEqual(h.speak('_down'), 'Ulf, Muertes: 24, Destreza: 15, opinión +5.')
         h.press('confirm')
         self.assertEqual(self.opened, [3])
-        self.assertEqual(h.speak('_down'), '(0) campeones enemigos.')
+        self.assertEqual(h.speak('_down'), '(1) campeones enemigos.')
+        # Calavera del retrato: muerto aunque la batalla no lo dé por caído; opinión negativa con su signo.
+        self.assertEqual(h.speak('_down'), 'Domuel, Muertes: 15, Destreza: 13, opinión -3, muerto.')
 
     def test_registry_generation_and_event_layer(self):
         spec = bs.SPEC
         self.assertEqual((spec.prefix, spec.protocol, spec.layer, spec.gui_mode), ('aac_bs_', 'AACBS1', 'dialog', True))
-        # 0.7.11: fuera del registro hasta resolver la memoria de arranque; el mod generado no la lleva.
-        self.assertIs(spec, campaign_sheets.BATTLE_SUMMARY)
-        self.assertNotIn(spec, campaign_sheets.SHEETS)
+        # 0.7.13: otra vez en el registro (experimento de memoria): el mod generado la lleva.
+        self.assertIn(spec, campaign_sheets.SHEETS)
         hud, windows = bs.build(GAME, (GUI / 'hud.gui').read_text(encoding='utf-8-sig'), SESSION, BINDINGS)
         window = parse(windows['gui/window_battle_summary.gui'])
         names = {b.get('name') for b in window.descendants()}
