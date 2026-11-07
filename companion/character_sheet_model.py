@@ -11,9 +11,9 @@ from collection_model import _clean_description
 from event_model import EVENT_ICONS
 
 NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert',
-           'nativekey')
+           'newdiplo', 'nativekey')
 # Avisos de Campaña del panel de Pistas: no mueven el foco ni la pila de ventanas.
-CAMPAIGN_NOTICES = ('newtip', 'newalert')
+CAMPAIGN_NOTICES = ('newtip', 'newalert', 'newdiplo')
 KINDS = ('scalar', 'row', 'empty')
 PERSON_CATEGORIES = ('persons', 'court', 'subjects', 'subordinates')
 SECTIONS = ('AAC_CATEGORY', 'AAC_TAB', 'AAC_TEXT')
@@ -97,6 +97,10 @@ MARK_STOP = re.compile(r'([!?:])[.](?![.])')
 def tidy_stops(text: str) -> str:
     """Quita el punto que sobra tras otro punto, una exclamación, una interrogación o dos puntos."""
     return MARK_STOP.sub(r'\1', DOUBLE_STOP.sub('.', text))
+
+
+# Un tooltip que acaba en salto seguido de «. Quedan 5 días» no deja «. .».
+LINES = re.compile(r'[ \t]*(?:\r?\n[ \t]*)+(?:\.[ \t]*)?')
 
 
 def keys_for_clicks(text: str) -> str:
@@ -189,7 +193,8 @@ class CharacterSheetMessage:
         parts = {'open': [self.category_label], 'category': [self.category_label],
                  'dismiss': ['Descartada'], 'reset': ['Restablecidas']}.get(self.notice, [])
         # Run 143a6d8b: una etiqueta que acaba en punto más «. Nueva» sonaba «de 11.. Nueva».
-        parts.append(tidy_stops(self.text))
+        # 0.7.10: una oferta diplomática trae líneas («Título», «Remitente: …»): se leen como frases.
+        parts.append(tidy_stops(LINES.sub('. ', self.text.strip())))
         return '. '.join(part.rstrip('.') for part in parts if part) + '.'
 
 

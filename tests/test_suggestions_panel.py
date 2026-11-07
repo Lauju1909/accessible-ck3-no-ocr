@@ -17,7 +17,8 @@ from window_navigation import PARENTS
 
 SESSION = 'panel-test'
 CATEGORIES = sp.contract()['categories']
-CONTEXTS = {sp.TOP: 'GuiActionItem', sp.CHILDREN: 'GuiActionImportantActionItem', sp.ALERTS: 'GUIAlertItem'}
+CONTEXTS = {sp.TOP: 'GuiActionItem', sp.CHILDREN: 'GuiActionImportantActionItem', sp.ALERTS: 'GUIAlertItem',
+            sp.DIPLOMACY: 'DiplomaticItem'}
 DATACONTEXTS = {'GuiActionItem.GetFirstVisibleActionItem': 'ImportantActionItem',
                 'GuiActionImportantActionItem.GetImportantAction': 'ImportantActionItem'}
 
@@ -143,6 +144,23 @@ class Alert(Obj):
         self.IsRemoving = True
 
 
+class Offer(Obj):
+    """DiplomaticItem de la barra superior (INTERACTION_REPLY_ITEM y su plazo)."""
+    def __init__(self, log, title, sender, days=45, visible=True):
+        super().__init__(GetTooltip=f'{title}\nRemitente: {sender}\n', GetDaysUntilTimeout=days,
+                         GetTimeoutDesc=f'Será rechazado automáticamente el {days} de diciembre.',
+                         IsVisible=visible, IsRemoving=False)
+        self.__dict__['log'] = log
+
+    @property
+    def OnClick(self):
+        self.log.append(('offer', self.GetTooltip.split('\n')[0]))
+
+    @property
+    def OnRightClick(self):
+        self.log.append(('rejected', self.GetTooltip.split('\n')[0]))
+
+
 class SuggestionsTests(unittest.TestCase):
     def setUp(self):
         self.e = GuiEvaluator()
@@ -160,6 +178,8 @@ class SuggestionsTests(unittest.TestCase):
                                 Simple(self.alliance)])
         self.alerts = Obj(log=log)
         self.alert_items = [Alert(self.alerts, 'Puedes reclamar un título'), Alert(self.alerts, 'Faltan fondos', False)]
+        self.offers = [Offer(log, 'Llamada a las armas', 'Jarl Ivar', days=12), Offer(log, 'Oculta', 'Nadie', visible=False),
+                       Offer(log, 'Propuesta de alianza', 'Gran duque Artgal', days=1)]
         self.my_realm = False
         self.e.environment.update(
             HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False, IsPauseMenuShown=False,
@@ -170,12 +190,13 @@ class SuggestionsTests(unittest.TestCase):
             IsGameViewOpen=lambda view: view == 'my_realm' and self.my_realm,
             IntToString=lambda v: str(number(v)), GetDataModelSize=len,
             GreaterThan_int32=lambda a, b: number(a) > number(b), EqualTo_int32=lambda a, b: number(a) == number(b),
+            LessThan_int32=lambda a, b: number(a) < number(b),
             Add_int32=lambda a, b: number(a) + number(b), Subtract_int32=lambda a, b: number(a) - number(b),
             Localize=lambda key: {'CURRENT_SITUATION_TIPS': 'Pistas',
                                   'CURRENT_SITUATION_SUGGESTIONS_EMPTY': 'Ninguna disponible'}.get(key, key),
-            ActionItemHandler=self.handler, InGameTopbar=Obj(GetAlertItems=self.alert_items))
+            ActionItemHandler=self.handler, InGameTopbar=Obj(GetAlertItems=self.alert_items, GetDiplomaticItems=self.offers))
         self.panel = parse(sp.panel_widgets(SESSION))
-        self.topbar = parse(sp.alert_widgets(SESSION))
+        self.topbar = parse(sp.alert_widgets(SESSION) + '\n' + sp.diplomacy_widgets(SESSION))
         self.hud = parse(sp.hud_widgets())
 
     # --- simulador ---
@@ -362,6 +383,44 @@ class SuggestionsTests(unittest.TestCase):
         self.assertTrue(self.alert_items[1].IsRemoving)
         self.assertEqual(self.speak('zoom_out'), 'Pistas, 2 sin leer. No empleas a un Médico personal. Peligro. Nueva.')
 
+    def test_diplomatic_offers_are_the_third_category(self):
+        """0.7.10 (sesión 2912bec7): sonó una oferta de la barra superior y no se anunció ni estaba en el registro."""
+        self.open_panel()
+        self.publish()
+        for name in ('aac_sg_alert_bridge', 'aac_sg_diplo_bridge'):
+            for block, _ in self.named(name, self.topbar):
+                self.step(block)
+        self.speak('zoom_in')
+        self.assertEqual(self.speak('zoom_in'),
+                         'Diplomacia, 3. Llamada a las armas. Remitente: Jarl Ivar. Quedan 12 días.')
+        # La oculta se salta; con un día, singular.
+        self.assertEqual(self.speak('_down'), 'Propuesta de alianza. Remitente: Gran duque Artgal. Queda 1 día.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
+                         'Propuesta de alianza\nRemitente: Gran duque Artgal\n. Será rechazado automáticamente el 1 de diciembre.')
+        self.assertEqual(self.speak('_up'), 'Llamada a las armas. Remitente: Jarl Ivar. Quedan 12 días.')
+        self.press('confirm')
+        self.assertEqual(self.log, [('offer', 'Llamada a las armas')])
+        self.assertEqual(self.publish().speech, 'Activada.')
+        # Supr no rechaza: el clic secundario nativo no es un simple descarte.
+        buttons = [b for b, c in self.live() if b.kind == 'button'
+                   and any(p.key == 'shortcut' and p.value == '_delete' for p in b.properties) and self.evaluate(b.get('enabled'), **c, IsAltDown=False, IsCtrlDown=False, IsShiftDown=False)]
+        self.assertEqual(buttons, [])
+        self.assertEqual(self.log, [('offer', 'Llamada a las armas')])
+        # Sin plazo cercano no se dice cuánto queda.
+        self.offers[0].GetDaysUntilTimeout = 40
+        self.e.values['aac_generation'] += 'g'
+        self.assertEqual(self.publish().speech, 'Llamada a las armas. Remitente: Jarl Ivar.')
+
+    def test_empty_diplomacy_category(self):
+        self.offers.clear()
+        self.open_panel()
+        self.publish()
+        for name in ('aac_sg_alert_bridge', 'aac_sg_diplo_bridge'):
+            for block, _ in self.named(name, self.topbar):
+                self.step(block)
+        self.speak('zoom_in')
+        self.assertEqual(self.speak('zoom_in'), 'Diplomacia. Ningún aviso diplomático.')
+
     def test_alt_r_marks_all_read_and_is_announced_once(self):
         self.open_panel()
         self.publish()
@@ -420,6 +479,16 @@ class SuggestionsTests(unittest.TestCase):
         self.e.values[sp.NOTIFY] = ''
         self.step(alerts)
         self.assertEqual(self.decode(self.e.values[sp.NOTIFY]).speech, 'Nueva alerta.')
+        self.e.values[sp.NOTIFY] = ''
+        # 0.7.10: una oferta diplomática nueva.
+        offers = self.named('aac_sg_diplo_notifier', self.topbar)[0][0]
+        for _ in range(9):
+            self.step(offers)
+        self.assertEqual(self.e.values[sp.NOTIFY], '')
+        self.offers.append(Offer(self.log, 'Petición de ayuda', 'Cacique Tanhoiarn'))
+        self.step(offers)
+        item = self.decode(self.e.values[sp.NOTIFY])
+        self.assertEqual((item.notice, item.speech), ('newdiplo', 'Nuevo aviso diplomático.'))
         self.e.values[sp.NOTIFY] = ''
         # Fuera de Campaña espera y se anuncia tras volver (un pulso de calma).
         self.e.values['aac_campaign_focus'] = 'character'
@@ -590,6 +659,9 @@ class SuggestionsTests(unittest.TestCase):
         self.assertIn('aac_suggestions', {b.get('name') for b in panel.descendants()})
         topbar = next(b for b in tree.children if b.get('name') == 'ingame_topbar')
         self.assertIn('aac_sg_alerts', {b.get('name') for b in topbar.descendants()})
+        self.assertIn('aac_sg_diplomacy', {b.get('name') for b in topbar.descendants()})
+        with self.assertRaises(ValueError):
+            sp.verify_templates(templates.replace('[DiplomaticItem.OnClick]', '[NOP]'))
         self.assertEqual(adapted.count("enabled = \"[Not(GetVariableSystem.HasValue('aac_campaign_focus', 'suggestions'))]\""), 2)
         meta = next(b for b in tree.children if b.get('name') == 'meta_info')
         self.assertIn('aac_sg_order', {b.get('name') for b in meta.descendants()})

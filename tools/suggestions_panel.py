@@ -20,7 +20,8 @@ hijo conoce a su grupo; aac_sg_gnext es el elemento que sigue al grupo.
 Decisiones del jugador: las pistas solo se marcan leídas con Alt+R (nativo);
 Supr descarta, Mayús+Supr restablece; los tooltips dicen Intro/Supr en lugar
 de clic (compañera); alertas como segunda categoría; «Nueva pista» y «Nueva
-alerta» en Campaña.
+alerta» en Campaña. 0.7.10: las ofertas diplomáticas de la barra superior son la
+tercera categoría (Diplomacia), sin Supr, con «Nuevo aviso diplomático» en Campaña.
 """
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ SPEC = campaign_sheets.spec('suggestions')
 PROTOCOL = SPEC.protocol
 OUTBOX = SPEC.outbox
 NOTIFY = dict(SPEC.extra_outboxes)['notify']
-NOTICES = ('', 'open', 'category', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert')
+NOTICES = ('', 'open', 'category', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert', 'newdiplo')
 TOP = 'ActionItemHandler.GetGuiActionItems'
 CHILDREN = 'GuiActionItem.GetImportantActionItems'
 ALERTS = 'InGameTopbar.GetAlertItems'
@@ -79,6 +80,20 @@ TIPS_LABEL = join(["Localize('CURRENT_SITUATION_TIPS')",
 ALERT_COUNT = 'aac_sg_alert_count'
 ALERTS_ANY = "GetVariableSystem.HasValue('aac_sg_alerts_any', 'yes')"
 ALERTS_LABEL = f"Concatenate('Alertas', Select_CString({ALERTS_ANY}, Concatenate(', ', {get(ALERT_COUNT)}), ''))"
+# 0.7.10: ofertas diplomáticas de la barra superior (InGameTopbar.GetDiplomaticItems): respuesta pendiente a una
+# interacción, compromiso que ya puede casarse, fin de guerra y resultado de batalla. Suenan al añadirse
+# (sfx_ui_notifications_topbar_diplomacy) y no son mensajes: no salen en el Registro de mensajes.
+DIPLOMACY = 'InGameTopbar.GetDiplomaticItems'
+DIPLO_COUNT = 'aac_sg_diplo_count'
+DIPLO_ANY = "GetVariableSystem.HasValue('aac_sg_diplo_any', 'yes')"
+DIPLO_LABEL = f"Concatenate('Diplomacia', Select_CString({DIPLO_ANY}, Concatenate(', ', {get(DIPLO_COUNT)}), ''))"
+DAYS = 'DiplomaticItem.GetDaysUntilTimeout'
+# El juego muestra la cuenta atrás por debajo de 30 días; el detalle (Mayús+V) da la fecha y lo que pasará.
+DIPLO_TEXT = join(['DiplomaticItem.GetTooltip', (
+    f"Select_CString(And(LessThan_int32({DAYS}, '(int32)30'), GreaterThan_int32({DAYS}, '(int32)0')), "
+    f"Select_CString(EqualTo_int32({DAYS}, '(int32)1'), '. Queda 1 día', "
+    f"Concatenate('. Quedan ', Concatenate(IntToString({DAYS}), ' días'))), '')")])
+DIPLO_DETAIL = join(['DiplomaticItem.GetTooltip', "'. '", 'DiplomaticItem.GetTimeoutDesc'])
 
 
 def nav(focused: str) -> str:
@@ -250,9 +265,33 @@ class AlertList(Custom):
         return ''
 
 
+class DiplomacyList(Custom):
+    """Ofertas diplomáticas de la barra superior: sus widgets van en ingame_topbar (diplomacy_widgets)."""
+    key = 'diplo_list'
+
+    def present(self, sheet: Sheet) -> str:
+        return DIPLO_ANY
+
+    def first_entry(self, sheet: Sheet) -> str:
+        return "'diplo/first'"
+
+    def last_entry(self, sheet: Sheet) -> str:
+        return "'diplo/last'"
+
+    def widgets(self, s: Sheet, session: str) -> str:
+        return ''
+
+
 TIPS = Category('tips', TIPS_LABEL, (TipList(),), empty="Localize('CURRENT_SITUATION_SUGGESTIONS_EMPTY')")
 ALERTS_CATEGORY = Category('alerts', ALERTS_LABEL, (AlertList(),), empty="'Ninguna alerta'")
-CATEGORIES = (TIPS, ALERTS_CATEGORY)
+DIPLOMACY_CATEGORY = Category('diplomacy', DIPLO_LABEL, (DiplomacyList(),), empty="'Ningún aviso diplomático'")
+CATEGORIES = (TIPS, ALERTS_CATEGORY, DIPLOMACY_CATEGORY)
+
+
+def by_category(alerts: str, diplomacy: str, tips: str) -> str:
+    """Marca según la categoría actual del panel (alertas, diplomacia o pistas)."""
+    return (f"Select_CString({SHEET.cat_is(ALERTS_CATEGORY)}, {alerts}, "
+            f"Select_CString({SHEET.cat_is(DIPLOMACY_CATEGORY)}, {diplomacy}, {tips}))")
 
 
 class SuggestionsSheet(Sheet):
@@ -288,7 +327,7 @@ class SuggestionsSheet(Sheet):
 
     def extra_keys(self) -> str:
         # Mayús+Supr: botón nativo «Restablecer» (reset_dismissed), sin atajo propio en el juego.
-        first = f"Select_CString({self.cat_is(ALERTS_CATEGORY)}, 'alert/first', 'tip/first')"
+        first = by_category("'alert/first'", "'diplo/first'", "'tip/first'")
         return self.button(f'{self.p}reset', '_shift_delete', f'And({self.live}, {SHIFT_ONLY})',
                            [(self.v('notice'), "'reset'"), (self.v('from'), "''"), (self.v('cursor'), first),
                             (self.v('detail'), "''"), (self.v('sig'), "''"), (self.v('toggled'), "''"),
@@ -314,7 +353,8 @@ VARIABLES = SHEET.variables() + tuple(SHEET.v(n) for n in (
     'native_go', 'native_back', 'native_free', 'session', 'top', 'top_prev', 'was', *(s.tag + '_was' for s in UNDER),
     *(s.tag + '_over' for s in UNDER),
     'tips_base', 'tips_calm', 'tips_go', 'tips_warm', 'alerts_base', 'alerts_calm', 'alerts_go', 'alerts_warm',
-    'alerts_any', 'alert_count')) + ('aac_sg_open', NOTIFY)
+    'alerts_any', 'alert_count', 'diplo_base', 'diplo_calm', 'diplo_go', 'diplo_warm', 'diplo_any',
+    'diplo_count')) + ('aac_sg_open', NOTIFY)
 
 
 def order_widget() -> str:
@@ -458,7 +498,7 @@ def panel_widgets(session: str) -> str:
     rescue = f"GetVariableSystem.HasValue('{SHEET.v('stuck')}', 'wwww')"
     statements = '\n'.join((
         set_value(SHEET.v('from'), f"Select_CString({rescue}, '', {SHEET.g('from')})"),
-        set_value(SHEET.v('cursor'), f"Select_CString({rescue}, Select_CString({SHEET.cat_is(ALERTS_CATEGORY)}, 'alert/last', 'tip/last'), {SHEET.g('cursor')})"),
+        set_value(SHEET.v('cursor'), f"Select_CString({rescue}, {by_category(q('alert/last'), q('diplo/last'), q('tip/last'))}, {SHEET.g('cursor')})"),
         set_value(SHEET.v('watch'), f"Select_CString(Or({rescue}, Not({stuck})), '', {SHEET.g('watch')})"),
         set_value(SHEET.v('stuck'), f"Select_CString(Or({rescue}, Not({stuck})), '', Concatenate({SHEET.g('stuck')}, 'w'))")))
     # Run 2b0c6604: siempre activo, rescató sin motivo al volver de F1. Solo vigila tras Supr o al volver.
@@ -520,6 +560,54 @@ def alert_widgets(session: str) -> str:
     }}'''))
 
 
+def diplomacy_widgets(session: str) -> str:
+    """Hijos de ingame_topbar: puente, aviso «Nuevo aviso diplomático» y la lista navegable de ofertas.
+
+    Intro llama al clic nativo (abre la propuesta, el resumen de guerra o el resultado de batalla). Supr no
+    hace nada: el clic secundario nativo rechaza la propuesta o rompe el compromiso, no solo descarta.
+    """
+    s = SHEET
+    cursor, origin, quiet = s.v('cursor'), s.v('from'), s.quiet()
+    no_origin = f"EqualTo_string({get(origin)}, '')"
+    bridge = f'''widget = {{ name = aac_sg_diplo_bridge size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{ACTIVE}]"
+        {tick('aac_sg_diplo_bridge', set_value(DIPLO_COUNT, f'IntToString({size(DIPLOMACY)})') + chr(10) +
+              set_value('aac_sg_diplo_any', f"Select_CString({has_items(DIPLOMACY)}, 'yes', '')"), '0.1')}
+    }}'''
+    here = join(["'diplo/'", f'IntToString({INDEX})'])
+    following = join(["'diplo/'", plus(), q('/f')])
+    previous = join(["'diplo/'", minus(), q('/b')])
+    # Ocultas o saliendo de la barra (IsRemoving, animación de salida): se saltan como las alertas.
+    visible = 'And(DiplomaticItem.IsVisible, Not(DiplomaticItem.IsRemoving))'
+    focused = f'And({s.live}, {s.cursor_is(here)})'
+    item = (
+        s.button(f'{s.p}diplo_up', '_up', nav(focused),
+                 [(origin, here), (cursor, f'Select_CString({first_row()}, {previous}, {here})'), *quiet]) +
+        s.button(f'{s.p}diplo_down', '_down', nav(focused),
+                 [(origin, here), (cursor, f'Select_CString({more(DIPLOMACY)}, {following}, {here})'), *quiet]) +
+        resolver(s, f'{s.p}diplo_forward', join([here, q('/f')]), [
+            (cursor, f"Select_CString({visible}, {here}, Select_CString({more(DIPLOMACY)}, {following}, "
+                     f"Select_CString({no_origin}, {join([here, q('/b')])}, {get(origin)})))")]) +
+        resolver(s, f'{s.p}diplo_back', join([here, q('/b')]), [
+            (cursor, f"Select_CString({visible}, {here}, Select_CString({first_row()}, {previous}, "
+                     f"Select_CString({no_origin}, 'empty:diplomacy', {get(origin)})))")]) +
+        s.action_button(f'{s.p}diplo_open', focused, 'DiplomaticItem.OnClick', activation(s)) +
+        s.publisher(session, f'{s.p}diplo_publish', focused, 'scalar', DIPLO_TEXT, DIPLO_DETAIL))
+    roots = (
+        resolver(s, f'{s.p}diplo_first', "'diplo/first'", [
+            (origin, "''"), (cursor, f"Select_CString({has_items(DIPLOMACY)}, 'diplo/0/f', 'empty:diplomacy')")]) +
+        resolver(s, f'{s.p}diplo_last', "'diplo/last'", [
+            (origin, "''"), (cursor, f"Select_CString({has_items(DIPLOMACY)}, {join([q('diplo/'), minus(size(DIPLOMACY)), q('/b')])}, 'empty:diplomacy')")]))
+    return '\n'.join((bridge, notifier(session, 'diplo', size(DIPLOMACY), 'newdiplo', 'diplomacy', 'Nuevo aviso diplomático'),
+                      roots, f'''widget = {{ name = {s.p}diplomacy size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[And({s.live}, {s.cat_is(DIPLOMACY_CATEGORY)})]"
+        datamodel = "[{DIPLOMACY}]"
+        item = {{ widget = {{ name = {s.p}diplo size = {{ 1 1 }} alwaystransparent = yes
+            {item}
+        }} }}
+    }}'''))
+
+
 def hud_widgets() -> str:
     return SHEET.hud_widgets()
 
@@ -547,7 +635,7 @@ def adapt_hud(source: str, session: str) -> str:
     ceded = [(p.start, p.start, f'enabled = "[Not({FOCUS})]"\n\t\t\t\t')
              for b in faith for p in b.properties if p.key == 'shortcut']
     return apply_edits(source, ceded + [
-        (roots['ingame_topbar'].closing, roots['ingame_topbar'].closing, '\n' + alert_widgets(session)),
+        (roots['ingame_topbar'].closing, roots['ingame_topbar'].closing, '\n' + alert_widgets(session) + '\n' + diplomacy_widgets(session)),
         (panels[0].closing, panels[0].closing, '\n' + panel_widgets(session)),
         (roots['meta_info'].closing, roots['meta_info'].closing, '\n' + hud_widgets())])
 
@@ -568,7 +656,10 @@ def verify_templates(source: str) -> None:
                    'onclick = "[ImportantActionItem.OnClick]"', 'onrightclick = "[ImportantActionItem.Dismiss]"',
                    'onclick = "[GuiActionItem.OnClick]"', 'onrightclick = "[GuiActionItem.Dismiss]"',
                    f'datamodel = "[{ALERTS}]"', 'onclick = "[GUIAlertItem.OnClick]"',
-                   'onrightclick = "[GUIAlertItem.OnRightClick]"', 'trigger_when = "[GUIAlertItem.IsRemoving]"'):
+                   'onrightclick = "[GUIAlertItem.OnRightClick]"', 'trigger_when = "[GUIAlertItem.IsRemoving]"',
+                   f'datamodel = "[{DIPLOMACY}]"', 'visible = "[DiplomaticItem.IsVisible]"',
+                   'onclick = "[DiplomaticItem.OnClick]"', 'trigger_when = "[DiplomaticItem.IsRemoving]"',
+                   'tooltip = "DIPLOMATIC_ITEM_TOOLTIP"'):
         if marker not in source:
             raise ValueError(f'Panel de Pistas nativo no reconocido: {marker}')
     for shortcut in SHORTCUTS:
@@ -581,7 +672,7 @@ def contract() -> dict[str, object]:
                 categories={c.key: 'fixed' for c in CATEGORIES}, notices=list(NOTICES), opened='ActionItemHandler.IsListVisible',
                 shortcuts={'toggle': 'Tab (nativo)', 'items': 'Arriba/Abajo', 'categories': 'Re Pág/Av Pág',
                            'activate': 'Intro (acción nativa; en un grupo, desplegar o plegar)',
-                           'dismiss': 'Supr', 'reset': 'Mayús+Supr', 'read_all': 'Alt+R (nativo)',
+                           'dismiss': 'Supr (no en Diplomacia)', 'reset': 'Mayús+Supr', 'read_all': 'Alt+R (nativo)',
                            'repeat': 'Alt+V', 'detail': 'Shift+V', 'close': 'Escape o Tab (nativo)'},
-                campaign_notices=['newtip', 'newalert'], marks_read_on_focus=False,
+                campaign_notices=['newtip', 'newalert', 'newdiplo'], marks_read_on_focus=False,
                 script_effects=False, human_validation=False)
