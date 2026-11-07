@@ -15,6 +15,7 @@ from control_model import parse_control
 from geography_inventory import (TECHNICAL_WORLD_REGIONS, Region, Title, build_geography,
                                  exclusion_reason, load_geography)
 from geography_gui import build
+from geography_table import entries
 from gui_source import parse
 from keyboard_trace import KeyEdges
 from lobby_accessibility import adapt_bookmarks, adapt_lobby, adapt_types, observers
@@ -223,7 +224,9 @@ class GeographyGuiTests(unittest.TestCase):
             GetTitleByKey=lambda key: SimpleNamespace(IsValid=True, HasHolder=True, GetNameNoTooltip=key),
             GetAllGeographicalRegions=list(self.geo.regions), GetDataModelSize=len,
             EqualTo_int32=lambda a, b: a == int(b.removeprefix('(int32)')),
-            PdxGuiWidget=SimpleNamespace(AccessParent=SimpleNamespace(TriggerAnimation=self.animations.append)), NOP=None)
+            PdxGuiWidget=SimpleNamespace(AccessParent=SimpleNamespace(TriggerAnimation=self.animations.append)), NOP=None,
+            # 0.7.12: filas en localización; una clave inexistente falla.
+            Localize=entries(self.geo, set()).__getitem__)
         self.e.values.update(aac_lobby_session=SESSION, aac_lobby_active='yes', aac_geo_open='yes',
             aac_window='geography', aac_generation='gg', aac_revision='r', aac_geo_menu='root')
         self.load()

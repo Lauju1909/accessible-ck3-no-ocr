@@ -416,6 +416,12 @@ def write_data(game: Path, output: Path) -> ProvinceMap:
     extra = [murmur3(k) for k in (*neighbors.TEXTS, *station.TEXTS)]
     if len(set(extra)) != len(extra) or set(extra) & used:
         raise ValueError('Colisión de hash en las claves de la sonda de vecinos o de acantonamiento.')
+    # 0.7.12: las filas del navegador geográfico del vestíbulo (geography_table), en los mismos
+    # archivos; antes eran 146.698 sentencias de interfaz y unos 4,2 GB de memoria de CK3.
+    from geography_inventory import load_geography
+    from geography_table import entries as geography_entries
+    geography = geography_entries(load_geography(game), used | set(extra))
+    geography_lines = [f' {key}:0 "{value}"' for key, value in geography.items()]
     target = output / CUSTOM_FILE
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(customizable_localization(data, keys) + '\n' + neighbors.customizable_localization() + '\n'
@@ -424,7 +430,8 @@ def write_data(game: Path, output: Path) -> ProvinceMap:
         path = output / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(localization(data, language, keys)
-                        + '\n'.join([*neighbors.localization_lines(), *station.localization_lines()]) + '\n',
+                        + '\n'.join([*neighbors.localization_lines(), *station.localization_lines(),
+                                     *geography_lines]) + '\n',
                         encoding='utf-8-sig')
     return data
 

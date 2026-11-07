@@ -1,3 +1,7 @@
+## 0.7.12: CK3 ocupa unos 4 GB menos de memoria
+
+El mod hacía que CK3 ocupara 13,2 GB de memoria en partida, frente a 7,8 GB sin él. Casi toda la diferencia venía del navegador geográfico de Nueva partida (G en «Elegir otro personaje»): sus datos estaban escritos como cerca de 147.000 instrucciones de interfaz que el juego conservaba durante toda la sesión, también en campaña. Ahora esos datos están en archivos de texto del juego y un solo cargador los lee al abrir cada lista. Con la misma partida, CK3 ocupa ahora 9,1 GB. Lo has probado en 867: regiones, posiciones, Retroceso, Germania y Alt+V funcionan igual que antes. También el Reino de Inglaterra y uno de sus ducados. Detalle en [docs/memoria-vestibulo-0.7.12.md](docs/memoria-vestibulo-0.7.12.md).
+
 ## 0.7.11: resumen de batalla (todavía desactivado)
 
 **Aún no está en el mod**: con esta lectura activada CK3 se quedaba sin memoria al arrancar y se cerraba. El código queda guardado hasta resolverlo; lo que sigue describe cómo funcionará.

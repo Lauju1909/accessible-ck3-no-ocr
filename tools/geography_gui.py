@@ -4,7 +4,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 from geography_inventory import Geography
-from geography_projection import candidates, load_rows
+from geography_projection import candidates
+from geography_table import EMPTY, FIELDS, fallback_county, slots
 from semantic_gui import SemanticControl, publisher
 from shortcut_diagnostics import Target, callbacks, get, join, set_value
 from tutorial import MODIFIERS
@@ -53,26 +54,82 @@ def clear_reading(event: str = 'onclick') -> str:
         ('aac_geo_leaf', "''"), ('aac_lc_request', "''"), ('aac_lc_status', "''"), ('aac_lc_described', "''")))
 
 
+def _set_at(key: str, value: str) -> str:
+    """Escritura con nombre calculado: el cargador redirige a aac_geo_void_* lo que no debe tocar."""
+    return f'on_finish = "[GetVariableSystem.Set({key}, {value})]"'
+
+
 def loaders(geography: Geography, session: str) -> str:
-    states = []
-    for menu in geography.menus.values():
-        statements = [set_value(f'aac_geo_{menu.key}_count', f"'{len(menu.entries)}'"),
-                      set_value(f'aac_geo_{menu.key}_first', f"'{menu.entries[0].identity if menu.entries else ''}'"),
-                      set_value(f'aac_geo_{menu.key}_last', f"'{menu.entries[-1].identity if menu.entries else ''}'")]
-        for index, entry in enumerate(menu.entries):
-            fields = {'key': entry.key, 'kind': entry.kind, 'child': entry.child, 'position': str(index + 1), 'origin': ''}
-            fields.update({name: menu.entries[max(0, min(len(menu.entries) - 1, index + delta))].identity
-                           for name, delta in (('up', -1), ('down', 1), ('page_up', -20), ('page_down', 20))})
-            statements.extend(set_value(f'aac_geo_{menu.key}_{entry.identity}_{name}', f"'{value}'")
-                              for name, value in fields.items())
-        if any(entry.kind == 'duchy' for entry in menu.entries):
-            statements = load_rows(geography, menu)
-        gate = f"And({geography_active(session)}, And({equals('aac_geo_menu', menu.key)}, {equals('aac_geo_loading', menu.key)}))"
-        statements += [set_value('aac_geo_allowed', f"Select_CString({gate}, 'yes', '')"),
-                       guarded('aac_geo_cursor', f"Select_CString(Or(EqualTo_string({get('aac_geo_cursor')}, ''), EqualTo_string({table('position')}, '')), {meta('first')}, {get('aac_geo_cursor')})"),
-                       guarded('aac_geo_loaded', f"'{menu.key}'"), guarded('aac_geo_loading', "''")]
-        states.append(f"state = {{ name = aac_geo_load_{menu.key} duration = 0.01 {' '.join(statements)} }}")
-    return '\n'.join(states)
+    """Un único cargador para todos los menús (0.7.12; docs/memoria-vestibulo-0.7.12.md).
+
+    Lee las filas del menú pedido de la localización (geography_table) y escribe las
+    mismas variables aac_geo_<menú>_* que los 1.290 estados anteriores: recuento,
+    primera y última fila, y por fila clave, tipo, hijo, origen, presencia, posición y
+    saltos. Los ducados con titular se listan; los condados de un ducado vacante van
+    al final (geography_projection.candidates). Todo nombre de variable o clave de
+    localización tiene un respaldo válido: Select_CString no cortocircuita.
+    """
+    top, county = slots(geography), fallback_county(geography)
+    menu = get('aac_geo_loading')
+    gate = (f"And({geography_active(session)}, And(Not(EqualTo_string({menu}, '')), "
+            f"EqualTo_string({get('aac_geo_menu')}, {menu})))")
+    allowed = equals('aac_geo_allowed', 'yes')
+    salt = f"Localize(Select_CString({allowed}, Concatenate('aac_gs_', {menu}), 'aac_gs_void'))"
+    count, first, last = get('aac_geo_cnt'), get('aac_geo_fst'), get('aac_geo_lst')
+    out = get('aac_geo_mp')
+    statements = [
+        set_value('aac_geo_allowed', f"Select_CString({gate}, 'yes', '')"),
+        set_value('aac_geo_lp', f"Select_CString({allowed}, {join(["'aac_g'", salt, "'_'", menu, "'_'"])}, 'aac_g_vm_')"),
+        set_value('aac_geo_mp', f"Select_CString({allowed}, {join(["'aac_geo_'", menu, "'_'"])}, 'aac_geo_void_')"),
+        set_value('aac_geo_ln', f"Localize(Concatenate({get('aac_geo_lp')}, 'n'))"),
+        set_value('aac_geo_alive', f"Select_CString(And({allowed}, Not(EqualTo_string({get('aac_geo_ln')}, '0'))), 'yes', '')"),
+        set_value('aac_geo_cnt', "'0'"), set_value('aac_geo_fst', "''"), set_value('aac_geo_lst', "''"),
+    ]
+    # Ninguna casilla conserva una fila de una carga anterior del mismo menú.
+    statements += [_set_at(join([out, f"'slot_{k}'"]), "''") for k in range(1, top + 1)]
+    row_field = {field: f"Localize(Concatenate({get('aac_geo_r')}, '{field}'))" for field in FIELDS}
+    key, kind, child, origin = (get('aac_geo_r' + field) for field in FIELDS)
+    title = f"Select_CString(EqualTo_string({kind}, 'duchy'), {key}, Select_CString(EqualTo_string({origin}, '{EMPTY}'), '{county}', {origin}))"
+    vacant = f'And(GetTitleByKey({title}).IsValid, Not(GetTitleByKey({title}).HasHolder))'
+    presence = (f"Select_CString(EqualTo_string({kind}, 'duchy'), Select_CString({vacant}, '', 'yes'), "
+                f"Select_CString(EqualTo_string({origin}, '{EMPTY}'), 'yes', Select_CString({vacant}, 'yes', '')))")
+    identity = get('aac_geo_id')
+    for i in range(1, top + 1):
+        alive = equals('aac_geo_alive', 'yes')
+        here = equals(f'aac_geo_p{i}', 'yes')
+        row = get(f'aac_geo_w{i}')
+        statements += [set_value('aac_geo_r', f"Select_CString({alive}, Concatenate({get('aac_geo_lp')}, '{i}_'), 'aac_g_void_')")]
+        statements += [set_value('aac_geo_r' + field, value) for field, value in row_field.items()]
+        statements += [
+            set_value('aac_geo_id', f"Select_CString(EqualTo_string({kind}, 'region'), Concatenate('region_', {key}), {key})"),
+            set_value(f'aac_geo_w{i}', f"Select_CString({alive}, {join([out, identity, "'_'"])}, 'aac_geo_void_')"),
+            set_value(f'aac_geo_p{i}', f"Select_CString({alive}, {presence}, '')"),
+            _set_at(f"Concatenate({row}, 'present')", get(f'aac_geo_p{i}')),
+            set_value('aac_geo_cnt', f"Select_CString({here}, Localize(Concatenate('aac_g_next_', {count})), {count})"),
+            _set_at(f"Select_CString({here}, {join([out, "'slot_'", count])}, 'aac_geo_void_slot')", identity),
+            set_value('aac_geo_fst', f"Select_CString(And({here}, EqualTo_string({first}, '')), {identity}, {first})"),
+            set_value('aac_geo_lst', f"Select_CString({here}, {identity}, {last})"),
+            _set_at(f"Concatenate({row}, 'key')", key),
+            _set_at(f"Concatenate({row}, 'kind')", kind),
+            _set_at(f"Concatenate({row}, 'child')", f"Select_CString(EqualTo_string({child}, '{EMPTY}'), '', {child})"),
+            _set_at(f"Concatenate({row}, 'origin')", f"Select_CString(EqualTo_string({origin}, '{EMPTY}'), '', {origin})"),
+            set_value(f'aac_geo_q{i}', f"Select_CString({here}, {count}, '')"),
+            _set_at(f"Concatenate({row}, 'position')", get(f'aac_geo_q{i}')),
+            set_value('aac_geo_alive', f"Select_CString(EqualTo_string({get('aac_geo_ln')}, '{i}'), '', {get('aac_geo_alive')})"),
+        ]
+    statements += [_set_at(f"Concatenate({out}, '{name}')", value)
+                   for name, value in (('count', count), ('first', first), ('last', last))]
+    # Saltos: la casilla destino o, si está vacía o la fila no está, la última fila.
+    for i in range(1, top + 1):
+        here = equals(f'aac_geo_p{i}', 'yes')
+        for name, short in (('up', 'up'), ('down', 'dn'), ('page_up', 'pu'), ('page_down', 'pd')):
+            target = f"Localize(Concatenate('aac_g_{short}_', Select_CString({here}, {get(f'aac_geo_q{i}')}, '1')))"
+            slot = f'GetVariableSystem.Get({join([out, "'slot_'", target])})'
+            statements.append(_set_at(f"Concatenate({get(f'aac_geo_w{i}')}, '{name}')",
+                                      f"Select_CString(Or(Not({here}), EqualTo_string({slot}, '')), {last}, {slot})"))
+    statements += [guarded('aac_geo_cursor', f"Select_CString(Or(EqualTo_string({get('aac_geo_cursor')}, ''), EqualTo_string({table('position')}, '')), {meta('first')}, {get('aac_geo_cursor')})"),
+                   guarded('aac_geo_loaded', menu), guarded('aac_geo_loading', "''")]
+    return f"state = {{ name = aac_geo_load duration = 0.01 {' '.join(statements)} }}"
 
 
 def ready(session: str) -> str:
@@ -218,7 +275,7 @@ def build(geography: Geography, session: str) -> tuple[str, dict[str, dict[str, 
         visible = "[{needs_load}]" state = {{ name = _show duration = 0.01
             {set_value('aac_geo_allowed', f"Select_CString({needs_load}, 'yes', '')")}
             {guarded('aac_geo_loading', get('aac_geo_menu'))}
-            on_finish = "[PdxGuiWidget.AccessParent.TriggerAnimation(Select_CString({equals('aac_geo_allowed', 'yes')}, Concatenate('aac_geo_load_', {get('aac_geo_menu')}), 'aac_geo_noop'))]"
+            on_finish = "[PdxGuiWidget.AccessParent.TriggerAnimation(Select_CString({equals('aac_geo_allowed', 'yes')}, 'aac_geo_load', 'aac_geo_noop'))]"
         }} }}'''
     panel = f'''window = {{ name = aac_geography_window size = {{ 620 160 }} parentanchor = top|hcenter
         position = {{ 0 80 }} layer = windows_layer modal = yes modality = all
