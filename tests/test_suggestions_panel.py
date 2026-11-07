@@ -631,6 +631,25 @@ class SuggestionsTests(unittest.TestCase):
         self.hud_pulse()
         self.assertEqual(self.e.values['aac_sg_top'], 'yes')
 
+    @unittest.skip('0.7.11: el resumen de batalla está fuera del registro (memoria de arranque); volver a activar con la hoja')
+    def test_battle_summary_opened_from_diplomacy_takes_the_focus_from_the_panel(self):
+        """0.7.11 (sesión 20bae2bb): Intro sobre «¡Victoria!» abrió el resumen y las flechas siguieron leyendo el panel."""
+        import battle_summary_sheet as bs
+        summary = parse(bs.SHEET.hud_widgets(SESSION)).children[0]
+        self.open_panel()
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'suggestions')
+        self.e.values['aac_bs_open'] = 'yes'
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_sg_top'], '')
+        self.step(summary)
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'battle_summary')
+        # Escape (Ocultar) cierra el resumen: el panel, que sigue abierto, vuelve encima y recupera el foco.
+        self.e.values['aac_bs_open'] = ''
+        self.step(summary)
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_sg_top'], 'yes')
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'suggestions')
+
     def test_decoder_contract_and_emitter(self):
         self.assertEqual(PARENTS['suggestions'], ['campaign'])
         self.assertIn(('suggestions', sp.OUTBOX), OUTBOXES)

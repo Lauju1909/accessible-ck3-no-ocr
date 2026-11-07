@@ -1,3 +1,9 @@
+## 0.7.11: resumen de batalla (todavía desactivado)
+
+**Aún no está en el mod**: con esta lectura activada CK3 se quedaba sin memoria al arrancar y se cerraba. El código queda guardado hasta resolverlo; lo que sigue describe cómo funcionará.
+
+Intro sobre una batalla en la categoría Diplomacia del panel Tab abre el resumen de la batalla, que ahora se lee en el orden en que se ve: primero «Victoria. Batalla en Ailech» y la fecha; después tu comandante y tu estandarte, lo que ganaste (fama, puntuación bélica, contribución…), el comandante enemigo, la barra de fuerzas, tus soldados (iniciales, bajas, supervivientes), el terreno y los soldados enemigos. **Mayús+V** lee el tooltip de cada parte (el de un comandante, los efectos del terreno) e **Intro** sobre un comandante abre su ficha. Al final están **Detalles** (regimientos y caballeros de cada lado, con Ctrl+1 y Ctrl+2 para cambiar de pestaña), **Descartar** (quita la batalla de Diplomacia), **Ir allí** y **Ocultar** (también con Escape). Detalle en [docs/resumen-batalla-0.7.11.md](docs/resumen-batalla-0.7.11.md).
+
 ## 0.7.10: ofertas diplomáticas de la barra superior (Tab)
 
 El juego pone en la barra superior, con un sonido, las ofertas que esperan tu respuesta (por ejemplo una llamada a las armas), los compromisos que ya pueden casarse y los resultados de guerras y batallas. No son mensajes: no salían en el Registro de mensajes y el mod no las leía. Ahora el panel de Pistas (**Tab**) tiene una tercera categoría, **Diplomacia** (Av Pág desde Alertas), con cada oferta, su remitente y los días que quedan si son menos de 30. **Mayús+V** dice la fecha y qué pasará si no respondes, e **Intro** la abre. **Supr no hace nada** aquí, porque en el juego el clic secundario rechaza la oferta o rompe el compromiso. Con el juego corriendo, al llegar una oferta nueva se oye «Nuevo aviso diplomático». Detalle en [docs/ofertas-diplomaticas-0.7.10.md](docs/ofertas-diplomaticas-0.7.10.md).

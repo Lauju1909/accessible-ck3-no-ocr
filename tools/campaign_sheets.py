@@ -520,6 +520,12 @@ SHEETS = (
               'native-pause-settings/', side='any', submenu='settings'),
 )
 REGISTRY = Registry(SHEETS)
+# 0.7.11: resumen de batalla (battle_summary_sheet), FUERA DEL REGISTRO. Registrada, CK3 se quedaba sin memoria al arrancar
+# (31,5 GB; solo la ventana adaptada subía el pico de 15,9 a 26,2 GB; docs/resumen-batalla-0.7.11.md). El módulo usa su propio
+# registro con la hoja tras Ver guerra (battle_summary_sheet.REGISTRY); para activarla, volver a ponerla en SHEETS tras Ver guerra.
+BATTLE_SUMMARY = SheetSpec('battle_summary', 'battle_summary_sheet', 'aac_bs_', 'AACBS1', 'aac_battle_summary_outbox',
+              "GetVariableSystem.HasValue('aac_bs_open', 'yes')", 'dialog', 'battle_summary_sheet', 'battle_summary_sheet',
+              'native-battle-summary-window/', yields=True, side='any', gui_mode=True, classes=ALL_CLASSES)
 # 0.4.4: modo de acantonar de la sonda (station_probe). No se sabe si saca la interfaz del modo
 # normal; si lo hiciera, meta_info (emisor único) se ocultaría y la sonda no publicaría nada.
 STATION_PROBE_FLAG = 'aac_sp_mode'
