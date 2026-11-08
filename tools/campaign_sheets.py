@@ -402,6 +402,19 @@ SHEETS = (
     SheetSpec('lesson', 'lesson_sheet', 'aac_lc_', 'AACLC1', 'aac_lesson_outbox',
               "GetVariableSystem.HasValue('aac_lc_open', 'yes')", 'dialog', 'lesson_sheet', 'lesson_sheet',
               'native-lesson-window/', yields=True, side='any'),
+    # 0.7.16: planificador de actividades (window_activity_planner.gui), encima de todo lo de actividades. Sesión f7cca971:
+    # tras abrirlo no salió ninguna sonda AACZ1 más; cambia el modo de la interfaz (gui_mode). Ocupa toda la pantalla.
+    SheetSpec('activity_planner', 'activity_planner_sheet', 'aac_pn_', 'AACPN1', 'aac_activity_planner_outbox',
+              "GetVariableSystem.HasValue('aac_pn_open', 'yes')", 'maintab', 'activity_planner_sheet', 'activity_planner_sheet',
+              'native-activity-planner-window/', yields=True, side='any', gui_mode=True, classes=DECLARABLE),
+    # 0.7.15: detalles de una actividad (celebrar e invitación), de window_activity_list.gui; se abren encima de F9 o
+    # desde el mapa, la administración y el ciclo dinástico. Apertura por _show/_hide, como el detalle de decisión.
+    SheetSpec('activity_host', 'activity_host_sheet', 'aac_ah_', 'AACAH1', 'aac_activity_host_outbox',
+              "GetVariableSystem.HasValue('aac_ah_open', 'yes')", 'maintab', 'activity_host_sheet', 'activity_host_sheet',
+              'native-activity-host-window/', yields=True, side='any'),
+    SheetSpec('activity_invite', 'activity_invite_sheet', 'aac_ai_', 'AACAI1', 'aac_activity_invite_outbox',
+              "GetVariableSystem.HasValue('aac_ai_open', 'yes')", 'maintab', 'activity_invite_sheet', 'activity_invite_sheet',
+              'native-activity-invite-window/', yields=True, side='any'),
     SheetSpec('decision_detail', 'decision_detail_sheet', 'aac_dd_', 'AACQ1', 'aac_decision_detail_outbox',
               "GetVariableSystem.HasValue('aac_dd_open', 'yes')", 'maintab',
               'decision_detail_sheet', 'decision_detail_sheet', 'native-decision-detail-window/', yields=True, side='any'),
@@ -482,6 +495,10 @@ SHEETS = (
     SheetSpec('decisions', 'decisions_sheet', 'aac_dc_', 'AACO1', 'aac_decisions_outbox',
               "IsGameViewOpen('decisions')", 'maintab', 'decisions_sheet', 'decisions_sheet',
               'native-decisions-window/', yields=True, side=MAIN_TAB_SIDE),
+    # 0.7.15: Actividades (F9), pestaña principal derecha que el HUD consulta con IsGameViewOpen.
+    SheetSpec('activity_list', 'activity_list_sheet', 'aac_al_', 'AACAL1', 'aac_activity_list_outbox',
+              "IsGameViewOpen('activity_list_window')", 'maintab', 'activity_list_sheet', 'activity_list_sheet',
+              'native-activity-list-window/', yields=True, side=MAIN_TAB_SIDE),
     # 0.3.7: Facciones (F7) y Situaciones (tecla 0), vistas que el juego consulta en hud.gui.
     SheetSpec('factions', 'factions_sheet', 'aac_fa_', 'AACL1', 'aac_factions_outbox',
               "IsGameViewOpen('factions_window')", 'maintab', 'factions_sheet', 'factions_sheet',

@@ -268,12 +268,14 @@ class GenerationTests(unittest.TestCase):
             output = Path(directory)
             manifest = generate(GAME, output, str(uuid.uuid4()), False)
             self.assertTrue(manifest['station_probe']['enabled'])
-            self.assertEqual(manifest['version'], '0.7.14-experimental')
+            self.assertEqual(manifest['version'], '0.7.16-experimental')
             for relative in ('gui/window_select_men_at_arms_origin.gui', 'gui/window_menatarms.gui'):
                 self.assertIn('aac_sp_', (output / relative).read_text(encoding='utf-8-sig'), relative)
-            # Run 08f148ef: el icono del mapa no sirve para verificar; el archivo queda sin cambios.
+            # Run 08f148ef: el icono del mapa no sirve para verificar; la sonda no lo cambia. 0.7.16: solo lleva los iconos de
+            # lugar del planificador de actividades.
+            import activity_planner_sheet
             self.assertEqual((output / 'gui/map_icon_layer.gui').read_text(encoding='utf-8-sig'),
-                             (GAME / 'game/gui/map_icon_layer.gui').read_text(encoding='utf-8-sig'))
+                             activity_planner_sheet.adapt_icons((GAME / 'game/gui/map_icon_layer.gui').read_text(encoding='utf-8-sig')))
             self.assertIn('aac_sp_watch', (output / 'gui/hud.gui').read_text(encoding='utf-8-sig'))
             custom = (output / 'common/customizable_localization/aac_province_probe.txt').read_text(encoding='utf-8-sig')
             self.assertIn('AAC_SP_N = {', custom)

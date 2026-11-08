@@ -1,3 +1,11 @@
+## 0.7.16: planificador de actividades
+
+«Planificar» ya no te deja sin voz: el planificador se lee por etapas. La primera fila es siempre «Dejar de planificar la actividad» (Intro sale). En la elección del tipo (Cacería, Cetrería, Legendaria) cada tarjeta dice si está seleccionada o no disponible; Intro la elige y Mayús+V lee su descripción. En la elección del lugar se leen los lugares que el juego marca en el mapa e Intro elige uno, sin ratón. En las opciones se leen el destino, la intención, los invitados, cada opción (Intro abre sus tarjetas) y el coste. Control Intro pulsa Confirmar o Empezar. También se corrige la invitación a una actividad, que no se habría leído. Probado en el juego; falta un lugar (donde está tu personaje) y las ventanas de invitados e intención y el panel Viaje aún no se leen. Detalle en [docs/planificador-0.7.16.md](docs/planificador-0.7.16.md).
+
+## 0.7.15: Actividades (F9)
+
+F9 abre Actividades y ahora se lee en el orden de la ventana: si estás en una actividad (a cuál, fase, estado y viaje) o «No tienes actividades en curso», los grupos con su número de actividades (Intro los pliega), cada actividad con su coste medio y «no disponible» o «no se puede planificar» (la que lleva la X roja), y las casillas de notificación. Mayús+V lee el tooltip: qué te falta para celebrarla y qué ganas. Intro abre su detalle, que se lee entero; Control Intro pulsa «Planificar» (el planificador aún no se lee). Las invitaciones se leen con su carta, el anfitrión y su opinión, las fases, el lugar y el plazo; «Unirse» y «Rechazar invitación» se pulsan con Control Intro sobre su fila. La lista y el detalle de celebrar están probados en el juego; la invitación, no. Detalle en [docs/actividades-0.7.15.md](docs/actividades-0.7.15.md).
+
 ## 0.7.14: CK3 arranca con unos 20 GB menos de memoria
 
 Al arrancar, CK3 con el mod llegaba a reservar unos 28 GB de memoria durante unos segundos, aunque luego bajaba. En un equipo con menos memoria podía cerrarse al arrancar. La causa eran dos instrucciones gigantes del mod, de más de un millón de caracteres cada una, que decidían cuándo devolver el foco a Campaña. Ahora miden unos 20.000 caracteres cada una y hacen lo mismo. Medido en el menú principal: el pico baja a menos de 9 GB. Detalle en [docs/pico-memoria-arranque-0.7.14.md](docs/pico-memoria-arranque-0.7.14.md).
