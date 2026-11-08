@@ -557,6 +557,19 @@ class SuggestionsTests(unittest.TestCase):
         self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
         self.assertEqual(self.e.values['aac_stack'], 'campaign')
 
+    def test_native_return_waits_while_another_sheet_is_open(self):
+        # 0.7.14: el retorno de «native» lee la apertura del último pulso de cada hoja (open_now), no la recalcula.
+        self.e.values.update(aac_campaign_focus='native', aac_cs_open_now='yes')
+        self.hud_pulse()
+        self.hud_pulse()
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'native')
+        self.e.values['aac_cs_open_now'] = ''
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'native')
+        self.hud_pulse()
+        self.assertEqual(self.e.values['aac_campaign_focus'], 'campaign')
+
     def test_close_returns_to_campaign(self):
         self.open_panel()
         self.handler.IsListVisible = False

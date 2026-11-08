@@ -1,3 +1,7 @@
+## 0.7.14: CK3 arranca con unos 20 GB menos de memoria
+
+Al arrancar, CK3 con el mod llegaba a reservar unos 28 GB de memoria durante unos segundos, aunque luego bajaba. En un equipo con menos memoria podía cerrarse al arrancar. La causa eran dos instrucciones gigantes del mod, de más de un millón de caracteres cada una, que decidían cuándo devolver el foco a Campaña. Ahora miden unos 20.000 caracteres cada una y hacen lo mismo. Medido en el menú principal: el pico baja a menos de 9 GB. Detalle en [docs/pico-memoria-arranque-0.7.14.md](docs/pico-memoria-arranque-0.7.14.md).
+
 ## 0.7.13: resumen de batalla activado
 
 El resumen de batalla vuelve al mod. Intro sobre una batalla en la categoría Diplomacia del panel Tab abre el resumen y se lee en el orden de la ventana, con Detalles, Soldados y Campeones. Se corrigieron las cifras (el juego redondea hacia abajo), el nombre corto de los campeones, su opinión y si han muerto. La hoja casi no usa memoria: el pico de unos 27 GB al arrancar CK3 con el mod existe con o sin ella y sigue sin explicarse (CK3 sin mod llega a 10,5 GB). El mod ocupa 129 MB, 16 MB menos que en 0.7.11.

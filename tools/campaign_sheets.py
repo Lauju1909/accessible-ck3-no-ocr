@@ -194,9 +194,16 @@ class Registry:
         return tuple((s.focus, open_now(s)) for s in self.sheets if s is not sheet and s.layer != 'pause')
 
     def any_opened(self) -> str:
-        """Alguna hoja tiene la ventana abierta y efectiva (el panel primero)."""
-        return any_of([self.opened(self.panel), *(self.opened(s) for s in self.sheets
-                                                  if s is not self.panel and s.layer != 'pause')])
+        """Alguna hoja tiene la ventana abierta y efectiva (el panel primero), según su último pulso.
+
+        0.7.14 (docs/pico-memoria-arranque-0.7.14.md): antes repetía la apertura completa de cada hoja
+        (NATIVE_BLOCKER y las hojas anteriores en cada una): dos expresiones de 1,1 MB en
+        suggestions_panel.native_widget, cuadráticas en el número de hojas, que llevaban el pico de memoria
+        de arranque de CK3 a 28,8 GB (8,6-8,9 GB sin ellas). Lee <prefijo>open_now, como peers desde 0.3.6;
+        el desfase de un pulso lo cubren los dos pulsos que espera native_widget.
+        """
+        return any_of([open_now(self.panel), *(open_now(s) for s in self.sheets
+                                               if s is not self.panel and s.layer != 'pause')])
 
     def parents(self) -> dict[str, list[str]]:
         return {s.window: ['campaign'] for s in self.sheets}

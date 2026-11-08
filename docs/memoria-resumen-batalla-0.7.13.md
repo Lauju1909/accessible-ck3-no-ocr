@@ -76,3 +76,58 @@ Instalado 0.7.12 con las versiones del último commit de `campaign_sheets.py` y 
 - **La hoja de batalla no es la causa** (unos 0,4 GB).
 - **Una sola ejecución por caso.**
 - **Sospecha sin comprobar:** en 0.7.11 el pico sin la hoja era de 15,9 GB y tras 0.7.12 es de 27,1 GB, así que 0.7.12 pudo subirlo (la tabla de localización de 38.709 claves por idioma, +16 MB) aunque redujo la memoria en partida. Para comprobarlo hay que instalar el paquete de 0.7.11 y medir con el mismo método.
+
+## Referencia con el mod 0.7.11 (8 de noviembre, 04:14)
+
+Paquete de 0.7.11 sin la hoja (`multiplayer_lobby.gui` de 35 MB) instalado con `Install-DevPayload` y arrancado con `dev-start.ps1 -NoDebug`; menú principal, sin cargar partida, unos 75 s después de arrancar.
+
+| Ejecución (menú principal) | Pico de memoria reservada | Memoria reservada | Memoria física |
+|---|---|---|---|
+| Sin mod | 10,5 GB | 10,4 GB | 7,6 GB |
+| **Mod 0.7.11 sin la hoja** | **28,5 GB** | 11,7 GB | 9,4 GB (máximo 10,7) |
+| Mod 0.7.12 sin la hoja | 27,1 GB | 11,6 GB | 8,9 GB |
+
+- **Se descarta la sospecha:** 0.7.12 no subió el pico; 0.7.11 ya llegaba a 28,5 GB. Los 15,9 GB anotados en la investigación de 0.7.11 no se reproducen con este método (probablemente era otra métrica).
+- **El pico es del mod en su conjunto**, no de una ventana ni del vestíbulo: ni la hoja de batalla (0,4 GB) ni el cambio de 0.7.12 lo explican. Origen sin localizar.
+- **En el menú el vestíbulo no cuesta:** 11,7 GB reservados con el de 35 MB y 11,6 GB con el de 2 MB. Su coste de unos 4 GB aparece al cargar la partida.
+
+## Corrección de la referencia sin mod y medición con el mod 0.1.0 (8 de noviembre, 04:22)
+
+**La ejecución sin mod no es comparable con las del mod en menú.** Su `debug.log` tiene `CGameState::InitPostRead` a los 18 s de arrancar: se cargó una partida (o la escena de fondo de una partida). Las ejecuciones con mod en menú (0.7.12 sin la hoja, 0.7.11) no cargaron ninguna. Con el menú sin cargar, los 10,5 GB de la tabla anterior no son un suelo del juego.
+
+Mod 0.1.0 (`out/probe`, solo `gui/frontend_main.gui` de 207 KB), instalado a mano como mod aparte (`mod/aac-probe-010`, con `dlc_load.json` apuntando a él) y lanzado directamente, sin compañera. Menú principal, sin cargar partida:
+
+| Ejecución (menú principal, sin cargar partida) | Pico de memoria reservada | Memoria reservada | Memoria física |
+|---|---|---|---|
+| **Mod 0.1.0** | **7,8 GB** | 7,7 GB | 5,5 GB (máximo 6,7) |
+| Mod 0.7.11 sin la hoja | 28,5 GB | 11,7 GB | 9,4 GB |
+| Mod 0.7.12 sin la hoja | 27,1 GB | 11,6 GB | 8,9 GB |
+
+- **Con el menú, el pico crece unas 3,5 veces entre 0.1.0 (1 MB de interfaz) y 0.7.x (59 MB):** de 7,8 a 27-28 GB. Es el coste de cargar la interfaz adaptada, y se paga al arrancar aunque no se juegue.
+- **Pendiente:** la curva intermedia (0.1.14 con 4 MB, 0.1.32 con 28 MB, 0.1.42 con 71 MB, 0.1.50 y 0.2 con 90 MB) para ver si el pico crece con el tamaño o salta en un punto.
+
+## Curva de versiones y bisección del pico (8 de noviembre, 04:25-05:20)
+
+Cada versión se carga como mod aparte (`aac-probe-*`, con `dlc_load.json` apuntando a él), sin compañera, y se mide el pico de memoria reservada de `ck3.exe` con el menú cargado (95 s). Las versiones desde 0.5.15 se generan con el generador de cada commit en un worktree (CK3 1.20.1.2); las anteriores son los paquetes de `out/`. Una ejecución por punto.
+
+| Versión | Pico reservada | `hud.gui` | `frontend_bookmarks.gui` | `gui/` total |
+|---|---|---|---|---|
+| 0.1.0 | 7,8 GB | 0 | 0 | 0,2 MB |
+| 0.1.14 | 7,8 GB | 0 | 3,0 MB | 3,6 MB |
+| 0.1.32 | 8,4 GB | 0 | 8,2 MB | 25 MB |
+| 0.1.42 | 11,7 GB | 0 | 9,1 MB | 46 MB |
+| 0.1.50 | 10,9 GB | 0 | 9,2 MB | 47 MB |
+| 0.2 | 11,7 GB | 0,24 MB | 9,2 MB | 48 MB |
+| 0.5.15 | 15,1 GB | 6,0 MB | 9,2 MB | 77 MB |
+| 0.6.6 | 15,8 GB | 6,0 MB | 9,2 MB | 80 MB |
+| 0.6.8 | 17,8 GB | 6,4 MB | 9,2 MB | 81 MB |
+| 0.6.9 | 18,4 GB | 6,7 MB | 9,2 MB | 82 MB |
+| 0.6.10 | 18,3 GB | 6,7 MB | 9,2 MB | 83 MB |
+| 0.6.21 | 23,9 GB | 7,8 MB | 9,2 MB | 89 MB |
+| 0.7.11 | 28,5 GB | 8,7 MB | 9,2 MB | 92 MB |
+| 0.7.12 | 27,1 GB | 8,7 MB | 9,2 MB | 57 MB |
+
+- **No hay una versión causante:** el pico sube de forma gradual con cada ampliación (el umbral de 18 GB lo cruza 0.6.9, pero 0.6.8 ya daba 17,8 GB).
+- **Sigue a `hud.gui`, no al tamaño total:** entre 0.5.15 y 0.7.11 el pico crece unos 4-5 GB por cada MB de `hud.gui` (6,0 a 8,7 MB: 15,1 a 28,5 GB). Quitar 35 MB del vestíbulo en 0.7.12 (`gui/` de 92 a 57 MB) solo lo bajó 1,4 GB.
+- **`hud.gui` es el archivo con las expresiones largas** (cadenas de más de 10 KB: unas 195 con 5,9 MB de sus 8,7 MB; dos de 1,1 MB cada una, `aac_sg_native_return`, que crecen con el cuadrado del número de hojas). Con más hojas de campaña, el HUD crece y su coste de carga más que proporcional.
+- **Correlación, no prueba:** falta quitar o acortar esas expresiones y medir.
