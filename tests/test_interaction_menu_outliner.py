@@ -213,7 +213,7 @@ class OutlinerTests(unittest.TestCase):
         self.assertEqual(h.speak('_down'), '1.º Ejército, soldados: 0, sin comandante.')
         h.press('confirm')
         self.assertEqual(self.log[-1], ('army', '1.º Ejército'))
-        self.assertEqual(h.announce(), 'Ejército seleccionado. Su ventana aún no se lee.')
+        self.assertEqual(h.announce(), 'Ejército seleccionado.')
         self.assertEqual(h.speak('zoom_in'), 'OUTLINER_HOLDINGS. OUTLINER_HOLDINGS (1).')
         self.assertEqual(h.speak('_down'), 'Wiltshire, impuestos +1,3, levas 200.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Condado de Wiltshire')
@@ -328,7 +328,7 @@ class RegistryAndPayloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)
             manifest = generate(GAME, output, '00000000-0000-4000-8000-000000000038', False)
-            self.assertEqual(manifest['version'], '0.7.16-experimental')
+            self.assertEqual(manifest['version'], '0.8.0-experimental')
             self.assertIn('interaction_menu_sheet', manifest['sheets'])
             self.assertIn('outliner_sheet', manifest['sheets'])
             self.assertFalse((output / 'gui/aac.shortcuts').exists())

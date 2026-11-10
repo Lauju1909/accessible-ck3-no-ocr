@@ -448,6 +448,15 @@ SHEETS = (
     SheetSpec('county', 'county_sheet', 'aac_co_', 'AACCO1', 'aac_county_outbox',
               "GetVariableSystem.HasValue('aac_co_open', 'yes')", 'maintab', 'county_sheet', 'county_sheet',
               'native-county-window/', yields=True, side='any', classes=ALL_CLASSES),
+    # 0.8.0: ventana de un ejército (army_window, IsGameViewOpen('army')) y de un combate (combat_window,
+    # IsGameViewOpen('combat')). Sonda AACZ1 (sesión e75ce1fe, 10 de noviembre de 2026): ninguna activa clase de ventana
+    # ni cambia el modo de la interfaz; Escape cierra una por pulsación. Docs/diseno-vista-ejercito-2026-11-10.md.
+    SheetSpec('army', 'army_sheet', 'aac_ar_', 'AACAR1', 'aac_army_outbox',
+              "IsGameViewOpen('army')", 'maintab', 'army_sheet', 'army_sheet', 'native-army-window/',
+              yields=True, side='any'),
+    SheetSpec('combat', 'combat_sheet', 'aac_bt_', 'AACBT1', 'aac_combat_outbox',
+              "IsGameViewOpen('combat')", 'maintab', 'combat_sheet', 'combat_sheet', 'native-combat-window/',
+              yields=True, side='any'),
     # 0.4.4: vista de un regimiento de hombres de armas (Intro sobre un regimiento de F3), encima de F3.
     # Apertura por sus _show/_hide (menatarms_open), como nombrar consejero.
     # 0.4.4: caballeros (Intro sobre «Caballeros» en F3), encima de F3; _show/_hide.

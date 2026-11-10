@@ -12,7 +12,7 @@ from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookma
 import main_menu
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.7.16-experimental'
+VERSION = '0.8.0-experimental'
 GAME_VERSION = '1.20.1.2'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -355,7 +355,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
                      'window_menatarms_type_view.gui', 'window_levy.gui', 'window_hired_troops_detail.gui',
                      'window_army_automation_options.gui', 'window_kill_list.gui',
                      'window_dynasty_house_members.gui', 'window_house_aspiration.gui',
-                     'window_house_relation_history.gui', 'window_title_claimants.gui', 'window_tutorial.gui', 'window_diarchy.gui', 'window_rite_creation.gui', 'window_epidemics.gui', 'window_activity_list.gui', 'window_activity_planner.gui', 'interaction_transfer_vassal.gui',
+                     'window_house_relation_history.gui', 'window_title_claimants.gui', 'window_tutorial.gui', 'window_diarchy.gui', 'window_rite_creation.gui', 'window_epidemics.gui', 'window_activity_list.gui', 'window_activity_planner.gui', 'window_army.gui', 'window_combat.gui', 'interaction_transfer_vassal.gui',
                      'interaction_modify_vassal_window.gui'):
             (output/'gui'/name).write_text((game/'game/gui'/name).read_text(encoding='utf-8-sig'), encoding='utf-8-sig')
         # 0.7.6: widgets de opciones de las decisiones (decision_detail_sheet.OPTION_WIDGETS).

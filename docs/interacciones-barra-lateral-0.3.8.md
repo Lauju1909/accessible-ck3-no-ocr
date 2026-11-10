@@ -37,7 +37,7 @@ sonda previa en [sonda-interacciones-0.3.8.md](sonda-interacciones-0.3.8.md).
 | Intro | cabecera de grupo («Ejércitos (3)») | amplía o contrae, como el clic («…, contraído») |
 | Intro | personaje fijado | su ficha (F1) |
 | Ctrl+Intro | personaje fijado | lo quita de la barra («Quitado de la barra lateral: …») |
-| Intro | ejército | lo selecciona («Ejército seleccionado. Su ventana aún no se lee.») |
+| Intro | ejército | lo selecciona («Ejército seleccionado.»; desde 0.8.0 su ventana se lee) |
 | Intro | posesión, residencia, título fijado | lo mismo que el clic (vista de la posesión, ventana de la residencia o del título) |
 | Escape o Ctrl+Mayús+Q | barra lateral | vuelve a Campaña; la barra sigue visible |
 

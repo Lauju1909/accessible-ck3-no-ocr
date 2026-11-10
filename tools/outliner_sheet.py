@@ -74,7 +74,7 @@ ARMY_TEXT = join([
     optional('Army.IsArmySufferingFromAttrition', "', sufre desgaste'"),
     optional("Not(EqualTo_string(UnitItem.GetStatusDescription, ''))", join(["'. '", 'UnitItem.GetStatusDescription'])),
     optional("Not(EqualTo_string(UnitItem.GetOutlinerWarning, ''))", join(["'. '", 'UnitItem.GetOutlinerWarning']))])
-SELECT_ARMY = Act('UnitItem.SelectAndPanUnit', said="'Ejército seleccionado. Su ventana aún no se lee.'")
+SELECT_ARMY = Act('UnitItem.SelectAndPanUnit', said="'Ejército seleccionado.'")
 # --- posesiones (OutlinerHoldingItem, como el contexto de su fila nativa) ---
 PROVINCE = 'OutlinerHoldingItem.GetTitle.GetProvince'
 HOLDING = f'{PROVINCE}.GetHolding'

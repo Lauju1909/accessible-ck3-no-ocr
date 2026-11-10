@@ -203,6 +203,10 @@ def window_probe(session: str) -> str:
     focused_cursor = chain([(f"GetVariableSystem.HasValue('aac_campaign_focus', '{spec.focus}')", get(f'{spec.prefix}cursor'))
                             for spec in campaign_sheets.SHEETS], "''")
     parts += ["'|cursor='", focused_cursor]
+    # 0.8.0 (sonda de la vista del ejército, docs/sonda-ejercito-2026-11-10.md): ejército y combate abiertos.
+    # Las vistas se llaman 'army' y 'combat' (sesión e75ce1fe); 'combat_window' y hide_bottom_left_HUD, que la sonda
+    # también miraba, se retiraron al revisar 0.8.0.
+    parts += ["'|ejercito='", bit("IsGameViewOpen('army')"), "' combate='", bit("IsGameViewOpen('combat')")]
     now, sig, go, box = 'aac_window_probe_now', 'aac_window_probe_sig', 'aac_window_probe_go', campaign_sheets.PROBE_OUTBOX
     fire = f"And(Not(EqualTo_string({get(now)}, {get(sig)})), EqualTo_string({get(box)}, ''))"
     wire = join([f"'help help AACZ1|{session}|'", get(now), "'|AAC_END|'"])

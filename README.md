@@ -1,3 +1,7 @@
+## 0.8.0: ejército y combate
+
+Al seleccionar un ejército desde la barra lateral (Ctrl+Mayús+Q) ahora se lee su ventana: nombre, soldados, estado, desgaste, suministros, comandante, tropas y a quién sigue; con Mayús+V, el tooltip de cada dato. Si el ejército está luchando se lee la ventana del combate: resultado, fase, cada bando con su comandante y sus soldados, ventaja y tiradas, terreno, hombres de armas y campeones. B y N cambian de ejército. J (disolver) queda desactivada mientras la hoja tiene el foco; G, F, Alt+F, Alt+R y H siguen funcionando y se anuncian. Sin probar todavía; no anuncia por su cuenta los cambios de fase del combate.
+
 ## 0.7.16: planificador de actividades
 
 «Planificar» ya no te deja sin voz: el planificador se lee por etapas. La primera fila es siempre «Dejar de planificar la actividad» (Intro sale). En la elección del tipo (Cacería, Cetrería, Legendaria) cada tarjeta dice si está seleccionada o no disponible; Intro la elige y Mayús+V lee su descripción. En la elección del lugar se leen los lugares que el juego marca en el mapa e Intro elige uno, sin ratón. En las opciones se leen el destino, la intención, los invitados, cada opción (Intro abre sus tarjetas) y el coste. Control Intro pulsa Confirmar o Empezar. También se corrige la invitación a una actividad, que no se habría leído. Probado en el juego; falta un lugar (donde está tu personaje) y las ventanas de invitados e intención y el panel Viaje aún no se leen. Detalle en [docs/planificador-0.7.16.md](docs/planificador-0.7.16.md).
