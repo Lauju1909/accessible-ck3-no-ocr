@@ -35,6 +35,13 @@ PAD = "' " + 'x' * 8192 + "'"
 HIGHLIGHT = '{ 1 0.8 0.1 0.25 }'
 ROLLOVER = 'r' * 1024
 ACTIVE = "GetVariableSystem.Exists('aac_active')"
+# 0.8.1: opciones cuyo Intro abre su superficie (new_game.confirm_receiver); en las demás Intro sigue bloqueado.
+CONFIRMABLE = ('new', 'continue')
+OPENABLE = (*CONFIRMABLE, 'load', 'settings')
+# Vista hija de la que se vuelve con el cursor en su opción (front_load_sheet: «Volver» deja aquí 'load').
+RETURN_SUB = 'aac_return_sub'
+# «Configuración guardada» (settings_sheet.SAVED): la fila Configuración lo antepone al cerrarse la ventana.
+SAVED = 'aac_cfg_saved'
 TIP = "GetVariableSystem.HasValue('aac_tip', 'yes')"
 INDEX = 'PdxGuiWidget.GetIndexInDataModel'
 HOLD = 'FrontEndMainView.ShouldHoldForCharacters'
@@ -225,6 +232,7 @@ def move_states() -> str:
         {bump(f'Not({in_list})')}
         {set_value('aac_tip', f"Select_CString({in_list}, {get('aac_tip')}, '')")}
         {set_value('aac_nav', f"Select_CString({in_list}, '{direction}', '')")}
+        {set_value(SAVED, "''")}
         {set_value('aac_target', focus_expression(delta))}
         {set_value('aac_ach_i', f"Select_CString({entering('week_ach')}, {arrival}, {get('aac_ach_i')})")}
         {set_value('aac_focus', get('aac_target'))}
@@ -246,6 +254,7 @@ def move_states() -> str:
         {bump()}
         {set_value('aac_tip', "''")}
         {set_value('aac_nav', "''")}
+        {set_value(SAVED, "''")}
         {set_value('aac_ach_i', "'0'")}
         {set_value('aac_dlc_i', "'0'")}
         {set_value('aac_focus', page_expression(delta))}
@@ -279,9 +288,14 @@ def move_states() -> str:
     return result
 
 
-def navigation(test: bool) -> str:
+def navigation(test: bool, confirmable: tuple[str, ...] = CONFIRMABLE) -> str:
     # En la versión verificada, las mutaciones en on_start avanzaban dos veces.
     # on_finish con duración explícita se verifica mediante el recorrido vivo.
+    unblocked = "'(bool)yes'"
+    for key in confirmable:
+        # Sesión 45e62499: aquí no cabe ninguna condición del juego. FrontEndLoadView no existe en la raíz del menú y
+        # `And(foco, FrontEndLoadView.CanDoContinue)` valía falso: el bloqueo se quedó el Intro de «Cargar».
+        unblocked = f"And(Not(GetVariableSystem.HasValue('aac_focus', '{key}')), {unblocked})"
     content = '''
     state = {
         name = aac_initialize
@@ -297,21 +311,23 @@ def navigation(test: bool) -> str:
         on_finish = "[GetVariableSystem.Set('aac_revision', 'r')]"
         on_finish = "[GetVariableSystem.Set('aac_ach_i', '0')]"
         on_finish = "[GetVariableSystem.Set('aac_dlc_i', '0')]"
-        on_finish = "[GetVariableSystem.Set('aac_focus', Select_CString(GetVariableSystem.Exists('aac_return_main'), 'new', 'continue'))]"
+        on_finish = "[GetVariableSystem.Set('aac_focus', Select_CString(GetVariableSystem.Exists('aac_return_main'), 'new', Select_CString(GetVariableSystem.HasValue('aac_return_sub', 'load'), 'load', 'continue')))]"
         on_finish = "[GetVariableSystem.Set('aac_active', 'yes')]"
         on_finish = "[GetVariableSystem.Clear('aac_return_main')]"
+        on_finish = "[GetVariableSystem.Clear('aac_return_sub')]"
     }
 '''
     content += move_states()
-    content += '''
-    button = {
+    content += f'''
+    button = {{
         name = aac_block_confirm
-        size = { 1 1 }
+        size = {{ 1 1 }}
         alpha = 0
-        enabled = "[And(GetVariableSystem.Exists('aac_active'), And(Not(GetVariableSystem.HasValue('aac_focus', 'new')), Not(GetVariableSystem.HasValue('aac_focus', 'continue'))))]"
+        enabled = "[And(GetVariableSystem.Exists('aac_active'), {unblocked})]"
         shortcut = confirm
         onclick = "[NOP]"
-    }
+    }}'''
+    content += '''
     button = {
         name = aac_block_alt_confirm
         size = { 1 1 }
@@ -335,6 +351,51 @@ def navigation(test: bool) -> str:
     }}
 '''
     return content
+
+
+def block_receiver(logical: str) -> str:
+    """Intro inerte hijo de un botón sin acción (Cargar sin partidas guardadas): hereda su visibilidad y, como los
+    receptores de new_game, solo recibe la tecla con su opción enfocada. Así Intro no llega a ningún otro receptor."""
+    return f'''
+    button = {{
+        name = aac_block_{logical}
+        size = {{ 1 1 }}
+        alpha = 0
+        enabled = "[And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.HasValue('aac_focus', '{logical}'))]"
+        shortcut = confirm
+        onclick = "[NOP]"
+    }}
+'''
+
+
+def return_watch() -> str:
+    """Vuelta de una vista hija (cargar) sin que el menú se haya ocultado ni creado de nuevo (0.8.1).
+
+    Lo normal es que el _show del menú (o su creación) vea la marca RETURN_SUB, suba la generación y reactive el cursor.
+    Si el juego dejara el menú a la vista debajo de la vista hija, ninguno de los dos correría y el menú se quedaría
+    mudo: pasados 0,6 s con la marca aún puesta, este vigilante hace lo mismo. Si para entonces ya la consumieron, no hace
+    nada (despacho de estados, como event_accessibility.struggle): ni sube la generación otra vez ni reactiva un cursor
+    que el jugador haya suspendido entretanto al abrir otra superficie.
+    """
+    pending = f"GetVariableSystem.Exists('{RETURN_SUB}')"
+    apply = '\n            '.join((
+        set_value('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), set_value('aac_revision', "'r'"),
+        set_value('aac_pending', "''"), set_value('aac_dispatch', "''"),
+        'on_finish = "[GetVariableSystem.Clear(\'aac_tip\')]"', 'on_finish = "[GetVariableSystem.Clear(\'aac_nav\')]"',
+        'on_finish = "[GetVariableSystem.Set(\'aac_active\', \'yes\')]"',
+        f'on_finish = "[GetVariableSystem.Clear(\'{RETURN_SUB}\')]"'))
+    dispatch = f"Select_CString({pending}, 'aac_return_apply', 'aac_return_skip')"
+    return f'''
+    widget = {{ name = aac_return_watch size = {{ 1 1 }} alwaystransparent = yes
+        state = {{ name = aac_return_watch_when trigger_when = "[{pending}]" duration = 0.6
+            on_finish = "[PdxGuiWidget.TriggerAnimation({dispatch})]"
+        }}
+        state = {{ name = aac_return_apply duration = 0.01
+            {apply}
+        }}
+        state = {{ name = aac_return_skip duration = 0.01 on_finish = "[NOP]" }}
+    }}
+'''
 
 
 # --- publicación -----------------------------------------------------------------------------------------

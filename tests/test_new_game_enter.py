@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 import uuid
 
@@ -50,13 +51,16 @@ class NewGameEnterTests(unittest.TestCase):
             alt = next(b for b in tree.descendants() if b.get('name') == 'aac_block_alt_confirm')
             self.assertEqual(alt.get('shortcut'), 'confirm_2')
             confirmers = [b.get('name') for b in tree.descendants() if any(p.key == 'shortcut' and p.value == 'confirm' for p in b.properties)]
-            self.assertEqual(sorted(confirmers), ['aac_block_confirm', 'aac_confirm_continue', 'aac_confirm_new'])
+            # 0.8.1: Cargar y Configuración también tienen su receptor fijo (test_front_menus).
+            self.assertEqual(sorted(confirmers), ['aac_block_confirm', 'aac_block_load', 'aac_confirm_continue', 'aac_confirm_load',
+                                                  'aac_confirm_new', 'aac_confirm_settings'])
 
     def test_receivers_are_exclusive_for_every_focus(self) -> None:
         with TemporaryDirectory() as folder:
             generate(GAME, Path(folder), str(uuid.uuid4()), False)
             tree = parse((Path(folder)/'gui/frontend_main.gui').read_text(encoding='utf-8-sig'))
-            found = self.receivers(tree)
+            found = {b.get('name'): b for b in tree.descendants() if (b.get('name') or '').startswith('aac_confirm_')}
+            self.assertEqual(len(found), 4)
             guard = next(b for b in tree.descendants() if b.get('name') == 'aac_block_confirm')
             from test_gui_diagnostics import GuiEvaluator
             for focus in ('continue', 'new', 'load', 'host', 'join', 'exit', 'settings'):

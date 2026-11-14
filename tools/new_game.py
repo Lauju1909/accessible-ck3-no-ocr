@@ -9,12 +9,20 @@ BOOKMARKS_HASH = '9344C4659AC0C981F5C6148C006C7E89BF3068B85D2194AFB5485EBEEFD160
 # Continuar inició Nueva partida. La competencia se gobierna solo con `enabled`.
 # Como hijos heredan visibilidad, habilitación y contexto de datos del botón original
 # (partida con DLC ausente, sin partidas guardadas).
-CONFIRM_ACTIONS = {'new': '[FrontEndMainView.OnNewGame]', 'continue': '[FrontEndLoadView.OnContinue]'}
+# 0.8.1: Cargar y Configuración, que ya tenían hoja en el menú de pausa (front_load_sheet, settings_sheet.front_widgets).
+CONFIRM_ACTIONS = {'new': '[FrontEndMainView.OnNewGame]', 'continue': '[FrontEndLoadView.OnContinue]',
+                   'load': '[FrontEndMainView.OnLoad]', 'settings': '[FrontEndMainView.OnSettings]'}
 
 
-def confirm_receiver(logical: str) -> str:
+def confirm_receiver(logical: str, before: tuple[str, ...] = ()) -> str:
+    """Receptor de Intro hijo del botón original.
+
+    «before» son onclick previos a la acción nativa, los mismos que se insertan en el botón (p. ej. la marca de
+    Configuración abierta desde el menú principal).
+    """
     sound = ('        clicksound = "event:/SFX/UI/Generic/sfx_ui_generic_start_game"\n'
              if logical == 'continue' else '')
+    extra = ''.join(f'        {line}\n' for line in before)
     return f'''
     button = {{
         name = aac_confirm_{logical}
@@ -23,7 +31,7 @@ def confirm_receiver(logical: str) -> str:
         enabled = "[And(GetVariableSystem.Exists('aac_active'), GetVariableSystem.HasValue('aac_focus', '{logical}'))]"
         shortcut = confirm
 {sound}        onclick = "[GetVariableSystem.Clear('aac_active')]"
-        onclick = "{CONFIRM_ACTIONS[logical]}"
+{extra}        onclick = "{CONFIRM_ACTIONS[logical]}"
     }}
 '''
 

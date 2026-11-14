@@ -32,23 +32,36 @@ ITEM = 'SaveGameItem'
 CHOSEN = f'{W}.GetSelectedSavegame'
 READY = 'aac_pl_ready'
 HAS_READY = f"GetVariableSystem.HasValue('{READY}', 'yes')"
-SELECT = Act(f'{ITEM}.Select', then=("PdxGuiTriggerAllAnimations('loadsave_refresh')",))
 REFUSAL = f"Select_CString({W}.HasSelectedSavegame, 'No se puede cargar esta partida', 'Elige primero una partida')"
-LOAD = Act(f'{W}.OnLoad', enabled=HAS_READY, said="'Cargando partida'", reason=REFUSAL)
-SEGMENTS = (
-    Rows('saves', f'{W}.GetSaveGames', row(selected=True), detail(), action=SELECT),
-    Scalar('show_invalid', join(["'Mostrar partidas no válidas: '", f"Select_CString({W}.ShouldShowInvalidSavegames, 'sí', 'no')"]),
-           action=Act(f'{W}.OnShowInvalidSavegames')),
-    Scalar('back', "'Volver, tecla Escape'"),
-    Scalar('delete_all', "'Borrar todas las partidas, solo con el ratón'",
-           detail="'Borra todos los archivos de partida. Esta lectura no lo ejecuta.'"),
-    Scalar('chosen', join(["'Partida elegida: '", row()]), f'{W}.HasSelectedSavegame', detail=detail(),
-           context=CHOSEN, lazy=True),
-    Scalar('delete', "'Borrar partida, solo con el ratón'", f'{W}.HasSelectedSavegame',
-           detail="'Borra el archivo de la partida elegida. Esta lectura no lo ejecuta.'"),
-    Scalar('load', join(["Localize('LOAD')", "', tecla Control Intro'", optional(f'Not({HAS_READY})', "', no disponible'")]),
-           detail=REFUSAL),
-)
+
+
+def segments(window: str, on_load: str, ready: str) -> tuple[tuple, Act]:
+    """Recorrido de la vista de cargar (widget_load_game) y su Ctrl+Intro, para una ventana y su acción de cargar.
+
+    0.8.1: la misma vista se usa en el menú principal con FrontEndLoadView (front_load_sheet).
+    """
+    chosen = f'{window}.GetSelectedSavegame'
+    has_ready = f"GetVariableSystem.HasValue('{ready}', 'yes')"
+    refusal = f"Select_CString({window}.HasSelectedSavegame, 'No se puede cargar esta partida', 'Elige primero una partida')"
+    select = Act(f'{ITEM}.Select', then=("PdxGuiTriggerAllAnimations('loadsave_refresh')",))
+    load = Act(on_load, enabled=has_ready, said="'Cargando partida'", reason=refusal)
+    return (
+        Rows('saves', f'{window}.GetSaveGames', row(selected=True), detail(), action=select),
+        Scalar('show_invalid', join(["'Mostrar partidas no válidas: '", f"Select_CString({window}.ShouldShowInvalidSavegames, 'sí', 'no')"]),
+               action=Act(f'{window}.OnShowInvalidSavegames')),
+        Scalar('back', "'Volver, tecla Escape'"),
+        Scalar('delete_all', "'Borrar todas las partidas, solo con el ratón'",
+               detail="'Borra todos los archivos de partida. Esta lectura no lo ejecuta.'"),
+        Scalar('chosen', join(["'Partida elegida: '", row()]), f'{window}.HasSelectedSavegame', detail=detail(),
+               context=chosen, lazy=True),
+        Scalar('delete', "'Borrar partida, solo con el ratón'", f'{window}.HasSelectedSavegame',
+               detail="'Borra el archivo de la partida elegida. Esta lectura no lo ejecuta.'"),
+        Scalar('load', join(["Localize('LOAD')", "', tecla Control Intro'", optional(f'Not({has_ready})', "', no disponible'")]),
+               detail=refusal),
+    ), load
+
+
+SEGMENTS, LOAD = segments(W, f'{W}.OnLoad', READY)
 CATEGORIES = (Category('load_window', "Localize('LOAD_GAME')", SEGMENTS, empty="'Cargar partida vacío.'"),)
 SHEET = Sheet(
     **sheet_options(SPEC), root=W, root_widget='aac_pause_load_sheet', identity="'load'",
@@ -59,21 +72,25 @@ MARKERS = (f'datamodel = "[{W}.GetSaveGames]"', f'onclick = "[{W}.OnBack]"', f'o
            f'datacontext = "[{CHOSEN}]"')
 
 
-def ready_widgets() -> str:
+def ready_widgets(window: str = W, ready: str = READY, name: str = 'aac_pause_load', live: str | None = None) -> str:
     """READY: hay una partida elegida y se puede cargar (el botón nativo: Not(SaveGameItem.HasMissingDLCs)).
 
     SaveGameItem solo existe con una partida elegida y And no cortocircuita: se calcula en un widget con el contexto
-    de la elegida, visible solo entonces, y otro lo borra cuando no hay ninguna.
+    de la elegida, visible solo entonces, y otro lo borra cuando no hay ninguna. Con «live» (0.8.1, menú principal) los dos
+    solo se ven con la hoja viva: su ciclo se reanuda con el _show de cada apertura.
     """
-    on = set_value(READY, "Select_CString(Not(SaveGameItem.HasMissingDLCs), 'yes', '')")
-    off = set_value(READY, "''")
-    return f'''widget = {{ name = aac_pause_load_ready size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[{W}.HasSelectedSavegame]" datacontext = "[{CHOSEN}]"
-        {tick('aac_pause_load_ready', on)}
+    on = set_value(ready, "Select_CString(Not(SaveGameItem.HasMissingDLCs), 'yes', '')")
+    off = set_value(ready, "''")
+    chosen, none = f'{window}.HasSelectedSavegame', f'Not({window}.HasSelectedSavegame)'
+    if live:
+        chosen, none = f'And({live}, {chosen})', f'And({live}, {none})'
+    return f'''widget = {{ name = {name}_ready size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{chosen}]" datacontext = "[{window}.GetSelectedSavegame]"
+        {tick(name + '_ready', on)}
     }}
-    widget = {{ name = aac_pause_load_unready size = {{ 1 1 }} alwaystransparent = yes
-        visible = "[Not({W}.HasSelectedSavegame)]"
-        {tick('aac_pause_load_unready', off)}
+    widget = {{ name = {name}_unready size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{none}]"
+        {tick(name + '_unready', off)}
     }}'''
 
 

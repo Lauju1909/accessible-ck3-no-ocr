@@ -101,8 +101,16 @@ def store(table: str, ordinal: str, value: str, event: str = 'on_finish') -> str
 
 
 CFG_OPEN = has('aac_cfg_open', 'yes')
-# Configuración abierta desde el menú de pausa; en el menú principal todo queda nativo.
-CFG_BASE = f'And({ACTIVE}, And(IsPauseMenuShown, {CFG_OPEN}))'
+# 0.8.1: Configuración abierta desde el menú principal. La marca la pone el propio botón del menú (su Intro, la tecla 0 o
+# el clic) y la borra el _hide de la ventana; en la partida nunca existe.
+FRONT_FLAG = 'aac_cfg_front'
+FRONT = has(FRONT_FLAG, 'yes')
+# La ventana llegó a abrirse desde el menú principal (pause_submenu = 'settings', que fija el propio juego): cuando esa
+# variable nativa desaparece, el menú recupera su cursor (front_widgets).
+FRONT_SEEN = 'aac_cfg_seen'
+# Configuración abierta desde el menú de pausa o desde el menú principal; en cualquier otro contexto todo queda nativo.
+CFG_BASE = f'And(Or(And({ACTIVE}, IsPauseMenuShown), {FRONT}), {CFG_OPEN})'
+FRONT_BASE = f'And({FRONT}, {CFG_OPEN})'
 CFG_LIVE = f'And({CFG_BASE}, Not({POPUP}))'
 CFG_NAV = f"And({CFG_LIVE}, {has('aac_cfg_ready', 'yes')})"
 FOCUSED = f"EqualTo_string({TITLE}, {get('aac_cfg_title')})"
@@ -273,8 +281,11 @@ def round_request(after: str, event: str) -> list[str]:
         ('aac_cfg_choice', "''"), ('aac_cfg_refusal', "''"))]
 
 
-def settings_driver(session: str) -> str:
-    """Rondas de recogida, cierre y ventana emergente (meta_info: la ventana no tiene ciclos propios)."""
+def settings_driver(session: str, base: str = CFG_BASE) -> str:
+    """Rondas de recogida, cierre y ventana emergente (meta_info: la ventana no tiene ciclos propios).
+
+    0.8.1: «base» es el contexto del conductor: el de meta_info en la partida y FRONT_BASE en el del menú principal.
+    """
     clears = '\n'.join(set_value(f'aac_cfg_{table}' + 'i' * ordinal, "''")
                        for table in ('k', 'kn') for ordinal in range(1, MAX_ORDINAL + 1))
     start = '\n'.join((clears, *(set_value(name, "''") for name in ('aac_cfg_count', 'aac_cfg_lastend', 'aac_cfg_klast', 'aac_cfg_due')),
@@ -302,17 +313,17 @@ def settings_driver(session: str) -> str:
         set_value('aac_cfg_after', "''")))
     popup_text = "Concatenate(Localize('RESET_REACTIVE_ADVICE_CONFIRMATION_TEXT'), ' Intro acepta y Escape cancela.')"
     widgets = [
-        reacting('aac_cfg_round_start', f"And({CFG_BASE}, {has('aac_cfg_due', 'yes')})", start, duration='0.3'),
+        reacting('aac_cfg_round_start', f"And({base}, {has('aac_cfg_due', 'yes')})", start, duration='0.3'),
         # Las notas de los ajustes actúan 0,01 s después del flanco; la ronda dura 0,2 s.
         reacting('aac_cfg_round_end', COLLECT, finish, duration='0.2'),
-        reacting('aac_cfg_popup_read', f'And({CFG_BASE}, {POPUP})', say(popup_text) + '\n' + set_value('aac_cfg_popup', "'yes'")),
-        reacting('aac_cfg_popup_back', f"And({CFG_BASE}, And(Not({POPUP}), {has('aac_cfg_popup', 'yes')}))",
+        reacting('aac_cfg_popup_read', f'And({base}, {POPUP})', say(popup_text) + '\n' + set_value('aac_cfg_popup', "'yes'")),
+        reacting('aac_cfg_popup_back', f"And({base}, And(Not({POPUP}), {has('aac_cfg_popup', 'yes')}))",
                  '\n'.join((set_value('aac_cfg_popup', "''"), set_value('aac_cfg_sig', "''")))),
-        reacting('aac_cfg_opened_read', f"And({CFG_BASE}, {has('aac_cfg_opened', 'yes')})",
+        reacting('aac_cfg_opened_read', f"And({base}, {has('aac_cfg_opened', 'yes')})",
                  say("'Lista abierta.'") + '\n' + set_value('aac_cfg_opened', "''")),
         # El aviso de «guardada» solo dura lo que tarda el menú de pausa en releer su fila.
         reacting('aac_cfg_saved_clear', f"Not({empty(SAVED)})", set_value(SAVED, "''"), duration='1.5'),
-        reacting('aac_cfg_step_watchdog', f'And({CFG_BASE}, {STEPPING})', set_value('aac_cfg_step', "''"), duration='0.5'),
+        reacting('aac_cfg_step_watchdog', f'And({base}, {STEPPING})', set_value('aac_cfg_step', "''"), duration='0.5'),
     ]
     return '\n'.join(widgets)
 
@@ -531,7 +542,9 @@ def settings_window_edits(tree: Block, source: str) -> list[tuple[int, int, str]
             set_value(pause_cursor, "'settings'", 'on_start'),
             set_value('aac_cfg_page', 'GetString_CUTF8String(JominiSettingsWindow.AccessActivePage.GetName)', 'on_start'),
             set_value('aac_cfg_rollover', ROLLOVER, 'on_start'), set_value('aac_cfg_popup', "''", 'on_start'),
-            set_value(SAVED, "''", 'on_start'), *round_request('open', 'on_start')]
+            set_value(SAVED, "''", 'on_start'), set_value('aac_cfg_collect', "''", 'on_start'),
+            *round_request('open', 'on_start')]
+    # 0.8.1: la marca del menú principal (FRONT_FLAG) no se borra aquí: la borra el menú al recuperar su cursor.
     hide = [set_value(SAVED, saved, 'on_start'),
             *(set_value(name, "''", 'on_start') for name in ('aac_cfg_open', 'aac_cfg_ready', 'aac_cfg_due', 'aac_cfg_step',
                                                              'aac_cfg_title', 'aac_cfg_nudge', 'aac_cfg_detail'))]
@@ -615,6 +628,50 @@ def adapt_hud(hud: str, session: str) -> str:
         {settings_driver(session)}
     }}'''
     return apply_edits(hud, [(root.closing, root.closing, '\n' + widget + '\n')])
+
+
+def front_widgets(session: str) -> str:
+    """Configuración desde el menú principal (0.8.1): conductor, aviso y emisor en la raíz del menú, que sigue viva debajo.
+
+    La ventana es una capa de confirmación a pantalla completa sobre el menú; fuera de la partida no existe meta_info ni el
+    emisor de campaña. El menú principal ya suspendió su cursor (aac_active) al abrirla, así que su emisor calla y el de
+    esta hoja (front_sheet.transport) es el único que llama a la consola. Al cerrarse, el menú espera 0,25 s (el
+    enfriamiento del emisor), sube la generación y recupera su cursor: la fila «Configuración» se relee con «guardada».
+
+    Sesión 45e62499 (primera prueba): la ventana se leyó, pero al cerrarla el menú quedó mudo. La vuelta dependía de una
+    variable escrita en el _hide de la ventana y de un `trigger_when` en un widget siempre visible del menú, y nunca corrió.
+    Ahora la vigila un ciclo dentro de un widget visible con la marca (como el reloj del emisor, que sí funcionó) y se
+    guía por `pause_submenu`, que el propio juego fija al abrir la ventana y borra al cerrarla; el trabajo lo hace el
+    `_show` de un hijo (el método del emisor). No depende de ninguna edición de la ventana.
+    """
+    import front_sheet
+    from gui_expr import tick
+    opened = "GetVariableSystem.HasValue('pause_submenu', 'settings')"
+    closed = f"And({has(FRONT_SEEN, 'yes')}, Not(GetVariableSystem.Exists('pause_submenu')))"
+    back = '\n'.join((
+        set_value('aac_generation', f"Concatenate({get('aac_generation')}, 'g')"), set_value('aac_revision', "'r'"),
+        set_value('aac_pending', "''"), set_value('aac_dispatch', "''"), set_value('aac_tip', "''"), set_value('aac_nav', "''"),
+        set_value(OUTBOX, "''"), set_value('aac_active', "'yes'"),
+        *(set_value(name, "''") for name in (FRONT_SEEN, 'aac_cfg_open', 'aac_cfg_ready', 'aac_cfg_due', 'aac_cfg_collect',
+                                             FRONT_FLAG))))
+    watch = f'''widget = {{ name = aac_front_settings_watch size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{FRONT}]"
+        {tick('aac_front_settings_watch', set_value(FRONT_SEEN, f"Select_CString({opened}, 'yes', {get(FRONT_SEEN)})"), '0.1')}
+        widget = {{ name = aac_front_settings_back size = {{ 1 1 }} alwaystransparent = yes
+            visible = "[{closed}]"
+            state = {{ name = _show duration = 0.25
+                {back}
+            }}
+        }}
+    }}'''
+    announcer = SHEET.announcer(session).replace(f'visible = "[{ACTIVE}]"', f'visible = "[{FRONT}]"')
+    return f'''widget = {{ name = aac_front_settings size = {{ 1 1 }} alwaystransparent = yes
+        visible = "[{FRONT}]"
+        {settings_driver(session, FRONT_BASE)}
+    }}
+    {announcer}
+    {front_sheet.transport('aac_cfgf_', FRONT, OUTBOX)}
+    {watch}'''
 
 
 def verify_localization(text: str) -> None:

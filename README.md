@@ -1,3 +1,7 @@
+## 0.8.1: Cargar y Configuración desde el menú principal
+
+Intro sobre «Cargar» y «Configuración» del menú principal ya abre sus ventanas, y se leen igual que desde el menú de pausa. En Cargar: Arriba y Abajo recorren las partidas y los botones, Intro elige una partida, Mayús+V lee sus datos, Control Intro la carga y Escape vuelve al menú. En Configuración: las mismas teclas que en la partida (Arriba y Abajo, Re Pág y Av Pág, Izquierda y Derecha, Control Espacio, 1, 2 y 3) y Escape guarda y cierra; el menú dice «Configuración guardada». Probado en el juego. Detalle en [docs/cargar-configuracion-menu-principal-0.8.1.md](docs/cargar-configuracion-menu-principal-0.8.1.md).
+
 ## 0.8.0: ejército y combate
 
 Al seleccionar un ejército desde la barra lateral (Ctrl+Mayús+Q) ahora se lee su ventana: nombre, soldados, estado, desgaste, suministros, comandante, tropas y a quién sigue; con Mayús+V, el tooltip de cada dato. Si el ejército está luchando se lee la ventana del combate: resultado, fase, cada bando con su comandante y sus soldados, ventaja y tiradas, terreno, hombres de armas y campeones. B y N cambian de ejército. J (disolver) queda desactivada mientras la hoja tiene el foco; G, F, Alt+F, Alt+R y H siguen funcionando y se anuncian. Sin probar todavía; no anuncia por su cuenta los cambios de fase del combate.

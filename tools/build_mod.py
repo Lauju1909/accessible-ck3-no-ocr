@@ -8,11 +8,11 @@ from pathlib import Path
 import uuid
 from gui_source import Block, apply_edits, parse
 from tutorial import adapt_tutorial, contracts
-from new_game import BOOKMARKS, BOOKMARKS_HASH, confirm_receiver, protect_bookmarks
+from new_game import BOOKMARKS, BOOKMARKS_HASH, CONFIRM_ACTIONS, confirm_receiver, protect_bookmarks
 import main_menu
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.8.0-experimental'
+VERSION = '0.8.1-experimental'
 GAME_VERSION = '1.20.1.2'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -120,11 +120,15 @@ def annotation(control: Control, session: str) -> str:
     # La etiqueta y habilitación proceden de las propiedades originales verificadas.
     # El tooltip (Mayús+V) es el del botón; el de Continuar suma el de los iconos de su partida (main_menu).
     tooltip = main_menu.continue_tooltip() if control.identity == 'continue_button' else control.description
+    # 0.8.1: al cerrarse Configuración, su fila se relee con «Configuración guardada» delante (settings_sheet.SAVED).
+    label = (main_menu.join([main_menu.get(main_menu.SAVED), control.label]) if control.logical_id == 'settings'
+             else control.label)
     return main_menu.annotation(session, control.logical_id, control.identity, control.section, control.enabled,
-                                control.label, tooltip, tooltip, legacy=True)
+                                label, tooltip, tooltip, legacy=True)
 
 
 TRANSPORT = transport()
+RETURNING_SUB = f"GetVariableSystem.Exists('{main_menu.RETURN_SUB}')"
 navigation = main_menu.navigation
 
 
@@ -172,7 +176,11 @@ def generate(game: Path, output: Path, session: str, test: bool,
         raise ValueError('Raíz de menú no única')
     root = roots[0]
     inventory = controls(source, tree)
-    edits: list[tuple[int, int, str]] = [(root.closing, root.closing, navigation(test) + TRANSPORT)]
+    # 0.8.1: Intro abre también Cargar y Configuración, que solo tienen lectura con las hojas (details).
+    import settings_sheet
+    front = '\n' + settings_sheet.front_widgets(session) + '\n' + main_menu.return_watch() if details else ''
+    confirmable = main_menu.OPENABLE if details else main_menu.CONFIRMABLE
+    edits: list[tuple[int, int, str]] = [(root.closing, root.closing, navigation(test, confirmable) + TRANSPORT + front)]
     edits.extend(main_menu.edits(tree, session))
     for control in inventory:
         edits.append((control.block.closing, control.block.closing, annotation(control, session)))
@@ -187,12 +195,27 @@ def generate(game: Path, output: Path, session: str, test: bool,
         raise ValueError('La acción original de Continuar ha cambiado.')
     edits.append((continue_button.block.closing, continue_button.block.closing,
                   confirm_receiver('continue')))
+    # La marca de Configuración abierta desde el menú principal va en el propio botón (Intro, la tecla 0 o el clic).
+    front_mark = f"onclick = \"[GetVariableSystem.Set('{settings_sheet.FRONT_FLAG}', 'yes')]\""
+    settings_button = next(c for c in inventory if c.logical_id == 'settings')
+    if details:
+        load_button = next(c for c in inventory if c.identity == 'load_game_button')
+        for control, expected in ((load_button, CONFIRM_ACTIONS['load']), (settings_button, CONFIRM_ACTIONS['settings'])):
+            if [p.value for p in control.block.properties if p.key == 'onclick'] != [expected]:
+                raise ValueError(f'La acción original de {control.logical_id} ha cambiado.')
+        edits.append((load_button.block.closing, load_button.block.closing, confirm_receiver('load')))
+        # Sin partidas guardadas se ve el botón apagado: su Intro queda bloqueado desde el propio botón.
+        idle_load = next(c for c in inventory if c.identity == 'load_game_button_disabled')
+        edits.append((idle_load.block.closing, idle_load.block.closing, main_menu.block_receiver('load')))
+        edits.append((settings_button.block.closing, settings_button.block.closing,
+                      confirm_receiver('settings', (front_mark,))))
     # Todas las acciones originales suspenden el cursor antes de abrir otra superficie.
     for block in tree.descendants():
         callbacks = [p for p in block.properties if p.key == 'onclick']
         if callbacks:
+            mark = front_mark + '\n' if details and block is settings_button.block else ''
             edits.append((callbacks[0].start, callbacks[0].start,
-                          'onclick = "[GetVariableSystem.Clear(\'aac_active\')]"\n'))
+                          'onclick = "[GetVariableSystem.Clear(\'aac_active\')]"\n' + mark))
         for prop in block.properties:
             if prop.key == 'shortcut' and prop.value in ('confirm', 'confirm_2'):
                 edits.append((prop.start, prop.end, '# Confirmación desactivada en el prototipo de lectura.'))
@@ -209,6 +232,13 @@ def generate(game: Path, output: Path, session: str, test: bool,
                     action,
                     "GetVariableSystem.Clear('aac_tip')",
                     "GetVariableSystem.Clear('aac_nav')",
+                    # 0.8.1: al volver de la vista de cargar, generación nueva (la compañera cambia de ventana) con el
+                    # cursor donde estaba; main_menu.RETURN_SUB lo deja el botón Volver de esa vista.
+                    f"GetVariableSystem.Set('aac_generation', Select_CString({RETURNING_SUB}, Concatenate(GetVariableSystem.Get('aac_generation'), 'g'), GetVariableSystem.Get('aac_generation')))",
+                    f"GetVariableSystem.Set('aac_revision', Select_CString({RETURNING_SUB}, 'r', GetVariableSystem.Get('aac_revision')))",
+                    f"GetVariableSystem.Set('aac_pending', Select_CString({RETURNING_SUB}, '', GetVariableSystem.Get('aac_pending')))",
+                    f"GetVariableSystem.Set('aac_dispatch', Select_CString({RETURNING_SUB}, '', GetVariableSystem.Get('aac_dispatch')))",
+                    f"GetVariableSystem.Clear('{main_menu.RETURN_SUB}')",
                 ]
                 edits.append((state.closing, state.closing, '\n' + '\n'.join(f'on_finish = "[{a}]"' for a in actions) + '\n'))
             else:
@@ -339,6 +369,11 @@ def generate(game: Path, output: Path, session: str, test: bool,
             province_overlays += (relative,)
         from main_tab_sheet import adapt_hud_probe, keep_meta_info
         hud = keep_meta_info(adapt_hud_probe(hud, session))
+        # 0.8.1: vista de cargar del menú principal (misma hoja que la del menú de pausa, con emisor propio).
+        import front_load_sheet
+        (output/front_load_sheet.OUTPUT).write_text(
+            front_load_sheet.adapt((game/front_load_sheet.SOURCE).read_text(encoding='utf-8-sig'), session), encoding='utf-8-sig')
+        province_overlays += (front_load_sheet.OUTPUT,)
     # El instalador gestiona un inventario fijo (dev-common.ps1): sin hojas (sondas), el
     # detalle de decisión, el nombramiento de consejero (0.3.6), el matrimonio y dos ventanas de
     # situación (0.3.7), las propuestas y las memorias (0.3.9), llamar a la guerra e intervenir
@@ -397,6 +432,11 @@ def generate(game: Path, output: Path, session: str, test: bool,
             manifest['sheets'][sheet.window] = manifest_entry(sheet, manifest[sheet.manifest])
     from campaign_summary import contract as summary_contract
     manifest['campaign_summary'] = summary_contract() if details else {'enabled': False}
+    # 0.8.1: Cargar y Configuración desde el menú principal (protocolos de las hojas de la pausa).
+    import front_load_sheet
+    manifest['front_menus'] = ({'enabled': True, 'load': front_load_sheet.contract(),
+                                'settings': {'protocol': 'AACST1', 'open': 'Intro en Configuración (o la tecla 0)'}}
+                               if details else {'enabled': False})
     from notifications import contract as notifications_contract
     manifest['notifications'] = notifications_contract() if details else {'enabled': False}
     # 0.4: centros de los condados (provinces.png) para el rumbo de los vecinos del señorío (Ctrl+Mayús+G).
