@@ -66,7 +66,10 @@ def dread_effect(about: str) -> str:
     return (f"Select_CString({W}.ShouldShowDreadEffectIconFor({about}), Concatenate('. ', {W}.GetDreadEffectTooltipFor({about})), '')")
 
 
-ROW_DETAIL = join([ROW_RELATION, breakdown('Character', 'GetPlayer', alive_other('Character'), ROW_RELATION)])
+# 0.8.2: los iconos de estado del retrato de cada fila (portrait_status_icons_small), que ya leía Cortesanos
+# (courtier_item.STATUS): la etiqueta en la fila y el tooltip de cada icono en Mayús+V.
+ROW_DETAIL = join([ROW_RELATION, breakdown('Character', 'GetPlayer', alive_other('Character'), ROW_RELATION),
+                   *courtier_item.status_tooltips()])
 
 
 def dead(character: str) -> str:
@@ -78,27 +81,28 @@ def Select(condition: str, yes: str, no: str) -> str:
     return f'Select_CString({condition}, {yes}, {no})'
 
 
-def person(label: str, character: str, extra: str = "''") -> str:
-    """Persona como en el retrato nativo: nombre, edad y opinión hacia ti."""
+def person(label: str, character: str, extra: str = "''", skip: tuple[str, ...] = (), more: tuple[str, ...] = ()) -> str:
+    """Persona como en el retrato nativo: nombre, edad, iconos de estado (0.8.2) y opinión hacia ti."""
     default = opinion('Opinión hacia ti', f'{character}.GetOpinionOf(GetPlayer)',
                       f'And({character}.IsAlive, Not({character}.IsLocalPlayer))')
     return join([label, "': '", f'{character}.GetUINameNoTooltip', "', '", years(f'{character}.GetAge'), dead(character),
-                 extra, default])
+                 *courtier_item.status_labels(skip, character), *more, extra, default])
 
 
-def row_person(extra: list[str] | None = None) -> str:
+def row_person(extra: list[str] | None = None, skip: tuple[str, ...] = ()) -> str:
     """Fila de un modelo de personajes; el contexto de la fila es Character."""
     default = opinion('Opinión hacia ti', 'Character.GetOpinionOf(GetPlayer)',
                       'And(Character.IsAlive, Not(Character.IsLocalPlayer))')
     return join(['Character.GetUINameNoTooltip', "', '", years('Character.GetAge'), dead('Character'),
-                 *(extra or []), default])
+                 *courtier_item.status_labels(skip), *(extra or []), default])
 
 
-def relation(key: str, label: str, available: str = YES, empty: str = "'Ninguno.'") -> Category:
+def relation(key: str, label: str, available: str = YES, empty: str = "'Ninguno.'",
+             slots: tuple[Scalar, ...] = ()) -> Category:
     model = f"CharacterWindow.GetRelationsOfType(GetRelation('{key}'))"
     heading = counted(COUNTED[label], model) if label in COUNTED else f"Localize('{label}')"
     return Category('rel_' + key, heading,
-                    (Rows('rel_' + key + '_rows', model, row_person(), ROW_DETAIL, person=True),),
+                    (Rows('rel_' + key + '_rows', model, row_person(), ROW_DETAIL, person=True), *slots),
                     available, empty, 'relations')
 
 
@@ -114,18 +118,37 @@ def counted(label: str, model: str) -> str:
     return join([f"'{label} ('", num(f'GetDataModelSize({model})'), "')'"])
 
 
-def family(key: str, label: str, model: str, available: str = YES, empty: str = "'Ninguno.'") -> Category:
+def family(key: str, label: str, model: str, available: str = YES, empty: str = "'Ninguno.'",
+           slots: tuple[Scalar, ...] = ()) -> Category:
     heading = counted(COUNTED[label], model) if label in COUNTED else f"Localize('{label}')"
     return Category('fam_' + key, heading,
-                    (Rows('fam_' + key + '_rows', model, row_person(), ROW_DETAIL, person=True),),
+                    (Rows('fam_' + key + '_rows', model, row_person(), ROW_DETAIL, person=True), *slots),
                     available, empty, 'family')
+
+
+def slot(key: str, interaction: str, free: str | None = None) -> Scalar:
+    """0.8.2: casilla «+» de una sección de Familia o Relación (el retrato vacío con un más de la ventana).
+
+    Existe con la condición nativa (IsPlayerInteractionShown) y, donde la ventana crea una casilla por hueco, con huecos
+    libres. El texto es el nombre de la interacción; Mayús+V, su tooltip (con los bloqueos); Intro la abre como el clic
+    (find_spouse de Personas clave hace lo mismo con el cónyuge principal).
+    """
+    shown = f"{W}.IsPlayerInteractionShown('{interaction}')"
+    tooltip = f"{W}.GetPlayerInteractionTooltip('{interaction}')"
+    count = (f"Select_CString(GreaterThan_int32({free}, {ZERO}), Concatenate('. Huecos libres: ', {num(free)}), '')"
+             if free else "''")
+    return Scalar(key, join(["'Casilla libre: '", f"Localize('{interaction}')", count, "'. Intro para abrir'"]),
+                  f'And({shown}, GreaterThan_int32({free}, {ZERO}))' if free else shown, tooltip,
+                  action=Act(f"{W}.OpenPlayerInteraction('{interaction}')",
+                             enabled=f"{W}.IsPlayerInteractionValid('{interaction}')", reason=tooltip, reread=False))
 
 
 def subject_rows(key: str, model: str) -> Rows:
     relation_text = "Select_CString(Or(Character.GetLiege.IsLocalPlayer, Character.GetSuzerain.IsLocalPlayer), Concatenate('. ', Character.GetRelationToString(GetPlayer)), '')"
     powerful = "Select_CString(Character.IsPowerfulVassal, '. Vasallo poderoso', '')"
     size = f"Select_CString(NotEqualTo_int32(Character.GetPrimaryTitle.GetTierFrame, '(int32)2'), Concatenate('. Tamaño del señorío: ', {num('Character.RealmSize')}), '')"
-    return Rows(key, model, row_person([relation_text, powerful, size]),
+    # La fila ya dice «Vasallo poderoso»: su icono no se repite (su tooltip sí va en Mayús+V).
+    return Rows(key, model, row_person([relation_text, powerful, size], skip=('vasallo poderoso',)),
                 ROW_DETAIL, 'CharacterListItem.GetCharacter', True)
 
 
@@ -183,8 +206,11 @@ def location_row(key: str, land: bool, capital: bool) -> Scalar:
 LOCATION_ROWS = (location_row('location', True, True), location_row('location_away', True, False),
                  location_row('location_sea', False, True), location_row('location_sea_away', False, False))
 
+STATUS_SKIP = {'player_heir': ('heredero jugable',)}
+SPOUSE = 'CharacterWindow.GetSecondaryCharater'
+AWAY = f'And(Not({SPOUSE}.IsTraveling), {SPOUSE}.IsAwayFromHome)'
 PERSONS = (
-    Scalar('spouse', person('CharacterWindow.GetSecondaryText', 'CharacterWindow.GetSecondaryCharater'),
+    Scalar('spouse', person('CharacterWindow.GetSecondaryText', SPOUSE, more=(f"Select_CString({AWAY}, ', lejos de casa', '')",)),
            'CharacterWindow.GetSecondaryCharater.IsValid', person='CharacterWindow.GetSecondaryCharater'),
     # 0.5.13: «Encontrar cónyuge» (el botón del retrato vacío): Intro abre la interacción de concertar matrimonio.
     Scalar('find_spouse', Select(f'{W}.IsLocalPlayer', "'Encontrar cónyuge. Intro para buscar uno'",
@@ -192,7 +218,7 @@ PERSONS = (
            FIND_SPOUSE_SHOWN, f"{W}.GetPlayerInteractionTooltip('{FIND_SPOUSE}')",
            action=Act(f"{W}.OpenPlayerInteraction('{FIND_SPOUSE}')", enabled=f"{W}.IsPlayerInteractionValid('{FIND_SPOUSE}')",
                       reason=f"{W}.GetPlayerInteractionTooltip('{FIND_SPOUSE}')", reread=False)),
-    Scalar('player_heir', person("'Heredero jugable'", f'{W}.GetPlayerHeir'),
+    Scalar('player_heir', person("'Heredero jugable'", f'{W}.GetPlayerHeir', skip=STATUS_SKIP['player_heir']),
            f'And({W}.GetPlayerHeir.IsValid, {W}.IsLocalPlayer)', person=f'{W}.GetPlayerHeir'),
     Scalar('primary_heir', person("'Heredero principal'", f'{W}.GetPrimaryTitle.GetHeir'),
            f'And(And({W}.GetPrimaryTitle.GetHeir.IsValid, Not({W}.IsLocalPlayer)), {W}.IsAlive)',
@@ -229,6 +255,18 @@ EXTRA_DETAIL = {'liege': dread_effect(f'{W}.GetLiege'), 'host': dread_effect('Ch
                 'spouse': "Select_CString(CharacterWindow.ShowMarriageIcon, Concatenate('. ', CharacterWindow.GetMarriageIconTooltip), '')"}
 
 
+# 0.8.2: iconos de estado de los retratos de Personas clave. La persona no es el contexto del widget: las condiciones de
+# courtier_item.STATUS se escriben sobre su expresión. Sin esa persona serían lecturas sobre un objeto nulo (lección de
+# 0.4.1 y 0.6): el dato pasa a ser perezoso y solo existe con su disponibilidad. El cónyuge lleva el retrato grande
+# (portrait_status_icons), que añade «lejos de casa» (not_at_home_icon). Las etiquetas van en person(), antes de la opinión.
+def with_status(scalar: Scalar) -> Scalar:
+    skip = STATUS_SKIP.get(scalar.key, ())
+    tooltips = courtier_item.status_tooltips(skip, scalar.person)
+    if scalar.key == 'spouse':
+        tooltips.append(f"Select_CString({AWAY}, '. Lejos de casa.', '')")
+    return replace(scalar, detail=join([scalar.detail, *tooltips]), lazy=True)
+
+
 def person_detail(scalar: Scalar) -> str:
     who, about, condition = OPINION_OF.get(scalar.key, (scalar.person, 'GetPlayer', alive_other(scalar.person)))
     relation = f'{scalar.person}.GetRelationToStringExtended(GetPlayer)'
@@ -236,9 +274,10 @@ def person_detail(scalar: Scalar) -> str:
                  EXTRA_DETAIL.get(scalar.key, "''")])
 
 
-PERSONS = tuple(replace(s, detail=person_detail(s)) if s.person else s for s in PERSONS)
+PERSONS = tuple(with_status(replace(s, detail=person_detail(s))) if s.person else s for s in PERSONS)
 INFLUENCE = f"{W}.GetGovernment.HasGovernmentFlag('government_has_influence')"
 WARD_SLOTS = "CharacterWindow.CalcUnusedRelationSlots(GetRelation('ward'), '(int32)2')"
+GUARDIAN_SLOTS = "CharacterWindow.CalcUnusedRelationSlots(GetRelation('guardian'), '(int32)1')"
 # 0.4.3: botón de estilo de vida de la cabecera (open_focus_button). El juego decide qué abre:
 # el estilo de vida de un adulto o el enfoque de educación de un niño (lifestyle_sheet y
 # education_focus_sheet). Decisión del jugador: elemento de Identidad y Ctrl+Mayús+L.
@@ -528,15 +567,20 @@ TAB = (
     family('grandparents', 'GRANDPARENTS', 'CharacterWindow.GetGrandparents'),
     family('secondary_spouses', 'SECONDARY_SPOUSES', 'CharacterWindow.GetSecondarySpouses',
            f"GreaterThan_int32({W}.GetMaxSpouses, '(int32)1')",
-           f"Concatenate('Ninguno. Huecos libres: ', {num(f'{W}.CalcUnusedSecondarySpouseSlots')})"),
+           f"Concatenate('Ninguno. Huecos libres: ', {num(f'{W}.CalcUnusedSecondarySpouseSlots')})",
+           (slot('fam_secondary_spouses_find', 'marry_off_interaction', f'{W}.CalcUnusedSecondarySpouseSlots'),)),
     family('concubines', 'CV_CONCUBINES_HEADING', 'CharacterWindow.GetConcubines',
-           f"GreaterThan_int32({W}.GetMaxConsorts, '(int32)0')"),
+           f"GreaterThan_int32({W}.GetMaxConsorts, '(int32)0')", slots=(slot('fam_concubines_find', 'find_concubine'),)),
     family('children', 'CV_CHILDREN_HEADING', 'CharacterWindow.GetChildren'),
     family('siblings', 'CV_SIBLINGS_HEADING', 'CharacterWindow.GetSiblings'),
     relation('ward', 'WARDS_LABEL', f'{W}.IsAdult',
-             f"Concatenate('Ninguno. Huecos libres: ', {num(WARD_SLOTS)})"),
+             f"Concatenate('Ninguno. Huecos libres: ', {num(WARD_SLOTS)})",
+             (slot('rel_ward_educate', 'educate_child_interaction', WARD_SLOTS),
+              slot('rel_ward_offer', 'offer_ward_interaction', WARD_SLOTS))),
     relation('lover', 'LOVERS_LABEL', f'{W}.IsAdult'),
-    relation('guardian', 'GUARDIAN_LABEL', f'Not({W}.IsAdult)'),
+    relation('guardian', 'GUARDIAN_LABEL', f'Not({W}.IsAdult)',
+             slots=(slot('rel_guardian_educate', 'educate_child_interaction', GUARDIAN_SLOTS),
+                    slot('rel_guardian_offer', 'offer_guardianship_interaction', GUARDIAN_SLOTS))),
     relation('crush', 'CRUSHES_LABEL', f'Not({W}.IsAdult)'),
     relation('elder', 'ELDER_LABEL', "GreaterThan_int32(GetDataModelSize(CharacterWindow.GetRelationsOfType(GetRelation('elder'))), '(int32)0')"),
     relation('friend', 'FRIENDS_LABEL'),

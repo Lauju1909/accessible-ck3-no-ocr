@@ -37,6 +37,17 @@ class Obj:
         raise AttributeError(f'Atributo no simulado: {name}')
 
 
+# 0.8.2: iconos de estado del retrato de cada persona (courtier_item.STATUS), todos apagados salvo que la prueba los encienda.
+STATUS = dict(GetPlayerDynastyRelationFrame=9, GetPlayerDynastyRelationTooltip='Miembro de tu dinastía', IsTraveling=False,
+              IsPuppetOf=lambda other: False, IsIncapable=False, CanBePunished=False, PlayerHasHooksOrHookableSecrets=False,
+              HookTooltip='Tienes un gancho fuerte', IsMyPowerfulVassal=False, GetPowerfulVassalTooltip='Vasallo poderoso',
+              IsTributaryOf=lambda other: False, IsAcclaimedKnight=False, IsHouseHead=False, IsVassalOf=lambda other: False,
+              GetHouse=Obj(IsPowerful=False, IsDominant=False), GetDynastyHeadRelationFrame=lambda flag: 9,
+              GetDynastyHeadRelationTooltip='', GetPlayableFrameTooltip='Es tu heredero jugable', IsImprisoned=False,
+              GetImprisonedBy=Obj(GetUINameNoTooltip=''), HasLandedTitles=False, ShouldShowDreadEffectIcon=False,
+              GetPlayerDreadEffectTooltip='', IsAwayFromHome=False)
+
+
 def character(identifier, name, age, **extra):
     values = dict(GetID=identifier, GetUINameNoTooltip=name, GetUINameNotMeNoTooltip=name, GetAge=age,
                   IsValid=True, IsAlive=True, IsFemale=False, IsLocalPlayer=False, IsPlayer=False, IsHostage=False,
@@ -45,8 +56,9 @@ def character(identifier, name, age, **extra):
                   GetRelationToString=lambda other: extra.get('relation', ''),
                   GetRelationToStringExtended=lambda other: 'relación extendida',
                   GetOpinionHeadingText=lambda other: 'Opinión sobre ti:', GetOpinionBreakdownText=lambda other: 'Amistad +10',
-                  IsPowerfulVassal=False, RealmSize=0, GetPrimaryTitle=Obj(GetTierFrame=3),
-                  GetLiege=Obj(IsLocalPlayer=False, IsValid=False), GetSuzerain=Obj(IsLocalPlayer=False, IsValid=False))
+                  IsPowerfulVassal=False, RealmSize=0, GetPrimaryTitle=Obj(GetTierFrame=3, GetNameNoTooltip='Condado de Agder'),
+                  GetLiege=Obj(IsLocalPlayer=False, IsValid=False), GetSuzerain=Obj(IsLocalPlayer=False, IsValid=False),
+                  **STATUS)
     values.update({k: v for k, v in extra.items() if k not in ('opinion', 'relation')})
     return Obj(**values)
 
@@ -120,7 +132,7 @@ class SheetTests(unittest.TestCase):
             GetDataModelSize=len, GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)), Localize=lambda key: {'CV_DIPLOMACY': 'Diplomacia', 'CV_TAB_FAMILY': 'Familia',
                                                        'CV_CHILDREN_HEADING': 'Hijos (3)', 'PARENTS': 'Progenitores'}.get(key, key),
             ObjectsEqual=lambda a, b: a is b, GetRelation=lambda key: key, IsNomad=lambda c: False,
-            GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetStressLevel=1, GetStress=60, StressLevelEffect='',
+            GetPlayer=Obj(GetPlayerHeir=None, MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetStressLevel=1, GetStress=60, StressLevelEffect='',
                           StressProgressDesc='Faltan 40 puntos', GetOpinionOf=lambda other: 0, **player_locations()),
             OpenGameViewData=lambda view, target: self.opened.append((view, target)),
             GetMaxStress=100, DefaultOnCoatOfArmsClick=self.opened.append, StringIsEmpty=lambda v: v == '',
@@ -171,7 +183,7 @@ class SheetTests(unittest.TestCase):
             GetPlayerSuccessionResultTypeName='Primogenitura', GetPlayerSuccessionResultTypeDesc='Hereda el hijo mayor.',
             HasCustomFallbackSuccession=True, GetFallbackSuccessionTitle=Obj(IsValid=False, GetName=''),
             GetFallbackSuccessionCharacter=Obj(GetShortUIName='Magnús'),
-            IsConcubine=False, IsPlayerInteractionValid=lambda key: True,
+            IsConcubine=False, IsPlayerInteractionValid=lambda key: True, IsPlayerInteractionShown=lambda key: True,
             GetPlayerInteractionTooltip=lambda key: 'Buscar cónyuge. Sin bloqueos.',
             OpenPlayerInteraction=lambda key: self.opened.append(key))
 
@@ -564,6 +576,70 @@ class SheetTests(unittest.TestCase):
         self.observe()
         self.assertEqual(self.read('fam_children', 'fam_children_rows/0', True).speech,
                          'relación extendida. Opinión sobre ti: Amistad +10.')
+
+    def test_status_icons_in_family_rows_and_key_persons(self):
+        """0.8.2: los iconos de estado del retrato se dicen en la fila y su tooltip en Mayús+V."""
+        self.children[0].__dict__.update(IsHostage=True, PlayerHasHooksOrHookableSecrets=True)
+        self.e.environment['GetPlayer'].GetPlayerHeir = self.children[1]
+        spouse = self.e.environment['CharacterWindow'].GetSecondaryCharater
+        spouse.__dict__.update(IsAwayFromHome=True, GetPlayerDynastyRelationFrame=2)
+        # El heredero de la fila «Heredero jugable» no repite su icono.
+        self.e.environment['GetPlayer'].GetPlayerHeir = self.window_character.GetPlayerHeir
+        self.claim()
+        self.assertEqual(self.read('persons', 'spouse').text,
+                         'Cónyuge: Ellisif, 40 años, pariente, lejos de casa. Opinión hacia ti: -4')
+        self.assertEqual(self.read('persons', 'spouse', True).speech,
+                         'relación extendida. Opinión sobre ti: Amistad +10. Matrimonio matrilineal. Miembro de tu dinastía. '
+                         'Lejos de casa.')
+        self.assertEqual(self.read('persons', 'player_heir').text, 'Heredero jugable: Magnús, 18 años. Opinión hacia ti: +100')
+        self.e.environment['GetPlayer'].GetPlayerHeir = self.children[1]
+        self.tab = 'family'
+        self.observe()
+        self.assertEqual(self.read('fam_children', 'fam_children_rows/0').text,
+                         'Hijo 0, 20 años, rehén, con ganchos. Opinión hacia ti: +100')
+        self.assertEqual(self.read('fam_children', 'fam_children_rows/0', True).speech,
+                         'relación extendida. Opinión sobre ti: Amistad +10. Rehén: está en tu corte como rehén. '
+                         'Tienes un gancho fuerte.')
+        self.assertEqual(self.read('fam_children', 'fam_children_rows/1').text,
+                         'Hijo 1, 21 años, heredero jugable. Opinión hacia ti: +99')
+        # Los escalares con persona son perezosos: sin cónyuge no se evalúan sus iconos sobre un objeto nulo.
+        names = {b.get('name') for b in parse(cs.window_widgets(SESSION)).descendants()}
+        for key in ('spouse', 'player_heir', 'liege', 'jailer'):
+            self.assertIn(f'aac_cs_{key}_lazy', names)
+
+    def test_free_slots_open_their_interaction(self):
+        """0.8.2: las casillas «+» de Cónyuges secundarios, Concubinato, Pupilos y Tutor son filas con Intro y tooltip."""
+        self.window_character.__dict__.update(GetMaxSpouses=4, CalcUnusedSecondarySpouseSlots=3, GetMaxConsorts=3)
+        self.e.environment['Localize'] = lambda key: {'marry_off_interaction': 'Encontrar cónyuge',
+                                                      'find_concubine': 'Encontrar concubina/o',
+                                                      'educate_child_interaction': 'Educar vástago',
+                                                      'offer_ward_interaction': 'Ofrecer pupilo'}.get(key, key)
+        self.claim()
+        self.tab = 'family'
+        self.observe()
+        self.assertEqual(self.read('fam_secondary_spouses', 'fam_secondary_spouses_find').text,
+                         'Casilla libre: Encontrar cónyuge. Huecos libres: 3. Intro para abrir')
+        self.assertEqual(self.read('fam_secondary_spouses', 'fam_secondary_spouses_find', True).speech,
+                         'Buscar cónyuge. Sin bloqueos.')
+        self.press('aac_cs_fam_secondary_spouses_find_open0')
+        self.assertEqual(self.opened, ['marry_off_interaction'])
+        self.assertEqual(self.read('fam_concubines', 'fam_concubines_find').text,
+                         'Casilla libre: Encontrar concubina/o. Intro para abrir')
+        # Sin huecos no hay casilla, y con la interacción bloqueada Intro dice el motivo.
+        self.window_character.CalcUnusedSecondarySpouseSlots = 0
+        self.assertIsNone(self.read('fam_secondary_spouses', 'fam_secondary_spouses_find'))
+        self.tab = 'relations'
+        self.observe()
+        self.assertEqual(self.read('rel_ward', 'rel_ward_educate').text,
+                         'Casilla libre: Educar vástago. Huecos libres: 2. Intro para abrir')
+        self.assertEqual(self.read('rel_ward', 'rel_ward_offer').text,
+                         'Casilla libre: Ofrecer pupilo. Huecos libres: 2. Intro para abrir')
+        self.window_character.IsPlayerInteractionValid = lambda key: False
+        self.press('aac_cs_rel_ward_offer_open_refused')
+        self.assertEqual(self.e.values['aac_cs_said'], 'Buscar cónyuge. Sin bloqueos.')
+        # Otra persona: el juego no muestra la casilla y la sección vacía sigue diciendo los huecos.
+        self.window_character.IsPlayerInteractionShown = lambda key: False
+        self.assertIsNone(self.read('rel_ward', 'rel_ward_educate'))
 
     def test_faith_government_realm_and_titles(self):
         """0.5.13: detalle de fe y gobierno; el título del señorío y las filas de Títulos abren su ventana con Intro."""

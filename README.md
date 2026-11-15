@@ -1,3 +1,7 @@
+## 0.8.2: iconos de estado y casillas libres en la ficha (F1)
+
+En la ficha de un personaje, las filas de Familia, Relación, Súbditos y Personas clave dicen ahora los iconos que el juego pone sobre cada retrato: rehén, con ganchos, viajando, heredero jugable, encarcelado, pariente de tu dinastía y los demás. Van entre la edad y la opinión, y Mayús+V lee el tooltip de cada uno. Los retratos vacíos con un «+» son filas nuevas al final de su sección: «Casilla libre: Encontrar cónyuge. Huecos libres: 3». Intro abre la interacción (buscar cónyuge secundario o concubina, educar a un vástago, ofrecer pupilo o tutela) y Mayús+V lee su tooltip con los bloqueos.
+
 ## 0.8.1: Cargar y Configuración desde el menú principal
 
 Intro sobre «Cargar» y «Configuración» del menú principal ya abre sus ventanas, y se leen igual que desde el menú de pausa. En Cargar: Arriba y Abajo recorren las partidas y los botones, Intro elige una partida, Mayús+V lee sus datos, Control Intro la carga y Escape vuelve al menú. En Configuración: las mismas teclas que en la partida (Arriba y Abajo, Re Pág y Av Pág, Izquierda y Derecha, Control Espacio, 1, 2 y 3) y Escape guarda y cierra; el menú dice «Configuración guardada». Probado en el juego. Detalle en [docs/cargar-configuracion-menu-principal-0.8.1.md](docs/cargar-configuracion-menu-principal-0.8.1.md).

@@ -15,6 +15,8 @@ línea. Los rasgos son una lista: `list_text.py` la recorre solo para el persona
 """
 from __future__ import annotations
 
+import re
+
 import character_list
 import character_list_controls as controls
 import list_text
@@ -110,15 +112,31 @@ def line_one(owner: str, guest: bool = False) -> str:
 
 def portrait(skip: tuple[str, ...] = ()) -> list[str]:
     """Lo que muestra el retrato de una tarjeta (0.6.12): «, opinión +65, heredero jugable» (la opinión hacia ti y los iconos)."""
-    return ([when('Not(Character.IsLocalPlayer)', text(', opinión '), signed_opinion())] +
-            [when(condition, text(f', {label}')) for label, condition, _ in STATUS if label not in skip])
+    return [when('Not(Character.IsLocalPlayer)', text(', opinión '), signed_opinion())] + status_labels(skip)
+
+
+def status_labels(skip: tuple[str, ...] = (), who: str = 'Character') -> list[str]:
+    """«, rehén, con ganchos»: solo los iconos de estado. 0.8.2: las filas de F1 los añaden a su texto.
+
+    «who» sustituye a Character cuando la persona no es el contexto del widget (Personas clave de F1).
+    """
+    return [when(_of(condition, who), text(f', {label}')) for label, condition, _ in STATUS if label not in skip]
+
+
+def status_tooltips(skip: tuple[str, ...] = (), who: str = 'Character') -> list[str]:
+    """Mayús+V: el tooltip de cada icono de estado presente."""
+    return [when(_of(condition, who), text('. '), _of(tooltip, who)) for label, condition, tooltip in STATUS if label not in skip]
+
+
+def _of(expression: str, who: str) -> str:
+    return expression if who == 'Character' else re.sub(r'\bCharacter\.', who + '.', expression)
 
 
 def portrait_detail() -> list[str]:
     """Mayús+V del retrato: relación completa, opinión desglosada y tooltip de cada icono de estado."""
     relation = 'Character.GetRelationToStringExtended(GetPlayer)'
     parts = [relation, opinion_breakdown(f"Select_CString(EqualTo_string({relation}, ''), '', '. ')")]
-    return parts + [when(condition, text('. '), tooltip) for _, condition, tooltip in STATUS]
+    return parts + status_tooltips()
 
 
 def detail_one() -> str:

@@ -153,7 +153,9 @@ class CharacterSheetMessage:
             if self.category in PERSON_CATEGORIES or self.category.startswith(('fam_', 'rel_')):
                 # La relación detallada llega una por línea: «heredero jugable, hijo, Administrador, Caballero».
                 # 0.3.5: sobre uno mismo la línea ya trae punto («Eres tú.») y se oía «Eres tú..».
-                return ', '.join(line.strip() for line in self.text.splitlines() if line.strip()).rstrip('.') + '.'
+                # 0.8.2: sin relación ni opinión (un muerto sin parentesco), el tooltip de un icono de estado llega con su
+                # separador delante («. Miembro de tu dinastía»).
+                return tidy_stops(', '.join(line.strip() for line in self.text.splitlines() if line.strip()).lstrip('. ').rstrip('.') + '.')
             # Run dd93601f: tooltips que acaban en punto seguidos de «. Efecto…» sonaban «señor..».
             return tidy_stops(self.text)
         parts: list[str] = []
