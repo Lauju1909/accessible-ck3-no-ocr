@@ -77,6 +77,6 @@ Memoria en partida con la misma partida guardada (de `docs/memoria-vestibulo-0.7
 
 ## Estado del experimento (cierre de la sesión)
 
-- Código: la hoja del resumen de batalla está activa y commiteada en 0.7.13 (`f83ee37`). Nada del análisis del pico cambia el código del mod.
+- Código: la hoja del resumen de batalla está activa y commiteada en 0.7.13 (`d39322b`). Nada del análisis del pico cambia el código del mod.
 - Instalado: la versión de ese commit (0.7.13); `dlc_load.json` con solo `mod/alfreds-accessible-ck3.mod`; los mods y paquetes de prueba están borrados.
 - Sin commit: este documento, `tools/memoria-pico/` y las secciones de medidas de `docs/memoria-resumen-batalla-0.7.13.md`.

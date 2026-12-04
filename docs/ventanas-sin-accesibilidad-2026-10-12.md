@@ -1,7 +1,7 @@
 # Ventanas del juego aún sin lectura — inventario del 12 de octubre de 2026
 
-Estado tras 0.4.2 (commit `36ad961`; actualizado el 14 de octubre de 2026, el inventario
-original era de 0.3.8, commit `3545082`). CK3 1.20.0.3. Sirve para elegir las próximas
+Estado tras 0.4.2 (commit `7edb99f`; actualizado el 14 de octubre de 2026, el inventario
+original era de 0.3.8, commit `a4ea226`). CK3 1.20.0.3. Sirve para elegir las próximas
 entregas. **Llamar a la guerra e intervenir en una guerra** están hechas en 0.4.2 (sin
 probar en partida por falta de un aliado al que llamar; docs/llamar-intervenir-guerra-0.4.2.md,
 «Sin probar en partida»). **Estilo de vida y enfoque de educación**, hechos en 0.4.3

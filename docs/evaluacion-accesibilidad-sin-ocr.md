@@ -1,6 +1,6 @@
 # Evaluación de accesibilidad de CK3 sin OCR
 
-**Actualización del 3 de octubre de 2026:** código revisado 0.1.16, commit `500cf89`. Las referencias siguientes a 0.1.4 y al fallo de cierre son históricas. Intro se corrigió en 0.1.6; ya existen selección de colecciones, controles y pila de ventanas. Consultar el [estado vigente](../README.md) y la [continuación de Reglas](nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir).
+**Actualización del 3 de octubre de 2026:** código revisado 0.1.16, commit `cc64223`. Las referencias siguientes a 0.1.4 y al fallo de cierre son históricas. Intro se corrigió en 0.1.6; ya existen selección de colecciones, controles y pila de ventanas. Consultar el [estado vigente](../README.md) y la [continuación de Reglas](nueva-partida.md#continuación-propuesta-reglas-editar-aplicar-y-reabrir).
 
 Investigación inicial: 23 de septiembre de 2026. Estado actualizado: 29 de septiembre de 2026. Ya existe un mod experimental instalado, una compañera Python y navegación/lectura de once opciones del menú confirmadas por el jugador. Las propuestas iniciales se conservan donde se identifican como antecedentes.
 
@@ -102,7 +102,7 @@ Tolk permite voz y braille con varios lectores, pero su proyecto declara que no 
 | Accessibility Insights for Windows | Inspección UIA y comprobaciones complementarias. | Instalación **1.1.2924.1** verificada el 2026-09-29 en `C:\Program Files (x86)\AccessibilityInsights\1.1\AccessibilityInsights.exe`. No consta uso previo en CK3. [Live Inspect](https://accessibilityinsights.io/docs/windows/getstarted/inspect/). |
 | Visual Studio / Build Tools, C++ x64 y Windows SDK | Compilar y depurar el puente si se necesita integración nativa. | `vswhere` detectó Community y Build Tools 18 con herramientas C++. Community contiene **MSVC 14.50.35717**, `cl`, `link` y `dumpbin` x64. |
 | CMake y Ninja | Compilación reproducible y pruebas del núcleo futuro. | Incluidos en Visual Studio: **CMake 4.1.1-msvc1** y **Ninja 1.12.1**, ambos ejecutados con `--version`. No están en PATH de esta sesión. |
-| VS Code, ripgrep y Git | Editar, buscar contratos y registrar cambios. | Presentes; el proyecto ya es un repositorio Git. HEAD `8024c98`, con cambios posteriores de 0.1.2–0.1.4 sin commit al revisar. |
+| VS Code, ripgrep y Git | Editar, buscar contratos y registrar cambios. | Presentes; el proyecto ya es un repositorio Git. HEAD `9d46332`, con cambios posteriores de 0.1.2–0.1.4 sin commit al revisar. |
 | CWTools | Ayuda de edición y validación de scripts de Paradox. | Opcional. No encontrado entre las extensiones de la carpeta estándar inspeccionada. Confirmar reglas para 1.19; no sustituye pruebas del juego. [Proyecto del autor](https://github.com/cwtools/cwtools-vscode). |
 | Tolk / NVDA controller client | Enviar texto al lector una vez obtenido. | Carga integrada en la compañera y lectura del menú confirmadas. Reutilizar las DLL x64 existentes; documentar procedencia y licencias antes de distribuir. |
 | Ghidra y x64dbg | Análisis estático y depuración de contratos nativos si hace falta. | No localizados en PATH; instalación no verificada. Incorporarlos solo si UIA/script no cubren la prueba. Usar requisitos de la versión elegida. [Ghidra](https://github.com/NationalSecurityAgency/ghidra), [x64dbg](https://x64dbg.com/). |

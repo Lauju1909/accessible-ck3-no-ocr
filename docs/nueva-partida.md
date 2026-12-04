@@ -141,7 +141,7 @@ del launcher, Ironman dentro de Reglas e inicio de campaña siguen fuera de esta
 
 ## Continuación investigada: DLC e Ironman — 3 de octubre de 2026
 
-Revisión del commit `aab6115`, versión 0.1.21. Reglas ya permite lectura,
+Revisión del commit `8fe4486`, versión 0.1.21. Reglas ya permite lectura,
 navegación, edición, Aplicar y reapertura confirmadas por el jugador dentro
 del alcance documentado; categorías y preajustes siguen pendientes. Esta
 investigación no implementa ni instala funciones nuevas.
@@ -313,7 +313,7 @@ La inspección de fuentes y las pruebas aisladas no sustituyen estos recorridos.
 
 ## Base histórica 0.1.16 — 3 de octubre de 2026
 
-Base revisada: commit `500cf89`, 0.1.16 experimental. La navegación, selección
+Base revisada: commit `cc64223`, 0.1.16 experimental. La navegación, selección
 nativa y descripciones de fechas, escenarios y personajes destacados ya están
 implementadas, con recorridos confirmados en 0.1.8, 0.1.10 y 0.1.13. La base de
 controles y ventanas añadió Opciones, lectura de Ironman y apertura/cierre de
@@ -445,7 +445,7 @@ La evidencia más reciente prevalece sobre las propuestas iniciales de `evaluaci
 - El transporte probado es un mensaje propio mediante `help help`, marcador de fin y relleno de 8 KiB. `effect debug_log` falló sin estado de partida; `AccessLogViewer.FlushLog` no está validado; `version` altera el portapapeles. No repetir esas rutas.
 - Conservar `aac-manifest.json`: `manifest.json` colisionó con otro formato del motor. Los atajos nuevos no se registraron en la prueba anterior; reutilizar nombres nativos por contexto.
 - Conservar la precarga de `nvdaControllerClient64.dll` y el ciclo de Tolk en un solo hilo. La compañera únicamente recibe datos; las acciones deben seguir dentro del juego.
-- **En el commit base 8024c98, Intro/Alt+C estaban bloqueados.** El árbol de trabajo posterior añade Intro para Nueva partida y alcanza su destino, aunque el despacho físico es irregular. El cierre de la bienvenida continúa fallando. No confundir esa base histórica con la versión instalada.
+- **En el commit base 9d46332, Intro/Alt+C estaban bloqueados.** El árbol de trabajo posterior añade Intro para Nueva partida y alcanza su destino, aunque el despacho físico es irregular. El cierre de la bienvenida continúa fallando. No confundir esa base histórica con la versión instalada.
 
 ## Contratos encontrados en la instalación
 

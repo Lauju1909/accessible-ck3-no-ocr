@@ -1,6 +1,6 @@
 # Plan para «Mi señorío» (F2) tras la ficha F1
 
-Estado: **en implementación** (revisado el 8 de octubre de 2026). Escrita tras 0.2.9 (commit `ba51a61`),
+Estado: **en implementación** (revisado el 8 de octubre de 2026). Escrita tras 0.2.9 (commit `2d01743`),
 cuya ficha F1 confirmó el jugador en las runs 7ee7ae27 a 2c4f7103.
 
 ## Lo que F1 enseñó (reglas para F2)

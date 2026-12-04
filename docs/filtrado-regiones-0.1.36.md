@@ -2,7 +2,7 @@
 
 Petición del jugador del 5 de octubre de 2026: retirar agrupaciones técnicas
 concretas del navegador, independientemente del idioma seleccionado en CK3.
-El último commit de referencia era `e81662e`.
+El último commit de referencia era `909388a`.
 
 ## Evidencia y alcance
 

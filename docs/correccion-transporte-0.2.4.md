@@ -53,7 +53,7 @@ simulación de la lógica sí produce «Campaña» en una partida nueva.
   esperables y no indican un fallo.
 - El menú principal limpia también los buzones del reloj y del emisor.
 - `tools/build_mod.py`: versión 0.2.4-experimental y reparación de 15 líneas
-  con acentos corruptos (doble codificación) introducidas en `db4b3c9`.
+  con acentos corruptos (doble codificación) introducidas en `90205a9`.
 
 ## Pruebas
 

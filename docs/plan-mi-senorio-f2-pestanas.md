@@ -1,6 +1,6 @@
 # Mi señorío (F2): plan para las pestañas Leyes, Sucesión y Súbditos (Ctrl+2 a Ctrl+4)
 
-Estado: **fases B (0.6.14), C y D (0.6.15) implementadas** ([sucesion-subditos-mi-senorio-0.6.15.md](sucesion-subditos-mi-senorio-0.6.15.md)); lo que sigue es el análisis de partida. Plan original para una sesión nueva: Escrito el 24 de octubre de 2026 tras el commit `226ac81` (0.6.13), que dejó terminada la
+Estado: **fases B (0.6.14), C y D (0.6.15) implementadas** ([sucesion-subditos-mi-senorio-0.6.15.md](sucesion-subditos-mi-senorio-0.6.15.md)); lo que sigue es el análisis de partida. Plan original para una sesión nueva: Escrito el 24 de octubre de 2026 tras el commit `44181d2` (0.6.13), que dejó terminada la
 **fase A** (Dominio, Resumen e Ingresos). Quedan las fases **B (Leyes)**, **C (Sucesión)** y **D (Súbditos)**: sus pestañas dicen
 hoy «Pestaña X. Lectura pendiente.» (`sheet_engine.pending`). Análisis de partida y comparación con la ventana en
 [plan-mi-senorio-f2-rediseno.md](plan-mi-senorio-f2-rediseno.md); lo hecho en la fase A en [mi-senorio-0.6.11.md](mi-senorio-0.6.11.md).

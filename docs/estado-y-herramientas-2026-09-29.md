@@ -78,7 +78,7 @@ Véase [compatibilidad, evidencia y arranque](compatibilidad-1.20.0.3.md). El es
 
 ## Estado histórico de la base 0.1.16 revisada el 3 de octubre de 2026
 
-Código revisado: commit `500cf89`, **0.1.16 experimental**. El [README](../README.md)
+Código revisado: commit `cc64223`, **0.1.16 experimental**. El [README](../README.md)
 mantiene la matriz vigente. Las 103 pruebas Python pasaron de nuevo el 3 de octubre;
 no se arrancó CK3 ni se revalidó la instalación viva en esa revisión.
 
@@ -165,7 +165,7 @@ El manifiesto del perfil habitual declara **0.1.4-experimental**, 15 variantes d
 | Cargar, Configuración y demás destinos | Sus opciones se anuncian en el menú; sus recorridos accesibles de apertura, lectura, acciones y retorno siguen pendientes. |
 | Campaña, eventos, mapa, personajes y gestión | Fuera de la cobertura implementada. |
 
-El último commit es `8024c98`, del 23 de septiembre. El árbol de trabajo contiene cambios posteriores y archivos nuevos de 0.1.2–0.1.4 sin commit. Esta revisión conserva ese trabajo. La documentación inicial que afirma que no hay repositorio, código o integración describe el punto de partida, no el estado actual.
+El último commit es `9d46332`, del 23 de septiembre. El árbol de trabajo contiene cambios posteriores y archivos nuevos de 0.1.2–0.1.4 sin commit. Esta revisión conserva ese trabajo. La documentación inicial que afirma que no hay repositorio, código o integración describe el punto de partida, no el estado actual.
 
 **Arquitectura que ya se usa.**
 

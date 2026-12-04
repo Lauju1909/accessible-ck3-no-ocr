@@ -893,7 +893,7 @@ Reglas tiene lectura, navegación, edición, Aplicar y reapertura confirmadas
 dentro de los recorridos documentados. Categorías y preajustes siguen pendientes;
 la confirmación no certifica cada regla o atajo por separado.
 
-La revisión de `aab6115` verificó otra vez el contrato de CK3 1.20.0.3 y pasó
+La revisión de `8fe4486` verificó otra vez el contrato de CK3 1.20.0.3 y pasó
 las 133 pruebas Python. Ese commit es la base de la ampliación 0.1.22 de DLC
 e Ironman, descrita arriba.
 La [investigación de DLC e Ironman](docs/nueva-partida.md#continuación-investigada-dlc-e-ironman--3-de-octubre-de-2026)
@@ -926,7 +926,7 @@ La matriz 0.1.16 siguiente conserva la cobertura confirmada anterior a esta entr
 
 ## Revisión histórica de la base 0.1.16 — 3 de octubre de 2026
 
-Base revisada: commit `500cf89`. Las **103 pruebas Python** pasaron de nuevo
+Base revisada: commit `cc64223`. Las **103 pruebas Python** pasaron de nuevo
 el 3 de octubre; no se repitieron las 21 pruebas de instalación ni una sesión
 viva ese día.
 
