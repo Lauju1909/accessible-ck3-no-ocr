@@ -65,7 +65,7 @@ def seen(sheet: Sheet) -> str:
     return sheet.v('seen')
 
 
-def beat(sheet: Sheet) -> str:
+def beat(sheet: Sheet, condition: str | None = None) -> str:
     """Latido dentro de la ventana: mientras exista, marca <prefijo>open y <prefijo>seen.
 
     Run 8311c665 → 0.3.6: con «Despedir consejero» abierto la marca de _show nunca se
@@ -74,6 +74,11 @@ def beat(sheet: Sheet) -> str:
     de latir. 0.3.7: opción del motor (confirmaciones, interacciones, matrimonio).
     """
     statements = set_value(sheet.v('open'), "'yes'") + '\n' + set_value(seen(sheet), "'yes'")
+    if condition:
+        # 0.9.0: una ventana anidada y oculta (district_view) corre su ciclo al crearse con la vista que la contiene;
+        # el latido comprueba su propia condición para no abrir la hoja sin verse (CLAUDE.md, 0.4.1).
+        statements = (set_value(sheet.v('open'), f"Select_CString({condition}, 'yes', {sheet.g('open')})") + '\n' +
+                      set_value(seen(sheet), f"Select_CString({condition}, 'yes', {get(seen(sheet))})"))
     return f'''widget = {{ name = {sheet.p}beat size = {{ 1 1 }} alwaystransparent = yes
         {tick(sheet.p + 'beat', statements)}
     }}'''

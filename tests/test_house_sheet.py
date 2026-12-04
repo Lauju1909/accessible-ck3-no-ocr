@@ -19,7 +19,13 @@ BINDINGS = key_bindings((GUI / 'shortcuts.shortcuts').read_text(encoding='utf-8-
 
 
 def character(name: str, ident: int, **values) -> Obj:
-    return person(name, ident, **{**dict(GetAge=45, IsAlive=True, IsFemale=False), **values})
+    # 0.8.2: los iconos de estado del retrato (courtier_item.STATUS) también se leen en la cabecera de la casa.
+    status = dict(IsPuppetOf=lambda other: False, IsIncapable=False, CanBePunished=False,
+                  PlayerHasHooksOrHookableSecrets=False, IsMyPowerfulVassal=False, IsTributaryOf=lambda other: False,
+                  IsAcclaimedKnight=False, IsHouseHead=False, IsVassalOf=lambda other: False,
+                  GetDynastyHeadRelationFrame=lambda flag: 9, IsImprisoned=False, ShouldShowDreadEffectIcon=False,
+                  GetHouse=Obj(IsPowerful=False, IsDominant=False))
+    return person(name, ident, **{**dict(GetAge=45, IsAlive=True, IsFemale=False), **status, **values})
 
 
 def house(name: str, ident: int, members: int, founded=True, head=None, **values) -> Obj:
@@ -60,7 +66,8 @@ class HouseSheetTests(unittest.TestCase):
         self.h = harness(self, hs, self.CONTEXTS, {}, DynastyHouseView=self.view, DynastyHouse=self.house,
                          Dynasty=self.dynasty, DefaultOnHouseCoatOfArmsClick=lambda ident: log.append(('house', ident)),
                          **environment((), self.opened, DataModelFirst=lambda model, count: model[:int(count[7:-0] or 0) if False else 13],
-                                       GetPlayer=Obj(GetID=1, GetHouse=Obj(IsValid=False),
+                                       ObjectsEqual=lambda a, b: a is b,
+                                       GetPlayer=Obj(GetID=1, GetHouse=Obj(IsValid=False), GetPlayerHeir=Obj(),
                                                                        MakeScope=Obj(Var=lambda k: Obj(GetValue=0)))))
         self.h.e.values['aac_ho_open'] = 'yes'
 

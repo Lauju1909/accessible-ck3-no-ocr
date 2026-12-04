@@ -26,13 +26,13 @@ def i32(value) -> int:
 
 class Menu(GuiEvaluator):
     """Evaluador con lo justo del juego: el menú principal y una lista con su índice."""
-    def __init__(self, *, week=True, steam=True, hold=False, achievements=0, dlcs=0) -> None:
+    def __init__(self, *, week=True, subscribed=True, hold=False, achievements=0, dlcs=0) -> None:
         super().__init__()
         self.index = 0
         self.sizes = {'ach': achievements, 'dlc': dlcs}
         self.environment.update(
             FrontEndMainView=SimpleNamespace(ShouldShowChallengeCharacter=week, ShouldHoldForCharacters=hold,
-                                             IsSteamAvailable=steam,
+                                             IsSteamSubscriptionActive=subscribed,
                                              AccessChallengeAchievements='ach',
                                              GetDlcCollection=SimpleNamespace(GetDlcs='dlc')),
             IntToString=str, Add_int32=lambda a, b: i32(a) + i32(b), Subtract_int32=lambda a, b: i32(a) - i32(b),
@@ -96,8 +96,9 @@ class NavigationTests(unittest.TestCase):
         menu.values['aac_focus'] = 'continue'
         self.assertEqual(menu.up(), 'continue')
 
-    def test_subscription_only_with_steam(self) -> None:
-        menu = Menu(steam=False)
+    def test_subscription_only_while_active(self) -> None:
+        # CK3 1.21 solo muestra el botón con la suscripción activa (IsSteamSubscriptionActive).
+        menu = Menu(subscribed=False)
         menu.values['aac_focus'] = 'settings'
         self.assertEqual(menu.down(), 'settings')
 
@@ -238,7 +239,7 @@ class MessageTests(unittest.TestCase):
     """El mensaje AAC1 de los elementos nuevos, evaluado con textos del juego simulados y decodificado."""
     TEXTS = {'youtube_tooltip': '\x15T ¡Suscríbete a nuestro canal de YouTube!\x15!\nObtén más información.\n\n'
                                 '\x15P \x15I Haz clic para abrir la página web\x15!\x15!',
-             'BOOKMARK_CHARACTER_CULTURE': 'Cultura: \x15high francesa\x15!'}
+             'BOOKMARK_CHARACTER_CULTURE': 'Cultura: \x15high francesa\x15!', 'subscription_active': 'Suscripción activa'}
 
     def evaluate(self, item: main_menu.Item, available: str = "'(bool)yes'", **values) -> bytes:
         text = main_menu.annotation(SESSION, item.key, item.identity, item.section, available, item.label,
@@ -248,7 +249,6 @@ class MessageTests(unittest.TestCase):
         engine = Menu()
         engine.environment.update(
             Localize=lambda key: self.TEXTS[key],
-            FrontEndMainView=SimpleNamespace(GetSubscriptionStatusText='Suscripción disponible'),
             BookmarkCharacter=SimpleNamespace(GetCultureName='francesa'))
         engine.values.update({'aac_focus': item.key, 'aac_generation': 'g', 'aac_revision': 'rr', **values})
         engine.run(state)

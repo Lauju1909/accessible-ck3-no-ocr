@@ -1605,7 +1605,7 @@ class Sheet:
         problems = []
         for block, name in native_receivers(parse(source), gui_types(gui), source):
             key = bindings.get(name, name)
-            if name in self.shared_keys or self.in_foreign_root(block):
+            if name in self.shared_keys or self.in_foreign_root(block, source):
                 continue
             clicks = [p.value for p in block.properties if p.key == 'onclick']
             ceded = [c for c, marker in self.ceded_controls()
@@ -1616,10 +1616,19 @@ class Sheet:
                 problems.append(f'{name} ({key}) en {block.get("name") or block.kind}: {", ".join(clicks) or "sin onclick"}')
         return problems
 
-    def in_foreign_root(self, block) -> bool:
+    def in_foreign_root(self, block, source: str = '') -> bool:
+        """El bloque está en una raíz ajena (por name o widgetid) o en un tipo del archivo con ese nombre (0.9.0).
+
+        CK3 1.21 llevó la construcción de edificios a tipos instanciados dentro de holding_view: sus receptores
+        pertenecen a otra hoja aunque ya no cuelguen de holding_tracks_view.
+        """
         while block is not None:
-            if block.get('name') in self.foreign_roots:
+            if block.get('name') in self.foreign_roots or block.get('widgetid') in self.foreign_roots:
                 return True
+            if source and block.opening > 0:
+                head = re.search(r'\btype\s+(\w+)\s*=\s*[\w.]+\s*$', source[max(0, block.opening - 200):block.opening])
+                if head and head.group(1) in self.foreign_roots:
+                    return True
             block = block.parent
         return False
 
@@ -1662,6 +1671,8 @@ class Sheet:
         if not enabled:
             return f'enabled = "[{guard}]"\n'
         value = enabled[0].value
+        if value == 'no':   # 0.9.0 (CK3 1.21): un control siempre apagado (Crear título de una república) no necesita guardia
+            return (enabled[0].start, enabled[0].end, 'enabled = no')
         if not (value.startswith('[') and value.endswith(']')):
             raise ValueError(f'Habilitación nativa no reconocida: {label}')
         return (enabled[0].start, enabled[0].end, f'enabled = "[And({value[1:-1]}, {guard})]"')

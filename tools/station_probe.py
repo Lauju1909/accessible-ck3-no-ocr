@@ -92,10 +92,10 @@ def bit(condition: str) -> str:
 
 
 # --- localización personalizable (personaje: GetPlayer) -----------------------------
-# Baronías del dominio por desarrollo del condado. Con empates el orden debe ser estable:
+# Baronías del dominio por prosperidad del condado (desarrollo hasta CK3 1.20). Con empates el orden debe ser estable:
 # la sonda publica la clave de cada casilla para comprobar que no se repiten.
-# Las posesiones no cedidas (válidas para acantonar) primero; dentro, por desarrollo del condado.
-ORDER = ('order_by = { value = title_province.county.development_level '
+# Las posesiones no cedidas (válidas para acantonar) primero; dentro, por prosperidad del condado.
+ORDER = ('order_by = { value = title_province.county.prosperity_level '
          'if = { limit = { is_leased_out = no } add = 1000 } }')
 TEXTS = {
     'aac_sp_key': '[aac_sp.GetKey]',

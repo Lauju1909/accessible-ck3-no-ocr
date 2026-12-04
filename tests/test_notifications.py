@@ -311,9 +311,11 @@ class MessagesSheetTests(unittest.TestCase):
         # 0.4.2: llamar a la guerra e intervenir, entre las dos. 0.4.3: el estilo de vida y el enfoque de
         # educación, tras los mensajes.
         # 0.6.9: la lección del tutorial es la última (las demás ganan si se abren encima).
-        self.assertEqual(campaign_sheets.layer('dialog')[-8:-1], (spec, *(campaign_sheets.spec(f) for f in
+        # 0.7.13: el resumen de batalla vuelve al registro tras Ver guerra.
+        self.assertEqual(campaign_sheets.layer('dialog')[-9:-1], (spec, *(campaign_sheets.spec(f) for f in
                                                                        ('lifestyle', 'education_focus', 'neighbors',
-                                                                        'declare_war', 'war_choice', 'war_overview'))))
+                                                                        'declare_war', 'war_choice', 'war_overview',
+                                                                        'battle_summary'))))
         entry = campaign_sheets.manifest_entry(spec, ms.contract())
         self.assertEqual(entry['protocol'], 'AACMS1')
         for name in ms.VARIABLES:

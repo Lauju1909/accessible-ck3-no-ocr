@@ -583,6 +583,15 @@ def observe_parent(source: str, root_name: str, variable: str) -> str:
     return apply_edits(source, edits)
 
 
+# 0.9.0: CK3 1.21 da a dos modos de mapa nuevos teclas que el mod ya usaba; el modo de mapa cede mientras el receptor
+# del mod puede recibirla (CLAUDE.md: ceder con enabled). Ctrl+Mayús+S acantona en la ventana del regimiento
+# (station_probe, aac_sp_station) y Ctrl+Mayús+T abre la lección con un tutorial visible (lesson_sheet, aac_lc_open_key).
+CEDED_SHORTCUTS = {
+    'map_mode_settlement_size': "Not(Or(IsGameViewOpen('men_at_arms'), GetVariableSystem.HasValue('aac_rg_open', 'yes')))",
+    'map_mode_trade_good_top_production': "Not(GetVariableSystem.HasValue('aac_lc_seen', 'yes'))",
+}
+
+
 def block_background(source: str, path: str) -> str:
     tree = parse(source)
     providers = [p for p in PROVIDERS if p.path == path]
@@ -609,6 +618,9 @@ def block_background(source: str, path: str) -> str:
         if path in (PAUSE_MENU, SETTINGS_WINDOW):
             # 0.6.1: el menú de pausa está delante del evento; sus teclas (Escape, 1, 2, 3, 0) no son de fondo.
             guard = f'Or(IsPauseMenuShown, {guard})'
+        for shortcut in shortcuts:
+            if shortcut.strip('"') in CEDED_SHORTCUTS:
+                guard = f'And({guard}, {CEDED_SHORTCUTS[shortcut.strip(chr(34))]})'
         enabled = block.get('enabled')
         condition = guard if enabled is None else f'And({enabled[1:-1] if enabled.startswith("[") else chr(39) + "(bool)" + enabled + chr(39)}, {guard})'
         prop = next((p for p in block.properties if p.key == 'enabled'), None)

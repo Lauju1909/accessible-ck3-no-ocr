@@ -24,7 +24,8 @@ class NewGameEnterTests(unittest.TestCase):
             tree = parse((Path(folder)/'gui/frontend_main.gui').read_text(encoding='utf-8-sig'))
             new = next(b for b in tree.descendants() if b.get('name') == 'new_game_button')
             cont = next(b for b in tree.descendants() if b.get('name') == 'continue_button')
-            self.assertEqual([p.value for p in new.properties if p.key == 'shortcut'], ['menu_1'])
+            # CK3 1.21 retira los atajos nativos del menú (menu_1…); el mod no los añade.
+            self.assertEqual([p.value for p in new.properties if p.key == 'shortcut'], [])
             self.assertEqual([p.value for p in cont.properties if p.key == 'shortcut'], [])
             for b in tree.descendants():
                 for p in b.properties:

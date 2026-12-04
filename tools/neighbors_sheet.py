@@ -56,7 +56,6 @@ TEXT, PK, DIRTY = f'{P}text', f'{P}pk', f'{P}dirty'
 SECTIONS = ('land', 'sea')            # por tierra (también «su señor») y solo por mar
 KINDS = ('tree', 'loose')             # con algo que desplegar y sueltos; en cada sección, primero los primeros
 CODES = tuple(f'{s}_{k}' for s in SECTIONS for k in KINDS)
-CEDE = f'enabled = "[Not(GetVariableSystem.HasValue(\'{ON}\', \'yes\'))]"'
 # 0.4.3 (run 4c4eb782): con el enfoque de educación abierto encima de F1 (la ventana no tiene
 # retroceso), Retroceso llegó al botón nativo de F1: la ficha volvió al personaje anterior sin
 # anunciarse y el Escape siguiente cerró F1 en vez de la ventana de educación. Retroceso de F1
@@ -64,10 +63,15 @@ CEDE = f'enabled = "[Not(GetVariableSystem.HasValue(\'{ON}\', \'yes\'))]"'
 OVER_F1 = any_of([f"GetVariableSystem.HasValue('aac_campaign_focus', '{s.focus}')"
                   for s in campaign_sheets.layer('dialog') if s.focus != SPEC.focus])
 CEDE_BACK = f'enabled = "[Not(Or(GetVariableSystem.HasValue(\'{ON}\', \'yes\'), {OVER_F1}))]"'
+# 0.9.0 (run f3092a33): una pista abrió a la vez la ficha del obispo y la interacción «Comenzar conjura»; el Escape de la
+# hoja de interacción cerró F1 y la interacción quedó abierta y muda. Escape de F1 cede también mientras una hoja de la
+# capa de diálogos tiene el foco (el orden del Or distingue su texto del de Retroceso).
+CEDE = f'enabled = "[Not(Or({OVER_F1}, GetVariableSystem.HasValue(\'{ON}\', \'yes\')))]"'
 
 # --- localización personalizable -------------------------------------------------------
 ORDER = 'order_by = { value = highest_held_title_tier multiply = 100000 add = sub_realm_size }'
-COUNTY_ORDER = 'order_by = development_level'
+# CK3 1.21 retira el desarrollo: los condados se ordenan por prosperidad.
+COUNTY_ORDER = 'order_by = prosperity_level'
 NONE = 'aac_nb_none'
 
 

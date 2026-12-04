@@ -2,14 +2,14 @@
 
 Se abre con Intro sobre «Crear regimiento de hombres de armas» en F3 (MilitaryItem.OnClick).
 Lista nativa de tipos (MenAtArmsTypeView.GetMenAtArmsTypes): nombre, coste y, si no se puede
-crear, el aviso del juego (GetCreateWarning). Intro elige un tipo (OnClick, como el clic en la
+crear, el aviso del juego (GetCostTooltip). Intro elige un tipo (OnClick, como el clic en la
 fila); Ctrl+Intro lo elige si hace falta y crea el regimiento (Create, el botón nativo).
 
 Run 14c53c5e: CK3 se cerró dos veces al abrir la vista. La primera versión evaluaba desde el
 principio MenAtArmsTypeView.CanCreate, GetCostString y GetCreateTooltip, que la ventana nativa
 solo usa con un tipo elegido (dentro de un bloque visible con IsAnyMenAtArmsTypeSelected);
 con la selección vacía apuntan a un tipo nulo. La hoja solo usa ahora funciones de cada fila
-(MenAtArmsTypeViewTypeItem.CanCreate, GetCreateWarning, IsSelected) y del tipo de la fila.
+(MenAtArmsTypeViewTypeItem.CanCreate, GetCostTooltip, IsSelected) y del tipo de la fila.
 """
 from __future__ import annotations
 
@@ -32,19 +32,19 @@ COST = (f'Select_CString({W}.GetSelectedTitle.IsValid, {T}.GetTitleRegimentCostS
         f'{T}.GetCostString(GetPlayer))')
 ROW = join([f'{T}.GetNameNoTooltip', "', coste '", COST,
             f"Select_CString({I}.IsSelected, ', elegido', '')",
-            f"Select_CString({I}.CanCreate, '', Concatenate('. No disponible: ', {I}.GetCreateWarning))"])
+            f"Select_CString({I}.CanCreate, '', Concatenate('. No disponible: ', {I}.GetCostTooltip))"])
 ROW = join([ROW, f"Select_CString({I}.CanCreate, '. Ctrl+Intro: crear', '')"])
 CREATE_SAID = join(["'Creando: '", f'{T}.GetNameNoTooltip'])
 # Elegida ya, se crea; si no, se elige y se crea en el mismo clic (OnClick y después Create).
-CREATE = (Act(f'{W}.Create', enabled=f'And({I}.CanCreate, {I}.IsSelected)', reason=f'{I}.GetCreateWarning', said=CREATE_SAID),
-          Act(f'{I}.OnClick', enabled=f'And({I}.CanCreate, Not({I}.IsSelected))', reason=f'{I}.GetCreateWarning',
+CREATE = (Act(f'{W}.Create', enabled=f'And({I}.CanCreate, {I}.IsSelected)', reason=f'{I}.GetCostTooltip', said=CREATE_SAID),
+          Act(f'{I}.OnClick', enabled=f'And({I}.CanCreate, Not({I}.IsSelected))', reason=f'{I}.GetCostTooltip',
               said=CREATE_SAID, then=(f'{W}.Create',)))
 CATEGORIES = (
     Category('types', "Localize('ADD_MEN_AT_ARMS_LABEL')", (
         Rows('type_rows', f'{W}.GetMenAtArmsTypes', ROW,
              # Pedido del jugador (15 de octubre): Mayús+V con las estadísticas del tipo.
              join([stats(T, 'GetNullProvince', 'GetNullLandedTitle'),
-                   f"Select_CString({I}.CanCreate, '', Concatenate('. ', {I}.GetCreateWarning))"]),
+                   f"Select_CString({I}.CanCreate, '', Concatenate('. ', {I}.GetCostTooltip))"]),
              action=Act(f'{I}.OnClick', said=join(["'Elegido: '", f'{T}.GetNameNoTooltip'])), ctrl=CREATE),
     )),
 )

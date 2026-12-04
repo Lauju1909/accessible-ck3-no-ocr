@@ -50,7 +50,7 @@ class InteractionMenuTests(unittest.TestCase):
         self.window = Obj(GetCharacter=self.target, IsPuppetViewActive=False, GetCurrentPuppetCharacter=None,
                           OutsideDiplomaticRange=False, IsFiltered=False, GetFilterDescription='', GetAvailablePuppets=[],
                           GetCategoryItems=categories, GetMoreInteractions=[interaction('Encontrar cónyuge', log)],
-                          AreMoreInteractionsVisisble=False, GetSelectedPuppetType=None,
+                          AreMoreInteractionsVisible=False, GetSelectedPuppetType=None,
                           SelectPuppet=lambda kind: log.append(('puppet', kind.GetNameNoTooltip)),
                           GetAvailableActionsForPuppetType=lambda kind: 3)
         self.h = harness(self, im, self.CONTEXTS, {}, **{M: self.window}, **environment((), []),
@@ -93,7 +93,7 @@ class InteractionMenuTests(unittest.TestCase):
         h.claim()
         h.publish()
         h.settle()
-        self.window.__dict__['AreMoreInteractionsVisisble'] = True
+        self.window.__dict__['AreMoreInteractionsVisible'] = True
         h.settle()
         self.assertEqual(h.publish().speech, 'Encontrar cónyuge.')
         h.press('confirm')
@@ -180,7 +180,7 @@ class OutlinerTests(unittest.TestCase):
         unit = Logged(GetArmy=army, GetStatusDescription='', GetOutlinerWarning='', log=log,
                       actions={'SelectAndPanUnit': ('army', '1.º Ejército')})
         province = Obj(GetNameNoTooltip='Wiltshire', HasSiege=False, HasActiveRaid=False,
-                       GetHolding=Obj(IsConstructionInProgress=False, GetIncome=1.37, GetMaxLevySize=200))
+                       GetHolding=Obj(IsHoldingConstructionInProgress=False, GetIncome=1.37, GetMaxLevySize=200))
         holding = Logged(GetTitle=Obj(GetProvince=province, GetNameNoTooltip='Condado de Wiltshire'), log=log,
                          actions={'OnClick': ('holding', 'Wiltshire')})
         title = Obj(GetNameNoTierNoTooltip='Normandía', HasHolder=True, GetHolder=Obj(GetUINameNoTooltip='Guillermo'), GetID=5)
@@ -328,7 +328,7 @@ class RegistryAndPayloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)
             manifest = generate(GAME, output, '00000000-0000-4000-8000-000000000038', False)
-            self.assertEqual(manifest['version'], '0.8.2-experimental')
+            self.assertEqual(manifest['version'], '0.9.0-experimental')
             self.assertIn('interaction_menu_sheet', manifest['sheets'])
             self.assertIn('outliner_sheet', manifest['sheets'])
             self.assertFalse((output / 'gui/aac.shortcuts').exists())

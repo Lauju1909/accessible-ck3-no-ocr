@@ -14,6 +14,16 @@ NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'dismiss', 'reset', 'read
            'newdiplo', 'nativekey')
 # Avisos de Campaña del panel de Pistas: no mueven el foco ni la pila de ventanas.
 CAMPAIGN_NOTICES = ('newtip', 'newalert', 'newdiplo')
+# 0.9.0: tras construir o poner en cola, el juego cambia de vista y la hoja salta de categoría 0,2–0,4 s después de
+# confirmar; dicho con interrupción, el salto cortaba la confirmación. Un salto de la misma hoja dentro de este margen
+# se dice detrás de ella.
+CONFIRMATION_GRACE = 1.5
+
+
+def follows_confirmation(previous: tuple[str, str, float] | None, item: 'CharacterSheetMessage', now: float) -> bool:
+    """previous: (superficie, aviso, instante) del último mensaje de hoja aceptado."""
+    return (previous is not None and item.notice == 'category' and previous[0] == item.surface
+            and previous[1] == 'nativekey' and now - previous[2] < CONFIRMATION_GRACE)
 KINDS = ('scalar', 'row', 'empty')
 PERSON_CATEGORIES = ('persons', 'court', 'subjects', 'subordinates')
 SECTIONS = ('AAC_CATEGORY', 'AAC_TAB', 'AAC_TEXT')

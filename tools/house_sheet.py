@@ -164,7 +164,7 @@ UNITY = (
            detail=f'{STAGE}.GetDescription'),
     Scalar('effects', join(["'Efectos: '", f'{STAGE}.GetModifierDesc']), not_empty(f'{STAGE}.GetModifierDesc')),
     Scalar('not_applied', "'No se te aplica: no tienes un gobierno de clan.'", f'Not({W}.IsPlayerEffectedByHouseUnity)'),
-    Scalar('instructions', "Localize('HOUSE_UNITY_ACTIONS_INSTRUCTIONS')"),
+    # 0.9.0: CK3 1.21 quitó de la ventana el texto de instrucciones (HOUSE_UNITY_ACTIONS_INSTRUCTIONS).
     Rows('unity_modifiers', f'{W}.GetHouseUnityModifiers', join(["'Modificador: '", 'ModifierItem.GetName']), MODIFIER_DETAIL),
     Rows('unity_stages', f'{W}.GetHouseUnityStages',
          join(["'Etapa: '", 'GUIHouseUnityStage.GetHouseUnityStage.GetNameNoTooltip',
@@ -211,7 +211,7 @@ MARKERS = ('datacontext = "[DynastyHouseView.GetDynastyHouse]"', 'datacontext = 
            "onclick = \"[DynastyHouseView.ToggleMembersWindow('house')]\"",
            "onclick = \"[DynastyHouseView.ToggleMembersWindow('dynasty')]\"",
            'datamodel = "[DynastyHouseView.GetHouseModifiers]"', 'datamodel = "[DynastyHouseView.GetDynastyHouses]"',
-           'datamodel = "[DynastyHouseView.GetHouseRelations]"', 'text = "HOUSE_UNITY_ACTIONS_INSTRUCTIONS"')
+           'datamodel = "[DynastyHouseView.GetHouseRelations]"', 'name = house_unity_panel_widget')
 
 
 def adapt_window(source: str, session: str) -> str:

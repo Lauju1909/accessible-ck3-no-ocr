@@ -315,6 +315,16 @@ class EventGuiTests(unittest.TestCase):
         self.assertNotIn('tab_14', adapted)
         parse(adapted)
 
+    def test_new_map_modes_cede_the_mod_keys(self) -> None:
+        """0.9.0: CK3 1.21 da Ctrl+Mayús+S y Ctrl+Mayús+T a modos de mapa nuevos; ceden ante acantonar y la lección."""
+        for shortcut, condition in (('map_mode_settlement_size', "IsGameViewOpen('men_at_arms')"),
+                                    ('map_mode_trade_good_top_production', "HasValue('aac_lc_seen', 'yes')")):
+            source = f'window = {{ name = hud button = {{ shortcut = "{shortcut}" onclick = "[SetMapMode]" }} }}'
+            adapted = block_background(source, 'gui/shared/mapmodes.gui')
+            enabled = next(b for b in parse(adapted).descendants() if b.kind == 'button').get('enabled')
+            self.assertIn(condition, enabled)
+            self.assertIn("Not(GetVariableSystem.HasValue('aac_campaign_focus', 'event'))", enabled)
+
     def test_each_native_provider_has_bound_options_and_separate_tooltip_rows(self) -> None:
         for provider in PROVIDERS:
             with self.subTest(provider=provider.surface):
@@ -363,7 +373,7 @@ class EventGuiTests(unittest.TestCase):
 
     def test_frozen_contract_includes_all_background_receivers_and_event_sources(self) -> None:
         frozen = read_contract()
-        self.assertEqual(frozen['game_version'], '1.20.1.2')
+        self.assertEqual(frozen['game_version'], '1.21.1.1')
         self.assertIn('gui/hud.gui', frozen['outputs'])
         self.assertIn('gui/shared/event_windows.gui', frozen['outputs'])
         for provider in PROVIDERS:

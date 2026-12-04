@@ -82,9 +82,9 @@ HOLDING_TEXT = join([
     f'{PROVINCE}.GetNameNoTooltip',
     optional(f'{PROVINCE}.HasSiege', "', asediada'"),
     optional(f'{PROVINCE}.HasActiveRaid', "', saqueada'"),
-    optional(f'{HOLDING}.IsConstructionInProgress', "', en construcción'"),
+    optional(f'{HOLDING}.IsHoldingConstructionInProgress', "', en construcción'"),
     # HOLDING_TAX_VALUE y HOLDING_LEVY_SIZE, sin construcción y sin ser nómada (como la fila nativa).
-    optional(f'And(Not({HOLDING}.IsConstructionInProgress), Not(IsNomad(GetPlayer)))',
+    optional(f'And(Not({HOLDING}.IsHoldingConstructionInProgress), Not(IsNomad(GetPlayer)))',
              join(["', impuestos '", balance(f'{HOLDING}.GetIncome'), "', levas '", num(f'{HOLDING}.GetMaxLevySize')]))])
 # El edificio en construcción no se nombra: sin construcción, GetConstructionBuilding no es
 # válido y Select_CString no cortocircuita (errores de script al pulsar Mayús+V).

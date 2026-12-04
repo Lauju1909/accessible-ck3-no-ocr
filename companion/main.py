@@ -14,7 +14,7 @@ import threading
 import time
 from protocol import Decoder, Focus, Item, ClockState, NotificationMessage, SummaryState, announcement
 from province_model import LocationMap, ProvinceMessage, location_text, neighbor_text
-from character_sheet_model import CAMPAIGN_NOTICES, CharacterSheetMessage, SheetOpenWatch
+from character_sheet_model import CAMPAIGN_NOTICES, CharacterSheetMessage, SheetOpenWatch, follows_confirmation
 import character_sheet_model as sheet_icons
 from speech import Speech
 from keyboard_trace import KeyboardTrace
@@ -164,6 +164,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     clock_stamp = (0, 0)
     province_stamp = (0, 0)
     sheet_stamp = (0, 0)
+    # 0.9.0: último mensaje de hoja aceptado y el salto que se dice detrás de una confirmación.
+    last_sheet_notice: tuple[str, str, float] | None = None
+    queued_item: Item | None = None
     summary_stamp = (0, 0)
     notice_stamp = (0, 0)
     # 0.4: centros de los condados para el rumbo del menú de vecinos del señorío (Ctrl+Mayús+G).
@@ -209,6 +212,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     keyboard_error_reported = True
                     if speech and process.foreground():
                         speech.say('La protección del teclado de eventos no está disponible. El error quedó registrado.')
+            not_loaded = loads.expired(time.monotonic())
+            if not_loaded is not None:
+                recorder.write({'event': 'game_load_missing', 'text': not_loaded, 'foreground': process.foreground()})
+                if speech and process.foreground():
+                    speech.say(not_loaded)
             current_active = process.foreground()
             if active and not current_active:
                 if speech:
@@ -391,6 +399,9 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             recorder.write({'event': f'{item.surface}_stale_rejected', 'message': asdict(item)})
                             continue
                         sheet_stamp = stamp
+                        now = time.monotonic()
+                        after_confirmation = follows_confirmation(last_sheet_notice, item, now)
+                        last_sheet_notice = (item.surface, item.notice, now)
                         # Run 7cfbfa4b (0.3.7): una pista abre F1 y una interacción encima; la
                         # interacción (capa de diálogos) tapa la ficha y es ella la que se lee.
                         if item.surface == 'character_sheet' or item.surface in dialog_surfaces:
@@ -407,6 +418,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                         item = Item(item.session, item.surface, item.generation, item.revision,
                             item.identity, item.identity, item.category, True, item.text, '', role='text',
                             source=native + item.category, speech_override=item.speech)
+                        if after_confirmation:
+                            queued_item = item
                         if focus.accept(item):
                             stack.remember(item.identity, item.generation, item.revision)
                             last_item = item
@@ -541,10 +554,11 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                        last_item.name, last_item.enabled, last_item.description, last_item.value,
                        last_item.checked, last_item.selected, last_item.busy, last_item.actions)
                 if active and speech and key != last_spoken:
-                    speech.say(announcement(last_item, spoken_section))
+                    speech.say(announcement(last_item, spoken_section), interrupt=last_item is not queued_item)
                     last_spoken = key
                     spoken_section = last_item.section if last_item.window == 'main' else None
                 last_item = None
+                queued_item = None
             if requeued is not None:
                 if active and speech:
                     speech.say(requeued, interrupt=False)

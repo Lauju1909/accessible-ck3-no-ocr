@@ -28,17 +28,19 @@ class Loose(Obj):
         raise AttributeError(f'Atributo no simulado: {name}')
 
 
-def building(name: str, level: int) -> Obj:
-    return Obj(GetNameNoTooltip=name, GetLevel=level)
-
-
-def slot(state: str, name: str = '', level: int = 0, potential: bool = False, desc: str = '') -> Obj:
-    """Casilla de edificio. Una casilla sin edificio no tiene GetCurrentOrConstrucingBuilding: leerlo falla, como el juego."""
-    values = dict(IsBuildingRuined=state == 'ruined', IsConstructing=state == 'building', HasLevel=state in ('built', 'disabled'),
-                  IsBuildingDisabled=state == 'disabled', HasPotentialBuilding=potential, CanUpgrade=state == 'built', IsBuildingButtonEnabled=True, OnClick=None, GetTooltip=f'Tooltip de {name or state}',
-                  GetBuildingRuinedDesc='Ruina del edificio', GetBuildingDisabledDesc=desc)
-    if state in ('built', 'disabled'):
-        values['GetCurrentOrConstrucingBuilding'] = building(name, level)
+def district(state: str, name: str = '', **flags) -> Obj:
+    """Casilla de distrito (GUIDistrictItem). Una casilla vacía no tiene distrito: leerlo falla, como el juego."""
+    values = dict(IsEmptySlot=state.startswith('empty'), IsDistrictButtonEnabled=state != 'empty_closed',
+                  CanConstructDistrict=state == 'empty', IsInQueue=state == 'queued', IsConstructing=state == 'building',
+                  IsDistrictRuined=state == 'ruined', IsRebuilding=False, IsDistrictInactive=False, IsDistrictDisabled=False,
+                  IsOperational=state == 'built', IsConstructingBuilding=False, HasImmediatelyUpgradableBuilding=False,
+                  HasImmediatelyConstructableBuilding=False, IsRecommendedConstruction=False, CanShowCancel=state in ('queued', 'building'),
+                  CanCancel=True, GetCancelTooltip='Cancelar', GetCannotHaveDistrictReason='Hace falta más prosperidad',
+                  GetRemainingConstructionTime='3 meses', GetDistrictTypeText='Distrito agrícola', GetDistrictRuinedDesc='Ruinas',
+                  GetDistrictDisabledDesc='', OnClick=None, CancelConstruction=None, name=name)
+    values.update(flags)
+    if not state.startswith('empty'):
+        values['GetCurrentOrConstrucingDistrict'] = Obj(CalcTriggeredNameNoTooltip=lambda province: name)
     return Obj(**values)
 
 
@@ -58,10 +60,11 @@ class Barony(Obj):
     @property
     def GetHolding(self):
         return Loose(GetProvince=Loose(GetTitle=Loose(GetNameNoTierNoTooltip=self.name, IsCountyCapital=self.index == 0,
-                                                      GetHolder=Loose(GetUINameNoTooltip='Alfred')),
+                                                      GetHolder=Loose(GetUINameNoTooltip='Alfred'),
+                                                      HasHolder=self.index != 2),
                                        GetTerrain=Loose(GetNameNoTooltip='Colinas')),
                      GetType=Loose(GetName=self.kind, GetConceptName=self.kind), IsEmpty=self.index == 4,
-                     CanConstructAnyBuilding=lambda who: self.index == 1)
+                     CanConstructAnyDistrict=lambda who: self.index == 1)
 
 
 class View(Loose):
@@ -92,7 +95,12 @@ class View(Loose):
         return Loose(GetCounty=self.world.county, GetTitle=Obj(GetNameNoTierNoTooltip=b.name, IsCountyCapital=b.index == 0),
                    HasActiveSiege=False, HasActiveRaid=False, IsRealmCapital=False, IsOccupied=False, HasFort=b.index == 0,
                    GetFortLevel=2, GetEpidemicResistance=15, GetFaithsWithHolySiteInHoldingDesc='',
-                   GetLoot=Obj(), GetLootTooltip='Botín', RazeHolding=lambda who: 'raze')
+                   GetLoot=Obj(), GetLootTooltip='Botín', RazeHolding=lambda who: 'raze',
+                   # 0.9.0: invierno, terreno y acantonamiento son datos propios de la ventana en CK3 1.21.
+                   GetTerrain=Obj(GetNameNoTooltip='Colinas'), GetTerrainTooltipFor=lambda who: 'Defensa +2',
+                   HasWinter=self.world.winter > 0, HasWinterLevel=lambda level: number(level) == self.world.winter,
+                   GetWinterSeverityName='Normal', GetWinterEffectsDesc='-10 % de suministros',
+                   GetMaaOriginHere=Obj(IsValid=False), GetEpidemics=[], GetLegends=self.world.legends)
 
     @property
     def HasHolding(self):
@@ -104,7 +112,7 @@ class View(Loose):
 
     @property
     def GetTitle(self):
-        return Loose(HasHolder=True, IsLeasedOut=False, IsUnderTheocraticLease=False, CanUseFindVassal=lambda who: False,
+        return Loose(HasHolder=self.barony.index != 2, IsLeasedOut=False, IsUnderTheocraticLease=False, CanUseFindVassal=lambda who: False,
                      GetLesseeOrHolder=self.world.player, GetHolder=self.world.player,
                      GetLessee=Loose(GetUINameNoTooltip='Obispo', IsPlayerInteractionWithTargetTitleValid=lambda a, b: True,
                                      IsPlayerInteractionShownAndCanPickTitle=lambda a, b: False,
@@ -118,35 +126,44 @@ class View(Loose):
                    GetProvince=Loose(GetLoot=0, GetLootTooltip='Botín'))
 
     @property
-    def GetGUIHoldingBuilding(self):
-        return self.world.slots[self.world.selected][0]
+    def GetGUIHoldingDistrict(self):
+        return self.world.districts[self.world.selected][0]
+
+    @property
+    def GetDistricts(self):
+        return self.world.districts[self.world.selected][1:]
 
 
 class World:
     def __init__(self):
         self.selected = 0
+        self.winter = 0
+        self.legends = []
         self.log = []
         self.player = Obj(GetUINameNoTooltip='Alfred', GetID=1, IsValid=True, IsPlayer=True, IsOtherLiegeOrAbove=lambda who: False,
                           GetRelationToString=lambda who: '', GetTopLiege=Obj(GetPrimaryTitle=Obj(GetNameNoTooltip='Inglaterra')),
                           MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetCulture=Obj(GetID=7), GetFaith=Obj(GetID=3),
-                          GetCapitalLocation=Obj(Self='capital'), IsLocalPlayer=True)
+                          GetCapitalLocation=Obj(Self='capital'), IsLocalPlayer=True,
+                          CanOwnTradePosts=False)
         self.county = Loose(
             UsesCountyFertility=False, IsFullyOccupied=False, GetControlLevel='Control absoluto', GetControl=100,
-            GetDevelopmentLevel=8, GetDevelopmentProgressOutOfMax='3/10', GetCulture=Obj(GetNameNoTooltip='anglosajona', GetID=7, GetAcceptance=lambda culture: 100),
+            GetProsperityLevel=8, GetProsperityProgressOutOfMax='3/10',
+            GetCount=Obj(GetGovernment=Obj(IsAffectedByProsperity=True, GetName='feudal')), GetCulture=Obj(GetNameNoTooltip='anglosajona', GetID=7, GetAcceptance=lambda culture: 100),
             GetFaith=Obj(GetNameNoTooltip='Cristianismo', GetID=3), GetRite=Obj(GetNameNoTooltip='Rito romano'),
             GetControlLevelOutOfMax='Control absoluto 3/3', Self='condado', IsInSituation=lambda key: False,
             GetHerdFromCounty=0, GetHerdFromCountyTooltip='', GetCountyFertility=50)
         self.baronies = [Barony(self, 0, 'Carisbrooke', 'Castillo'), Barony(self, 1, 'Newport', 'Ciudad'),
                          Barony(self, 2, 'Yarmouth', 'Sin posesión')]
-        self.slots = [
-            [slot('built', 'Murallas', 2), slot('building'), slot('ruined'), slot('empty', potential=True), slot('disabled', 'Mercado', 1, desc='Sin carretera')],
-            [slot('empty')], [slot('empty')]]
+        self.districts = [
+            [district('built', 'Castillo', HasImmediatelyUpgradableBuilding=True), district('building', 'Granjas'),
+             district('queued', 'Mercado'), district('ruined', 'Cantera'), district('empty'), district('empty_closed')],
+            [district('built', 'Ciudad')], [district('built', 'Nada')]]
         self.view = View(self)
 
 
 COUNTY = 'HoldingView.GetProvince.GetCounty.Self'
 CONTROL_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessControl({COUNTY}).GetSubValues'
-DEVELOPMENT_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessDevelopmentChange({COUNTY}).GetSubValues'
+PROSPERITY_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessProsperityChange({COUNTY}).GetSubValues'
 OPINION_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessOpinion({COUNTY}).GetSubValues'
 FERTILITY_MODEL = f'HoldingView.AccessCountyBreakdowns.AccessFertilityChange({COUNTY}).GetSubValues'
 
@@ -161,14 +178,14 @@ def breakdown(value, *rows):
 
 class CountyTests(unittest.TestCase):
     CONTEXTS = {'HoldingView.GetDeJureLieges': 'Title', 'HoldingView.GetCountyModifiers': 'ModifierItem',
-                'HoldingView.GetCountyHoldings': 'GUICountyHolding', 'HoldingView.GetHoldingStatuses': 'HoldingStatus',
-                'HoldingView.GetBuildings': 'GUIBuildingItem', 'ValueBreakdown.GetSubValues': 'ValueBreakdown',
-                CONTROL_MODEL: 'ValueBreakdown', DEVELOPMENT_MODEL: 'ValueBreakdown', OPINION_MODEL: 'ValueBreakdown', FERTILITY_MODEL: 'ValueBreakdown',
+                'HoldingView.GetCountyHoldings': 'GUICountyHolding', co.RARE_STATUSES: 'HoldingStatus', 'HoldingView.GetHoldingModifiers': 'ModifierItem',
+                'HoldingView.GetDistricts': 'GUIDistrictItem', 'ValueBreakdown.GetSubValues': 'ValueBreakdown',
+                CONTROL_MODEL: 'ValueBreakdown', PROSPERITY_MODEL: 'ValueBreakdown', OPINION_MODEL: 'ValueBreakdown', FERTILITY_MODEL: 'ValueBreakdown',
                 'HoldingView.AccessPlagueResistanceBreakdown.GetSubValues': 'ValueBreakdown'}
 
     # Los datos con contexto (Scalar.context): la expresión del datacontext y el nombre de tipo con que se llama dentro.
-    DATACONTEXTS = {'HoldingView.GetGUIHoldingBuilding': 'GUIBuildingItem', 'HoldingView.GetGUIDuchyCapitalBuilding': 'GUIBuildingItem',
-                    'HoldingView.GetGUISpecialBuilding': 'GUIBuildingItem', 'HoldingView.GetGUIGreatBuilding': 'GUIBuildingItem',
+    DATACONTEXTS = {**{f'HoldingView.GetGUI{kind}District': 'GUIDistrictItem'
+                       for kind in ('Holding', 'Resource', 'TradePost', 'DuchyCapital', 'Special', 'Great', 'Entrepot')},
                     'HoldingView.GetProvince': 'Province', 'HoldingView.GetTitle': 'Title', 'Title.GetLessee': 'Character'}
 
     def setUp(self):
@@ -178,16 +195,16 @@ class CountyTests(unittest.TestCase):
         view.GetCountyTitle = Loose(GetNameNoTooltip='Earldom de Wight', GetKey='c_wight', GetHolder=w.player,
                                     CreateHerderForTitle=lambda who: 'herder')
         view.CanGoToNextCounty = True
+        view.GetHolder = w.player
         view.GetDeJureLieges = [Loose(GetNameNoTooltip='Ducado de Wessex', HasHolder=True, GetHolder=Loose(GetUINameNoTooltip='Duque Eadwin'))]
         view.GetCountyModifiers = [Obj(GetName='Granja próspera', GetStaticModifier=Obj(GetDescWithEffects='+10% impuestos'))]
         view.GetHoldingStatuses = [Obj(IsTerrainType=True, GetTerrainType=Obj(GetName='Colinas'), IsMAAOriginHere=False,
                                        IsMAATypeOriginHere=False, IsWinterLevel=False, IsEpidemic=False, IsLegend=False,
                                        IsTimedModifier=False)]
         view.GetCountyHoldings = w.baronies
-        view.GetBuildings = []
         view.AccessCountyBreakdowns = Obj(
             AccessControl=lambda county: breakdown('+0,5', sub_value('Base', '+0,5')),
-            AccessDevelopmentChange=lambda county: breakdown('+1', sub_value('Edificios', '+1', [sub_value('Mercado', '+1')])),
+            AccessProsperityChange=lambda county: breakdown('+1', sub_value('Edificios', '+1', [sub_value('Mercado', '+1')])),
             AccessFertilityChange=lambda county: breakdown('+1', sub_value('Rebaño', '+1')),
             AccessOpinion=lambda county: breakdown('-5', sub_value('Impuestos', '-3'), sub_value('Religión', '-2')))
         view.AccessPlagueResistanceBreakdown = breakdown('15', sub_value('Base', '15'))
@@ -200,17 +217,18 @@ class CountyTests(unittest.TestCase):
         view.IsBeingConstructed = False
         view.CanNewHoldingBeConstructed = True
         view.GetHoldingConstructionTooltip = 'Construir'
-        view.GetHoldingUnderConstructionTooltip = ''
-        view.GetGUIDuchyCapitalBuilding = view.GetGUISpecialBuilding = view.GetGUIGreatBuilding = slot('empty')
-        view.HasDuchyCapitalBuildingSlot = False
-        view.HasSpecialBuildingSlot = False
-        view.HasGreatBuildingSlot = False
-        view.GetConstructionTimeLeftForSlot = lambda slot_: ''
+        view.GetHoldingUnderConstructionTooltip = lambda who: ''
+        view.GetGUIResourceDistrict = view.GetGUITradePostDistrict = view.GetGUIDuchyCapitalDistrict = district('empty')
+        view.GetGUISpecialDistrict = view.GetGUIEntrepotDistrict = district('empty')
+        view.GetGUIGreatDistrict = district('ruined', 'Gran mezquita')
+        view.HasGreatDistrictSlot = True
         self.opened = []
         env = environment((), self.opened, HoldingView=view, StringIsEmpty=lambda text: text == '',
                           ObjectsEqual=lambda a, b: a is b or a == b, IsValidCommand=lambda c: True, GetCommandDesc=lambda c: 'Arrasar',
                           CanRazeHoldings=lambda who: False, CreateCommandPopup=lambda c: None, GetDataModelSize=len,
                           PdxGuiTriggerAllAnimations=lambda name: None, HasViewHistory=True,
+                          DataModelSkipFirst=lambda model, n: list(model)[number(n):],
+                          Subtract_int32=lambda a, b: number(a) - number(b), Add_int32=lambda a, b: number(a) + number(b),
                           OpenFromViewHistory=lambda: self.w.log.append('back'), IsLandlessAdventurer=lambda who: False,
                           OpenTitleCustomizationWindow=lambda title: self.w.log.append('customize'),
                           LessThan_CFixedPoint=lambda a, b: number(a) < number(b), EqualTo_uint32=lambda a, b: a == b,
@@ -252,9 +270,10 @@ class CountyTests(unittest.TestCase):
                 spoken.append(h.speak('_down'))
             spoken.append(h.speak('zoom_in'))
         text = '\n'.join(s for s in spoken if s)
-        for expected in ('Titular: Tú', 'De iure: Ducado de Wessex', 'Control: Control absoluto', 'Desarrollo: 8. 3/10',
+        # 0.9.0 (CK3 1.21): prosperidad en vez de desarrollo y distritos en vez de casillas de edificio.
+        for expected in ('Titular: Tú', 'De iure: Ducado de Wessex', 'Control: Control absoluto', 'Prosperidad: 8. 3/10',
                          'Cultura: anglosajona', 'Rito: Rito romano', 'Granja próspera', 'Impuesto: 1,37',
-                         'Edificio principal: Murallas, nivel 2', 'Terreno: Colinas'):
+                         'Terreno: Colinas', 'Distrito de la posesión: Castillo'):
             self.assertIn(expected, text)
         self.assertNotIn('None', text)
 
@@ -283,6 +302,58 @@ class CountyTests(unittest.TestCase):
         h.press('_left')
         self.assertEqual(w.selected, 1)
 
+    def test_moving_to_a_barony_without_holder_announces_it(self):
+        """Prueba del jugador del 5 de diciembre de 2026: Derecha hasta Bangor (sin titular) no decía nada."""
+        h = self.h
+        h.claim()
+        h.speak()
+        self.beat()
+        h.press('_right')
+        h.hud_pulse()
+        h.speak()
+        self.beat()
+        h.press('_right')
+        h.hud_pulse()
+        self.assertEqual(self.w.selected, 2)
+        self.assertEqual(h.e.values['aac_co_cursor'], 'barony_free')
+        self.assertEqual(h.speak(), 'Posesión seleccionada. Yarmouth, sin titular.')
+
+    def test_only_the_statuses_the_window_shows_are_read(self):
+        """CK3 1.21 deja el terreno en GetHoldingStatuses sin mostrarlo: era un elemento mudo tras «Terreno»."""
+        h = self.h
+        legend = Obj(IsTerrainType=False, IsEpidemic=False, IsLegend=True, GetLegend=Obj(GetName='La espada del rey'))
+        self.w.view.GetHoldingStatuses = self.w.view.GetHoldingStatuses + [legend]
+        self.w.legends = [legend]
+        h.claim()
+        h.speak()
+        self.beat()
+        h.press('_right')
+        h.hud_pulse()
+        h.speak()
+        spoken = [h.speak('_down') for _ in range(4)]
+        self.assertEqual(spoken[:2], ['Terreno: Colinas.', 'Leyenda: La espada del rey.'])
+        self.assertNotIn(None, spoken)
+
+    def test_districts_follow_the_holding_and_open_with_enter(self):
+        """Prueba del jugador del 5 de diciembre de 2026: tras «Posesión seleccionada», Av Pág no llegaba a construir."""
+        h = self.h
+        h.claim()
+        h.speak()
+        for _ in range(3):
+            h.speak('zoom_in')
+        spoken = h.speak('zoom_in')
+        self.assertEqual(spoken, 'Distritos. Distrito de la posesión: Castillo, se puede mejorar un edificio. Intro: abrir.')
+        rows = [h.speak('_down') for _ in range(6)]
+        self.assertEqual(rows, [
+            'Gran edificio: Gran mezquita, en ruinas. Intro: abrir.',
+            'Distrito 1: Granjas, en construcción, queda 3 meses. Ctrl+Intro: cancelar.',
+            'Distrito 2: Mercado, en cola: 3 meses. Ctrl+Intro: cancelar.',
+            'Distrito 3: Cantera, en ruinas. Intro: abrir.',
+            'Distrito 4: casilla vacía, se puede construir un distrito. Intro: elegir un distrito.',
+            'Distrito 5: casilla vacía, no disponible.'])
+        h.press('confirm')
+        self.assertEqual(h.announce(), 'Hace falta más prosperidad.')
+
     def test_breakdowns_unfold_with_enter_and_list_their_values(self):
         h = self.h
         h.claim()
@@ -302,17 +373,39 @@ class CountyTests(unittest.TestCase):
         h = self.h
         h.claim()
         h.e.values['aac_campaign_focus'] = 'county'
-        h.e.values['aac_co_ex_development'] = 'true'
+        h.e.values['aac_co_ex_prosperity'] = 'true'
         h.e.values['aac_co_cat'] = 'stats'
-        h.e.values['aac_co_cursor'] = 'development'
+        h.e.values['aac_co_cursor'] = 'prosperity'
         h.e.values['aac_co_sig'] = ''
         self.assertEqual(h.speak('_down'), 'Edificios: +1.')
         self.assertEqual(h.speak('_down'), 'Mercado: +1.')
-        self.assertEqual(h.speak('_down'), 'Opinión popular: -5. Intro: desplegar el desglose.')
+        # 0.9.0: en CK3 1.21 la prosperidad es el último de los tres datos; le sigue la cultura.
+        self.assertEqual(h.speak('_down'), 'Cultura: anglosajona.')
         # Hacia atrás: del dato siguiente al último hijo y después al padre y al dato.
         self.assertEqual(h.speak('_up'), 'Mercado: +1.')
         self.assertEqual(h.speak('_up'), 'Edificios: +1.')
-        self.assertEqual(h.speak('_up'), 'Desarrollo: 8. 3/10. Intro: plegar el desglose.')
+        self.assertEqual(h.speak('_up'), 'Prosperidad: 8. 3/10. Intro: plegar el desglose.')
+
+    def test_stats_follow_the_window_order_opinion_control_prosperity(self):
+        h = self.h
+        self.goto('opinion', 'stats')
+        self.assertEqual(h.speak(), 'Opinión popular: -5. Intro: desplegar el desglose.')
+        self.assertEqual(h.speak('_down'), 'Control: Control absoluto. Intro: desplegar el desglose.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Control del condado: Control absoluto 3/3')
+        self.assertEqual(h.speak('_down'), 'Prosperidad: 8. 3/10. Intro: desplegar el desglose.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Prosperidad actual: 8/100. 3/10')
+
+    def test_winter_and_terrain_follow_the_barony_name(self):
+        """0.9.0: en CK3 1.21 invierno y terreno son datos propios de la ventana, no estados de la posesión."""
+        h = self.h
+        self.w.winter = 2
+        h.e.environment['Localize'] = lambda key: {'TERRAIN_NORMAL_WINTER': 'Invierno normal'}.get(key, key)
+        self.goto('barony', 'holding')
+        h.speak()
+        self.assertEqual(h.speak('_down'), 'Invierno normal.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Severidad invernal: Normal. -10 % de suministros')
+        self.assertEqual(h.speak('_down'), 'Terreno: Colinas.')
+        self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Colinas. Defensa +2')
 
     def goto(self, key, category):
         h = self.h
@@ -416,16 +509,19 @@ class CountyTests(unittest.TestCase):
         names = set(re.findall(r'\.(Get\w+|Is\w+|Has\w+|Can\w+|Calc\w+|Access\w+|Uses\w+|Potential\w+|OnClick|Self)\b', sheet))
         dumps = ROOT / 'runtime/probe/logs/data_types'
         known = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in dumps.glob('*.txt')) if dumps.exists() else ''
-        known += (GAME / co.SOURCE).read_text(encoding='utf-8-sig')
+        # 0.9.0: el volcado de data_types es de 1.20; la GUI de CK3 1.21 aporta los nombres nuevos (CanConstructAnyDistrict).
+        known += ''.join(p.read_text(encoding='utf-8-sig', errors='replace') for p in (GAME / 'game/gui').rglob('*.gui'))
+        # GetRemainingConstructionTime (DISTRICT_TT_CONSTRUCTING) solo aparece en la localización.
+        known += ''.join(p.read_text(encoding='utf-8-sig', errors='replace')
+                         for p in (GAME / 'game/localization/english').rglob('*.yml'))
         missing = sorted(n for n in names if not re.search(r'\b' + n + r'\b', known))
         self.assertEqual(missing, [])
 
-    def test_no_building_name_is_read_for_slots_without_a_building(self):
-        """Los productores de una casilla vacía, arruinada o en construcción no nombran el edificio."""
-        for suffix, condition, text, detail in co.slot_states('GUIBuildingItem', "'x'"):
-            if suffix in ('ruined', 'building', 'empty'):
-                self.assertNotIn('GetCurrentOrConstrucingBuilding', text)
-
+    def test_no_district_name_is_read_for_empty_slots(self):
+        """Los productores de una casilla vacía no nombran el distrito (no existe: leerlo cerraría el juego)."""
+        for suffix, condition, text, detail in co.district_states('GUIDistrictItem', "'x'"):
+            if suffix.startswith('empty'):
+                self.assertNotIn('GetCurrentOrConstrucingDistrict', text + detail)
 
 if __name__ == '__main__':
     unittest.main()

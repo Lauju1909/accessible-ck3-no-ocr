@@ -252,6 +252,24 @@ class LoadWatchTests(unittest.TestCase):
             self.assertIsNone(watch.key(event, 0.0, enabled))
             self.assertEqual(watch.feed(self.LINE, 1.0), ('Cargando partida', False))
 
+    def test_missing_marker_warns_once_and_a_late_load_is_announced(self) -> None:
+        """Run f3092a33: el Intro anunciado no llegó al juego y el jugador esperó 27 s en el menú."""
+        from gui_diagnostics import LoadWatch, NOT_LOADED_NOTICE
+        watch = LoadWatch()
+        watch.key(self.enter(), 100.0)
+        self.assertIsNone(watch.expired(114.9))
+        self.assertEqual(watch.expired(115.0), NOT_LOADED_NOTICE)
+        self.assertIsNone(watch.expired(130.0))
+        self.assertEqual(watch.feed(self.LINE, 131.0), ('Cargando partida', True))
+        self.assertIsNone(watch.expired(200.0))
+
+    def test_marker_in_time_never_warns(self) -> None:
+        from gui_diagnostics import LoadWatch
+        watch = LoadWatch()
+        watch.key(self.enter(), 100.0)
+        self.assertEqual(watch.feed(self.LINE, 104.0), (None, True))
+        self.assertIsNone(watch.expired(200.0))
+
     def test_campaign_windows_are_valid_diagnostic_contexts(self) -> None:
         from gui_diagnostics import parse_context
         for window in ('campaign', 'event'):

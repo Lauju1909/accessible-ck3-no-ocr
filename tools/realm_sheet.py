@@ -96,8 +96,11 @@ SUMMARY = Category('summary', "'Resumen'", (
 
 # --- Dominio: lista anidada ---
 TREE = 'domain_tree'
-DUCHIES = 'MyRealmWindow.GetDomainItems'
-COUNTIES = 'DuchyGroup.GetCounties'
+# 0.9.0: CK3 1.21 agrupa el dominio por mercados (TradeMarketGroup) en vez de por ducados; cada mercado pliega y despliega
+# sus condados. Los nombres DUCHIES/DUCHY se conservan para el primer nivel del árbol.
+DUCHIES = 'MyRealmWindow.GetTradeMarketDomainItems'
+COUNTIES = 'TradeMarketGroup.GetCounties'
+MARKET_EXPANDED = 'TradeMarketGroup.IsExpanded'
 HOLDINGS = 'CountyGroup.GetHoldings'
 VACANT = 'CountyGroup.GetEmptyHoldings'
 HOLDING = 'HoldingItem.GetHolding'
@@ -110,44 +113,56 @@ def holding_text() -> str:
     return join([
         'HoldingItem.GetBarony.GetNameNoTierNoTooltip', "', '", f'{HOLDING}.GetType.GetName',
         "Select_CString(HoldingItem.IsRealmCapital, ', capital', '')",
+        # 0.9.0: CK3 1.21 añade el tamaño del asentamiento (MY_REALM_WINDOW_HOLDING_PROVINCE_SIZE) antes del oro.
+        "'. Tamaño '", num(f'{HOLDING}.GetProvince.GetProvinceSizeLevel'),
         "'. Oro '", decimal(f'{HOLDING}.GetIncome'),
         f"Select_CString({HOLDING}.GetHolder.HasBarterGoods, Concatenate(', trueque ', {decimal(f'{HOLDING}.GetBarterGoodsIncome')}), '')",
         "', levas '", num(f'{HOLDING}.GetMaxLevySize'),
-        f"Select_CString({HOLDING}.IsConstructionInProgress, Concatenate('. ', HoldingItem.GetStatusText), '')",
-        f"Select_CString({HOLDING}.CanConstructAnyBuilding(GetPlayer), '. Se puede construir edificio', '')"])
+        f"Select_CString({HOLDING}.IsHoldingConstructionInProgress, Concatenate('. ', HoldingItem.GetStatusText), '')",
+        f"Select_CString({HOLDING}.CanConstructAnyDistrict(GetPlayer), '. Se puede construir edificio', '')"])
 
 
 def vacant_text() -> str:
     return join([
         'HoldingItem.GetBarony.GetNameNoTierNoTooltip',
-        f"Select_CString({HOLDING}.IsConstructionInProgress, Concatenate('. ', HoldingItem.GetStatusText), '')",
-        f"Select_CString({HOLDING}.CanConstructAnyBuilding(GetPlayer), '. Se puede construir nueva posesión', '')"])
+        f"Select_CString({HOLDING}.IsHoldingConstructionInProgress, Concatenate('. ', HoldingItem.GetStatusText), '')",
+        f"Select_CString({HOLDING}.CanConstructAnyDistrict(GetPlayer), '. Se puede construir nueva posesión', '')"])
 
 
 COUNTY = 'CountyGroup.GetCapitalProvince.GetCounty'
 COUNTY_TITLE = 'CountyGroup.GetCounty'
-DUCHY = 'DuchyGroup.GetDuchy'
-# 0.6.11 (decisión del jugador): el ducado de iure que no es tuyo lo dice; el juego solo lo marca con el escudo.
-# Title.IsHeldBy figura en data_types pero la GUI no la encuentra (prueba del 24 de octubre de 2026: la fila del ducado
-# no se publicaba y Av Pág a Dominio quedaba mudo); se compara el titular como buttons.gui (ObjectsEqual).
-DUCHY_TEXT = join([f'{DUCHY}.GetNameNoTooltip', f"Select_CString(ObjectsEqual({DUCHY}.GetHolder, GetPlayer), '', ', de iure, no es tuyo')"])
-# Intro hace lo mismo que el clic del escudo nativo (DefaultOnCoatOfArmsClick); Mayús+V, su tooltip.
-OPEN_DUCHY = Act(f'DefaultOnCoatOfArmsClick({DUCHY}.GetID)', reread=False)
+MARKET = 'TradeMarketGroup.GetTradeMarket'
+# button_trade_market_group_header y MY_REALM_WINDOW_MARKET_COUNTIES («Condados con mercado», con su flecha de plegar).
+DUCHY_TEXT = join(["'Mercado '", f'{MARKET}.GetNameNoTooltip', "'. Condados con mercado: '", num(size(COUNTIES)),
+                   f"Select_CString({MARKET_EXPANDED}, ', desplegados. Intro: plegar', ', plegados. Intro: desplegar')"])
+DUCHY_DETAIL = join(["'Mercado '", f'{MARKET}.GetNameNoTooltip', "', en '", f'{MARKET}.GetLocationTitle.GetNameNoTooltip'])
+# Intro pliega o despliega, como la flecha nativa (TradeMarketGroup.ToggleExpanded); la fila se relee con el nuevo estado.
+OPEN_DUCHY = Act('TradeMarketGroup.ToggleExpanded')
 OPEN_COUNTY = Act(f'DefaultOnCoatOfArmsClick({COUNTY_TITLE}.GetID)', reread=False)
-# Desarrollo y control: filas propias, como en la ventana, con su tooltip (county_*_tooltip_container) en Mayús+V; Intro
-# despliega el desglose del cambio (CountyGroup.AccessBreakdowns), como en la vista de condado.
-BREAKDOWNS = {'dv': f'CountyGroup.AccessBreakdowns.AccessDevelopmentChange({COUNTY}.Self)',
-              'ct': f'CountyGroup.AccessBreakdowns.AccessControl({COUNTY}.Self)'}
+# 0.9.0 (CK3 1.21): el desarrollo pasa a ser la prosperidad, y la ventana añade la opinión popular. Prosperidad, control y
+# opinión popular son filas propias, en el orden de la ventana (MY_REALM_WINDOW_PROSPERITY, _CONTROL, _POPULAR_OPINION),
+# con su tooltip en Mayús+V; Intro despliega su desglose (CountyGroup.AccessBreakdowns), como en la vista de condado.
+STATS = ('dv', 'ct', 'op')
+BREAKDOWNS = {'dv': f'CountyGroup.AccessBreakdowns.AccessProsperityChange({COUNTY}.Self)',
+              'ct': f'CountyGroup.AccessBreakdowns.AccessControl({COUNTY}.Self)',
+              'op': f'CountyGroup.AccessBreakdowns.AccessOpinion({COUNTY}.Self)'}
 GOVERNMENT = f'{COUNTY}.GetCount.GetGovernment'
-ROW_TEXT = {'dv': join(["'Desarrollo: '", num(f'{COUNTY}.GetDevelopmentLevel')]),
-            'ct': 'CountyGroup.GetCountyControlColored'}
+ROW_TEXT = {'dv': join(["'Prosperidad: '", num(f'{COUNTY}.GetProsperityLevel')]),
+            'ct': 'CountyGroup.GetCountyControlColored',
+            'op': join(["'Opinión popular: '", num(f'{COUNTY}.GetCurrentOpinion')])}
 ROW_DETAIL = {
-    'dv': join(["'Desarrollo: '", num(f'{COUNTY}.GetDevelopmentLevel'), "'/100. '",
-                f"Select_CString({GOVERNMENT}.IsAffectedByDevelopment, {COUNTY}.GetCountyDevelopmentEffectsDesc, "
-                f"Concatenate('Se ignora el desarrollo (salvo su efecto sobre el límite de suministros) porque el propietario del "
-                f"condado tiene un gobierno ', {GOVERNMENT}.GetName))",
-                "'. '", f'{COUNTY}.GetDevelopmentProgressOutOfMax']),
-    'ct': join(["'Control del condado: '", f'{COUNTY}.GetControlLevelOutOfMax', "'. '", f'{COUNTY}.GetCountyControlEffectsDesc'])}
+    # county_prosperity_tooltip_container: valor, motivo si el gobierno la ignora y progreso.
+    'dv': join(["'Prosperidad actual: '", num(f'{COUNTY}.GetProsperityLevel'), "'/100. '",
+                f"Select_CString({GOVERNMENT}.IsAffectedByProsperity, '', "
+                f"Concatenate(Concatenate('Se ignora la prosperidad (salvo sus efectos sobre el límite de suministros y la "
+                f"prosperidad del mercado) porque el propietario del condado tiene un gobierno ', {GOVERNMENT}.GetName), '. '))",
+                f'{COUNTY}.GetProsperityProgressOutOfMax']),
+    'ct': join(["'Control del condado: '", f'{COUNTY}.GetControlLevelOutOfMax']),
+    # POPULAR_OPINION_MAP_MODE_TOOLTIP: nivel, valor, base y cambio mensual.
+    'op': join(["'Opinión popular: '", f'GetPopularOpinionLevelNameNoTooltip({COUNTY}.GetOpinionLevel)', "' ('",
+                num(f'{COUNTY}.GetCurrentOpinion'), "'). Base: '",
+                f'GetPopularOpinionLevelNameNoTooltip({COUNTY}.GetBaseOpinionLevel)', "' ('", num(f'{COUNTY}.GetBaseOpinion'),
+                "'). Cambio mensual: '", decimal(f'{COUNTY}.GetMonthlyOpinionChange')])}
 # Al plegar o desplegar con Intro solo se anuncia el nuevo estado (petición del jugador).
 TOGGLED = "GetVariableSystem.HasValue('aac_mr_toggled', 'yes')"
 VACANT_SUMMARY = (f"Select_CString({TOGGLED}, Select_CString({EXPANDED}, 'Desplegadas', 'Plegadas'), "
@@ -157,7 +172,7 @@ VACANT_SUMMARY = (f"Select_CString({TOGGLED}, Select_CString({EXPANDED}, 'Desple
 HOLDING_DETAIL = join([
     f'{HOLDING}.GetTooltip', "'. Terreno: '", f'{HOLDING}.GetProvince.GetTerrain.GetNameNoTooltip',
     "Select_CString(HoldingItem.IsRealmCapital, Concatenate('. ', Localize('REALM_CAPITAL_TOOLTIP')), '')",
-    "'. '", f'{HOLDING}.GetTaxTooltip',
+    # 0.9.0: CK3 1.21 cambió el tooltip del oro por un desglose (HoldingItem.GetTaxBreakdown) sin texto propio.
     f"Select_CString({HOLDING}.GetHolder.HasBarterGoods, Concatenate('. ', {HOLDING}.GetBarterGoodsIncomeTooltip), '')",
     "'. '", f'{HOLDING}.GetLeviesTooltip'])
 BUILDING = 'HoldingItem.GetConstructionBuilding'
@@ -203,10 +218,11 @@ class DomainTree(Custom):
         def mark(name: str, marker: str, changes: list[tuple[str, str]]) -> str:
             return resolver(s, name, marker, changes)
 
-        # Ducado (contexto DuchyGroup; INDEX es el ducado).
+        # Mercado (contexto TradeMarketGroup; INDEX es el mercado).
         duchy = path(f'IntToString({INDEX})')
         focused = f'And({live}, {s.cursor_is(duchy)})'
-        down = (f"Select_CString({has_items(COUNTIES)}, Concatenate({duchy}, '/0'), "
+        shown = f'And({MARKET_EXPANDED}, {has_items(COUNTIES)})'
+        down = (f"Select_CString({shown}, Concatenate({duchy}, '/0'), "
                 f"Select_CString({more(DUCHIES)}, {path(plus(INDEX))}, {s.after(self, duchy)}))")
         up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {path(minus(INDEX), lit('/last'))}, {s.before(self, duchy)})"
         last_county = f'Subtract_int32({size(COUNTIES)}, {ONE})'
@@ -215,12 +231,12 @@ class DomainTree(Custom):
             s.button(f'{s.p}tree_duchy_down', '_down', nav(focused),
                      [(s.v('d'), f'IntToString({INDEX})'), (s.v('c'), "'0'"), (s.v('cursor'), down), *quiet]) +
             s.act_buttons(f'{s.p}tree_duchy_open', focused, (OPEN_DUCHY,)) +
-            s.publisher(session, f'{s.p}tree_duchy_publish', focused, 'row', DUCHY_TEXT, f'{DUCHY}.GetCOADefaultTooltip',
+            s.publisher(session, f'{s.p}tree_duchy_publish', focused, 'row', DUCHY_TEXT, DUCHY_DETAIL,
                         INDEX, size(DUCHIES)) +
             mark(f'{s.p}tree_duchy_last', f"Concatenate({duchy}, '/last')", [
                 (s.v('d'), f'IntToString({INDEX})'),
-                (s.v('c'), f"Select_CString({has_items(COUNTIES)}, IntToString({last_county}), {c})"),
-                (s.v('cursor'), f"Select_CString({has_items(COUNTIES)}, {join([duchy, lit('/'), f'IntToString({last_county})', lit('/last')])}, {duchy})")]) +
+                (s.v('c'), f"Select_CString({shown}, IntToString({last_county}), {c})"),
+                (s.v('cursor'), f"Select_CString({shown}, {join([duchy, lit('/'), f'IntToString({last_county})', lit('/last')])}, {duchy})")]) +
             mark(f'{s.p}tree_duchy_next', f"Concatenate({duchy}, '/next')", [
                 (s.v('cursor'), f"Select_CString({more(DUCHIES)}, {path(plus(INDEX))}, {s.after(self, get(origin))})")]))
 
@@ -234,13 +250,13 @@ class DomainTree(Custom):
             return f'And(EqualTo_string({bd}, {row(k, at)}), {has_items(BREAKDOWNS[k] + ".GetSubValues")})'
 
         def last_of(k: str, at: str = base) -> str:
-            """Última fila visible del desarrollo o del control: la fila o el final de su desglose."""
+            """Última fila visible de prosperidad, control u opinión: la fila o el final de su desglose."""
             n = minus(size(BREAKDOWNS[k] + '.GetSubValues'))
             return f"Select_CString({opened(k, at)}, {join([row(k, at), lit('/'), n, lit('/last')])}, {row(k, at)})"
 
         after_ct = (f"Select_CString({has_items(HOLDINGS)}, Concatenate({base}, '/h/0'), "
                     f"Select_CString({has_items(VACANT)}, Concatenate({base}, '/v'), Concatenate({base}, '/next')))")
-        after = {'dv': row('ct'), 'ct': after_ct}
+        after = {'dv': row('ct'), 'ct': row('op'), 'op': after_ct}
 
         # Condado (contexto CountyGroup; INDEX es el condado; aac_mr_d es su ducado).
         county = path(d, lit('/'), f'IntToString({INDEX})')
@@ -249,7 +265,7 @@ class DomainTree(Custom):
               f"{path(d)})")
         last_row = (f"Select_CString(And({EXPANDED}, {has_items(VACANT)}), {join([county, lit('/e/'), minus(size(VACANT))])}, "
                     f"Select_CString({has_items(VACANT)}, Concatenate({county}, '/v'), "
-                    f"Select_CString({has_items(HOLDINGS)}, {join([county, lit('/h/'), minus(size(HOLDINGS))])}, {last_of('ct', county)})))")
+                    f"Select_CString({has_items(HOLDINGS)}, {join([county, lit('/h/'), minus(size(HOLDINGS))])}, {last_of('op', county)})))")
         here = (s.v('c'), f'IntToString({INDEX})')
         after_county = f"Select_CString({more(COUNTIES)}, {path(d, lit('/'), plus(INDEX))}, {path(d, lit('/next'))})"
         county_widgets = (
@@ -261,14 +277,14 @@ class DomainTree(Custom):
             mark(f'{s.p}tree_county_last', f"Concatenate({county}, '/last')", [here, (s.v('cursor'), last_row)]) +
             mark(f'{s.p}tree_county_next', f"Concatenate({county}, '/next')", [(s.v('cursor'), after_county)]))
 
-        # Desarrollo y control del condado enfocado, con su desglose (dos niveles de ValueBreakdown).
+        # Prosperidad, control y opinión popular del condado enfocado, con su desglose (dos niveles de ValueBreakdown).
         stats = ''
-        for k in ('dv', 'ct'):
+        for i, k in enumerate(STATS):
             source = BREAKDOWNS[k] + '.GetSubValues'
             focused = f'And({live}, {s.cursor_is(row(k))})'
             expanded = f'EqualTo_string({bd}, {row(k)})'
             down = f"Select_CString({opened(k)}, Concatenate({row(k)}, '/0'), {after[k]})"
-            up = base if k == 'dv' else last_of('dv')
+            up = base if i == 0 else last_of(STATS[i - 1])
             toggle = Act(f"GetVariableSystem.Set('{s.v('bd')}', Select_CString({expanded}, '', {row(k)}))", reread=False,
                          said=f"Select_CString({expanded}, 'Desglose plegado', 'Desglose desplegado')")
             hint = f"Select_CString({expanded}, '. Intro: plegar el desglose', '. Intro: desplegar el desglose')"
@@ -319,7 +335,7 @@ class DomainTree(Custom):
         # Posesiones vacías: plegadas como en el juego; Intro las despliega (CountyGroup.ToggleExpanded).
         vacant = f"Concatenate({base}, '/v')"
         vacant_focused = f'And({live}, And({s.cursor_is(vacant)}, {has_items(VACANT)}))'
-        holdings_end = f"Select_CString({has_items(HOLDINGS)}, {join([base, lit('/h/'), minus(size(HOLDINGS))])}, {last_of('ct')})"
+        holdings_end = f"Select_CString({has_items(HOLDINGS)}, {join([base, lit('/h/'), minus(size(HOLDINGS))])}, {last_of('op')})"
         vacant_widgets = (
             s.button(f'{s.p}tree_vacant_up', '_up', nav(vacant_focused), [(s.v('cursor'), holdings_end), *quiet]) +
             s.button(f'{s.p}tree_vacant_down', '_down', nav(vacant_focused), [(origin, vacant), (s.v('cursor'), (
@@ -333,8 +349,8 @@ class DomainTree(Custom):
         focused = f'And({live}, {s.cursor_is(holding)})'
         down = (f"Select_CString({more(HOLDINGS)}, {join([base, lit('/h/'), plus(INDEX)])}, "
                 f"Select_CString({has_items(VACANT)}, Concatenate({base}, '/v'), Concatenate({base}, '/next')))")
-        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([base, lit('/h/'), minus(INDEX)])}, {last_of('ct')})"
-        building = f'{HOLDING}.IsConstructionInProgress'
+        up = f"Select_CString(GreaterThan_int32({INDEX}, {ZERO}), {join([base, lit('/h/'), minus(INDEX)])}, {last_of('op')})"
+        building = f'{HOLDING}.IsHoldingConstructionInProgress'
         # Con obra en curso el detalle añade su tooltip: su productor cuelga de un widget que solo existe con la obra
         # (Select_CString no cortocircuita y el edificio en construcción sería nulo).
         build_publisher = s.publisher(session, f'{s.p}tree_holding_build_publish', f'And({focused}, {building})', 'row',

@@ -19,7 +19,7 @@ from test_courtier_item import courtier, skill
 
 SESSION = 'realm-test'
 CATEGORIES = rs.contract()['categories']
-CONTEXTS = {'MyRealmWindow.GetDomainItems': 'DuchyGroup', 'DuchyGroup.GetCounties': 'CountyGroup',
+CONTEXTS = {'MyRealmWindow.GetTradeMarketDomainItems': 'TradeMarketGroup', 'TradeMarketGroup.GetCounties': 'CountyGroup',
             'CountyGroup.GetHoldings': 'HoldingItem', 'CountyGroup.GetEmptyHoldings': 'HoldingItem',
             'MyRealmWindow.GetRealmLaws': 'GuiLawGroup', 'GuiLawGroup.GetLaws': 'GuiLaw',
             'MyRealmWindow.GetTitlesCanVote': 'TitleItem', 'MyRealmWindow.GetLineOfSuccession': 'LineOfSuccessionItem',
@@ -61,15 +61,17 @@ def value(name, amount, *children):
 
 
 class County(Obj):
-    def __init__(self, name, development, holdings, vacant=(), growth=(), control=()):
+    # 0.9.0 (CK3 1.21): prosperidad en vez de desarrollo, y opinión popular.
+    def __init__(self, name, prosperity, holdings, vacant=(), growth=(), control=(), opinion=()):
         super().__init__(GetCounty=Obj(GetNameNoTooltip=name, GetCOADefaultTooltip=f'Escudo de {name}', GetID=name),
                          GetCapitalProvince=Obj(GetCounty=Obj(
-                             GetDevelopmentLevel=development, GetControlLevelOutOfMax='100/100',
-                             GetCountyControlEffectsDesc='Sin penalización', GetDevelopmentProgressOutOfMax='40/100',
-                             GetCountyDevelopmentEffectsDesc='+10 % de impuestos',
-                             GetCount=Obj(GetGovernment=Obj(IsAffectedByDevelopment=True, GetName='feudal')))),
-                         AccessBreakdowns=Obj(AccessDevelopmentChange=lambda county: Obj(GetSubValues=list(growth)),
-                                              AccessControl=lambda county: Obj(GetSubValues=list(control))),
+                             GetProsperityLevel=prosperity, GetControlLevelOutOfMax='100/100',
+                             GetProsperityProgressOutOfMax='40/100', GetCurrentOpinion=12, GetOpinionLevel=3,
+                             GetBaseOpinionLevel=2, GetBaseOpinion=10, GetMonthlyOpinionChange=0.5,
+                             GetCount=Obj(GetGovernment=Obj(IsAffectedByProsperity=True, GetName='feudal')))),
+                         AccessBreakdowns=Obj(AccessProsperityChange=lambda county: Obj(GetSubValues=list(growth)),
+                                              AccessControl=lambda county: Obj(GetSubValues=list(control)),
+                                              AccessOpinion=lambda county: Obj(GetSubValues=list(opinion))),
                          GetCountyControlColored='Control: absoluto', GetHoldings=list(holdings), GetEmptyHoldings=list(vacant),
                          IsExpanded=False)
 
@@ -98,15 +100,21 @@ def holding(clicks, name, kind='Castillo', income=2.7, levies=399, capital=False
                GetHolding=Obj(GetType=Obj(GetName=kind), GetIncome=income, GetTooltip=f'Posesión de {name}',
                               GetTaxTooltip=f'Impuestos de {name}', GetLeviesTooltip=f'Levas de {name}',
                               GetBarterGoodsIncomeTooltip='', GetConstructionTimeLeft='Quedan 90 días',
-                              GetProvince=Obj(GetTerrain=Obj(GetNameNoTooltip='Colinas')), GetHolder=Obj(HasBarterGoods=False),
-                              GetBarterGoodsIncome=0, GetMaxLevySize=levies, IsConstructionInProgress=building,
-                              CanConstructAnyBuilding=lambda player: building is False and kind == 'Castillo'))
+                              GetProvince=Obj(GetTerrain=Obj(GetNameNoTooltip='Colinas'), GetProvinceSizeLevel=2),
+                              GetHolder=Obj(HasBarterGoods=False),
+                              GetBarterGoodsIncome=0, GetMaxLevySize=levies, IsHoldingConstructionInProgress=building,
+                              CanConstructAnyDistrict=lambda player: building is False and kind == 'Castillo'))
 
 
-def duchy(name, counties, held=True):
-    # GetHolder es el jugador (GetPlayer del entorno) si es tuyo: lo fija setUp.
-    return Obj(GetDuchy=Obj(GetNameNoTooltip=name, GetHolder=held, GetCOADefaultTooltip=f'Escudo de {name}', GetID=name),
-               GetCounties=counties)
+class Market(Obj):
+    """0.9.0 (CK3 1.21): el dominio se agrupa por mercados (TradeMarketGroup), desplegados al abrir."""
+    def __init__(self, name, counties, location, expanded=True):
+        super().__init__(GetTradeMarket=Obj(GetNameNoTooltip=name, GetLocationTitle=Obj(GetNameNoTooltip=location)),
+                         GetCounties=counties, IsExpanded=expanded)
+
+    @property
+    def ToggleExpanded(self):
+        self.IsExpanded = not self.IsExpanded
 
 
 def law(name, index, *, enacted=False, can=False, cost='', why='', effects='', enact_effects=''):
@@ -134,13 +142,13 @@ class RealmSheetTests(unittest.TestCase):
         self.view_open = True
         c = self.clicks
         self.duchies = [
-            duchy('Ducado de Trøndelag', [
+            Market('Trøndelag', [
                 County('Condado de Þrándheimr', 7, [holding(c, 'Niðaróss', capital=True), holding(c, 'Steinkjer', 'Ciudad', 1.5, 120)],
                        [holding(c, 'Orkdal', building=True)],
                        growth=[value('Crecimiento base', '+0,10', value('Cultura', '+0,05')), value('Edificios', '+0,02')]),
-                County('Condado de Naumdœla', 3, [holding(c, 'Namsos', 'Templo', 0.8, 60)])]),
-            duchy('Ducado de Vestlandet', [
-                County('Condado de Bjǫrgvin', 5, [holding(c, 'Bjǫrgvin', 'Ciudad', 3.1, 210)])], held=False),
+                County('Condado de Naumdœla', 3, [holding(c, 'Namsos', 'Templo', 0.8, 60)])], 'Condado de Þrándheimr'),
+            Market('Bjǫrgvin', [
+                County('Condado de Bjǫrgvin', 5, [holding(c, 'Bjǫrgvin', 'Ciudad', 3.1, 210)])], 'Condado de Bjǫrgvin'),
         ]
         self.titles = []
         self.views = []
@@ -163,7 +171,7 @@ class RealmSheetTests(unittest.TestCase):
         breakdown = lambda amount, *items: Obj(GetFixedPointValue=amount, GetSubValues=list(items))
         sub = {'GetVassalsIncome': [value('Jarl Sveinn', '10,5'), value('Jarl Eirik', '4,0')],
                'GetDomainIncome': [value('Niðaróss', '2,7')]}
-        self.window = Obj(GetCharacter=self.player, GetDomainItems=self.duchies, IsOverDomainLimit=False,
+        self.window = Obj(GetCharacter=self.player, GetTradeMarketDomainItems=self.duchies, IsOverDomainLimit=False,
                           **{name: breakdown(amount, *sub.get(name, ())) for name, amount in (
                               ('GetVassalsIncome', 14.5), ('GetTributariesIncome', 0), ('GetDomainIncome', 9.64),
                               ('GetVassalsLevy', 1681), ('GetTributariesLevy', 0), ('GetDomainLevy', 1044.4),
@@ -198,8 +206,7 @@ class RealmSheetTests(unittest.TestCase):
             GetPlayer=Obj(MakeScope=Obj(Var=lambda key: Obj(GetValue=0))),
             DefaultOnCharacterClick=self.opened.append, DefaultOnCoatOfArmsClick=self.titles.append,
             ToggleGameViewData=lambda view, target: self.views.append(view), MyRealmWindow=self.window)
-        for item in self.duchies:
-            item.GetDuchy.GetHolder = self.e.environment['GetPlayer'] if item.GetDuchy.GetHolder else Obj(IsValid=True)
+        self.e.environment['GetPopularOpinionLevelNameNoTooltip'] = lambda level: {2: 'Neutral', 3: 'Favorable'}[number(level)]
         self.e.environment['ObjectsEqual'] = lambda a, b: a is b
         self.enacted = []
         self.add_laws()
@@ -518,96 +525,115 @@ class RealmSheetTests(unittest.TestCase):
         self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
                          'regencia. Nivel de la balanza de poder: 3. Intro abre la ventana de la diarquía.')
 
-    def test_domain_is_linear_down_and_up_across_counties_and_duchies(self):
+    # 0.9.0 (CK3 1.21): el dominio se agrupa por mercados; cada condado lee prosperidad, control y opinión popular.
+    def test_domain_is_linear_down_and_up_across_counties_and_markets(self):
         self.claim()
         self.publish()
-        self.assertEqual(self.speak('zoom_in'), 'Dominio. Ducado de Trøndelag. 1 de 2.')
-        down = [self.speak('_down') for _ in range(13)]
+        self.assertEqual(self.speak('zoom_in'),
+                         'Dominio. Mercado Trøndelag. Condados con mercado: 2, desplegados. Intro: plegar. 1 de 2.')
+        down = [self.speak('_down') for _ in range(15)]
         self.assertEqual(down, [
             'Condado de Þrándheimr.',
-            'Desarrollo: 7. Intro: desplegar el desglose.',
+            'Prosperidad: 7. Intro: desplegar el desglose.',
             'Control: absoluto. Intro: desplegar el desglose.',
-            'Niðaróss, Castillo, capital. Oro 2,7, levas 399. Se puede construir edificio.',
-            'Steinkjer, Ciudad. Oro 1,5, levas 120.',
+            'Opinión popular: 12. Intro: desplegar el desglose.',
+            'Niðaróss, Castillo, capital. Tamaño 2. Oro 2,7, levas 399. Se puede construir edificio.',
+            'Steinkjer, Ciudad. Tamaño 2. Oro 1,5, levas 120.',
             'Posesiones vacías: 1, plegadas.',
             'Condado de Naumdœla.',
-            'Desarrollo: 3. Intro: desplegar el desglose.',
+            'Prosperidad: 3. Intro: desplegar el desglose.',
             'Control: absoluto. Intro: desplegar el desglose.',
-            'Namsos, Templo. Oro 0,8, levas 60.',
-            # Decisión del jugador: el ducado de iure que no es tuyo lo dice.
-            'Ducado de Vestlandet, de iure, no es tuyo.',
+            'Opinión popular: 12. Intro: desplegar el desglose.',
+            'Namsos, Templo. Tamaño 2. Oro 0,8, levas 60.',
+            'Mercado Bjǫrgvin. Condados con mercado: 1, desplegados. Intro: plegar.',
             'Condado de Bjǫrgvin.',
-            'Desarrollo: 5. Intro: desplegar el desglose.'])
-        down += [self.speak('_down') for _ in range(2)]
-        self.assertEqual(down[-2:], ['Control: absoluto. Intro: desplegar el desglose.', 'Bjǫrgvin, Ciudad. Oro 3,1, levas 210.'])
+            'Prosperidad: 5. Intro: desplegar el desglose.'])
+        down += [self.speak('_down') for _ in range(3)]
+        self.assertEqual(down[-3:], ['Control: absoluto. Intro: desplegar el desglose.',
+                                     'Opinión popular: 12. Intro: desplegar el desglose.',
+                                     'Bjǫrgvin, Ciudad. Tamaño 2. Oro 3,1, levas 210.'])
         # Último elemento: se queda y lo repite.
-        self.assertEqual(self.speak('_down'), 'Bjǫrgvin, Ciudad. Oro 3,1, levas 210.')
-        # Al subir, las marcas «/last» llevan a la última fila del condado o ducado anterior.
-        up = [self.speak('_up') for _ in range(16)]
-        self.assertEqual(up, list(reversed(down[:-1])) + ['Ducado de Trøndelag.', 'Ducado de Trøndelag.'])
+        self.assertEqual(self.speak('_down'), 'Bjǫrgvin, Ciudad. Tamaño 2. Oro 3,1, levas 210.')
+        # Al subir, las marcas «/last» llevan a la última fila del condado o mercado anterior.
+        up = [self.speak('_up') for _ in range(19)]
+        first = 'Mercado Trøndelag. Condados con mercado: 2, desplegados. Intro: plegar.'
+        self.assertEqual(up, list(reversed(down[:-1])) + [first, first])
         self.assertEqual(self.e.values['aac_mr_cursor'], 'domain_tree/0')
 
-    def test_duchy_and_county_open_their_title_with_coat_of_arms_tooltip(self):
+    def test_market_folds_its_counties_with_intro_and_county_opens_its_title(self):
         self.claim()
         self.publish()
         self.speak('zoom_in')
-        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Escudo de Ducado de Trøndelag')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Mercado Trøndelag, en Condado de Þrándheimr')
         self.press('confirm')
+        self.assertFalse(self.duchies[0].IsExpanded)
+        self.assertEqual(self.speak('_alt_v', IsAltDown=True),
+                         'Mercado Trøndelag. Condados con mercado: 2, plegados. Intro: desplegar.')
+        # Plegado, Abajo salta sus condados.
+        self.assertEqual(self.speak('_down'), 'Mercado Bjǫrgvin. Condados con mercado: 1, desplegados. Intro: plegar.')
+        self.assertEqual(self.speak('_up'), 'Mercado Trøndelag. Condados con mercado: 2, plegados. Intro: desplegar.')
+        self.press('confirm')
+        self.assertTrue(self.duchies[0].IsExpanded)
         self.speak('_down')
         self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Escudo de Condado de Þrándheimr')
         self.press('confirm')
-        self.assertEqual(self.titles, ['Ducado de Trøndelag', 'Condado de Þrándheimr'])
+        self.assertEqual(self.titles, ['Condado de Þrándheimr'])
 
-    def test_development_breakdown_unfolds_with_intro_and_is_walked_both_ways(self):
+    def test_prosperity_breakdown_unfolds_with_intro_and_is_walked_both_ways(self):
         self.claim()
         self.publish()
         self.speak('zoom_in')
         self.speak('_down')
-        self.assertEqual(self.speak('_down'), 'Desarrollo: 7. Intro: desplegar el desglose.')
-        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Desarrollo: 7/100. +10 % de impuestos. 40/100')
+        self.assertEqual(self.speak('_down'), 'Prosperidad: 7. Intro: desplegar el desglose.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Prosperidad actual: 7/100. 40/100')
         self.press('confirm')
         self.assertEqual(self.e.values['aac_mr_said'], 'Desglose desplegado')
         self.assertIsNone(self.publish())
-        self.assertEqual(self.speak('_alt_v', IsAltDown=True), 'Desarrollo: 7. Intro: plegar el desglose.')
-        down = [self.speak('_down') for _ in range(5)]
+        self.assertEqual(self.speak('_alt_v', IsAltDown=True), 'Prosperidad: 7. Intro: plegar el desglose.')
+        down = [self.speak('_down') for _ in range(6)]
         self.assertEqual(down, ['Crecimiento base: +0,10.', 'Cultura: +0,05.', 'Edificios: +0,02.',
                                 'Control: absoluto. Intro: desplegar el desglose.',
-                                'Niðaróss, Castillo, capital. Oro 2,7, levas 399. Se puede construir edificio.'])
-        up = [self.speak('_up') for _ in range(5)]
-        self.assertEqual(up, list(reversed(down[:-1])) + ['Desarrollo: 7. Intro: plegar el desglose.'])
+                                'Opinión popular: 12. Intro: desplegar el desglose.', 'Niðaróss, Castillo, capital. Tamaño 2. Oro 2,7, levas 399. Se puede construir edificio.'])
+        up = [self.speak('_up') for _ in range(6)]
+        self.assertEqual(up, list(reversed(down[:-1])) + ['Prosperidad: 7. Intro: plegar el desglose.'])
         self.press('confirm')
         self.assertEqual(self.e.values['aac_mr_said'], 'Desglose plegado')
         self.assertEqual(self.speak('_down'), 'Control: absoluto. Intro: desplegar el desglose.')
-        # El control sin elementos se despliega sin filas: Abajo sigue con las posesiones.
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Control del condado: 100/100')
+        # El control sin elementos se despliega sin filas: Abajo sigue con la opinión popular.
         self.press('confirm')
-        self.assertEqual(self.speak('_down'), 'Niðaróss, Castillo, capital. Oro 2,7, levas 399. Se puede construir edificio.')
+        self.assertEqual(self.speak('_down'), 'Opinión popular: 12. Intro: desplegar el desglose.')
+        self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
+                         'Opinión popular: Favorable (12). Base: Neutral (10). Cambio mensual: 0,5')
 
     def test_upward_from_next_county_ends_in_unfolded_breakdown(self):
-        self.duchies[0].GetCounties[1] = County('Condado de Naumdœla', 3, [], control=[value('Gobernante', '+1', value('Rasgo', '+0,5'))])
+        self.duchies[0].GetCounties[1] = County('Condado de Naumdœla', 3, [], opinion=[value('Gobernante', '+1', value('Rasgo', '+0,5'))])
         self.claim()
         self.publish()
         self.speak('zoom_in')
-        for _ in range(7):
+        for _ in range(8):
             self.speak('_down')
-        self.assertEqual(self.speak('_down'), 'Desarrollo: 3. Intro: desplegar el desglose.')
+        self.assertEqual(self.speak('_down'), 'Prosperidad: 3. Intro: desplegar el desglose.')
         self.assertEqual(self.speak('_down'), 'Control: absoluto. Intro: desplegar el desglose.')
+        self.assertEqual(self.speak('_down'), 'Opinión popular: 12. Intro: desplegar el desglose.')
         self.press('confirm')
         self.assertEqual(self.speak('_down'), 'Gobernante: +1.')
         self.assertEqual(self.speak('_down'), 'Rasgo: +0,5.')
-        # Sin posesiones, tras el desglose sigue el ducado siguiente.
-        self.assertEqual(self.speak('_down'), 'Ducado de Vestlandet, de iure, no es tuyo.')
+        # Sin posesiones, tras el desglose sigue el mercado siguiente.
+        self.assertEqual(self.speak('_down'), 'Mercado Bjǫrgvin. Condados con mercado: 1, desplegados. Intro: plegar.')
         self.assertEqual(self.speak('_up'), 'Rasgo: +0,5.')
 
     def test_vacant_holdings_unfold_with_intro_and_holdings_open_natively(self):
         self.claim()
         self.publish()
         self.speak('zoom_in')
-        for _ in range(4):
+        for _ in range(5):
             self.speak('_down')
         self.press('confirm')
         self.assertEqual(self.clicks, ['Niðaróss'])
+        # 0.9.0: CK3 1.21 cambia el tooltip del oro por un desglose sin texto: ya no se lee.
         self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
-                         'Posesión de Niðaróss. Terreno: Colinas. Capital del señorío. Impuestos de Niðaróss. Levas de Niðaróss')
+                         'Posesión de Niðaróss. Terreno: Colinas. Capital del señorío. Levas de Niðaróss')
         self.speak('_down')
         self.assertEqual(self.speak('_down'), 'Posesiones vacías: 1, plegadas.')
         self.assertEqual(self.speak('confirm'), 'Desplegadas.')
@@ -621,23 +647,23 @@ class RealmSheetTests(unittest.TestCase):
         self.assertEqual(self.speak('_up'), 'Posesiones vacías: 1, desplegadas.')
         self.assertEqual(self.speak('confirm'), 'Plegadas.')
         self.assertEqual(self.speak('_alt_v', IsAltDown=True), 'Posesiones vacías: 1, plegadas.')
-        self.assertEqual(self.speak('_up'), 'Steinkjer, Ciudad. Oro 1,5, levas 120.')
+        self.assertEqual(self.speak('_up'), 'Steinkjer, Ciudad. Tamaño 2. Oro 1,5, levas 120.')
         self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
-                         'Posesión de Steinkjer. Terreno: Colinas. Impuestos de Steinkjer. Levas de Steinkjer')
-        self.assertEqual(self.speak('_up'), 'Niðaróss, Castillo, capital. Oro 2,7, levas 399. Se puede construir edificio.')
-        self.assertEqual(self.speak('_up'), 'Control: absoluto. Intro: desplegar el desglose.')
-        self.assertEqual(self.speak('_shift_v', IsShiftDown=True), 'Control del condado: 100/100. Sin penalización')
+                         'Posesión de Steinkjer. Terreno: Colinas. Levas de Steinkjer')
+        self.assertEqual(self.speak('_up'), 'Niðaróss, Castillo, capital. Tamaño 2. Oro 2,7, levas 399. Se puede construir edificio.')
+        self.assertEqual(self.speak('_up'), 'Opinión popular: 12. Intro: desplegar el desglose.')
 
     def test_holding_under_construction_adds_its_tooltip(self):
         self.duchies[0].GetCounties[0].GetHoldings[1] = holding(self.clicks, 'Steinkjer', 'Ciudad', 1.5, 120, building=True)
         self.claim()
         self.publish()
         self.speak('zoom_in')
-        for _ in range(5):
+        for _ in range(6):
             self.speak('_down')
-        self.assertEqual(self.speak('_alt_v', IsAltDown=True), 'Steinkjer, Ciudad. Oro 1,5, levas 120. Construyendo: 40 %.')
+        self.assertEqual(self.speak('_alt_v', IsAltDown=True),
+                         'Steinkjer, Ciudad. Tamaño 2. Oro 1,5, levas 120. Construyendo: 40 %.')
         self.assertEqual(self.speak('_shift_v', IsShiftDown=True),
-                         'Posesión de Steinkjer. Terreno: Colinas. Impuestos de Steinkjer. Levas de Steinkjer. '
+                         'Posesión de Steinkjer. Terreno: Colinas. Levas de Steinkjer. '
                          'Construyendo Murallas. +2 defensa. Quedan 90 días. Muros de piedra')
 
     def test_income_rows_breakdowns_and_pending_tabs(self):
@@ -903,7 +929,7 @@ class RealmSheetTests(unittest.TestCase):
         self.assertNotIn('GetEnactBreakdownForPlayer', text)
         pattern = r'\b((?:GuiLawGroup|GuiLaw|LawGroup|Law)\.\w+)'
         known = set()
-        for relative in ('game/gui/window_my_realm.gui', 'game/gui/shared/cooltip.gui', 'game/gui/window_succession_change_law.gui',
+        for relative in ('game/gui/window_my_realm.gui', 'game/gui/shared/cooltip.gui', 'game/gui/window_change_law.gui',
                          'game/localization/spanish/laws_l_spanish.yml'):
             known |= set(re.findall(pattern, (GAME/relative).read_text(encoding='utf-8-sig')))
         self.assertEqual(sorted(set(re.findall(pattern, text)) - known), [])

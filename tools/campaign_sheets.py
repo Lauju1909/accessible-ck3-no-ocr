@@ -436,6 +436,8 @@ SHEETS = (
     # 0.5.2 (fase 2): construcción de edificios y elección del tipo de una posesión nueva, dos ventanas del archivo
     # de la vista de condado que se abren encima de ella (antes que la vista: la que va antes gana el foco).
     # Clase de ventana sin comprobar, como la vista: las centrales no las bloquean.
+    # 0.9.0: CK3 1.21 llevó la construcción a la subventana district_view de holding_view (distritos y cola de obras);
+    # la hoja está portada y late dentro de ella (county_building_sheet).
     SheetSpec('county_building', 'county_building_sheet', 'aac_cb_', 'AACCB1', 'aac_county_building_outbox',
               "GetVariableSystem.HasValue('aac_cb_open', 'yes')", 'maintab', 'county_building_sheet',
               'county_building_sheet', 'native-county-building-window/', yields=True, side='any', classes=ALL_CLASSES),

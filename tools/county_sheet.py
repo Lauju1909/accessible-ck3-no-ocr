@@ -21,7 +21,7 @@ from pathlib import Path
 import campaign_sheets
 import main_tab_sheet
 from breakdown_parts import Breakdowns
-from gui_expr import ONE, PLAIN, INDEX, any_of, balance, more, num, plus, tick, whole, decimal
+from gui_expr import ONE, PLAIN, INDEX, YES, any_of, balance, more, num, plus, tick, whole, decimal
 from sheet_engine import Act, Category, Rows, Scalar, Sheet, Variant, sheet_options
 from shortcut_diagnostics import get, join, set_value
 
@@ -36,7 +36,7 @@ T = f'{W}.GetCountyTitle'
 H = f'{W}.GetHolding'
 HOLDER = f'{T}.GetHolder'
 HOLDING_MODEL = f'{W}.GetCountyHoldings'
-SLOTS_MODEL = f'{W}.GetBuildings'
+DISTRICTS_MODEL = f'{W}.GetDistricts'
 HAS_HOLDING = f'{W}.HasHolding'
 MODIFIER_DETAIL = 'ModifierItem.GetStaticModifier.GetDescWithEffects'
 ZERO = "'(int32)0'"
@@ -60,11 +60,12 @@ def after(prefix: str, value: str) -> str:
 # Los desgloses (ValueBreakdown) son la lista que el juego muestra al pasar el ratón: se despliegan con Intro sobre su dato.
 BREAKDOWNS = f'{W}.AccessCountyBreakdowns'
 CONTROL_CHANGE = f'{BREAKDOWNS}.AccessControl({C}.Self)'
-DEVELOPMENT_CHANGE = f'{BREAKDOWNS}.AccessDevelopmentChange({C}.Self)'
+# 0.9.0: CK3 1.21 cambia el desarrollo por la prosperidad.
+PROSPERITY_CHANGE = f'{BREAKDOWNS}.AccessProsperityChange({C}.Self)'
 OPINION = f'{BREAKDOWNS}.AccessOpinion({C}.Self)'
 PLAGUE = f'{W}.AccessPlagueResistanceBreakdown'
 FERTILITY_CHANGE = f'{BREAKDOWNS}.AccessFertilityChange({C}.Self)'
-BD = Breakdowns('aac_co_ex_', ('control', 'development', 'opinion', 'plague', 'fertility'))
+BD = Breakdowns('aac_co_ex_', ('control', 'prosperity', 'opinion', 'plague', 'fertility'))
 hint, expander, breakdown_rows = BD.hint, BD.act, BD.rows
 
 
@@ -153,21 +154,27 @@ CULTURE_DETAIL = join(["'Aceptación cultural: '", whole(f'{CULTURE}.GetAcceptan
 RITE = f'{C}.GetRite'
 RITE_DETAIL = join([f'{RITE}.GetNameNoTooltip', "', rito de la fe '", f'{RITE}.GetFaith.GetAdjective'])
 STATS = (
-    Scalar('control', join(["'Control: '", f'{C}.GetControlLevel',
-                            f"Select_CString({CONTROL_SHOWN}, Concatenate(' (', Concatenate({CONTROL_CHANGE}.GetValue, ' al mes)')), '')",
-                            hint('control')]),
-           detail=join(["'Control del condado: '", f'{C}.GetControlLevelOutOfMax', "'. '", f'{C}.GetCountyControlEffectsDesc']),
-           action=expander('control')),
-    breakdown_rows('control', CONTROL_CHANGE),
-    Scalar('development', join(["'Desarrollo: '", num(f'{C}.GetDevelopmentLevel'), "'. '",
-                                f'{C}.GetDevelopmentProgressOutOfMax', hint('development')]),
-           detail=join(["'Desarrollo: '", num(f'{C}.GetDevelopmentLevel'), "' de 100. '",
-                        f'{C}.GetDevelopmentProgressOutOfMax', "'. '", f'{C}.GetCountyDevelopmentEffectsDesc']),
-           action=expander('development')),
-    breakdown_rows('development', DEVELOPMENT_CHANGE),
+    # 0.9.0: en CK3 1.21 la vista pone opinión popular, control y prosperidad, en ese orden.
     Scalar('opinion', join(["'Opinión popular: '", f'{OPINION}.GetValue', hint('opinion')]),
            detail=join(["'Opinión popular del condado hacia ti: '", f'{OPINION}.GetValue']), action=expander('opinion')),
     breakdown_rows('opinion', OPINION),
+    Scalar('control', join(["'Control: '", f'{C}.GetControlLevel',
+                            f"Select_CString({CONTROL_SHOWN}, Concatenate(' (', Concatenate({CONTROL_CHANGE}.GetValue, ' al mes)')), '')",
+                            hint('control')]),
+           detail=join(["'Control del condado: '", f'{C}.GetControlLevelOutOfMax']),
+           action=expander('control')),
+    breakdown_rows('control', CONTROL_CHANGE),
+    # county_prosperity_tooltip_container: valor, motivo si el gobierno la ignora y progreso.
+    Scalar('prosperity', join(["'Prosperidad: '", num(f'{C}.GetProsperityLevel'), "'. '",
+                               f'{C}.GetProsperityProgressOutOfMax', hint('prosperity')]),
+           detail=join(["'Prosperidad actual: '", num(f'{C}.GetProsperityLevel'), "'/100. '",
+                        f"Select_CString({C}.GetCount.GetGovernment.IsAffectedByProsperity, '', "
+                        f"Concatenate(Concatenate('Se ignora la prosperidad (salvo sus efectos sobre el límite de suministros y "
+                        f"la prosperidad del mercado) porque el propietario del condado tiene un gobierno ', "
+                        f"{C}.GetCount.GetGovernment.GetName), '. '))",
+                        f'{C}.GetProsperityProgressOutOfMax']),
+           action=expander('prosperity')),
+    breakdown_rows('prosperity', PROSPERITY_CHANGE),
     # Intro abre la ventana de facciones (F7, que tiene su hoja); la vista se cierra para que esa hoja tome el foco.
     Scalar('faction', join(["'El condado apoya a la facción '", f'{W}.GetFaction.GetName', "'. Intro: ir a las facciones'"]),
            f'{W}.IsInFaction', join(["'¡En facción '", f'{W}.GetAllFactionNames', "' en mi contra!'"]),
@@ -203,7 +210,7 @@ BARONY_EMPTY_DETAIL = join(["'Sin posesión. Controlada por: '",
 BARONY_TERRAIN = join(["', terreno '", f'{BARONY}.GetProvince.GetTerrain.GetNameNoTooltip'])
 BARONY_TEXT = join([BARONY_NAME, "', '", f'{BARONY}.GetType.GetName', BARONY_TERRAIN,
                     f"Select_CString({BARONY}.GetProvince.GetTitle.IsCountyCapital, ', capital del condado', '')",
-                    f"Select_CString({BARONY}.CanConstructAnyBuilding(GetPlayer), ', se puede construir un edificio', '')",
+                    f"Select_CString({BARONY}.CanConstructAnyDistrict(GetPlayer), ', se puede construir un edificio', '')",
                     SELECTED])
 BARONIES = (Rows('barony_rows', HOLDING_MODEL, "''", variants=(
     Variant(f'Not({BARONY}.IsEmpty)', BARONY_TEXT, BARONY_DETAIL, SELECT),
@@ -233,27 +240,37 @@ def exclusive(conditions: list[str]) -> list[str]:
 
 
 STATUS_KINDS = (
-    # HOLDING_TERRAIN_TOTAL_TOOLTIP, VIEW_MAA_ORIGIN_TT, SHOW_MAA_ORIGIN_TT y PROVINCE_VIEW_TOOLTIP_WINTER.
-    ('HoldingStatus.IsTerrainType', join(["'Terreno: '", 'HoldingStatus.GetTerrainType.GetName']),
-     join([f'{P}.GetTerrain.GetNameNoTooltip', "'. '", f'{P}.GetTerrainTooltipFor(GetPlayer)'])),
-    ('HoldingStatus.IsMAAOriginHere', join(["'Hombres de armas acantonados aquí: '", 'HoldingStatus.GetMAAOriginHere.GetName']),
-     join(["'Regimiento acantonado: '", 'HoldingStatus.GetMAAOriginHere.GetName', "'. Se ve en el Ejército (F3).'"])),
-    ('HoldingStatus.IsMAATypeOriginHere', join(["'Puede acantonarse aquí: '", 'HoldingStatus.GetMAATypeOriginHere.GetName']),
-     join([f'{P}.GetTitle.GetHolder.GetUINameNoTooltip', "' tiene acantonado un regimiento de '",
-           f'{P}.GetMaaOriginHere.GetName', "' en esta posesión.'"])),
-    ('HoldingStatus.IsWinterLevel',
-     f"Select_CString(EqualTo_int32(HoldingStatus.GetWinterLevel, {ONE}), 'Invierno leve', "
-     f"Select_CString(EqualTo_int32(HoldingStatus.GetWinterLevel, '(int32)2'), 'Invierno normal', 'Invierno duro'))",
-     join(["'Severidad invernal: '", f'{P}.GetWinterSeverityName', "'. '", f'{P}.GetWinterEffectsDesc'])),
+    # 0.9.0: en CK3 1.21 la lista de estados de la posesión solo tiene la epidemia y la leyenda; invierno, terreno y
+    # acantonamiento pasan a ser datos propios de la ventana (PROVINCE_TERRAIN más abajo) y los modificadores temporales
+    # salen de ella.
     ('HoldingStatus.IsEpidemic', join(["'Epidemia: '", 'HoldingStatus.GetEpidemic.GetName']),
      join(['HoldingStatus.GetEpidemic.GetName', "'. Probabilidad de contraerla en '",
            f'{P}.GetTitle.GetNameNoTierNoTooltip'])),
     ('HoldingStatus.IsLegend', join(["'Leyenda: '", 'HoldingStatus.GetLegend.GetName']),
      'HoldingStatus.GetLegend.GetName'),
-    ('HoldingStatus.IsTimedModifier', 'HoldingStatus.GetTimedModifier.GetName',
-     'HoldingStatus.GetTimedModifier.GetStaticModifier.GetDescWithEffects'),
 )
-STATUS_ROWS = Rows('status_rows', f'{W}.GetHoldingStatuses', "''",
+# 0.9.0 (CK3 1.21): invierno, terreno y regimiento acantonado, en el orden de la ventana (county_holding_status_winter,
+# _terrain y _maa; tooltips PROVINCE_VIEW_TOOLTIP_WINTER, HOLDING_TERRAIN_TOTAL_TOOLTIP y VIEW_MAA_ORIGIN_TT). Los caminos
+# (Road), nuevos en 1.21, aún no se leen.
+WINTER = (f"Select_CString({P}.HasWinterLevel('(int32)1'), Localize('TERRAIN_MILD_WINTER'), "
+          f"Select_CString({P}.HasWinterLevel('(int32)2'), Localize('TERRAIN_NORMAL_WINTER'), Localize('TERRAIN_HARSH_WINTER')))")
+STATIONED = f'{P}.GetMaaOriginHere'
+PROVINCE_TERRAIN = (
+    Scalar('winter', WINTER, f'{P}.HasWinter',
+           join(["'Severidad invernal: '", f'{P}.GetWinterSeverityName', "'. '", f'{P}.GetWinterEffectsDesc'])),
+    Scalar('terrain', join(["'Terreno: '", f'{P}.GetTerrain.GetNameNoTooltip']), YES,
+           join([f'{P}.GetTerrain.GetNameNoTooltip', "'. '", f'{P}.GetTerrainTooltipFor(GetPlayer)'])),
+    Scalar('stationed', join(["'Hombres de armas acantonados aquí: '", f'{STATIONED}.GetName']),
+           f'And({W}.GetHolder.IsLocalPlayer, {STATIONED}.IsValid)',
+           join(["'Regimiento acantonado: '", f'{STATIONED}.GetName', "'. Se ve en el Ejército (F3).'"]), lazy=True),
+)
+# 0.9.0: GetHoldingStatuses conserva en 1.21 los estados que la ventana ya no muestra (terreno, invierno…); la ventana
+# solo enseña la epidemia y la leyenda, que son los últimos del modelo (holding_rare_statuses). Leer el modelo entero
+# dejaba elementos mudos tras el terreno (prueba del jugador del 5 de diciembre de 2026).
+RARE_COUNT = f'Add_int32(GetDataModelSize({P}.GetEpidemics), GetDataModelSize({P}.GetLegends))'
+RARE_STATUSES = (f'DataModelSkipFirst({W}.GetHoldingStatuses, '
+                 f'Subtract_int32(GetDataModelSize({W}.GetHoldingStatuses), {RARE_COUNT}))')
+STATUS_ROWS = Rows('status_rows', RARE_STATUSES, "''",
               variants=tuple(Variant(c, text, detail or "''") for c, (_, text, detail)
                              in zip(exclusive([k for k, _, _ in STATUS_KINDS]), STATUS_KINDS)))
 
@@ -269,7 +286,10 @@ HOLDING = (
            f"Select_CString({COUNTY_CAPITAL}, Localize('game_concept_county_capital_desc'), ''))"),
     Scalar('barony_free', join([f'{P}.GetTitle.GetNameNoTierNoTooltip', "', sin titular'"]), f'Not({HAS_HOLDER})'),
     # 0.6.6: terreno, invierno y demás estados de la posesión justo tras su nombre (antes eran lo último de la categoría).
+    *PROVINCE_TERRAIN,
     STATUS_ROWS,
+    # 0.9.0: los modificadores temporales de la posesión salen de la lista de estados (holding_modifiers).
+    Rows('holding_modifier_rows', f'{W}.GetHoldingModifiers', 'ModifierItem.GetName', MODIFIER_DETAIL),
     Scalar('occupation', f'{W}.GetOccupiedInfo', f'{P}.IsOccupied'),
     # Alt+Q (tecla nativa) fija o quita la posesión de la barra lateral (PROVINCE_PIN_TT).
     # Alt+Q (tecla nativa) hace lo mismo sin avisar; Ctrl+Intro lo anuncia (PROVINCE_PIN_TT).
@@ -315,11 +335,11 @@ HOLDING = (
                              f"Select_CString({W}.GetTitle.IsLeasedOut, Concatenate('. Arrendatario: ', "
                              f"Concatenate({LESSEE}.GetUINameNoTooltip, Concatenate('. Titular: ', "
                              f"{W}.GetTitle.GetHolder.GetUINameNoTooltip))), '')"]), person=LESSEE),
-    Scalar('tax', join(["'Impuesto: '", hundredths(f'{H}.GetIncome')]), f'And({HAS_HOLDING}, Not({BARTER}))',
-           f'{H}.GetTaxTooltip'),
+    # 0.9.0: CK3 1.21 cambió el tooltip del impuesto por un desglose sin texto propio.
+    Scalar('tax', join(["'Impuesto: '", hundredths(f'{H}.GetIncome')]), f'And({HAS_HOLDING}, Not({BARTER}))'),
     Scalar('barter', join(["'Bienes de trueque: '", hundredths(f'{H}.GetBarterGoodsIncome')]),
            f'And({HAS_HOLDING}, {BARTER})', f'{H}.GetBarterGoodsIncomeTooltip'),
-    Scalar('loot', join(["'Botín: '", whole(f'{H}.GetProvince.GetLoot')]), HAS_HOLDING, f'{H}.GetProvince.GetLootTooltip'),
+    Scalar('loot', join(["'Botín: '", whole(f'{H}.GetProvince.GetLoot')]), HAS_HOLDING),
     Scalar('levies', join(["'Levas: '", num(f'{H}.GetMaxLevySize')]), f'And({HAS_HOLDING}, Not({NO_LEVIES}))',
            f'{H}.GetLeviesTooltip'),
     Scalar('supply', join(["'Límite de suministros: '", num(f'{W}.GetSupplyLimit')]), HAS_HOLDING,
@@ -330,10 +350,10 @@ HOLDING = (
     breakdown_rows('plague', PLAGUE),
     Scalar('fort', join(["'Fuerte de nivel '", num(f'{P}.GetFortLevel'), "', guarnición '", num(f'{W}.GetCurrentGarrisonSize')]),
            f'{P}.HasFort', join([f'{P}.GetFortLevelTooltip', "'. '", f'{W}.GetGarrisonTooltip'])),
-    Scalar('constructing', join(["'Construyendo una posesión, queda '", f"{W}.GetConstructionTimeLeftForSlot('(int32)0')",
-                                 f"Select_CString({W}.CanCancelConstruction, '. Ctrl+Intro: cancelar la construcción', '')"]),
-           f'And(Not({HAS_HOLDING}), {W}.IsBeingConstructed)', f'{W}.GetHoldingUnderConstructionTooltip',
-           ctrl=(Act(f'{W}.CancelHoldingConstruction', enabled=f'{W}.CanCancelConstruction',
+    Scalar('constructing', join(["'Construyendo una posesión, queda '", f'{W}.GetConstructionTimeLeftForNewHolding',
+                                 f"Select_CString({W}.CanCancelHoldingConstruction, '. Ctrl+Intro: cancelar la construcción', '')"]),
+           f'And(Not({HAS_HOLDING}), {W}.IsBeingConstructed)', f'{W}.GetHoldingUnderConstructionTooltip(GetPlayer.Self)',
+           ctrl=(Act(f'{W}.CancelHoldingConstruction', enabled=f'{W}.CanCancelHoldingConstruction',
                      reason="'No se puede cancelar ahora'", reread=False, said="'Construcción cancelada'"),)),
     Scalar('vacant', join(["'Baronía sin posesión'",
                            f"Select_CString({W}.CanNewHoldingBeConstructed, ', se puede construir una. Intro: elegir el tipo', "
@@ -344,59 +364,102 @@ HOLDING = (
 )
 
 
-# --- Edificios ---
-def open_slot(item: str) -> Act:
-    """Intro: el clic de la casilla (GUIBuildingItem.OnClick); la vista de construcción tiene su hoja."""
-    return Act(f'{item}.OnClick', enabled=f'{item}.IsBuildingButtonEnabled', reason=f'{item}.GetTooltip', reread=False)
+# --- Distritos ---
+# 0.9.0 (prueba del jugador del 5 de diciembre de 2026): CK3 1.21 cambió las casillas de edificio por distritos
+# (GUIDistrictItem, holding_view_buildings_area). Cada distrito tiene sus edificios y la construcción se encola.
+# Intro abre el distrito (o elige uno nuevo en una casilla vacía) en la subventana district_view, que tiene su hoja
+# (county_building_sheet); Ctrl+Intro cancela una obra o la quita de la cola.
+def open_district(item: str) -> Act:
+    """Intro: el clic de la casilla (GUIDistrictItem.OnClick); habilitado como el botón nativo."""
+    return Act(f'{item}.OnClick', enabled=f'Or(Not({item}.IsEmptySlot), {item}.IsDistrictButtonEnabled)',
+               reason=f'{item}.GetCannotHaveDistrictReason', reread=False)
 
 
-def slot_states(item: str, label: str, shown: str = "'(bool)yes'") -> list[tuple[str, str, str, str]]:
-    """(sufijo, condición, texto, detalle) de una casilla de edificio según su estado (GUIBuildingItem).
+def cancel_district(item: str) -> Act:
+    return Act(f'{item}.CancelConstruction', enabled=f'{item}.CanCancel', reason=f'{item}.GetCancelTooltip', reread=False,
+               said=f"Select_CString({item}.IsInQueue, 'Obra quitada de la cola', 'Construcción cancelada')")
 
-    Ninguna rama lee el edificio de una casilla que no lo tiene: arruinada, en construcción (sin nombre; el
-    tooltip lo dice) y vacía no llaman a GetCurrentOrConstrucingBuilding.
+
+def district_states(item: str, label: str) -> list[tuple[str, str, str, str]]:
+    """(sufijo, condición, texto, detalle) de una casilla de distrito según su estado (district_item_tooltip).
+
+    Ninguna rama de una casilla vacía lee el distrito (GetCurrentOrConstrucingDistrict): cada estado tiene su productor.
     """
-    ruined = f'{item}.IsBuildingRuined'
-    constructing = f'And(Not({ruined}), {item}.IsConstructing)'
-    idle = f'And(Not({ruined}), Not({item}.IsConstructing))'
-    built = f'And({idle}, {item}.HasLevel)'
-    building = f'{item}.GetCurrentOrConstrucingBuilding'
-    name = join([f'{building}.GetNameNoTooltip', "', nivel '", num(f'{building}.GetLevel')])
-    tooltip = f'{item}.GetTooltip'
-    hint = f"Select_CString({item}.IsBuildingButtonEnabled, '. Intro: abrir', '')"
+    empty = f'{item}.IsEmptySlot'
+    name = f'{item}.GetCurrentOrConstrucingDistrict.CalcTriggeredNameNoTooltip({W}.GetProvince)'
+    queued = f'And(Not({empty}), {item}.IsInQueue)'
+    building = f'And(Not({empty}), And(Not({item}.IsInQueue), {item}.IsConstructing))'
+    idle = f'And(Not({empty}), And(Not({item}.IsInQueue), Not({item}.IsConstructing)))'
+    ruined = f'And({idle}, {item}.IsDistrictRuined)'
+    built = f'And({idle}, Not({item}.IsDistrictRuined))'
+    cancel = f"Select_CString({item}.CanShowCancel, '. Ctrl+Intro: cancelar', '')"
+    flags = join([
+        f"Select_CString({item}.IsDistrictInactive, ', inactivo', '')",
+        f"Select_CString({item}.IsDistrictDisabled, ', desactivado', '')",
+        f"Select_CString(And({item}.IsOperational, {item}.IsConstructingBuilding), ', construyendo un edificio', '')",
+        f"Select_CString({item}.HasImmediatelyUpgradableBuilding, ', se puede mejorar un edificio', '')",
+        f"Select_CString({item}.HasImmediatelyConstructableBuilding, ', se puede construir un edificio', '')",
+        f"Select_CString({item}.IsRecommendedConstruction, ', recomendado', '')"])
+    disabled_desc = join([f"Select_CString({item}.IsDistrictInactive, Localize('DISTRICT_INACTIVE_DESC'), '')",
+                          f"Select_CString({item}.IsDistrictDisabled, {item}.GetDistrictDisabledDesc, '')"])
     return [
-        ('ruined', ruined, join([label, "'en ruinas'", hint]), f'{item}.GetBuildingRuinedDesc'),
-        ('building', constructing, join([label, "'en construcción'", hint]), tooltip),
-        ('disabled', f'And({built}, {item}.IsBuildingDisabled)',
-         join([label, name, "', desactivado: '", f'{item}.GetBuildingDisabledDesc', hint]), tooltip),
-        ('built', f'And({built}, Not({item}.IsBuildingDisabled))',
-         join([label, name, f"Select_CString({item}.CanUpgrade, ', se puede mejorar', '')", hint]), tooltip),
-        ('empty', f'And({idle}, Not({item}.HasLevel))',
-         join([label, "'casilla vacía'", f"Select_CString({item}.HasPotentialBuilding, ', se puede construir', '')", hint]),
-         tooltip),
+        ('empty_open', f'And({empty}, {item}.IsDistrictButtonEnabled)',
+         join([label, "'casilla vacía'", f"Select_CString({item}.CanConstructDistrict, ', se puede construir un distrito', '')",
+               "'. Intro: elegir un distrito'"]),
+         "Localize('DISTRICT_TT_EMPTY_EXPLANATION')"),
+        ('empty_closed', f'And({empty}, Not({item}.IsDistrictButtonEnabled))',
+         join([label, "'casilla vacía, no disponible'"]), f'{item}.GetCannotHaveDistrictReason'),
+        ('queued', queued, join([label, name, "', en cola: '",
+                                 f'{item}.GetRemainingConstructionTime', cancel]), f'{item}.GetDistrictTypeText'),
+        ('building', building, join([label, name, "', en construcción, queda '", f'{item}.GetRemainingConstructionTime',
+                                     cancel]), f'{item}.GetDistrictTypeText'),
+        ('ruined', ruined, join([label, name, f"Select_CString({item}.IsRebuilding, ', reconstruyéndose', ', en ruinas')",
+                                 "'. Intro: abrir'"]), f'{item}.GetDistrictRuinedDesc'),
+        ('built', built, join([label, name, flags, "'. Intro: abrir'"]),
+         join([f'{item}.GetDistrictTypeText', "'. '", disabled_desc])),
     ]
 
 
-def fixed_slot(key: str, item: str, label: str, shown: str) -> tuple[Scalar, ...]:
-    """Casillas fijas: el texto y la acción dentro del datacontext del GUIBuildingItem (Scalar.context), la disponibilidad
-    en cadena. Intro sobre el edificio principal cerró el juego cuando se llamaba a OnClick sobre el resultado temporal."""
-    chained = slot_states(item, f"'{label}: '")
-    named = slot_states('GUIBuildingItem', f"'{label}: '")
-    return tuple(Scalar(f'{key}_{suffix}', text, f'And({shown}, {condition})', detail, action=open_slot('GUIBuildingItem'),
-                        lazy=True, context=item)
+def district_actions(item: str) -> dict:
+    return dict(action=open_district(item), ctrl=(cancel_district(item),))
+
+
+def fixed_district(key: str, item: str, label: str, shown: str) -> tuple[Scalar, ...]:
+    """Casillas fijas (distrito de la posesión, recursos, puesto comercial…): el texto y la acción dentro del datacontext
+    del GUIDistrictItem (Scalar.context). Intro sobre el edificio principal cerró el juego cuando se llamaba a OnClick
+    sobre el resultado temporal de HoldingView.GetGUI… (0.5.2); por eso nada se llama en cadena."""
+    chained = district_states(item, f"'{label}: '")
+    named = district_states('GUIDistrictItem', f"'{label}: '")
+    return tuple(Scalar(f'{key}_{suffix}', text, f'And({shown}, {condition})', detail, lazy=True, context=item,
+                        **district_actions('GUIDistrictItem'))
                  for (suffix, condition, _, _), (_, _, text, detail) in zip(chained, named))
 
 
-WITH_BUILDINGS = f"And({HAS_HOLDING}, Not({H}.GetType.HasParameter('no_buildings')))"
-SLOT_LABEL = join(["'Casilla '", plus(), "': '"])
-BUILDINGS = (
-    *fixed_slot('main', f'{W}.GetGUIHoldingBuilding', 'Edificio principal', WITH_BUILDINGS),
-    *fixed_slot('duchy', f'{W}.GetGUIDuchyCapitalBuilding', 'Edificio de capital ducal', f'{W}.HasDuchyCapitalBuildingSlot'),
-    *fixed_slot('special', f'{W}.GetGUISpecialBuilding', 'Edificio especial', f'{W}.HasSpecialBuildingSlot'),
-    *fixed_slot('great', f'{W}.GetGUIGreatBuilding', 'Gran edificio', f'{W}.HasGreatBuildingSlot'),
-    Rows('slot_rows', SLOTS_MODEL, "''", available=WITH_BUILDINGS,
-         variants=tuple(Variant(condition, text, detail, open_slot('GUIBuildingItem'))
-                        for _, condition, text, detail in slot_states('GUIBuildingItem', SLOT_LABEL))),
+NO_BUILDINGS = f"{H}.GetType.HasParameter('no_buildings')"
+WITH_DISTRICTS = f'And({HAS_HOLDING}, Not({NO_BUILDINGS}))'
+TRADE_POST_SHOWN = (f'And({W}.HasTradePostDistrictSlot, Or(GetPlayer.CanOwnTradePosts, '
+                    f'{H}.HasConstructedTradePost))')
+DISTRICT_LABEL = join(["'Distrito '", plus(), "': '"])
+DISTRICTS = (
+    # holding_district_button: el distrito de la posesión (castillo, ciudad, templo…), en la cabecera de la ventana.
+    *fixed_district('holding', f'{W}.GetGUIHoldingDistrict', 'Distrito de la posesión', HAS_HOLDING),
+    *fixed_district('special_only', f'{W}.GetGUISpecialDistrict', 'Edificio especial',
+                    f'And({HAS_HOLDING}, And({W}.HasSpecialDistrictSlot, {NO_BUILDINGS}))'),
+    *fixed_district('resource', f'{W}.GetGUIResourceDistrict', 'Distrito de recursos',
+                    f'And({WITH_DISTRICTS}, {W}.HasResourceDistrictSlot)'),
+    *fixed_district('trade_post', f'{W}.GetGUITradePostDistrict', 'Puesto comercial',
+                    f'And({WITH_DISTRICTS}, {TRADE_POST_SHOWN})'),
+    *fixed_district('duchy', f'{W}.GetGUIDuchyCapitalDistrict', 'Distrito de capital ducal',
+                    f'And({WITH_DISTRICTS}, {W}.HasDuchyCapitalDistrictSlot)'),
+    *fixed_district('special', f'{W}.GetGUISpecialDistrict', 'Edificio especial',
+                    f'And({WITH_DISTRICTS}, {W}.HasSpecialDistrictSlot)'),
+    *fixed_district('great', f'{W}.GetGUIGreatDistrict', 'Gran edificio', f'And({WITH_DISTRICTS}, {W}.HasGreatDistrictSlot)'),
+    *fixed_district('entrepot', f'{W}.GetGUIEntrepotDistrict', 'Distrito de entrepot',
+                    f'And({WITH_DISTRICTS}, {W}.HasEntrepotDistrictSlot)'),
+    Rows('district_rows', DISTRICTS_MODEL, "''", available=WITH_DISTRICTS,
+         variants=tuple(Variant(condition, text, detail, open_district('GUIDistrictItem'))
+                        for _, condition, text, detail in district_states('GUIDistrictItem', DISTRICT_LABEL)),
+         ctrl=(cancel_district('GUIDistrictItem'),)),
 )
 
 CATEGORIES = (
@@ -404,7 +467,7 @@ CATEGORIES = (
     Category('stats', "'Estadísticas y modificadores del condado'", STATS),
     Category('baronies', "'Baronías'", BARONIES, empty="'Sin baronías.'"),
     Category('holding', "'Posesión seleccionada'", HOLDING),
-    Category('buildings', "'Edificios'", BUILDINGS, empty="'Sin casillas de edificio.'"),
+    Category('districts', "'Distritos'", DISTRICTS, empty="'Sin distritos.'"),
 )
 
 
@@ -425,7 +488,10 @@ class CountySheet(Sheet):
                  "        onclick = \"[PdxGuiTriggerAllAnimations('holding_view_refresh')]\"")
         # El cursor vuelve al primer dato de la posesión: la lista de casillas cambia con la baronía y un
         # cursor en una casilla que ya no existe dejaría la hoja sin respuesta.
-        move = self.move("'holding'", "'barony'", notice="'category'")
+        # 0.9.0: una baronía sin titular no tiene «barony» sino «barony_free»; el cursor en un dato oculto dejaba
+        # el cambio de baronía en silencio (prueba del jugador del 5 de diciembre de 2026, Bangor).
+        move = self.move("'holding'", "Select_CString(GUICountyHolding.GetHolding.GetProvince.GetTitle.HasHolder, "
+                                      "'barony', 'barony_free')", notice="'category'")
         first = f'And({selected}, EqualTo_int32({INDEX}, {ZERO}))'
         last = f'And({selected}, Not({more(HOLDING_MODEL)}))'
         edge = lambda text: [(self.v('said'), f"'{text}'")]
@@ -449,10 +515,13 @@ class CountySheet(Sheet):
 SHEET = CountySheet(
     **sheet_options(SPEC), root=W, root_widget='aac_county_sheet', identity=f'{T}.GetKey',
     categories=CATEGORIES, tabs=(), fixed_count=len(CATEGORIES), notices=NOTICES,
-    foreign_roots=('holding_tracks_view', 'holding_type_selection_view'))
+    # 0.9.0: en CK3 1.21 la construcción es la subventana district_view de holding_view, hecha con tipos del archivo.
+    foreign_roots=('holding_tracks_view', 'holding_type_selection_view', 'district_view', 'window_county_sub_window',
+                   'hbox_track_item_action_row', 'button_building_track_current_standard'))
 VARIABLES = SHEET.variables()
 MARKERS = ('datamodel = "[HoldingView.GetCountyHoldings]"', 'onclick = "[GUICountyHolding.OnClick]"',
-           'datamodel = "[HoldingView.GetBuildings]"', 'datamodel = "[HoldingView.GetHoldingStatuses]"')
+           'datamodel = "[HoldingView.GetHoldingStatuses]"', 'datamodel = "[HoldingView.GetDistricts]"',
+           'onclick = "[GUIDistrictItem.OnClick]"')
 
 
 def build(game: Path, hud: str, session: str, bindings: dict[str, str]) -> tuple[str, dict[str, str]]:

@@ -71,7 +71,7 @@ class CourtierTests(unittest.TestCase):
         self.window = Obj(IsShowPositions=False, IsShowCourt=True, IsShowPrison=False, GetCourtOwner=owner,
                           GetCourt=Obj(GetList=self.court),
                           GetPrisoners=Obj(GetList=[], GetTotalNumber=0),
-                          AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[], HasEmployedPositions=False))
+                          AccessCourtPositionWindow=Obj(GetCourtOrCouncilPositionItems=[], GetDeniedCourtPositions=[], HasEmployedPositions=False))
         heir = person('Otro', 99)
         self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window, IsDataModelEmpty=lambda model: not model,
                          GetNullCharacterDataModel=lambda n: [None] * min(5, number(n)), ObjectsEqual=lambda a, b: a is b,

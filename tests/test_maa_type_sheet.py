@@ -43,7 +43,7 @@ class TypeTests(unittest.TestCase):
                                GetFullStrengthMaintenanceCostForPlayerString='Mantenimiento sin reclutar: 1,5 de oro', GetFlavorString='Muro de escudos.')
         items = []
         for name, ok in (('Lanceros', True), ('Caballería pesada', False)):
-            item = TypeItem(GetMenAtArmsType=maa(name), CanCreate=ok, GetCreateWarning='' if ok else 'Necesitas una innovación')
+            item = TypeItem(GetMenAtArmsType=maa(name), CanCreate=ok, GetCostTooltip='' if ok else 'Necesitas una innovación')
             item.__dict__.update(view=view, log=self.log)
             items.append(item)
         view.__dict__['GetMenAtArmsTypes'] = items

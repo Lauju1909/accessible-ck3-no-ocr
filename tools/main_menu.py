@@ -139,8 +139,9 @@ DLC = (
 VERSION = (
     Item('version', 'version', 'version', localized('TOP_BAR_VERSION'), 'GetBuildVersionDescriptionWithClickToCopy'),
 )
-SUBSCRIPTION = Item('subscription', 'subscription', 'menu', 'FrontEndMainView.GetSubscriptionStatusText',
-                    present='FrontEndMainView.IsSteamAvailable')
+# 0.9.0: CK3 1.21 solo muestra el botón con la suscripción activa y con un texto fijo.
+SUBSCRIPTION = Item('subscription', 'subscription', 'menu', localized('subscription_active'),
+                    present='FrontEndMainView.IsSteamSubscriptionActive')
 NEW_ITEMS = (*WEEK, *SOCIALS, *DLC, *VERSION)
 FIRST = {'menu': 'continue', 'week': 'week_name', 'socials': 'social_youtube', 'dlc': 'dlc', 'version': 'version'}
 GROUP_PRESENT = {'menu': YES, 'week': WEEK_PRESENT, 'socials': f'Not({HOLD})',

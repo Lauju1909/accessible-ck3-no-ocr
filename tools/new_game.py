@@ -2,7 +2,7 @@
 from gui_source import apply_edits, parse
 
 BOOKMARKS = 'game/gui/frontend_bookmarks.gui'
-BOOKMARKS_HASH = '9344C4659AC0C981F5C6148C006C7E89BF3068B85D2194AFB5485EBEEFD16021'
+BOOKMARKS_HASH = '921B6E34DB65E235E6159294F16664B98228065D50B26DBE203BC01F5BD699DD'
 # Intro en el menú principal: receptores fijos hijos del botón original.
 # Run f52579ef (0.2.8) demostró que un `shortcut` dinámico no se reevalúa: tras pasar
 # el foco por Nueva partida, `confirm` quedó registrado allí y Intro con foco en

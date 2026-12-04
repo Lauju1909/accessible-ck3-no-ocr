@@ -24,13 +24,15 @@ NOTICES = ('', 'open', 'category', 'native', 'nativekey')
 W = 'HoldingView'
 I = 'HoldingTypeItem'
 NAME = f'{I}.GetHoldingType.GetName'
-BUILD = Act(f'{I}.OnClick', enabled=f'{I}.CanConstructBuilding', reason=f'{I}.GetTooltip',
+# CK3 1.21: la posesión se construye como distrito y el tooltip pide el personaje (GetTooltip( GetPlayer.Self )).
+TOOLTIP = f'{I}.GetTooltip(GetPlayer.Self)'
+BUILD = Act(f'{I}.OnClick', enabled=f'{I}.CanConstructDistrict', reason=TOOLTIP,
             said=join(["'Construyendo la posesión: '", NAME]), reread=False)
 TYPES = Rows('types', f'{W}.GetHoldingTypeItems', "''", variants=(
-    Variant(f'{I}.CanConstructBuilding', join([NAME, "'. Ctrl+Intro: construir'"]), f'{I}.GetTooltip'),
-    Variant(f'And(Not({I}.CanConstructBuilding), Not({I}.IsValidForPlayer))',
-            join([NAME, "'. No disponible: tipo erróneo para tu gobierno'"]), f'{I}.GetTooltip'),
-    Variant(f'And(Not({I}.CanConstructBuilding), {I}.IsValidForPlayer)', join([NAME, "'. No disponible'"]), f'{I}.GetTooltip')),
+    Variant(f'{I}.CanConstructDistrict', join([NAME, "'. Ctrl+Intro: construir'"]), TOOLTIP),
+    Variant(f'And(Not({I}.CanConstructDistrict), Not({I}.IsValidForPlayer))',
+            join([NAME, "'. No disponible: tipo erróneo para tu gobierno'"]), TOOLTIP),
+    Variant(f'And(Not({I}.CanConstructDistrict), {I}.IsValidForPlayer)', join([NAME, "'. No disponible'"]), TOOLTIP)),
     ctrl=(BUILD,))
 CATEGORIES = (
     Category('creation', "Localize('CREATE_NEW_HOLDING_HEADING')", (

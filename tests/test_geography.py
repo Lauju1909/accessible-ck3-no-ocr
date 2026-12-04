@@ -86,12 +86,12 @@ class InventoryTests(unittest.TestCase):
 
     def test_all_actual_regions_and_counties_are_reachable_without_leaking_neighbors(self):
         geo = load_geography(GAME)
-        self.assertEqual(len(geo.regions), 700)
+        self.assertEqual(len(geo.regions), 778)   # CK3 1.21.1 (1.20: 700)
         roots = {r.key for r in geo.menus['root'].entries}
         visible = {e.key for m in geo.menus.values() for e in m.entries if e.kind == 'region'}
         self.assertEqual(len(roots), 21)
         self.assertEqual(len(visible), 73)
-        self.assertEqual(len(geo.excluded_regions), 627)
+        self.assertEqual(len(geo.excluded_regions), 705)
         self.assertIn('world_asia', roots)
         self.assertNotIn('world_asia_east', roots)
         self.assertNotIn('world_europe_west_britannia', roots)

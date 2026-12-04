@@ -30,11 +30,11 @@ class BookmarkInventoryTests(unittest.TestCase):
         inventory = load_inventory(GAME / GROUPS, GAME / BOOKMARK_DEFINITIONS)
 
         self.assertEqual(len(inventory.groups), 3)
-        self.assertEqual(len(inventory.bookmarks), 20)
-        self.assertEqual(len(inventory.visible_character_pairs), 102)
+        self.assertEqual(len(inventory.bookmarks), 22)   # CK3 1.21: mercaderes de 1066 y 1178
+        self.assertEqual(len(inventory.visible_character_pairs), 113)
         self.assertEqual(inventory.maximum_grouped_bookmarks, 8)
         self.assertEqual(inventory.maximum_characters, 18)
-        self.assertEqual(len(set(inventory.visible_character_pairs)), 102)
+        self.assertEqual(len(set(inventory.visible_character_pairs)), 113)
         self.assertTrue(all(str(key).startswith("bm_group_") for key in inventory.groups))
 
     def test_expressions_distinguish_unknown_and_ambiguous(self) -> None:
@@ -221,8 +221,8 @@ class BookmarkCollectionsProbeTests(unittest.TestCase):
             self.assertIn("GetVariableSystem.HasValue('aac_probe_identity_status', 'known')",
                           produced_text)
             self.assertEqual(result["groups"], 3)
-            self.assertEqual(result["bookmarks"], 20)
-            self.assertEqual(result["visible_characters"], 102)
+            self.assertEqual(result["bookmarks"], 22)
+            self.assertEqual(result["visible_characters"], 113)
             self.assertTrue((Path(str(result["profile"])) / "probe.json").is_file())
 
     def test_unknown_gui_contract_is_rejected_before_writing(self) -> None:

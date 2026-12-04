@@ -20,7 +20,7 @@ class SurveyTests(unittest.TestCase):
         self.assertIn('* confirm = return en tutorial_highlight_raise_troops_button', report)
         self.assertIn('(heredado de button_primary)', report)
         self.assertIn('knights = q', report)
-        self.assertIn('  - línea 2713: [MilitaryItem.GetOwnedMaa]', report)
+        self.assertIn('  - línea 2737: [MilitaryItem.GetOwnedMaa]', report)   # CK3 1.21.1 (1.20: 2713)
         self.assertNotIn('administrative = ', report)
 
     def test_court_prison_mass_actions_are_listed(self):

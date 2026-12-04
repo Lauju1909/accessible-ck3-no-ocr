@@ -109,14 +109,14 @@ SEGMENTS = (
                visible=f'{CAT}.IsVisible', numbered=False, child_variants=CHILDREN),
     NestedRows('more', f'{M}.GetMoreInteractions', interaction_text(), None, detail=interaction_detail(),
                visible=f'Not({ITEM}.IsMarriageSetting)', action=interaction_act(), numbered=False,
-               available=f'{M}.AreMoreInteractionsVisisble'),
+               available=f'{M}.AreMoreInteractionsVisible'),
 )
 CATEGORIES = (Category('menu', "'Interacciones'", SEGMENTS, empty="'Sin interacciones.'"),)
 # Elegir un títere o volver cambia toda la lista; desplegar «Más…» añade la lista al final.
 JUMPS = ((f"Select_CString({M}.IsPuppetViewActive, 'puppet', 'own')",
           f"Select_CString({M}.IsPuppetViewActive, 'puppet_view', 'character')"),
-         (f"Select_CString({M}.AreMoreInteractionsVisisble, 'more', 'none')",
-          f"Select_CString({M}.AreMoreInteractionsVisisble, 'more/first', 'interactions/first')"))
+         (f"Select_CString({M}.AreMoreInteractionsVisible, 'more', 'none')",
+          f"Select_CString({M}.AreMoreInteractionsVisible, 'more/first', 'interactions/first')"))
 SHEET = Sheet(
     **sheet_options(SPEC), root=M, root_widget='aac_interaction_menu_sheet', identity=f'UIntToString({CHARACTER}.GetID)',
     categories=CATEGORIES, tabs=(), fixed_count=1, notices=NOTICES, jumps=JUMPS)

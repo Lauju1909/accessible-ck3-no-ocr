@@ -339,6 +339,19 @@ class F1BackTests(unittest.TestCase):
         e.values.update(aac_campaign_focus='character', aac_nb_on='yes')
         self.assertFalse(eval(literal(condition), {'__builtins__': {}}, e.environment))
 
+    def test_f1_escape_cedes_while_a_dialog_sheet_has_the_focus(self):
+        """Run f3092a33: con la interacción de una pista encima, Escape cerraba F1 y dejaba la interacción abierta."""
+        import neighbors_sheet as nb
+        from test_gui_diagnostics import GuiEvaluator, literal
+        condition = nb.CEDE.split(' = ', 1)[1].strip('"')[1:-1]
+        e = GuiEvaluator()
+        for focus, enabled in (('character', True), ('campaign', True), ('native', True), ('suggestions', True),
+                               ('interaction', False), ('marriage', False), ('house', False), ('education_focus', False)):
+            e.values.update(aac_campaign_focus=focus, aac_nb_on='')
+            self.assertEqual(eval(literal(condition), {'__builtins__': {}}, e.environment), enabled, focus)
+        e.values.update(aac_campaign_focus='character', aac_nb_on='yes')
+        self.assertFalse(eval(literal(condition), {'__builtins__': {}}, e.environment))
+
 
 class RegistryTests(unittest.TestCase):
     def test_registered_as_dialogs_with_classes_and_gui_mode(self):

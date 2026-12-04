@@ -22,8 +22,20 @@ EXCLUDED_PREFIXES = (
     'hunt_animal', 'custom_', 'seasonal_region', 'et_867', 'et_1066',
     'et_1178', 'tgp_', 'material_', 'graphical_', 'special',
     'ghw_region_', 'dlc_', 'heritage_', 'mpo_', 'cp4_',
+    # CK3 1.21: ruinas, partidos (güelfos y gibelinos, comerciantes), Hansa y entrepots.
+    'ruin_region_', 'gdp_', 'hanseatic_', 'entrepot_', 'granary_of_',
 )
-EXCLUDED_SUFFIXES = ('_nomad_area', '_river_region', '_earthquake_region', '_jure_region')
+EXCLUDED_SUFFIXES = ('_nomad_area', '_river_region', '_earthquake_region', '_jure_region', '_bounty_region')
+# CK3 1.21: regiones de mecánicas sin prefijo común. Las innovaciones nuevas y monkey_region declaran como subregiones
+# a world_asia, world_steppe o world_tibet y las sacarían de la raíz; las de 11_bounty_regions.txt son recursos
+# especiales. world_innovation_camels y world_innovation_elephants ya eran visibles en 1.20 y se conservan.
+MECHANICAL_REGIONS = frozenset({
+    'world_innovation_carpets', 'world_innovation_mead', 'world_innovation_rice_wine', 'monkey_region',
+    'fertile_desert_mountains_region', 'cedars_of_lebanon_region', 'pearl_fishing_banks_region',
+    'walrus_ivory_region', 'naphta_region', 'dodekapolis_region', 'mastic_of_chios_region',
+    'kashi_lustreware_region', 'venetian_glass_region', 'toledo_bladesmiths_region',
+    'samarkandi_paper_region', 'carrara_marble_region',
+})
 # CK3 1.20.0.3: sin localización en ninguno de sus nueve idiomas. Las demás
 # claves world_* conservan sus nombres vivos (Britania, Germania, etc.).
 TECHNICAL_WORLD_REGIONS = frozenset({
@@ -33,6 +45,7 @@ TECHNICAL_WORLD_REGIONS = frozenset({
     'world_asia_north_east_and_korea_weak_earthquake_region',
     'world_asia_southeast_islands_weak_earthquake_region',
     'world_atlantic', 'world_horse_buildings_in_hills_and_mountains',
+    'world_africa_sahara_central', 'world_africa_sahara_west',   # CK3 1.21
 })
 
 
@@ -41,6 +54,8 @@ def exclusion_reason(key: str) -> str | None:
     if key in ('global_flood_region', 'paddy_fields_region', 'board_game_fidchell_region',
                'sea_mediterranean_sea', 'sea_atlantic_ocean', 'sea_north_atlantic'):
         return key
+    if key in MECHANICAL_REGIONS:
+        return 'mechanical_region'
     for prefix in EXCLUDED_PREFIXES:
         if key.startswith(prefix):
             return prefix + '*'

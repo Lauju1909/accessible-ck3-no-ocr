@@ -16,17 +16,31 @@ import province_navigation
 from gui_source import apply_edits, parse
 
 RELATIVE = 'game/gui/window_county_view.gui'
-VIEW, TRACKS, TYPES = 'holding_view', 'holding_tracks_view', 'holding_type_selection_view'
+VIEW, DISTRICT, TYPES = 'holding_view', 'district_view', 'holding_type_selection_view'
 
 
 def sheets() -> tuple:
-    """Las tres hojas con su raíz y si la ventana tiene su propio _show/_hide (la de tipos no: late)."""
+    """Las hojas registradas con su raíz y si la ventana tiene su propio _show/_hide (las demás laten).
+
+    0.9.0: CK3 1.21 llevó la construcción a la subventana district_view (una instancia de window_county_sub_window
+    dentro de holding_view, por widgetid); county_building_sheet vuelve al registro portada a los distritos.
+    """
     import county_building_sheet
     import county_sheet
     import holding_type_sheet
     return ((county_sheet.SHEET, VIEW, county_sheet.MARKERS, True),
-            (county_building_sheet.SHEET, TRACKS, county_building_sheet.MARKERS, True),
+            (county_building_sheet.SHEET, DISTRICT, county_building_sheet.MARKERS, False),
             (holding_type_sheet.SHEET, TYPES, holding_type_sheet.MARKERS, False))
+
+
+def root_block(source: str, root: str):
+    """La raíz por name entre las ventanas del archivo o, si no la hay, la instancia con ese widgetid (district_view)."""
+    if any(b.get('name') == root for b in parse(source).children):
+        return main_tab_sheet.root_block(source, root)
+    found = [b for b in parse(source).descendants() if b.get('widgetid') == root]
+    if len(found) != 1:
+        raise ValueError(f'Ventana nativa {root} no reconocida.')
+    return found[0]
 
 
 def adapt(source: str, session: str) -> str:
@@ -34,7 +48,7 @@ def adapt(source: str, session: str) -> str:
     tree = parse(source)
     edits = list(province_navigation.view_edits(source, session))
     for sheet, root, markers, lifecycle in sheets():
-        block = main_tab_sheet.root_block(source, root)
+        block = root_block(source, root)
         for marker in markers:
             if marker not in source:
                 raise ValueError(f'Estructura nativa de {root} no reconocida: {marker}')
@@ -43,7 +57,7 @@ def adapt(source: str, session: str) -> str:
         if lifecycle:
             edits += main_tab_sheet.lifecycle(source, root, sheet.v('open'))
         else:
-            widgets = main_tab_sheet.beat(sheet) + '\n' + widgets
+            widgets = main_tab_sheet.beat(sheet, getattr(sheet, 'beat_condition', None)) +'\n' + widgets
         edits.append((block.closing, block.closing, '\n' + widgets))
     return apply_edits(source, edits)
 

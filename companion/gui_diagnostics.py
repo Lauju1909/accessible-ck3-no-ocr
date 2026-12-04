@@ -66,6 +66,11 @@ CONTINUE_NOTICE = 'Continuando partida'
 LOADING_NOTICE = 'Cargando partida'
 LOAD_MARKER = b"Setting idler 'Load Save'"
 ENTER_WINDOW = 60.0
+# 0.9.0 (run f3092a33): un Intro un segundo después de traer CK3 al frente se anunció y el juego no lo recibió; el
+# jugador esperó 27 s en el menú. La marca llega 4-9 s después de un Intro que carga (run 061f3ec8): sin ella a los
+# 15 s se avisa, y si la carga llega después se dice «Cargando partida».
+LOAD_TIMEOUT = 15.0
+NOT_LOADED_NOTICE = 'La partida no ha empezado a cargar. Pulsa Intro en Continuar otra vez'
 
 
 class LoadWatch:
@@ -80,6 +85,7 @@ class LoadWatch:
     def __init__(self) -> None:
         self.tail = b''
         self.enter: float | None = None
+        self.warned = False
 
     def reset(self) -> None:
         self.tail = b''
@@ -92,8 +98,16 @@ class LoadWatch:
                 and isinstance(snapshot, dict) and snapshot.get('window') == 'main'
                 and snapshot.get('focus') == 'continue'):
             self.enter = now
+            self.warned = False
             return CONTINUE_NOTICE
         return None
+
+    def expired(self, now: float) -> str | None:
+        """Aviso, una sola vez, si tras el Intro anunciado no llega la marca de carga en LOAD_TIMEOUT."""
+        if self.enter is None or self.warned or now - self.enter < LOAD_TIMEOUT:
+            return None
+        self.warned = True
+        return NOT_LOADED_NOTICE
 
     def feed(self, chunk: bytes, now: float) -> tuple[str | None, bool]:
         """Devuelve (aviso pendiente, marca de carga confirmada tras un Intro anunciado)."""
@@ -102,7 +116,9 @@ class LoadWatch:
         if LOAD_MARKER not in data:
             return None, False
         recent = self.enter is not None and now - self.enter <= ENTER_WINDOW
-        self.enter = None
+        warned, self.enter, self.warned = self.warned, None, False
+        if recent and warned:
+            return LOADING_NOTICE, True     # se avisó de que no cargaba: la carga llegó tarde y se dice
         return (None, True) if recent else (LOADING_NOTICE, False)
 
 

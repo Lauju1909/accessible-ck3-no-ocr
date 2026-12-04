@@ -100,13 +100,17 @@ EFFECT = f'{TASK}.GetEmployerModifierDescription(CourtPosition.Self)'
 TASK_DETAIL = join([f'{TASK}.GetDescription',
                     f"Select_CString(EqualTo_string({EFFECT}, ''), '', Concatenate('. Efecto sobre el señor: ', {EFFECT}))",
                     "'. Coste: '", f'{TASK}.GetEmployerCostText(CourtPosition.GetEmployer.Self)'])
+# 0.9.0: CK3 1.21 lista los puestos con GetCourtOrCouncilPositionItems: cada elemento es un puesto de la corte
+# (GetCourtPositionItem) o el puesto de consejo del cónyuge, que la hoja aún no lee (por eso sin numerar).
+COURT_OR_COUNCIL = 'CourtOrCouncilPositionItem'
 COURT_POSITIONS = NestedRows(
-    'court_positions', f'{POSITIONS}.GetCourtPositions', POSITION_TEXT, f'{ITEM}.GetTasks',
+    'court_positions', f'{POSITIONS}.GetCourtOrCouncilPositionItems', POSITION_TEXT, f'{ITEM}.GetTasks',
     join([f'{TASK}.GetName', "Select_CString(CourtPositionTaskItem.IsActive, ', activa', ', inactiva')"]),
     # Run dd93601f: un puesto vacante disponible decía «Sin información adicional».
     detail=f"Select_CString({ITEM}.IsEmployed, CourtPosition.GetDescription, Concatenate(CourtPositionType.GetDescription, "
            f"Select_CString(EqualTo_string({ITEM}.GetRequirementsTooltip, ''), '', Concatenate('. ', {ITEM}.GetRequirementsTooltip))))",
-    child_detail=TASK_DETAIL, context=(POSITIONS, f'{ITEM}.GetType', f'{ITEM}.GetPosition'),
+    child_detail=TASK_DETAIL, context=(POSITIONS, f'{COURT_OR_COUNCIL}.GetCourtPositionItem', f'{ITEM}.GetType', f'{ITEM}.GetPosition'),
+    visible=f'Not({COURT_OR_COUNCIL}.IsCouncilPosition)', numbered=False,
     child_context='CourtPositionTaskItem.GetTask', child_visible='CourtPositionTaskItem.IsShown',
     expanded=f'GetVariableSystem.Exists({FOLD})', toggle=f'GetVariableSystem.Toggle({FOLD})',
     child_action=Act(f'PostCommand({TOGGLE_TASK})', enabled=f'IsValidCommand({TOGGLE_TASK})',
@@ -163,7 +167,7 @@ def adapt_window(source: str, session: str) -> str:
 
 # Lo que la hoja repite de los puestos de la corte (window_court_positions.gui, no adaptado).
 POSITION_SOURCE = 'game/gui/window_court_positions.gui'
-POSITION_MARKERS = ('datamodel = "[CourtPositionsWindow.GetCourtPositions]"',
+POSITION_MARKERS = ('datamodel = "[CourtPositionsWindow.GetCourtOrCouncilPositionItems]"',
                     'datamodel = "[CourtPositionsWindow.GetDeniedCourtPositions]"', 'datamodel = "[CourtPositionItem.GetTasks]"',
                     'onclick = "[CourtPositionType.OpenAppointWindow( CourtPositionsWindow.CourtOwner.Self )]"',
                     'enabled = "[And( CourtPositionItem.IsAllowed, CourtPositionItem.IsEnabled )]"',

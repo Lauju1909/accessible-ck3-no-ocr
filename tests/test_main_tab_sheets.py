@@ -78,7 +78,7 @@ def with_toggle(h: SheetHarness) -> None:
 
 
 def person(name: str, ident: int, **values) -> Obj:
-    base = dict(GetUINameNoTooltip=name, GetID=ident, IsValid=True, IsHostage=False, IsLocalPlayer=False,
+    base = dict(GetUINameNoTooltip=name, GetID=ident, IsValid=True, IsHostage=False, IsTraveling=False, IsLocalPlayer=False,
                 GetOpinionOf=lambda other: 5, GetRelationToString=lambda other: 'Cortesano',
                 GetRelationToStringExtended=lambda other: 'Cortesano tuyo',
                 # 0.5.5: tarjeta del consejero (opinión, parentesco, obispo, tierras).
@@ -363,7 +363,7 @@ class CourtTests(unittest.TestCase):
         self.window = Obj(IsShowPositions=True, IsShowCourt=False, IsShowPrison=False, GetCourtOwner=owner,
                           GetCourt=Obj(GetList=[listed(person('Ragnar', 7)), listed(person('Ylva', 8, IsHostage=True))]),
                           GetPrisoners=Obj(GetList=prisoners, GetTotalNumber=len(prisoners)),
-                          AccessCourtPositionWindow=Obj(GetCourtPositions=[], GetDeniedCourtPositions=[], HasEmployedPositions=False),
+                          AccessCourtPositionWindow=Obj(GetCourtOrCouncilPositionItems=[], GetDeniedCourtPositions=[], HasEmployedPositions=False),
                           GetMassPrisonerActionTooltip=lambda key: f'Tooltip {key}',
                           MassPrisonerAction=self.actions.append)
         self.h = harness(self, ct, self.CONTEXTS, self.DATACONTEXTS, CourtWindow=self.window, IsDataModelEmpty=lambda model: not model,
@@ -887,10 +887,12 @@ class MilitaryTests(unittest.TestCase):
 
 # --- Puestos de la corte (F5, 0.3.6) ---
 class CourtPositionTests(unittest.TestCase):
-    CONTEXTS = {f'{ct.POSITIONS}.GetCourtPositions': 'CourtPositionItem', f'{ct.POSITIONS}.GetDeniedCourtPositions': 'CourtPositionItem',
+    # 0.9.0: CK3 1.21 lista los puestos con GetCourtOrCouncilPositionItems (corte o consejo del cónyuge).
+    CONTEXTS = {f'{ct.POSITIONS}.GetCourtOrCouncilPositionItems': 'CourtOrCouncilPositionItem', f'{ct.POSITIONS}.GetDeniedCourtPositions': 'CourtPositionItem',
                 'CourtPositionItem.GetTasks': 'CourtPositionTaskItem', 'CourtWindow.GetCourt.GetList': 'CharacterListItem',
                 'CourtWindow.GetPrisoners.GetList': 'CharacterListItem'}
-    DATACONTEXTS = {ct.POSITIONS: 'CourtPositionsWindow', 'CourtPositionItem.GetType': 'CourtPositionType',
+    DATACONTEXTS = {ct.POSITIONS: 'CourtPositionsWindow', 'CourtOrCouncilPositionItem.GetCourtPositionItem': 'CourtPositionItem',
+                    'CourtPositionItem.GetType': 'CourtPositionType',
                     'CourtPositionItem.GetPosition': 'CourtPosition', 'CourtPositionTaskItem.GetTask': 'CourtPositionTaskType',
                     'CharacterListItem.GetCharacter': 'Character'}
 
@@ -917,7 +919,11 @@ class CourtPositionTests(unittest.TestCase):
             return Obj(GetNameNoTooltip=name, IsEmployed=employed, IsAllowed=allowed, IsEnabled=True, GetType=kind(name),
                        GetPosition=position, GetRequirementsTooltip=f'Requisitos de {name}',
                        GetTasks=[Obj(IsShown=True, IsActive=False, GetTask=t, GetCourtPosition=position) for t in tasks])
-        self.positions = Obj(GetCourtPositions=[item('Médico personal', doctor, True, tasks), item('Jefe de la caravana', vacant, False)],
+        court = lambda position: Obj(IsCouncilPosition=False, GetCourtPositionItem=position)
+        self.positions = Obj(GetCourtOrCouncilPositionItems=[court(item('Médico personal', doctor, True, tasks)),
+                                                             court(item('Jefe de la caravana', vacant, False)),
+                                                             # Consejo del cónyuge: oculto (la hoja aún no lo lee).
+                                                             Obj(IsCouncilPosition=True, GetCourtPositionItem=item('Consorte', vacant, False))],
                              GetDeniedCourtPositions=[item('Anticuario', vacant, False, allowed=False)], CourtOwner=Obj(),
                              HasEmployedPositions=True, TotalPaidSalaries='0.3')
         self.window = Obj(IsShowPositions=True, IsShowCourt=False, IsShowPrison=False, GetCourtOwner=owner,
@@ -934,7 +940,8 @@ class CourtPositionTests(unittest.TestCase):
     def test_positions_unfold_with_appointment_automation_and_tasks(self):
         h = self.h
         h.claim()
-        self.assertEqual(h.speak(), 'Pestaña Puestos de la corte. Médico personal: Wulfmær, aptitud Buena, salario 0.12. 1 de 2.')
+        # 0.9.0: sin «N de M»: la lista incluye el puesto de consejo del cónyuge, que la hoja aún no lee.
+        self.assertEqual(h.speak(), 'Pestaña Puestos de la corte. Médico personal: Wulfmær, aptitud Buena, salario 0.12.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True), 'Cuida de la salud')
         self.assertEqual(h.speak('_down'), 'Jefe de la caravana: vacante.')
         self.assertEqual(h.speak('_shift_v', IsShiftDown=True),
@@ -970,7 +977,7 @@ class CourtPositionTests(unittest.TestCase):
         h.press('confirm')
         self.assertEqual(self.log, [('replace',), ('revoke',)])
         # Run 7cfbfa4b: aceptado el despido, el puesto queda vacante y la acción desaparece.
-        doctor = self.positions.GetCourtPositions[0]
+        doctor = self.positions.GetCourtOrCouncilPositionItems[0].GetCourtPositionItem
         doctor.__dict__['IsEmployed'] = False
         h.settle()
         self.assertEqual(h.publish().speech, 'Automatización si queda vacante: sin automatización.')
