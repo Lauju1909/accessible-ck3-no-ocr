@@ -1,3 +1,15 @@
+# Alfred's Accessible CK3
+
+Accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla, solo con el teclado.
+
+- **[Qué se puede hacer hoy y qué falta](ESTADO.md)**: requisitos, funciones probadas, lo que aún no se puede hacer y fallos conocidos.
+- **[Atajos de teclado](ATAJOS.md)**: cómo se maneja el juego con el mod, ventana por ventana.
+- **[Componentes de terceros y sus licencias](THIRD-PARTY-NOTICES.md)**.
+
+Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia, y los archivos de Crusader Kings III no forman parte del proyecto.
+
+Lo que sigue es el historial de entregas, de la más reciente a la más antigua.
+
 ## 0.9.1: Mayús+F9 abre Actividades
 
 Con la versión 1.21 del juego, F9 abre Decisiones y Actividades se había quedado sin tecla. Ahora Mayús+F9 abre Actividades y se lee como antes con F9: el estado, los grupos, cada actividad y las casillas de notificación; Intro abre el detalle y desde ahí se llega al planificador. Pulsar Mayús+F9 otra vez cierra la ventana, como el botón del juego. Probado en el juego. Detalle en [docs/tecla-actividades-0.9.1.md](docs/tecla-actividades-0.9.1.md).
