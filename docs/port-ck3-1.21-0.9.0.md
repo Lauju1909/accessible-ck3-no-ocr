@@ -75,7 +75,7 @@ Las hojas siguen a la ventana nativa que se abre, no a la tecla, así que siguen
 - F1 personaje, F2 Mi señorío, F3 ejército, F4 consejo (sin cambios).
 - **F5 abre Comercio**, una ventana nueva sin lectura.
 - **Corte pasa a F6, Intriga a F7, Facciones a F8 y Decisiones a F9.**
-- **Actividades se queda sin tecla**: el juego solo la abre con su botón del HUD (Alt+A abre la actividad en curso, no la lista).
+- **Actividades se queda sin tecla**: el juego solo la abre con su botón del HUD (Alt+A abre la actividad en curso, no la lista). Desde 0.9.1 el mod le da Mayús+F9.
 
 ## Pruebas
 
@@ -86,7 +86,7 @@ Módulos afectados ajustados: versión (`0.9.0-experimental`, `game_version` 1.2
 - Prueba en el juego de los distritos y la construcción; la cola de construcción del HUD (coma) y los caminos de la vista de condado.
 - El puesto de consejo del cónyuge en la Corte, y con él «1 de N» en los puestos.
 - Comercio (F5) y la cola de construcción.
-- Una tecla para Actividades: sin ella, la lista y el planificador (0.7.15 y 0.7.16) quedan fuera del alcance del jugador. Propuesta: Mayús+F9, libre en el juego y en el mod.
+- ~~Una tecla para Actividades~~: hecho en 0.9.1, Mayús+F9 en el botón nativo del HUD ([tecla-actividades-0.9.1.md](tecla-actividades-0.9.1.md)).
 - Revisar a fondo domicilio, libro mayor, caballeros, inventario y las filas nuevas de F1.
 - Prueba en el juego: grupos de escenarios, Mi señorío y vista de condado en una partida, y `error.log` sin funciones desconocidas tras la reinstalación.
 

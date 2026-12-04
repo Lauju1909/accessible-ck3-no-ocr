@@ -1,11 +1,13 @@
 """0.7.15: Actividades (F9, AACAL1), detalle de celebrar (AACAH1) e invitación (AACAI1)."""
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion'), str(ROOT / 'tests')]
 from build_mod import GAME  # noqa: E402
+from generation_cache import generate  # noqa: E402
 import activity_host_sheet as ah  # noqa: E402
 import activity_invite_sheet as ai  # noqa: E402
 import activity_list_sheet as al  # noqa: E402
@@ -333,6 +335,52 @@ class GenerationTests(unittest.TestCase):
             self.assertIn(prefix, text)
         self.assertEqual([s.focus for s in campaign_sheets.SHEETS if s.focus.startswith('activity')],
                          ['activity_planner', 'activity_host', 'activity_invite', 'activity_list'])
+
+
+class OpenKeyTests(unittest.TestCase):
+    """0.9.1: Mayús+F9 en el botón nativo de Actividades del HUD (CK3 1.21 dejó la ventana sin tecla)."""
+
+    def setUp(self):
+        self.hud = (GUI / 'hud.gui').read_text(encoding='utf-8-sig')
+
+    def receivers(self, text):
+        return [b for b in parse(text).descendants()
+                if any(p.key == 'shortcut' and p.value == al.OPEN_KEY for p in b.properties)]
+
+    def test_the_native_button_gets_shift_f9_and_keeps_its_click(self):
+        self.assertEqual(self.receivers(self.hud), [])
+        adapted = al.adapt_hud_key(self.hud)
+        found = self.receivers(adapted)
+        self.assertEqual(len(found), 1)
+        button = found[0]
+        self.assertEqual(button.parent.get('name'), 'tab_activities')
+        self.assertEqual(button.get('onclick'), "[ToggleGameView('activity_list_window')]")
+        self.assertEqual(button.get('down'), "[IsGameViewOpen('activity_list_window')]")
+        self.assertEqual(button.get('tooltip'), 'ACTIVITY_LIST_BUTTON')
+        # Solo se añade la línea de la tecla: el resto del HUD queda igual.
+        self.assertEqual(adapted.replace(f'\n\t\t\t\t\t\tshortcut = {al.OPEN_KEY}', ''), self.hud)
+
+    def test_the_key_is_free_in_the_game_and_decisions_keep_f9(self):
+        al.free_key(GUI)
+        self.assertEqual(BINDINGS[al.OPEN_KEY], 'shift+f9')
+        self.assertEqual(BINDINGS['decision_window'], 'f9')
+        self.assertEqual(sorted(n for n, k in BINDINGS.items() if k == 'shift+f9'), [al.OPEN_KEY])
+
+    def test_refuses_a_button_that_already_has_a_key(self):
+        taken = self.hud.replace("onclick = \"[ToggleGameView('activity_list_window')]\"",
+                                 "onclick = \"[ToggleGameView('activity_list_window')]\"\n shortcut = activity_window", 1)
+        with self.assertRaises(ValueError):
+            al.adapt_hud_key(taken)
+        with self.assertRaises(ValueError):
+            al.adapt_hud_key(self.hud.replace("tooltip = \"ACTIVITY_LIST_BUTTON\"", 'tooltip = "OTRO"', 1))
+
+    def test_the_generated_hud_has_one_receiver(self):
+        with tempfile.TemporaryDirectory() as directory:
+            generate(GAME, Path(directory), '6f0c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f', False)
+            hud = (Path(directory) / 'gui/hud.gui').read_text(encoding='utf-8-sig')
+        found = self.receivers(hud)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].get('onclick'), "[ToggleGameView('activity_list_window')]")
 
 
 if __name__ == '__main__':

@@ -328,7 +328,7 @@ class RegistryAndPayloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)
             manifest = generate(GAME, output, '00000000-0000-4000-8000-000000000038', False)
-            self.assertEqual(manifest['version'], '0.9.0-experimental')
+            self.assertEqual(manifest['version'], '0.9.1-experimental')
             self.assertIn('interaction_menu_sheet', manifest['sheets'])
             self.assertIn('outliner_sheet', manifest['sheets'])
             self.assertFalse((output / 'gui/aac.shortcuts').exists())

@@ -16,6 +16,8 @@ KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x
         0x57: 'w',
         # 0.4.1: F1 (run 1db2f766: tras declarar guerra no se sabía si el juego seguía respondiendo).
         0x70: 'f1',
+        # 0.9.1: F9 (Mayús+F9 abre Actividades; F9 sola, Decisiones): para comprobar que Mayús+F9 no abre las dos.
+        0x78: 'f9',
         # 0.4.3: L (Ctrl+Mayús+L abre el estilo de vida; el run fbd78cb3 no la registró).
         0x4C: 'l',
         # 0.4.4: E y S (Ctrl+Mayús+E y Ctrl+Mayús+S de la sonda de acantonamiento).

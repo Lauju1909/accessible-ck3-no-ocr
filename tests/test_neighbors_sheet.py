@@ -422,7 +422,7 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(manifest['neighbors_map']['provinces']['13'][2], 'c_ulster')
             self.assertIn('c_ailech', manifest['neighbors_map']['links']['c_ulster'])
             self.assertNotIn('sea_irish', manifest['neighbors_map']['links']['c_ulster'])
-            self.assertEqual(manifest['version'], '0.9.0-experimental')
+            self.assertEqual(manifest['version'], '0.9.1-experimental')
 
 
 if __name__ == '__main__':
