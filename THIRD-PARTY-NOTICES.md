@@ -1,37 +1,39 @@
-# Componentes de terceros
+# Third-party components
 
-El código propio de Alfred's Accessible CK3 se distribuye bajo la GNU General Public License, versión 3 ([LICENSE](LICENSE)). El proyecto incluye o utiliza además los componentes siguientes, y cada uno conserva su propia licencia. Los textos completos de las licencias están en la carpeta [LICENSES](LICENSES).
+Alfred's Accessible CK3's own code is distributed under the GNU General Public License, version 3 ([LICENSE](LICENSE)). The project also includes or uses the following components, and each keeps its own license. The full license texts are in the [LICENSES](LICENSES) folder. In a release package, `LICENSE` and the `LICENSES` folder are in the main folder.
+
+Spanish version: `COMPONENTES-DE-TERCEROS.md`.
 
 ## Tolk
 
-- Archivo: `mod/Tolk.dll` (versión 1.0.0.0, 64 bits), sin modificar.
-- Autor: © 2014-2019 Davy Kager.
-- Licencia: GNU Lesser General Public License, versión 3 ([LICENSES/LGPL-3.0.txt](LICENSES/LGPL-3.0.txt)), que completa la GNU General Public License, versión 3 ([LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)).
-- Código fuente: <https://github.com/dkager/tolk>.
-- Uso: el programa acompañante carga la biblioteca para enviar el texto al lector de pantalla.
+- File: `mod/Tolk.dll` (version 1.0.0.0, 64-bit), unmodified.
+- Author: © 2014-2019 Davy Kager.
+- License: GNU Lesser General Public License, version 3 ([LICENSES/LGPL-3.0.txt](LICENSES/LGPL-3.0.txt)), which supplements the GNU General Public License, version 3 ([LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)).
+- Source code: <https://github.com/dkager/tolk>.
+- Use: the companion program loads the library to send text to the screen reader.
 
-## Cliente del controlador de NVDA
+## NVDA Controller Client
 
-- Archivo: `mod/nvdaControllerClient64.dll` (64 bits), sin modificar.
-- Autor: © NV Access Limited.
-- Licencia: GNU Lesser General Public License, versión 2.1 ([LICENSES/LGPL-2.1.txt](LICENSES/LGPL-2.1.txt)).
-- Código fuente: <https://github.com/nvaccess/nvda> (carpeta `extras/controllerClient`).
-- Uso: Tolk lo carga para hablar con NVDA.
+- File: `mod/nvdaControllerClient64.dll` (64-bit), unmodified.
+- Author: © NV Access Limited.
+- License: GNU Lesser General Public License, version 2.1 ([LICENSES/LGPL-2.1.txt](LICENSES/LGPL-2.1.txt)).
+- Source code: <https://github.com/nvaccess/nvda> (folder `extras/controllerClient`).
+- Use: Tolk loads it to talk to NVDA.
 
-Las dos bibliotecas se distribuyen como archivos separados y sin cambios: puedes sustituirlas por otra versión compatible. Si necesitas su código fuente exacto y no puedes obtenerlo en las direcciones anteriores, pídelo al autor de este proyecto. En el paquete de una release están en `app/mod/`.
+Both libraries are distributed as separate, unmodified files: you can replace them with another compatible version. If you need their exact source code and cannot get it from the addresses above, ask the author of this project. In a release package they are in `app/mod/`.
 
-## Python (solo en el paquete de una release)
+## Python (release package only)
 
-El paquete de una release incluye un intérprete de Python en `app/python/` para que el jugador no tenga que instalarlo. Lo usan el programa acompañante y la comprobación de la versión del juego. Es una copia sin modificar de la versión oficial de Python para Windows, sin bibliotecas añadidas; la versión exacta figura en `app/aac-release.json`. El repositorio de código no lo incluye.
+A release package includes a Python interpreter in `app/python/` so that players do not need to install it. The companion program and the game version check use it. It is an unmodified copy of the official Python for Windows, with no added libraries; the exact version is listed in `app/aac-release.json`. The source code repository does not include it.
 
-- **Python** (CPython): © 2001 y años posteriores, Python Software Foundation. Licencia: PSF License Agreement, en `app/python/LICENSE.txt`, que incluye las condiciones de redistribución del código de Microsoft Visual C++ que lleva la versión para Windows. Código fuente: <https://www.python.org/downloads/source/>.
+- **Python** (CPython): © 2001 and later years, Python Software Foundation. License: PSF License Agreement, in `app/python/LICENSE.txt`, which includes the redistribution terms for the Microsoft Visual C++ code shipped with the Windows version. Source code: <https://www.python.org/downloads/source/>.
 
-El generador del mod, que solo se usa al instalar desde el código fuente, necesita además numpy y Pillow. No se incluyen: se instalan aparte.
+The mod generator, used only when installing from source code, also needs numpy and Pillow. They are not included: install them separately.
 
 ## Crusader Kings III
 
-Crusader Kings III es © Paradox Interactive AB. Este proyecto no está afiliado a Paradox Interactive ni cuenta con su respaldo.
+Crusader Kings III is © Paradox Interactive AB. This project is not affiliated with or endorsed by Paradox Interactive.
 
-El repositorio de código **no incluye archivos del juego**: desde el código fuente, el mod se genera a partir de la copia de CK3 de cada jugador.
+The source code repository **does not include game files**: when installing from source code, the mod is generated from each player's own copy of CK3.
 
-El paquete de una release incluye en `app/payload/` el mod ya generado para la versión de CK3 que indica `app/aac-release.json`: copias adaptadas de archivos de interfaz (`.gui`) del juego y textos derivados de su localización, cuyos originales son © Paradox Interactive AB. Se distribuye gratis, no incluye el ejecutable ni texturas, modelos o sonidos del juego, y solo sirve con una copia de Crusader Kings III: el instalador comprueba la versión y los archivos del juego antes de copiarlo. Esos archivos no están bajo la licencia GPL del proyecto.
+A release package includes in `app/payload/` the mod already generated for the CK3 version stated in `app/aac-release.json`: adapted copies of the game's interface files (`.gui`) and texts derived from its localization, whose originals are © Paradox Interactive AB. It is distributed free of charge, does not include the game executable or any game textures, models or sounds, and only works with a copy of Crusader Kings III: the installer checks the game version and files before copying it. These files are not under the project's GPL license.

@@ -1,8 +1,8 @@
 # Atajos de teclado de Alfred's Accessible CK3
 
-Versión del mod: **0.9.1 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Revisado el 5 de diciembre de 2026.
+Versión del mod: **0.9.1 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Revisado el 6 de diciembre de 2026.
 
-Esta guía explica cómo se maneja CK3 con el mod, ventana por ventana. Lo que ya funciona y lo que falta está en [ESTADO.md](ESTADO.md).
+Esta guía explica cómo se maneja CK3 con el mod, ventana por ventana. Lo que ya funciona y lo que falta está en [ESTADO.md](ESTADO.md). Versión en inglés: `KEYS.md`.
 
 Las teclas marcadas como **(juego)** son las originales de CK3: el mod no las cambia, pero lee la ventana que abren o anuncia lo que hacen. Las demás las añade el mod.
 

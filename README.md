@@ -1,15 +1,32 @@
 # Alfred's Accessible CK3
 
+Crusader Kings III accessibility for blind players with a screen reader, using the keyboard only.
+
+- **[What works today and what is missing](STATUS.md)**: requirements, tested features, what cannot be done yet and known bugs.
+- **[Install, play and uninstall](STATUS.md#install-play-and-uninstall)**: with a release package (`install.bat`, `start.bat`, `uninstall.bat`) or from source code.
+- **[Keyboard guide](KEYS.md)**: how to play the game with the mod, window by window.
+- **[Third-party components and their licenses](THIRD-PARTY-NOTICES.md)**.
+
+**The mod currently speaks Spanish.** Texts that come from the game are read in the game's language, but the mod's own words are still in Spanish. An English translation is planned.
+
+Copyright © 2026 Alfred. The code of this project is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License, version 3](LICENSE). It comes with no warranty. Third-party libraries keep their own licenses. Crusader Kings III files are not part of the project: a release package includes adapted copies of some of them, which remain the property of Paradox Interactive and are not under the GPL.
+
+## En español
+
 Accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla, solo con el teclado.
 
 - **[Qué se puede hacer hoy y qué falta](ESTADO.md)**: requisitos, funciones probadas, lo que aún no se puede hacer y fallos conocidos.
 - **[Instalar, jugar y desinstalar](ESTADO.md#instalar-jugar-y-desinstalar)**: con el paquete de una release (`install.bat`, `start.bat`, `uninstall.bat`) o desde el código fuente.
 - **[Atajos de teclado](ATAJOS.md)**: cómo se maneja el juego con el mod, ventana por ventana.
-- **[Componentes de terceros y sus licencias](THIRD-PARTY-NOTICES.md)**.
+- **[Componentes de terceros y sus licencias](COMPONENTES-DE-TERCEROS.md)**.
 
 Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia. Los archivos de Crusader Kings III no forman parte del proyecto: el paquete de una release incluye copias adaptadas de algunos de ellos, que siguen siendo de Paradox Interactive y no están bajo la GPL.
 
 Lo que sigue es el historial de entregas, de la más reciente a la más antigua.
+
+## 0.9.1: documentación en inglés
+
+La comunidad de jugadores es sobre todo anglófona, así que la documentación para jugadores está ahora también en inglés, como idioma principal: `STATUS.md` (estado), `KEYS.md` (atajos) y `THIRD-PARTY-NOTICES.md` (componentes de terceros), con sus versiones en español `ESTADO.md`, `ATAJOS.md` y `COMPONENTES-DE-TERCEROS.md`. Este README empieza en inglés. El paquete de la release trae `README.txt` en inglés junto al `LEEME.txt`, y la documentación en `documents/english` y `documents/spanish`; `build_release.py` se niega a armarlo si falta un documento en algún idioma o si alguno no dice la versión actual. La documentación avisa de que el mod todavía habla en español: con el juego en inglés, los textos del juego se leen en inglés y los del mod en español. Detalle en [docs/documentacion-ingles-0.9.1.md](docs/documentacion-ingles-0.9.1.md).
 
 ## 0.9.1: release local con Python propio
 

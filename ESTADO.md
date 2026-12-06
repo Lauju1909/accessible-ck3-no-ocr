@@ -2,7 +2,7 @@
 
 Versión del mod: **0.9.1 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 6 de diciembre de 2026.
 
-Este documento quiere ser sincero: dice lo que el mod ya permite hacer con lector de pantalla, lo que todavía no se puede hacer y los fallos que se conocen. Las teclas de cada ventana están en [ATAJOS.md](ATAJOS.md).
+Este documento quiere ser sincero: dice lo que el mod ya permite hacer con lector de pantalla, lo que todavía no se puede hacer y los fallos que se conocen. Las teclas de cada ventana están en [ATAJOS.md](ATAJOS.md). Versión en inglés: `STATUS.md`.
 
 ## Qué es
 
@@ -23,7 +23,7 @@ Hasta ahora hay más de 70 ventanas y paneles de la partida con lectura propia, 
 - **CK3 1.21.1.1 de Steam, exactamente esa versión.** El instalador se niega a instalar el mod con otra versión. Tras cada parche del juego hay que esperar a que el mod se adapte.
 - **Arranca siempre con `start.bat`**, con NVDA ya abierto, y no desde Steam ni desde el lanzador de Paradox. Si no, el acompañante no se pone en marcha y no oirás nada.
 - **Solo partidas de un jugador.** En multijugador el mod no hace nada.
-- **Idioma**: los mensajes propios del mod están en español y solo se ha probado con el juego en español.
+- **Idioma**: los mensajes propios del mod están solo en español por ahora. Los textos que vienen del juego se leen en el idioma del juego: en una sesión corta del 6 de diciembre de 2026 con el juego en inglés, el menú, los nombres, los rasgos y los tooltips se leyeron en inglés, mezclados con las palabras del mod en español. Casi todas las pruebas se han hecho con el juego en español. Está previsto traducir los mensajes del mod al inglés, con el idioma del juego elegido automáticamente.
 - **Ironman, logros y otros mods**: no se han comprobado y no se promete nada. El mod sustituye muchas ventanas del juego, así que es probable que choque con otros mods de interfaz.
 - **Memoria**: en las mediciones del desarrollador, CK3 ocupa en partida unos 9 GB con el mod, frente a unos 8 GB sin él.
 - **La excepción del ratón**: el juego solo permite acantonar hombres de armas con un clic en el mapa. En ese caso, a petición tuya con el teclado, el acompañante hace ese clic en el punto que fija el propio juego, comprueba el resultado y te lo dice, también si falla. Después devuelve el puntero a su sitio.

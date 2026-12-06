@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Alfred's Accessible CK3** (`alfreds-accessible-ck3`): accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla. Trabajar, documentar y escribir commits en español.
+**Alfred's Accessible CK3** (`alfreds-accessible-ck3`): accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla. Trabajar, documentar y escribir commits en español. La documentación para jugadores va además en inglés, que es el idioma principal de la comunidad: `STATUS.md`, `KEYS.md`, `THIRD-PARTY-NOTICES.md` y `tools/release/README.txt`, parejas de `ESTADO.md`, `ATAJOS.md`, `COMPONENTES-DE-TERCEROS.md` y `LEEME.txt`; actualizar las dos a la vez.
 
 **El mod lo desarrolla una persona ciega**, además de estar destinado a jugadores ciegos. El jugador solo percibe lo que el mod ya anuncia: no puede comprobar visualmente la pantalla, el oro, ventanas abiertas ni efectos que el mod no lea. No pedirle observaciones visuales; verificar mediante registros (`reader.jsonl`, `debug.log`, `error.log`) y, si hace falta, añadir instrumentación o lecturas al mod. Al diseñar, considerar que una acción nativa no anunciada (p. ej. un atajo que activa un botón del juego) pasa inadvertida para él.
 

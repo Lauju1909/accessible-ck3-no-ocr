@@ -2,6 +2,8 @@ Alfred's Accessible CK3 {version}
 
 Accesibilidad de Crusader Kings III para jugadores ciegos con NVDA, solo con el teclado. Es experimental.
 
+English instructions: README.txt.
+
 
 REQUISITOS
 
@@ -52,7 +54,9 @@ Si el juego cambia de versión, start.bat se niega a arrancar con el mod. Hay qu
 
 MÁS INFORMACIÓN
 
-- ESTADO.md: qué se puede hacer hoy, qué falta y los fallos conocidos.
-- ATAJOS.md: las teclas, ventana por ventana.
+La documentación está en la carpeta documents: en español en documents\spanish y en inglés en documents\english. Las instrucciones en inglés están en README.txt.
+
+- documents\spanish\ESTADO.md: qué se puede hacer hoy, qué falta y los fallos conocidos.
+- documents\spanish\ATAJOS.md: las teclas, ventana por ventana.
 - Si algo falla, guarda los registros antes de volver a jugar, porque start.bat los vacía. Están en Documentos\Paradox Interactive\Crusader Kings III: aac-dev-logs\current\reader.jsonl, logs\debug.log y logs\error.log, y la carpeta crashes si el juego se cerró de golpe.
-- LICENSE y THIRD-PARTY-NOTICES.md: las licencias del mod y de los componentes que incluye.
+- LICENSE y documents\spanish\COMPONENTES-DE-TERCEROS.md: las licencias del mod y de los componentes que incluye.

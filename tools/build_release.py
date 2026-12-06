@@ -33,7 +33,13 @@ MARKER = 'aac-release.json'
 # del juego. El generador no viaja: el mod va ya generado.
 TOOL_FILES = ('dev-common.ps1', 'dev-install.ps1', 'dev-start.ps1', 'dev-uninstall.ps1', 'dev-logs.ps1',
               'DevPathInfo.cs', 'event_contract.json', 'launch_manifest.py')
-DOCS = ('ESTADO.md', 'ATAJOS.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
+# Documentación para jugadores, en inglés (idioma principal) y en español: documents/<idioma>/ en la release.
+# Las instrucciones de instalación van en la raíz: README.txt y LEEME.txt (plantillas en tools/release/).
+DOCS = {'english': ('STATUS.md', 'KEYS.md', 'THIRD-PARTY-NOTICES.md'),
+        'spanish': ('ESTADO.md', 'ATAJOS.md', 'COMPONENTES-DE-TERCEROS.md')}
+# Los que dicen la versión del mod y del juego: una traducción sin actualizar no la diría.
+VERSIONED_DOCS = ('STATUS.md', 'KEYS.md', 'ESTADO.md', 'ATAJOS.md')
+README_TEMPLATES = ('README.txt', 'LEEME.txt')
 LAUNCHERS = ('install.bat', 'start.bat', 'uninstall.bat')
 LIB_SKIP = {'site-packages', 'test', 'idlelib', 'tkinter', 'turtledemo', 'ensurepip', 'lib2to3'}
 DLL_SKIP = re.compile(r'^(_test|xxlimited|_ctypes_test|_tkinter|tcl|tk)|_d\.(pyd|dll|exe)$|\.pdb$', re.I)
@@ -109,6 +115,25 @@ def generate_payload(game: Path, payload: Path, version: str, game_version: str)
     if problems:
         raise SystemExit(f'El mod generado no sirve para la release: {"; ".join(problems)}')
     return manifest
+
+
+def check_docs(version: str, game_version: str) -> None:
+    """Se niega si falta un documento en algún idioma o si alguno no nombra la versión actual."""
+    problems = []
+    for language, names in DOCS.items():
+        for name in names:
+            path = ROOT / name
+            if not path.is_file():
+                problems.append(f'falta {name} ({language})')
+            elif name in VERSIONED_DOCS:
+                text = path.read_text(encoding='utf-8')
+                if version.replace('-', ' ') not in text or game_version not in text:
+                    problems.append(f'{name} no dice la versión {version} para CK3 {game_version}')
+    for name in README_TEMPLATES:
+        if not (TEMPLATES / name).is_file():
+            problems.append(f'falta la plantilla {name}')
+    if problems:
+        raise SystemExit('La documentación de la release no está completa: ' + '; '.join(problems))
 
 
 def git_state() -> dict[str, object]:
@@ -214,6 +239,7 @@ def replace_release(stage: Path, final: Path) -> None:
 
 def build(output: Path, game: Path, make_zip: bool) -> Path:
     version, game_version = mod_versions()
+    check_docs(version, game_version)
     folder = f'{NAME}-{version.removesuffix("-experimental")}'
     final = output / folder
     stage = output / f'{folder}.partial'
@@ -228,10 +254,14 @@ def build(output: Path, game: Path, make_zip: bool) -> Path:
     manifest = generate_payload(game, app / 'payload', version, game_version)
     for name in LAUNCHERS:
         shutil.copy2(TEMPLATES / name, stage / name)
-    readme = (TEMPLATES / 'LEEME.txt').read_text(encoding='utf-8').format(version=version, game_version=game_version)
-    (stage / 'LEEME.txt').write_bytes(b'\xef\xbb\xbf' + readme.replace('\r\n', '\n').replace('\n', '\r\n').encode('utf-8'))
-    for name in DOCS:
-        shutil.copy2(ROOT / name, stage / name)
+    for name in README_TEMPLATES:
+        readme = (TEMPLATES / name).read_text(encoding='utf-8').format(version=version, game_version=game_version)
+        (stage / name).write_bytes(b'\xef\xbb\xbf' + readme.replace('\r\n', '\n').replace('\n', '\r\n').encode('utf-8'))
+    shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE')
+    for language, names in DOCS.items():
+        (stage / 'documents' / language).mkdir(parents=True)
+        for name in names:
+            shutil.copy2(ROOT / name, stage / 'documents' / language / name)
     shutil.copytree(ROOT / 'LICENSES', stage / 'LICENSES')
     info = {'name': NAME, 'version': version, 'game_version': game_version, 'session': manifest['session'],
             'python': python_version, **git_state(), 'built': datetime.now(timezone.utc).isoformat(timespec='seconds')}

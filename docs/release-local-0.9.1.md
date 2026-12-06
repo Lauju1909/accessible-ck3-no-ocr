@@ -17,7 +17,8 @@ Contenido:
 |---|---|
 | `install.bat`, `start.bat`, `uninstall.bat` | Lanzadores. Install y uninstall esperan una tecla al final; start solo si falla. Solo ASCII, porque cmd lee el .bat con la página de códigos de la consola. |
 | `LEEME.txt` | Instrucciones para el jugador, UTF-8 con BOM y CRLF para el Bloc de notas (plantilla `tools/release/LEEME.txt`). |
-| `ESTADO.md`, `ATAJOS.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `LICENSES/` | Documentación y licencias. |
+| `README.txt`, `LEEME.txt`, `LICENSE`, `LICENSES/` | Instrucciones en inglés y en español (plantillas en `tools/release/`) y licencias. |
+| `documents/english/`, `documents/spanish/` | `STATUS.md`, `KEYS.md` y `THIRD-PARTY-NOTICES.md`; `ESTADO.md`, `ATAJOS.md` y `COMPONENTES-DE-TERCEROS.md` (desde la documentación en inglés, [documentacion-ingles-0.9.1.md](documentacion-ingles-0.9.1.md)). |
 | `app/tools/` | Los cinco `dev-*.ps1` de instalación, arranque, desinstalación y registros, `DevPathInfo.cs`, `event_contract.json` y `launch_manifest.py`. El generador no viaja. |
 | `app/payload/` | El mod ya generado: 170 `.gui`, 18 `.yml`, la localización personalizable, `descriptor.mod` (sin `path`, que se añade al instalar) y `aac-manifest.json`. |
 | `app/companion/`, `app/mod/` | La compañera y las DLL de Tolk y NVDA, con la misma disposición que en el repositorio: `Install-DevPayload` copia `aac-runtime/` desde la carpeta padre de `tools/`. |
