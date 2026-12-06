@@ -42,6 +42,9 @@ VERSIONED_DOCS = ('STATUS.md', 'KEYS.md', 'ESTADO.md', 'ATAJOS.md')
 README_TEMPLATES = ('README.txt', 'LEEME.txt')
 LAUNCHERS = ('install.bat', 'start.bat', 'uninstall.bat')
 LIB_SKIP = {'site-packages', 'test', 'idlelib', 'tkinter', 'turtledemo', 'ensurepip', 'lib2to3'}
+# En cualquier nivel de Lib. Los .pyc guardan la ruta de su fuente, que nombra el perfil del desarrollador;
+# el Python del jugador los vuelve a compilar en su carpeta la primera vez.
+LIB_SKIP_ANYWHERE = {'tests', 'idle_test', '__pycache__'}
 DLL_SKIP = re.compile(r'^(_test|xxlimited|_ctypes_test|_tkinter|tcl|tk)|_d\.(pyd|dll|exe)$|\.pdb$', re.I)
 # Lo derivado del juego solo puede estar en app/payload; nunca texturas, modelos ni el ejecutable.
 GAME_SUFFIXES = ('.gui', '.yml', '.shortcuts', '.mod')
@@ -85,9 +88,21 @@ def copy_python(target: Path) -> str:
     copy_tree(base / 'DLLs', target / 'DLLs', skip_file=lambda path: bool(DLL_SKIP.search(path.name)))
     lib = base / 'Lib'
     copy_tree(lib, target / 'Lib',
-              skip_dir=lambda path: (path.parent == lib and path.name in LIB_SKIP) or path.name in ('tests', 'idle_test'))
+              skip_dir=lambda path: (path.parent == lib and path.name in LIB_SKIP) or path.name in LIB_SKIP_ANYWHERE)
     (target / 'Lib/site-packages').mkdir(parents=True, exist_ok=True)
     return '.'.join(map(str, sys.version_info[:3]))
+
+
+def home_leaks(folder: Path, home: Path | None = None) -> list[str]:
+    """Archivos de `folder` que nombran el perfil del desarrollador, que delataría su nombre de usuario.
+
+    Busca la ruta sin la unidad (`\\users\\nombre`), con barras de los dos tipos y dobladas, sin distinguir
+    mayúsculas: así la encuentra también en binarios como los .pyc, que guardan la ruta de su fuente.
+    """
+    tail = str(home or Path.home()).lower().split(':', 1)[-1]
+    needles = {tail.encode(), tail.replace('\\', '/').encode(), tail.replace('\\', '\\\\').encode()}
+    return [str(path.relative_to(folder)) for path in sorted(folder.rglob('*'))
+            if path.is_file() and any(needle in path.read_bytes().lower() for needle in needles)]
 
 
 def generate_payload(game: Path, payload: Path, version: str, game_version: str) -> dict[str, object]:
@@ -105,11 +120,7 @@ def generate_payload(game: Path, payload: Path, version: str, game_version: str)
         problems.append('variante de investigación o sonda')
     if not manifest.get('hashes'):
         problems.append('sin contrato de archivos del juego')
-    # Nada del equipo del desarrollador: la ruta del perfil delataría su nombre de usuario.
-    home = str(Path.home()).lower()
-    needles = {home.encode(), home.replace('\\', '/').encode(), home.replace('\\', '\\\\').encode()}
-    leaks = [str(path.relative_to(payload)) for path in payload.rglob('*')
-             if path.is_file() and any(needle in path.read_bytes().lower() for needle in needles)]
+    leaks = home_leaks(payload)
     if leaks:
         problems.append(f'rutas del equipo en {leaks[:5]}')
     if problems:
@@ -191,6 +202,10 @@ def verify(release: Path) -> dict[str, object]:
         if (inside and path.suffix.lower() in FORBIDDEN_SUFFIXES) or (
                 not inside and (path.suffix.lower() in GAME_SUFFIXES or path.name == 'aac-manifest.json')):
             forbidden.append(str(path.relative_to(release)))
+    # Todo el paquete, no solo el mod: el Python copiado también puede nombrar el perfil.
+    leaks = home_leaks(release)
+    if leaks:
+        raise SystemExit(f'La release nombra el perfil del desarrollador en {len(leaks)} archivos: {leaks[:5]}')
     if (app / 'out').exists() or forbidden:
         raise SystemExit(f'La release contiene archivos del juego fuera de app/payload: {forbidden[:10] or ["app/out"]}')
     return report

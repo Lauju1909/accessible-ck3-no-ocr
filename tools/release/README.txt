@@ -61,4 +61,5 @@ The documentation is in the documents folder: in English in documents\english an
 - documents\english\STATUS.md: what works today, what is missing and the known bugs.
 - documents\english\KEYS.md: the keys, window by window.
 - If something goes wrong, save the logs before playing again, because start.bat empties them. They are in Documents\Paradox Interactive\Crusader Kings III: aac-dev-logs\current\reader.jsonl, logs\debug.log and logs\error.log, and the crashes folder if the game closed suddenly.
+- To report a bug, open an issue at https://github.com/aefren/alfreds-accessible-ck3/issues (you need a free GitHub account). Say which window you had open, which key you pressed and what you heard, and attach the logs. The logs may show your Windows user name inside folder paths.
 - LICENSE and documents\english\THIRD-PARTY-NOTICES.md: the licenses of the mod and of the components it includes.

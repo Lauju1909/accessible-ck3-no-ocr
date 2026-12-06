@@ -61,4 +61,5 @@ La documentación está en la carpeta documents: en español en documents\spanis
 - documents\spanish\ESTADO.md: qué se puede hacer hoy, qué falta y los fallos conocidos.
 - documents\spanish\ATAJOS.md: las teclas, ventana por ventana.
 - Si algo falla, guarda los registros antes de volver a jugar, porque start.bat los vacía. Están en Documentos\Paradox Interactive\Crusader Kings III: aac-dev-logs\current\reader.jsonl, logs\debug.log y logs\error.log, y la carpeta crashes si el juego se cerró de golpe.
+- Para informar de un fallo, abre una issue en https://github.com/aefren/alfreds-accessible-ck3/issues (hace falta una cuenta gratuita de GitHub; se puede escribir en español). Di qué ventana tenías abierta, qué tecla pulsaste y qué oíste, y adjunta los registros. Los registros pueden mostrar tu nombre de usuario de Windows dentro de las rutas de carpetas.
 - LICENSE y documents\spanish\COMPONENTES-DE-TERCEROS.md: las licencias del mod y de los componentes que incluye.

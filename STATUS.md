@@ -49,7 +49,7 @@ The usual way is the release package: a zip with `install.bat`, `start.bat` and 
 3. To play, start NVDA and run `start.bat`. It starts CK3 and the companion.
 4. To uninstall, close CK3 and run `uninstall.bat`. It removes the mod and disables it. Your saves and your other mods are kept.
 
-The installer's messages are in English (since 0.10.0), whatever the language of the game or of Windows. If something fails, it says so in a line that starts with «Error:». The most likely cases:
+The installer's messages are in English (since 0.10.0), whatever the language of the game or of Windows. If something fails, it says so in a line that starts with "Error:". The most likely cases:
 
 - **CK3 is running**: close it; the installer does not close it.
 - **A different game version**: it says which version the mod is for and which one you have, and installs nothing. You have to wait for a version of the mod for your game version.
@@ -74,7 +74,7 @@ Almost everything marked "Tested" was tested with CK3 1.20. On 5 December 2026 t
 
 ### What you hear for a window the mod does not read
 
-If a game window opens that the mod does not adapt yet, you will hear «Ventana del juego sin lectura todavía» (game window not readable yet). The mod window you had open waits, and Escape closes the unreadable window.
+If a game window opens that the mod does not adapt yet, you will hear "Game window not read yet". The mod window you had open waits, and Escape closes the unreadable window.
 
 ## What you can already do
 
@@ -101,7 +101,7 @@ If a game window opens that the mod does not adapt yet, you will hear «Ventana 
 - **Tested**: checking the date, speed and pause; speed and pause changes are announced.
 - **Tested**: the resource summary: gold with its balance, prestige and fame level, piety and devotion level, renown, soldiers, domain limit and more.
 - **Tested**: moving around the map without a mouse, county by county: the current county with its culture, faith and ruler; the ten neighbouring counties clockwise, with their ruler; opening the view of any of them; going back to the capital. **It is not a free cursor on the map**: you move from neighbour to neighbour.
-- **Tested**: Tips and Alerts, with a third category for diplomatic offers and battle results. «Nueva pista» (new tip) and «Nueva alerta» (new alert) are announced. The «Nuevo aviso diplomático» (new diplomatic notice) announcement is **unconfirmed**.
+- **Tested**: Tips and Alerts, with a third category for diplomatic offers and battle results. "New tip" and "New alert" are announced. The "New diplomatic notice" announcement is **unconfirmed**.
 - **Tested**: the game's notices that appear and disappear on their own (those in the middle of the screen and those in the message log) are read when they appear, and the Message Log keeps the last 75 to read them again.
 - **Tested**: the outliner: pinned characters, armies, holdings, domicile and titles.
 - **Tested**: anyone's interaction menu, with its categories, its difficulty and the reason for unavailable ones.
@@ -195,12 +195,12 @@ From most to least important for playing.
 2. **Trade (F5)** and the **construction queue** (comma key), new in 1.21. The **roads** of the county view are not read either.
 3. **Searching the map.** There is no character finder (C) or title finder (V), and map modes are not read. To reach a place you move from neighbour to neighbour or open it from a sheet, a tip or your realm.
 4. **Large windows without reading**: the ledger (Shift+F1), government administration (Alt+F1), encyclopedia (F10), legends (L), dynasty tree, inventory and artifacts, College of Cardinals (Alt+G), great holy war, great projects, travel, a struggle's own window, confederations, the Silk Road, tax collectors, rally points, the ongoing activity (Alt+A) and the results of a war.
-5. **Interactions with their own window**: revoking a title, granting titles or appointments, blackmailing or exposing a secret, making someone a concubine, asking for or granting a council or court position, starting a claimant faction and migrating. When you open them you will hear «Ventana del juego sin lectura» (game window not readable).
+5. **Interactions with their own window**: revoking a title, granting titles or appointments, blackmailing or exposing a secret, making someone a concubine, asking for or granting a council or court position, starting a claimant faction and migrating. When you open them you will hear "Game window not read yet".
 6. **Decisions that ask you to choose** a character, a county, a faith or a title.
 7. **Succession and treasury**: changing the succession law, designating an heir (only announced), provincial laws and the treasury budget.
 8. **Faith and culture**: hybridising or reforming a culture, converting to another faith, comparing faiths, saints, and choosing the name, icon or colour of a new faith or culture.
-9. **Royal court**: the Grandeur, Artifacts and Visuals tabs say «Lectura pendiente» (reading pending).
-10. **Court**: the spouse's council position, which in 1.21 appears in the list of positions, is not read; that is why positions no longer say «1 de N» (1 of N).
+9. **Royal court**: the Grandeur, Artifacts and Visuals tabs say "Reading pending".
+10. **Court**: the spouse's council position, which in 1.21 appears in the list of positions, is not read; that is why positions no longer say "1 of N".
 11. **Activities**: the guest window, the intent window and the planner's travel panel. Also, the place where your character is does not appear in the list of locations.
 12. **Army**: phase changes and the end of a battle are not announced on their own; you have to browse the window.
 13. **Others**: the ruler designer, portrait customisation, multiplayer, rule categories and presets, Start and Game Rules from the Character of the Week, and theocratic titles, holy orders and mercenary companies in the title view.
@@ -210,10 +210,10 @@ From most to least important for playing.
 Bugs recorded in the development log that are still not fixed:
 
 - **Epidemics**: after closing it with Escape, the window opens again by itself about two seconds later.
-- **Tips**: when closing with Escape a title view opened from Tips, you sometimes hear «Ventana del juego sin lectura» (game window not readable) with no such window, and the next Escape closes Tips.
+- **Tips**: when closing with Escape a title view opened from Tips, you sometimes hear "Game window not read yet" with no such window, and the next Escape closes Tips.
 - **Quitting the campaign**: with an event open underneath, the confirmation does not respond to the arrow keys.
-- **Events**: when a text contains an icon the mod does not know yet, the element says «No se pudo leer este elemento del evento» (this event element could not be read). If it is an option, Enter does not choose it, because the mod does not let you choose something it could not read to you. They are fixed case by case; about 450 game icons remain to be recognised.
-- **Construction**: «Obra en cola» (construction queued) may be announced even though the construction was not queued, and the mod does not read the construction queue yet. The first time construction is opened a reading is sometimes missing, and the first pass over the possible districts may not say «no puedes pagarlo» (you cannot afford it).
+- **Events**: when a text contains an icon the mod does not know yet, the element says "This part of the event could not be read". If it is an option, Enter does not choose it, because the mod does not let you choose something it could not read to you. They are fixed case by case; about 450 game icons remain to be recognised.
+- **Construction**: "Queued construction" may be announced even though the construction was not queued, and the mod does not read the construction queue yet. The first time construction is opened a reading is sometimes missing, and the first pass over the possible districts may not say "you cannot afford it".
 - **County view**: Enter on "Selected holding" does nothing and does not say so.
 - **Arranging a marriage**: the faith and possible alliance row takes about 3 seconds to be read (the delay comes from the game).
 - **Settings**: if you hold Left or Right on a slider it sounds many times, but the value only moves one step every few seconds. Press once per step.
@@ -227,4 +227,4 @@ The logs are emptied each time you start with `start.bat`, so save them before p
 - `logs\debug.log` and `logs\error.log`: the game's logs.
 - `crashes\`: if the game closed suddenly, the crash folder.
 
-When reporting a bug, it helps a lot to say which window you had open, which key you pressed and what you heard.
+Report bugs in the project's GitHub issues: https://github.com/aefren/alfreds-accessible-ck3/issues (you need a free GitHub account). It helps a lot to say which window you had open, which key you pressed and what you heard, and to attach the logs. The logs may show your Windows user name inside folder paths.

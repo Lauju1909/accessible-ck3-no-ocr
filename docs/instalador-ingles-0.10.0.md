@@ -24,3 +24,11 @@ Pedido del jugador (6 de diciembre de 2026, «Ahora necesito que traduzcas el in
 - `test-dev-start.ps1` (11), `test-dev-logs.ps1` (6) y `test-dev-game-root.ps1` (13): correctas. Esta última busca `-GameRoot` y las rutas en el mensaje de «CK3 was not found», que se conservan.
 - Módulos de Python con la versión y `test_translation`: 93 pruebas correctas.
 - `test-dev-install.ps1` no se ejecutaba desde 0.9.2 y estaba roto por sus propios datos, no por el instalador: simulaba inventarios antiguos quitando `window_diarchy.gui`, `window_activity_planner.gui` y `window_army.gui`, que están en el contrato de eventos desde 0.2.3 y por tanto en todos los inventarios reales; borraba dos veces los archivos que `EventFiles` repite; y el caso de 0.7.6 conservaba archivos de versiones posteriores. Corregida la prueba (ver `AGENTS.md`); 44 casos en una ejecución completa y el último, ya corregido, por separado.
+
+## Preparación de la primera release pública
+
+El jugador probó los tres archivos del paquete 0.10.0. Antes de publicarlo (7 de diciembre de 2026):
+
+- **Datos del equipo en el paquete**: los 519 `.pyc` de `app/python/Lib` guardaban la ruta de su fuente, con el nombre de usuario de Windows del desarrollador; estaban también en el zip. `build_release.py` ya no copia ninguna carpeta `__pycache__` del Python (`LIB_SKIP_ANYWHERE`). El Python del jugador compila los módulos la primera vez que arranca, en su propia carpeta. La comprobación de rutas del perfil (`home_leaks`) pasa a cubrir todo el paquete en `verify`, y busca la ruta sin la unidad, con barras normales, invertidas o dobladas, sin distinguir mayúsculas.
+- **Avisos citados en español en `STATUS.md`**: un jugador con el juego en inglés oye «Game window not read yet», «Reading pending», «New tip», «Queued construction», «you cannot afford it»… La página daba el texto español con una traducción entre paréntesis; ahora da el inglés que se oye. `ESTADO.md` sigue citando el español.
+- **Informar de fallos**: no se decía adónde. `STATUS.md`, `ESTADO.md`, `README.txt` y `LEEME.txt` enlazan https://github.com/aefren/alfreds-accessible-ck3/issues, piden ventana, tecla y lo oído, y avisan de que los registros pueden mostrar el nombre de usuario de Windows.

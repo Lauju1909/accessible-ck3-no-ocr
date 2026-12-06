@@ -225,4 +225,4 @@ Los registros se vacían cada vez que arrancas con `start.bat`, así que guárda
 - `logs\debug.log` y `logs\error.log`: los registros del juego.
 - `crashes\`: si el juego se cerró de golpe, la carpeta del cierre.
 
-Al informar de un fallo, ayuda mucho decir qué ventana tenías abierta, qué tecla pulsaste y qué oíste.
+Los fallos se informan en las issues del proyecto en GitHub: https://github.com/aefren/alfreds-accessible-ck3/issues (hace falta una cuenta gratuita de GitHub). Se puede escribir en español. Ayuda mucho decir qué ventana tenías abierta, qué tecla pulsaste y qué oíste, y adjuntar los registros. Los registros pueden mostrar tu nombre de usuario de Windows dentro de las rutas de carpetas.

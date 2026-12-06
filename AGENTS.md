@@ -8,6 +8,14 @@ Pedido del jugador (6 de diciembre de 2026, «Ahora necesito que traduzcas el in
 
 **`test-dev-install.ps1` estaba roto desde antes** (no se ejecutaba desde 0.9.2; el fallo no depende de los mensajes: `Read-DevReceipt` rechaza los inventarios que la prueba simula. No se ejecutó con el código anterior para confirmarlo). Los casos de inventarios antiguos quitaban `window_diarchy.gui`, `window_activity_planner.gui` y `window_army.gui`, que van en el contrato de eventos desde 0.2.3 y por tanto en todos los inventarios reales; `EventFiles` los repite y el borrado fallaba la segunda vez; y el caso de 0.7.6 dejaba los archivos de 0.7.15 en adelante. Corregido solo en la prueba: los bucles no quitan lo que ya estaba en 0.3.8 (`BeforeProposalFiles`), las listas con `EventFiles` van sin repetidos, el caso de 0.7.6 quita también actividades, ejército y traducción, y se retira el caso «antes de la diarquía», que simulaba un inventario que nunca existió. Resultado: 44 de 45 casos en una ejecución completa y el 45.º, ya corregido, por separado. El instalador no cambia de lógica.
 
+**Confirmado por el jugador**: el paquete 0.10.0 (`install.bat`, `start.bat` y `uninstall.bat`; instalación con la sesión 1b0c658c, menú principal en inglés, `error.log` vacío). La desinstalación no se ve en los registros porque el mod quedó instalado después.
+
+**Preparación de la primera release pública** (7 de diciembre de 2026, «Si, arréglalo»), sin cambiar de versión porque aún no hay ninguna release publicada:
+
+- **El paquete nombraba el perfil del desarrollador**: los 519 `.pyc` del Python copiado guardan la ruta de su fuente (dentro del perfil de usuario de Windows). `build_release.py` ya no copia `__pycache__` (`LIB_SKIP_ANYWHERE`; el Python del jugador recompila al arrancar) y `verify` busca la ruta del perfil, sin la unidad y con barras de los dos tipos, en todo el paquete (`home_leaks`), no solo en el mod generado. El jugador probó el paquete regenerado (sesión c5cb1cc8: menú principal en inglés, `error.log` vacío, salida normal).
+- **`STATUS.md` citaba en español** diez avisos que con el juego en inglés se oyen en inglés («Ventana del juego sin lectura», «Lectura pendiente», «Obra en cola»…): ahora da el texto inglés de `voice_text_english.py` y de los diccionarios.
+- **Dónde informar de fallos**: `STATUS.md`, `ESTADO.md`, `README.txt` y `LEEME.txt` enlazan las issues de GitHub (https://github.com/aefren/alfreds-accessible-ck3/issues) y avisan de que los registros pueden mostrar el nombre de usuario de Windows en las rutas.
+
 ## Estado: 0.9.5 experimental, vista de condado traducida y probada en inglés por el jugador
 
 Pedido del jugador (6 de diciembre de 2026, «Si. Haslo así.»): traducir ya la vista de condado y dejar aparte la reducción de las dos expresiones gigantes de su cursor. Detalle en [docs/traduccion-condado-0.9.5.md](docs/traduccion-condado-0.9.5.md).
