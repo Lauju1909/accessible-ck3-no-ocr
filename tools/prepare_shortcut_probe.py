@@ -18,10 +18,10 @@ def prepare(experiment: str, game: Path = GAME) -> dict[str, str]:
     profile = ROOT / 'runtime/shortcut-probes' / session
     generate(game, payload, session, False, experiment)
     (profile/'mod').mkdir(parents=True)
-    (profile/'mod/alfreds-accessible-ck3.mod').write_text(
+    (profile/'mod/accessible-ck3-no-ocr.mod').write_text(
         (payload/'descriptor.mod').read_text(encoding='utf-8') + f'path="{payload.as_posix()}"\n', encoding='utf-8')
     (profile/'dlc_load.json').write_text(json.dumps(
-        {'enabled_mods': ['mod/alfreds-accessible-ck3.mod'], 'disabled_dlcs': []}), encoding='utf-8')
+        {'enabled_mods': ['mod/accessible-ck3-no-ocr.mod'], 'disabled_dlcs': []}), encoding='utf-8')
     (profile/'pdx_settings.txt').write_text(
         '"System"={ "language"={ version=0 value="l_spanish" } }', encoding='utf-8')
     result = {'session': session, 'experiment': experiment, 'payload': str(payload), 'profile': str(profile),

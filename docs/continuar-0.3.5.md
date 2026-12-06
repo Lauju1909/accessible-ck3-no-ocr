@@ -1,6 +1,6 @@
 # Continuar: lectura de F3, F4, F5, F6 y F8 (0.3.5)
 
-Continuamos Alfred's Accessible CK3 en `D:\repos\ck3`. Lee primero `CLAUDE.md` y
+Continuamos Accessible CK3 (No OCR) en `D:\repos\ck3`. Lee primero `CLAUDE.md` y
 `AGENTS.md` (la sección de 0.3.4 está arriba). Después, en este orden:
 
 1. `docs/motor-hojas-0.3.4.md`: motor de hojas 0.3.4 (commit 53bf725). Registro

@@ -77,10 +77,10 @@ Usa el mismo `UserDir` para las tres acciones. Sin `UserDir`, instalación y arr
 
 Dentro de `Documentos\Paradox Interactive\Crusader Kings III`:
 
-- `mod/alfreds-accessible-ck3/`: GUI generada, descriptor interno, contrato semántico, compañera y DLL locales bajo `aac-runtime/`.
-- `mod/alfreds-accessible-ck3.mod`: descriptor de registro, con ruta absoluta al payload.
-- `mod/alfreds-accessible-ck3/.aac-dev-install.json`: propietario, inventario SHA-256, ruta del perfil y datos necesarios para restaurar la configuración.
-- `dlc_load.json`: se añade exclusivamente `mod/alfreds-accessible-ck3.mod` a `enabled_mods`, preservando los demás mods, DLC deshabilitados y campos adicionales.
+- `mod/accessible-ck3-no-ocr/`: GUI generada, descriptor interno, contrato semántico, compañera y DLL locales bajo `aac-runtime/`.
+- `mod/accessible-ck3-no-ocr.mod`: descriptor de registro, con ruta absoluta al payload.
+- `mod/accessible-ck3-no-ocr/.aac-dev-install.json`: propietario, inventario SHA-256, ruta del perfil y datos necesarios para restaurar la configuración.
+- `dlc_load.json`: se añade exclusivamente `mod/accessible-ck3-no-ocr.mod` a `enabled_mods`, preservando los demás mods, DLC deshabilitados y campos adicionales.
 
 El juego base queda en solo lectura. No se copian las DLL a sus binarios, no se modifica Steam ni la base de datos del launcher y no se editan partidas o preferencias. El launcher puede regenerar `dlc_load.json` al arrancar desde Steam: `dev_start.bat` comprueba que el mod siga activado y arranca directamente con los argumentos y la compañera necesarios. Si está desactivado, pide ejecutar `dev_install.bat`. Una instalación copiada no implica que arrancar por Steam vaya a iniciar esa compañera.
 

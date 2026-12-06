@@ -41,7 +41,7 @@ try {
         Write-Output 'To start the probe with the screen reader companion: dev_start_collection_probe.bat.'
         Write-Output 'Collection probe installed. In New Game it will publish identities and change the scenario once; it never starts a campaign.'
     } elseif ($script:DevRelease) {
-        Write-Output "Installation finished: Alfred's Accessible CK3 $($manifest.version) for CK3 $($manifest.game_version). To play, open NVDA and run start.bat."
+        Write-Output "Installation finished: Accessible CK3 (No OCR) $($manifest.version) for CK3 $($manifest.game_version). To play, open NVDA and run start.bat."
     } else {
         Write-Output "Installed $($manifest.version) for CK3 $($manifest.game_version). To start: dev_start.bat (debug mode) or start.bat."
     }

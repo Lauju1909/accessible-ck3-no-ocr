@@ -60,7 +60,7 @@ class Barony(Obj):
     @property
     def GetHolding(self):
         return Loose(GetProvince=Loose(GetTitle=Loose(GetNameNoTierNoTooltip=self.name, IsCountyCapital=self.index == 0,
-                                                      GetHolder=Loose(GetUINameNoTooltip='Alfred'),
+                                                      GetHolder=Loose(GetUINameNoTooltip='Harold'),
                                                       HasHolder=self.index != 2),
                                        GetTerrain=Loose(GetNameNoTooltip='Colinas')),
                      GetType=Loose(GetName=self.kind, GetConceptName=self.kind), IsEmpty=self.index == 4,
@@ -140,7 +140,7 @@ class World:
         self.winter = 0
         self.legends = []
         self.log = []
-        self.player = Obj(GetUINameNoTooltip='Alfred', GetID=1, IsValid=True, IsPlayer=True, IsOtherLiegeOrAbove=lambda who: False,
+        self.player = Obj(GetUINameNoTooltip='Harold', GetID=1, IsValid=True, IsPlayer=True, IsOtherLiegeOrAbove=lambda who: False,
                           GetRelationToString=lambda who: '', GetTopLiege=Obj(GetPrimaryTitle=Obj(GetNameNoTooltip='Inglaterra')),
                           MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetCulture=Obj(GetID=7), GetFaith=Obj(GetID=3),
                           GetCapitalLocation=Obj(Self='capital'), IsLocalPlayer=True,

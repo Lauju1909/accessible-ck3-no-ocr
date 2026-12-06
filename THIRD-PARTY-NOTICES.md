@@ -1,6 +1,6 @@
 # Third-party components
 
-Alfred's Accessible CK3's own code is distributed under the GNU General Public License, version 3 ([LICENSE](LICENSE)). The project also includes or uses the following components, and each keeps its own license. The full license texts are in the [LICENSES](LICENSES) folder. In a release package, `LICENSE` and the `LICENSES` folder are in the main folder.
+The project's own code is distributed under the GNU General Public License, version 3 ([LICENSE](LICENSE)). The project also includes or uses the following components, and each keeps its own license. The full license texts are in the [LICENSES](LICENSES) folder. In a release package, `LICENSE` and the `LICENSES` folder are in the main folder.
 
 Spanish version: `COMPONENTES-DE-TERCEROS.md`.
 

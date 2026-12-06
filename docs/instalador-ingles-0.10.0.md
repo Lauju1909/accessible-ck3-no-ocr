@@ -31,4 +31,19 @@ El jugador probó los tres archivos del paquete 0.10.0. Antes de publicarlo (7 d
 
 - **Datos del equipo en el paquete**: los 519 `.pyc` de `app/python/Lib` guardaban la ruta de su fuente, con el nombre de usuario de Windows del desarrollador; estaban también en el zip. `build_release.py` ya no copia ninguna carpeta `__pycache__` del Python (`LIB_SKIP_ANYWHERE`). El Python del jugador compila los módulos la primera vez que arranca, en su propia carpeta. La comprobación de rutas del perfil (`home_leaks`) pasa a cubrir todo el paquete en `verify`, y busca la ruta sin la unidad, con barras normales, invertidas o dobladas, sin distinguir mayúsculas.
 - **Avisos citados en español en `STATUS.md`**: un jugador con el juego en inglés oye «Game window not read yet», «Reading pending», «New tip», «Queued construction», «you cannot afford it»… La página daba el texto español con una traducción entre paréntesis; ahora da el inglés que se oye. `ESTADO.md` sigue citando el español.
-- **Informar de fallos**: no se decía adónde. `STATUS.md`, `ESTADO.md`, `README.txt` y `LEEME.txt` enlazan https://github.com/aefren/alfreds-accessible-ck3/issues, piden ventana, tecla y lo oído, y avisan de que los registros pueden mostrar el nombre de usuario de Windows.
+- **Informar de fallos**: no se decía adónde. `STATUS.md`, `ESTADO.md`, `README.txt` y `LEEME.txt` enlazan https://github.com/aefren/accessible-ck3-no-ocr/issues, piden ventana, tecla y lo oído, y avisan de que los registros pueden mostrar el nombre de usuario de Windows.
+
+## Nombre nuevo
+
+Petición del jugador (7 de diciembre de 2026): «El mod se debe llamar accessible ck3 (No OCR) para diferenciarse de otros proyectos que ya hay, que usan OCR». El nombre del jugador solo queda en el copyright.
+
+- **Nombre**: «Accessible CK3 (No OCR)» en el descriptor del mod, el mensaje final del instalador y toda la documentación; `accessible-ck3-no-ocr` en los identificadores: carpeta `mod/accessible-ck3-no-ocr` y descriptor `mod/accessible-ck3-no-ocr.mod` del perfil, carpeta y zip de la release, sondas y pruebas.
+- **El descriptor es la prueba de propiedad**: `Test-DevDescriptorOwned` compara su nombre con la misma cadena que escribe `build_mod.py`. Se compara con `-eq`: los paréntesis no deben llegar a una expresión regular.
+- **Sin migración**: nadie más tenía instalado el nombre anterior. La instalación del jugador se quitó con los scripts anteriores antes del cambio (`dlc_load.json` quedó sin mods), y los paquetes anteriores pasaron a `out/old-releases/`.
+- **No cambian** los identificadores internos `AAC`: protocolos, `aac-manifest.json`, `.aac-dev-install.json`, `aac-dev-logs` y las claves `AAC_p…`.
+- **Sin Python en los textos para jugadores**: `README.txt`, `LEEME.txt`, `STATUS.md` y `ESTADO.md` ya no lo mencionan; el apartado para instalar desde el código fuente sí.
+- **Repositorio**: renombrado en GitHub a `aefren/accessible-ck3-no-ocr` («Renombra el repo»); `origin` apunta a la dirección nueva y GitHub redirige las anteriores.
+
+## Lo que aún no está disponible
+
+Petición del jugador: «agrega en los documentos en inglés y español que lo que no está aún implementado vendrá en futuras instalaciones». «What cannot be done yet» (`STATUS.md`) y «Lo que todavía no se puede hacer» (`ESTADO.md`) empiezan diciendo que nada de eso está disponible aún pero llegará en futuras versiones; en mover ejércitos se añade «todavía». Las notas de la release lo presentan igual («Not available yet»).

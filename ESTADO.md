@@ -1,4 +1,4 @@
-# Alfred's Accessible CK3: qué se puede hacer hoy y qué falta
+# Accessible CK3 (No OCR): qué se puede hacer hoy y qué falta
 
 Versión del mod: **0.10.0 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 6 de diciembre de 2026.
 
@@ -6,7 +6,7 @@ Este documento quiere ser sincero: dice lo que el mod ya permite hacer con lecto
 
 ## Qué es
 
-Alfred's Accessible CK3 hace jugable Crusader Kings III con lector de pantalla y solo con el teclado. Lo desarrolla una persona ciega, que es también quien lo prueba.
+Accessible CK3 (No OCR) hace jugable Crusader Kings III con lector de pantalla y solo con el teclado. Lo desarrolla una persona ciega, que es también quien lo prueba.
 
 Tiene dos partes:
 
@@ -40,7 +40,7 @@ Hasta ahora hay más de 70 ventanas y paneles de la partida con lectura propia, 
 
 ## Instalar, jugar y desinstalar
 
-Lo normal es usar el paquete de una release: un zip con `install.bat`, `start.bat` y `uninstall.bat`. Lleva su propio Python y el mod ya preparado, así que no hay que instalar nada más. Su archivo `LEEME.txt` repite estos pasos.
+Lo normal es usar el paquete de una release: un zip con `install.bat`, `start.bat` y `uninstall.bat`. Lleva todo lo que necesita, así que no hay que instalar nada más. Su archivo `LEEME.txt` repite estos pasos.
 
 1. Descomprime el zip en una carpeta tuya, por ejemplo en Documentos, y no dentro de la carpeta del juego. Conserva esa carpeta mientras uses el mod: `start.bat` y `uninstall.bat` la necesitan.
 2. Cierra CK3 y ejecuta `install.bat`. Busca el juego en tus bibliotecas de Steam, comprueba que es la versión 1.21.1.1, copia el mod en la carpeta de mods del juego (dentro de Documentos) y lo activa. Tarda unos 20 segundos. Al terminar dice el resultado y espera a que pulses una tecla.
@@ -187,9 +187,9 @@ Si se abre una ventana del juego que el mod todavía no adapta, oirás «Ventana
 
 ## Lo que todavía no se puede hacer
 
-Ordenado de más a menos importante para jugar.
+Esto aún no está disponible, pero llegará en futuras versiones. Va ordenado de más a menos importante para jugar.
 
-1. **Mover ejércitos.** No se pueden dar órdenes de marcha con el teclado: el juego no ofrece en su interfaz ninguna forma de hacerlo sin el ratón. Hoy la única manera de hacer la guerra es con los **ejércitos automáticos**. Tampoco se puede, desde la ventana del ejército, fusionar varios ejércitos, reorganizarlos ni elegir comandante, porque para eso hay que seleccionar varios ejércitos con el ratón. La ventana de un **asedio** no se lee.
+1. **Mover ejércitos.** Todavía no se pueden dar órdenes de marcha con el teclado: el juego no ofrece en su interfaz ninguna forma de hacerlo sin el ratón. Hoy la única manera de hacer la guerra es con los **ejércitos automáticos**. Tampoco se puede, desde la ventana del ejército, fusionar varios ejércitos, reorganizarlos ni elegir comandante, porque para eso hay que seleccionar varios ejércitos con el ratón. La ventana de un **asedio** no se lee.
 2. **Comercio (F5)** y la **cola de construcción** (tecla coma), nuevas en 1.21. Los **caminos** de la vista de condado tampoco se leen.
 3. **Buscar en el mapa.** No hay buscador de personajes (C) ni de títulos (V), y los modos de mapa no se leen. Para llegar a un lugar hay que avanzar de vecino en vecino o abrirlo desde una ficha, una pista o tu señorío.
 4. **Ventanas grandes sin lectura**: libro de cuentas (Mayús+F1), administración del gobierno (Alt+F1), enciclopedia (F10), leyendas (L), árbol dinástico, inventario y artefactos, colegio cardenalicio (Alt+G), gran guerra santa, grandes proyectos, viajes, la ventana propia de una lucha, confederaciones, Ruta de la Seda, recaudadores de impuestos, puntos de reunión, la actividad en curso (Alt+A) y los resultados de una guerra.
@@ -225,4 +225,4 @@ Los registros se vacían cada vez que arrancas con `start.bat`, así que guárda
 - `logs\debug.log` y `logs\error.log`: los registros del juego.
 - `crashes\`: si el juego se cerró de golpe, la carpeta del cierre.
 
-Los fallos se informan en las issues del proyecto en GitHub: https://github.com/aefren/alfreds-accessible-ck3/issues (hace falta una cuenta gratuita de GitHub). Se puede escribir en español. Ayuda mucho decir qué ventana tenías abierta, qué tecla pulsaste y qué oíste, y adjuntar los registros. Los registros pueden mostrar tu nombre de usuario de Windows dentro de las rutas de carpetas.
+Los fallos se informan en las issues del proyecto en GitHub: https://github.com/aefren/accessible-ck3-no-ocr/issues (hace falta una cuenta gratuita de GitHub). Se puede escribir en español. Ayuda mucho decir qué ventana tenías abierta, qué tecla pulsaste y qué oíste, y adjuntar los registros. Los registros pueden mostrar tu nombre de usuario de Windows dentro de las rutas de carpetas.

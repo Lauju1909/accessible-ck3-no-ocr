@@ -13,11 +13,11 @@ if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el mod para esta versión.
 New-Item -ItemType Directory -Force "$profile/mod" | Out-Null
 $descriptor = [IO.File]::ReadAllText("$payload/descriptor.mod")
 $descriptor += "path=`"$($payload.Replace('\','/'))`"`n"
-[IO.File]::WriteAllText("$profile/mod/alfreds-accessible-ck3.mod", $descriptor)
-@{enabled_mods=@('mod/alfreds-accessible-ck3.mod'); disabled_dlcs=@()} | ConvertTo-Json | Set-Content -Encoding utf8 "$profile/dlc_load.json"
+[IO.File]::WriteAllText("$profile/mod/accessible-ck3-no-ocr.mod", $descriptor)
+@{enabled_mods=@('mod/accessible-ck3-no-ocr.mod'); disabled_dlcs=@()} | ConvertTo-Json | Set-Content -Encoding utf8 "$profile/dlc_load.json"
 $settings = '"System"={ "language"={ version=0 value="l_spanish" } }'
 [IO.File]::WriteAllText("$profile/pdx_settings.txt", $settings)
-Write-Output 'Alfred''s Accessible CK3: prototipo de navegación; recorrido interno comprobado.'
+Write-Output 'Accessible CK3 (No OCR): prototipo de navegación; recorrido interno comprobado.'
 Write-Output 'Continuar se anunciará automáticamente al aparecer el menú.'
 Write-Output 'Arriba y abajo recorren opciones. Intro abre Nueva partida si es la opción seleccionada.'
 Write-Output 'Perfil separado sin tus partidas. Bienvenida: flechas para leer; se investigan Intro sobre Cerrar y Escape. El retorno todavía no está comprobado por teclado.'

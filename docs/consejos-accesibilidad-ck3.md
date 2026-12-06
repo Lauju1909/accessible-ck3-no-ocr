@@ -1,6 +1,6 @@
 # Empezar la accesibilidad de Crusader Kings III a partir de Kenshi
 
-**Documento histórico, contextualizado el 2026-09-29.** La instalación 1.16.1, la ausencia de código y las pruebas pendientes descritas debajo corresponden a la investigación inicial. El proyecto actual es **Alfred's Accessible CK3 0.1.4 experimental**, sobre CK3 1.19.0.6: existe repositorio, instalación de desarrollo y navegación/lectura del menú confirmadas por el jugador. Intro/Escape en la bienvenida siguen fallando. Consultar [estado actual y herramientas](estado-y-herramientas-2026-09-29.md) antes de retomar los planes iniciales. OCR está excluido del proyecto, también donde el texto histórico lo admita.
+**Documento histórico, contextualizado el 2026-09-29.** La instalación 1.16.1, la ausencia de código y las pruebas pendientes descritas debajo corresponden a la investigación inicial. El proyecto actual es **Accessible CK3 (No OCR) 0.1.4 experimental**, sobre CK3 1.19.0.6: existe repositorio, instalación de desarrollo y navegación/lectura del menú confirmadas por el jugador. Intro/Escape en la bienvenida siguen fallando. Consultar [estado actual y herramientas](estado-y-herramientas-2026-09-29.md) antes de retomar los planes iniciales. OCR está excluido del proyecto, también donde el texto histórico lo admita.
 
 Investigación original del 23 de septiembre de 2026. Dirigida al desarrollo en Windows con NVDA y al jugador ciego que verificará el resultado.
 

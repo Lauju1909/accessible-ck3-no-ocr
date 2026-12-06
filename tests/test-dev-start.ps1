@@ -34,7 +34,7 @@ foreach ($relative in $script:ManagedFiles) {
 $manifest = @{session=[Guid]::NewGuid().ToString();version='test';game_version='test';gui_diagnostics=@{experiment='baseline'};hashes=@{'binaries/ck3.exe'=(Get-FileHash (Join-Path $gameRoot 'binaries/ck3.exe')).Hash}}
 [IO.File]::WriteAllBytes((Join-Path $paths.Target 'aac-manifest.json'), (ConvertTo-DevBytes $manifest))
 [IO.File]::WriteAllText($paths.Descriptor, 'fixture descriptor')
-[IO.File]::WriteAllText($paths.Config, '{"enabled_mods":["mod/alfreds-accessible-ck3.mod"]}')
+[IO.File]::WriteAllText($paths.Config, '{"enabled_mods":["mod/accessible-ck3-no-ocr.mod"]}')
 $hashes = @{}
 foreach ($relative in $script:ManagedFiles) { $hashes[$relative] = Get-HashOrNull (Join-Path $paths.Target $relative) }
 $receipt = @{schema=1;owner=$script:DevId;user_dir=$paths.Root;game_root=$gameRoot;files=$hashes;descriptor_hash=(Get-HashOrNull $paths.Descriptor)}
@@ -73,7 +73,7 @@ Invoke-Case 'rechaza CK3 abierto' $false
 [IO.File]::Delete((Join-Path $root 'running'))
 [IO.File]::WriteAllText($paths.Config, '{"enabled_mods":[]}')
 Invoke-Case 'rechaza mod desactivado' $false
-[IO.File]::WriteAllText($paths.Config, '{"enabled_mods":["mod/alfreds-accessible-ck3.mod"]}')
+[IO.File]::WriteAllText($paths.Config, '{"enabled_mods":["mod/accessible-ck3-no-ocr.mod"]}')
 [IO.File]::WriteAllText((Join-Path $gameRoot 'binaries/ck3.exe'), 'changed')
 Invoke-Case 'rechaza juego modificado' $false
 [IO.File]::WriteAllText((Join-Path $gameRoot 'binaries/ck3.exe'), 'fake game')

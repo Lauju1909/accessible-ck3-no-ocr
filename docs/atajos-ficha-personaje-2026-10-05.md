@@ -53,7 +53,7 @@ receptores de las acciones encontradas. La versión procede de
 `launcher/launcher-settings.json`.
 
 En el perfil habitual de OneDrive, `dlc_load.json` declara únicamente
-`mod/alfreds-accessible-ck3.mod` como mod habilitado. No se encontraron las tres
+`mod/accessible-ck3-no-ocr.mod` como mod habilitado. No se encontraron las tres
 combinaciones ni sus alias en los archivos GUI/shortcuts de los mods del perfil.
 
 También se revisó **NVDA 2025.3.2**, configuración de teclado `desktop` e idioma

@@ -1,4 +1,4 @@
-# Atajos de teclado de Alfred's Accessible CK3
+# Atajos de teclado de Accessible CK3 (No OCR)
 
 Versión del mod: **0.10.0 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Revisado el 6 de diciembre de 2026.
 

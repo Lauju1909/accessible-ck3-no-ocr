@@ -49,6 +49,6 @@ while ($hi - $lo -gt 1) {
 }
 "CAUSANTE: primer commit con pico alto = $($commits[$hi]) (el anterior medido, $($commits[$lo]), esta por debajo)"
 Stop-Ck3
-Set-Content "$U\dlc_load.json" -Value '{"enabled_mods":["mod/alfreds-accessible-ck3.mod"],"disabled_dlcs":[]}'
+Set-Content "$U\dlc_load.json" -Value '{"enabled_mods":["mod/accessible-ck3-no-ocr.mod"],"disabled_dlcs":[]}'
 git -C $repo worktree remove --force $wt 2>&1 | Out-Null
 "FIN"

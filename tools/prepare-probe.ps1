@@ -29,9 +29,9 @@ for ($i = 0; $i -lt $Commands.Count; $i++) {
 $anchor = 'name = "mainmenu_panel_bottom"'
 if (($source.Split([string[]]@($anchor), [StringSplitOptions]::None)).Count -ne 2) { throw 'Raíz no única.' }
 [IO.File]::WriteAllText("$payload/gui/frontend_main.gui", $source.Replace($anchor, $anchor + $probe))
-$descriptor = "version=`"0.0.1-probe`"`nname=`"Alfred's Accessible CK3 - sonda local`"`nsupported_version=`"1.20.0.3`"`ntags={ `"Utilities`" }`n"
+$descriptor = "version=`"0.0.1-probe`"`nname=`"Accessible CK3 (No OCR) - sonda local`"`nsupported_version=`"1.20.0.3`"`ntags={ `"Utilities`" }`n"
 [IO.File]::WriteAllText("$payload/descriptor.mod", $descriptor)
 $descriptor += "path=`"$($payload.Replace('\','/'))`"`n"
-[IO.File]::WriteAllText("$profile/mod/alfreds-accessible-ck3.mod", $descriptor)
-@{ enabled_mods = @('mod/alfreds-accessible-ck3.mod'); disabled_dlcs = @() } | ConvertTo-Json | Set-Content -Encoding utf8 "$profile/dlc_load.json"
+[IO.File]::WriteAllText("$profile/mod/accessible-ck3-no-ocr.mod", $descriptor)
+@{ enabled_mods = @('mod/accessible-ck3-no-ocr.mod'); disabled_dlcs = @() } | ConvertTo-Json | Set-Content -Encoding utf8 "$profile/dlc_load.json"
 Write-Output "Sonda preparada: $payload. Perfil separado: $profile"

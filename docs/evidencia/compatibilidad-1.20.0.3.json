@@ -17,7 +17,7 @@
     "game/dlc_metadata/00_dlc_metadata.txt": "A18ADDEAB0DC91255F3B8498CE734485722B84CB4793FA089DAAAC902858558A"
   },
   "manifest_sha256": "3CD8D83979641728C60481F4E70C9672B572BB836E10BE1DAE17DC4989B8E2E2",
-  "descriptor": "version=\"0.1.18-experimental\"\r\nname=\"Alfred's Accessible CK3\"\r\nsupported_version=\"1.20.0.3\"\r\ntags={ \"Utilities\" }\r\n",
+  "descriptor": "version=\"0.1.18-experimental\"\r\nname=\"Accessible CK3 (No OCR)\"\r\nsupported_version=\"1.20.0.3\"\r\ntags={ \"Utilities\" }\r\n",
   "python_tests": 127,
   "install_tests": 21,
   "install_test_evidence": "runtime/dev-install-tests/2276e318-eb36-4146-829b-e8beb635239d",

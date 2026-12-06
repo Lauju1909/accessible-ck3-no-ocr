@@ -10,7 +10,7 @@ try {
     $documentsProfile = Resolve-DevUserDir ''
     if (-not $UserDir) {
         $knownProfile = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'OneDrive/Documentos/Paradox Interactive/Crusader Kings III'
-        $knownReceipt = Join-Path $knownProfile 'mod/alfreds-accessible-ck3/.aac-dev-install.json'
+        $knownReceipt = Join-Path $knownProfile 'mod/accessible-ck3-no-ocr/.aac-dev-install.json'
         $UserDir = if (Test-Path -LiteralPath $knownReceipt -PathType Leaf) { $knownProfile } else { $documentsProfile }
     }
     $paths = Get-DevPaths $UserDir

@@ -1,10 +1,10 @@
-# Alfred's Accessible CK3: auditoría y estado del menú
+# Accessible CK3 (No OCR): auditoría y estado del menú
 
 **Actualizado el 2026-09-29.** La auditoría e inventario iniciales se conservan como evidencia. La lectura, navegación de las once opciones y anuncio inicial están implementados y confirmados por el jugador con NVDA. La versión instalada es 0.1.4 experimental: Nueva partida tiene activación implementada y llegada observada, pero persiste un fallo de despacho de Intro/Escape. Véanse [estado actual](estado-y-herramientas-2026-09-29.md) y [diagnóstico de la bienvenida](tutorial-bienvenida.md).
 
 ## Petición y estado
 
-El usuario ha confirmado el nombre **Alfred's Accessible CK3** y solicita que las flechas enfoquen y anuncien opciones del menú inicial, como continuar, nueva partida y configuración. Este documento evalúa su implementación. Las DLL de Tolk y NVDA ya están validadas por el usuario; se reutilizan.
+El usuario ha confirmado el nombre **Accessible CK3 (No OCR)** y solicita que las flechas enfoquen y anuncien opciones del menú inicial, como continuar, nueva partida y configuración. Este documento evalúa su implementación. Las DLL de Tolk y NVDA ya están validadas por el usuario; se reutilizan.
 
 Fuente examinada: CK3 1.19.0.6 (Scribe), ejecutable x64 con SHA-256 `2D00FF3101EF70B566F2FCBAE292F09263199C80E9DC8F139B82D7D96F83DB86`, vuelto a comprobar durante esta tarea. Instalación: `C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III`.
 

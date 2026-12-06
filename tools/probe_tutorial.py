@@ -82,9 +82,9 @@ def prepare() -> dict[str, str]:
                                   (destination.closing, destination.closing, return_chain)])
     path.write_text(source,encoding='utf-8-sig')
     (profile/'mod').mkdir(parents=True)
-    (profile/'mod/alfreds-accessible-ck3.mod').write_text(
+    (profile/'mod/accessible-ck3-no-ocr.mod').write_text(
         (payload/'descriptor.mod').read_text(encoding='utf-8')+f'path="{payload.as_posix()}"\n',encoding='utf-8')
-    (profile/'dlc_load.json').write_text(json.dumps({'enabled_mods':['mod/alfreds-accessible-ck3.mod'],'disabled_dlcs':[]}),encoding='utf-8')
+    (profile/'dlc_load.json').write_text(json.dumps({'enabled_mods':['mod/accessible-ck3-no-ocr.mod'],'disabled_dlcs':[]}),encoding='utf-8')
     (profile/'pdx_settings.txt').write_text('"System"={ "language"={ version=0 value="l_spanish" } }',encoding='utf-8')
     result={'session':session,'payload':str(payload),'profile':str(profile)}
     (profile/'probe.json').write_text(json.dumps(result,indent=2),encoding='utf-8')

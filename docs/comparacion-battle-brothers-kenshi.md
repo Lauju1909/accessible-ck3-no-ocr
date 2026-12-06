@@ -8,7 +8,7 @@ Revisión de código local: 2026-09-23. Alcance: lectura de los proyectos de ref
 
 Una GUI diseñada para ratón puede hacerse accesible mediante un **cursor lógico del mod vinculado a los controles originales**. No exige que cada botón tenga foco nativo de teclado ni que Windows exponga sus elementos. Los dos proyectos implementan ese patrón sin OCR.
 
-Alfred's Accessible CK3 ya aplica esa arquitectura mediante GUI/script y una compañera Python. El siguiente bloqueo es la activación física de controles, especialmente Intro/Escape en la bienvenida. La insuficiencia de UIA/MSAA no obliga a sustituir la integración actual por una DLL.
+Accessible CK3 (No OCR) ya aplica esa arquitectura mediante GUI/script y una compañera Python. El siguiente bloqueo es la activación física de controles, especialmente Intro/Escape en la bienvenida. La insuficiencia de UIA/MSAA no obliga a sustituir la integración actual por una DLL.
 
 ## Battle Brothers: cursor sobre la GUI y anuncios mediante un log
 

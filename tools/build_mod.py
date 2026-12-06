@@ -417,7 +417,7 @@ def generate(game: Path, output: Path, session: str, test: bool,
     # 0.9.2: en todas las variantes, porque las expresiones comunes (gui_expr) ya piden Localize('AAC_…').
     gui_text.write_localization(game, output)
     version = probe_version if character_probe else COLLECTION_PROBE_VERSION if collection_probe else VERSION
-    display_name = "Alfred's Accessible CK3 - sonda de colecciones" if collection_probe else "Alfred's Accessible CK3"
+    display_name = "Accessible CK3 (No OCR) - sonda de colecciones" if collection_probe else "Accessible CK3 (No OCR)"
     if character_probe:
         display_name += ' - sonda de carga y Alt+D'
     (output/'descriptor.mod').write_text(f'version="{version}"\nname="{display_name}"\nsupported_version="{GAME_VERSION}"\ntags={{ "Utilities" }}\n', encoding='utf-8')

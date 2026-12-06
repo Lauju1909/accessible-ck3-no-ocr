@@ -1,6 +1,6 @@
 # Componentes de terceros
 
-El código propio de Alfred's Accessible CK3 se distribuye bajo la GNU General Public License, versión 3 ([LICENSE](LICENSE)). El proyecto incluye o utiliza además los componentes siguientes, y cada uno conserva su propia licencia. Los textos completos de las licencias están en la carpeta [LICENSES](LICENSES). En el paquete de una release, `LICENSE` y la carpeta `LICENSES` están en la carpeta principal.
+El código propio de Accessible CK3 (No OCR) se distribuye bajo la GNU General Public License, versión 3 ([LICENSE](LICENSE)). El proyecto incluye o utiliza además los componentes siguientes, y cada uno conserva su propia licencia. Los textos completos de las licencias están en la carpeta [LICENSES](LICENSES). En el paquete de una release, `LICENSE` y la carpeta `LICENSES` están en la carpeta principal.
 
 Versión en inglés: `THIRD-PARTY-NOTICES.md`.
 

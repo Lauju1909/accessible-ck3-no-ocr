@@ -78,7 +78,7 @@
     "aac_gui_or_console_errors": 0,
     "reader_stderr_bytes": 0,
     "clean_disconnect": true,
-    "unrelated_errors": "Referencias de reglas de otros mods; ninguna coincidencia de Alfred, AAC o frontend_bookmarks."
+    "unrelated_errors": "Referencias de reglas de otros mods; ninguna coincidencia del mod, AAC o frontend_bookmarks."
   },
   "limits": [
     "No se probó repetición automática manteniendo Intro.",

@@ -22,7 +22,7 @@ Documento de traspaso para futuras sesiones. Resume qué se midió, cómo, qué 
 - **Una ejecución por punto.** No se ha medido la variación entre ejecuciones (la 0.7.11 dio 28,5 GB las dos veces que se midió, una con el instalador y otra desde un worktree).
 - **Mod sin compañera.** Cada versión se carga como un mod aparte (`mod/aac-probe-<versión>` y su `.mod`, con `dlc_load.json` apuntando a él), sin tocar el mod instalado. Los paquetes anteriores a 0.5.15 son los de `out/` (el instalador los rechaza, por eso se montan a mano). Desde 0.5.15 el generador de cada commit construye con CK3 1.20.1.2.
 - **Trampa:** la referencia «sin mod» de 10,5 GB (7,6 GB físicos) se tomó con una partida cargada (`CGameState::InitPostRead` a los 18 s). No es comparable con las ejecuciones en menú. **No hay medida de CK3 sin mod en el menú.**
-- **Scripts** en `tools/memoria-pico/`: `medir_versiones.ps1` mide una lista de paquetes de `out/` (`-Names a,b,c`) y `bisecar.ps1` genera y mide commits entre dos extremos (`-Good`, `-Bad`, `-Umbral`). Ambos cierran CK3 entre medidas, escriben `dlc_load.json` y borran los mods de prueba; `bisecar.ps1` restaura `dlc_load.json` al final. Antes de usarlos, comprobar las rutas del jugador, que CK3 esté cerrado y que no esté la compañera. Si se cortan a mitad, restaurar `dlc_load.json` a mano (`{"enabled_mods":["mod/alfreds-accessible-ck3.mod"],"disabled_dlcs":[]}`).
+- **Scripts** en `tools/memoria-pico/`: `medir_versiones.ps1` mide una lista de paquetes de `out/` (`-Names a,b,c`) y `bisecar.ps1` genera y mide commits entre dos extremos (`-Good`, `-Bad`, `-Umbral`). Ambos cierran CK3 entre medidas, escriben `dlc_load.json` y borran los mods de prueba; `bisecar.ps1` restaura `dlc_load.json` al final. Antes de usarlos, comprobar las rutas del jugador, que CK3 esté cerrado y que no esté la compañera. Si se cortan a mitad, restaurar `dlc_load.json` a mano (`{"enabled_mods":["mod/accessible-ck3-no-ocr.mod"],"disabled_dlcs":[]}`).
 
 ## Mediciones
 
@@ -78,5 +78,5 @@ Memoria en partida con la misma partida guardada (de `docs/memoria-vestibulo-0.7
 ## Estado del experimento (cierre de la sesión)
 
 - Código: la hoja del resumen de batalla está activa y commiteada en 0.7.13 (`d39322b`). Nada del análisis del pico cambia el código del mod.
-- Instalado: la versión de ese commit (0.7.13); `dlc_load.json` con solo `mod/alfreds-accessible-ck3.mod`; los mods y paquetes de prueba están borrados.
+- Instalado: la versión de ese commit (0.7.13); `dlc_load.json` con solo `mod/accessible-ck3-no-ocr.mod`; los mods y paquetes de prueba están borrados.
 - Sin commit: este documento, `tools/memoria-pico/` y las secciones de medidas de `docs/memoria-resumen-batalla-0.7.13.md`.

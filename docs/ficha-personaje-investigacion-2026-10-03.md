@@ -129,7 +129,7 @@ validación de teclado. Los intentos aislados no resolvieron la investigación.
 Después se instrumentó temporalmente un único archivo del mod activo:
 
 ```text
-C:\Users\alfre\OneDrive\Documentos\Paradox Interactive\Crusader Kings III\mod\alfreds-accessible-ck3\gui\frontend_bookmarks.gui
+C:\Users\alfre\OneDrive\Documentos\Paradox Interactive\Crusader Kings III\mod\accessible-ck3-no-ocr\gui\frontend_bookmarks.gui
 ```
 
 La autorización expresa del jugador fue «Sí, sonda y restauración». Una copia

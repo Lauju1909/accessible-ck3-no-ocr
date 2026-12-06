@@ -52,7 +52,7 @@ class World:
     def __init__(self):
         self.log = []
         self.claims = {'k_ireland'}
-        self.player = character('Alfred', 1, IsPlayer=True, MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetPrimaryTitle=Loose(GetTierFrame=2, GetDeJureLiege=None),
+        self.player = character('Harold', 1, IsPlayer=True, MakeScope=Obj(Var=lambda key: Obj(GetValue=0)), GetPrimaryTitle=Loose(GetTierFrame=2, GetDeJureLiege=None),
                                 HasClaimOnTitle=lambda t: t.GetKey in self.claims)
         self.empire = title('Imperio de Britania', 'e_britannia')
         self.capital = title('Condado de Dublín', 'c_dubhlinn')

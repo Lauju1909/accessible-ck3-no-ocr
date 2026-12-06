@@ -1,4 +1,4 @@
-# Estado y herramientas para continuar Alfred's Accessible CK3
+# Estado y herramientas para continuar Accessible CK3 (No OCR)
 
 **0.1.26:** corregida la restauración de selección durante carga tras Escape
 y reducida la verbosidad de ficha. La sesión `7208a992` aporta campos vivos

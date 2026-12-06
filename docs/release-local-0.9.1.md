@@ -6,8 +6,8 @@ Pedido del jugador (6 de diciembre de 2026): crear una release local en la raíz
 
 `python -B tools/build_release.py` deja en la raíz del proyecto (ignoradas por git):
 
-- `alfreds-accessible-ck3-0.9.1/`: la release descomprimida.
-- `alfreds-accessible-ck3-0.9.1.zip`: lo que se subiría a GitHub. Su carpeta de primer nivel tiene el mismo nombre.
+- `accessible-ck3-no-ocr-0.9.1/`: la release descomprimida.
+- `accessible-ck3-no-ocr-0.9.1.zip`: lo que se subiría a GitHub. Su carpeta de primer nivel tiene el mismo nombre.
 
 Opciones: `--output CARPETA` para dejarla en otro sitio y `--no-zip` para no crear el zip. Si ya existe una release con ese nombre, la sustituye; se niega a borrar una carpeta que no lleve `app/aac-release.json`. La arma primero en `<nombre>.partial` y solo la renombra tras comprobarla.
 

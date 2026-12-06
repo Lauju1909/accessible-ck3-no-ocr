@@ -200,7 +200,7 @@ def check(pointer: Path) -> dict[str, object]:
 
 
 def check_installed(user_dir: Path) -> dict[str, object]:
-    target = user_dir / "mod" / "alfreds-accessible-ck3"
+    target = user_dir / "mod" / "accessible-ck3-no-ocr"
     manifest_path = target / "aac-manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
     probe = manifest.get("collection_probe")

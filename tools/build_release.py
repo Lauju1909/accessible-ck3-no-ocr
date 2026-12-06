@@ -27,7 +27,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / 'tools'
 TEMPLATES = TOOLS / 'release'
-NAME = 'alfreds-accessible-ck3'
+NAME = 'accessible-ck3-no-ocr'
 MARKER = 'aac-release.json'
 # Scripts de instalación, arranque y desinstalación (sin las sondas), los datos que leen y la comprobación
 # del juego. El generador no viaja: el mod va ya generado.

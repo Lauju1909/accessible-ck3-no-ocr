@@ -1,4 +1,4 @@
-# Alfred's Accessible CK3: what works today and what is missing
+# Accessible CK3 (No OCR): what works today and what is missing
 
 Mod version: **0.10.0 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Status reviewed on 6 December 2026.
 
@@ -8,7 +8,7 @@ This document tries to be honest: it says what the mod already lets you do with 
 
 ## What it is
 
-Alfred's Accessible CK3 makes Crusader Kings III playable with a screen reader and the keyboard alone. It is developed by a blind person, who is also the one who tests it.
+Accessible CK3 (No OCR) makes Crusader Kings III playable with a screen reader and the keyboard alone. It is developed by a blind person, who is also the one who tests it.
 
 It has two parts:
 
@@ -42,7 +42,7 @@ So far more than 70 in-game windows and panels have their own reading, plus the 
 
 ## Install, play and uninstall
 
-The usual way is the release package: a zip with `install.bat`, `start.bat` and `uninstall.bat`. It carries its own Python and the mod already prepared, so there is nothing else to install. Its `README.txt` file repeats these steps.
+The usual way is the release package: a zip with `install.bat`, `start.bat` and `uninstall.bat`. It carries everything it needs, so there is nothing else to install. Its `README.txt` file repeats these steps.
 
 1. Unzip it into a folder of your own, for example in Documents, not inside the game folder. Keep that folder while you use the mod: `start.bat` and `uninstall.bat` need it.
 2. Close CK3 and run `install.bat`. It looks for the game in your Steam libraries, checks that it is version 1.21.1.1, copies the mod into the game's mod folder (inside Documents) and enables it. It takes about 20 seconds. When it finishes it says the result and waits for you to press a key.
@@ -189,9 +189,9 @@ If a game window opens that the mod does not adapt yet, you will hear "Game wind
 
 ## What cannot be done yet
 
-From most to least important for playing.
+These features are not available yet, but they will come in future versions. They are listed from most to least important for playing.
 
-1. **Moving armies.** Marching orders cannot be given with the keyboard: the game's interface offers no way to do it without the mouse. Today the only way to wage war is with **automated armies**. From the army window you also cannot merge several armies, reorganise them or choose a commander, because that requires selecting several armies with the mouse. The **siege** window is not read.
+1. **Moving armies.** Marching orders cannot be given with the keyboard yet: the game's interface offers no way to do it without the mouse. Today the only way to wage war is with **automated armies**. From the army window you also cannot merge several armies, reorganise them or choose a commander, because that requires selecting several armies with the mouse. The **siege** window is not read.
 2. **Trade (F5)** and the **construction queue** (comma key), new in 1.21. The **roads** of the county view are not read either.
 3. **Searching the map.** There is no character finder (C) or title finder (V), and map modes are not read. To reach a place you move from neighbour to neighbour or open it from a sheet, a tip or your realm.
 4. **Large windows without reading**: the ledger (Shift+F1), government administration (Alt+F1), encyclopedia (F10), legends (L), dynasty tree, inventory and artifacts, College of Cardinals (Alt+G), great holy war, great projects, travel, a struggle's own window, confederations, the Silk Road, tax collectors, rally points, the ongoing activity (Alt+A) and the results of a war.
@@ -227,4 +227,4 @@ The logs are emptied each time you start with `start.bat`, so save them before p
 - `logs\debug.log` and `logs\error.log`: the game's logs.
 - `crashes\`: if the game closed suddenly, the crash folder.
 
-Report bugs in the project's GitHub issues: https://github.com/aefren/alfreds-accessible-ck3/issues (you need a free GitHub account). It helps a lot to say which window you had open, which key you pressed and what you heard, and to attach the logs. The logs may show your Windows user name inside folder paths.
+Report bugs in the project's GitHub issues: https://github.com/aefren/accessible-ck3-no-ocr/issues (you need a free GitHub account). It helps a lot to say which window you had open, which key you pressed and what you heard, and to attach the logs. The logs may show your Windows user name inside folder paths.

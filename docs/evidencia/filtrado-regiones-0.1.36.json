@@ -34,7 +34,7 @@
   "python_tests": 207,
   "installation_tests": 25,
   "installation_test_evidence": "runtime/dev-install-tests/a3041d89-d2a4-4da9-808a-d3a90e9c4fa7",
-  "installed_target": "C:/Users/alfre/OneDrive/Documentos/Paradox Interactive/Crusader Kings III/mod/alfreds-accessible-ck3",
+  "installed_target": "C:/Users/alfre/OneDrive/Documentos/Paradox Interactive/Crusader Kings III/mod/accessible-ck3-no-ocr",
   "installed_files_verified": 19,
   "installed_hashes": {
     "gui/frontend_main.gui": "CAB04858510C0C38F3C16E2B194F5D06CC5115FEED87662B92BB728ADCA93A5C",

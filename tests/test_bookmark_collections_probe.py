@@ -263,7 +263,7 @@ class BookmarkCollectionsProbeCheckTests(unittest.TestCase):
     def test_normal_installation_reports_recovery_without_traceback(self) -> None:
         with TemporaryDirectory() as folder:
             user_dir = Path(folder)
-            target = user_dir / "mod" / "alfreds-accessible-ck3"
+            target = user_dir / "mod" / "accessible-ck3-no-ocr"
             target.mkdir(parents=True)
             (target / "aac-manifest.json").write_text(json.dumps({
                 "version": "0.1.6-experimental",
@@ -335,7 +335,7 @@ class BookmarkCollectionsProbeCheckTests(unittest.TestCase):
         ]
         with TemporaryDirectory() as folder:
             user_dir = Path(folder)
-            target = user_dir / "mod" / "alfreds-accessible-ck3"
+            target = user_dir / "mod" / "accessible-ck3-no-ocr"
             (user_dir / "logs").mkdir(parents=True)
             target.mkdir(parents=True)
             (target / "aac-manifest.json").write_text(json.dumps({

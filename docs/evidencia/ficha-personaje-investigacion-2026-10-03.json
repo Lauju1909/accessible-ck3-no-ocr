@@ -70,7 +70,7 @@
   },
   "temporary_probe": {
     "marker": "3f269aaf-790c-46ae-ac35-00185e01cc97",
-    "target": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\alfreds-accessible-ck3\\gui\\frontend_bookmarks.gui",
+    "target": "C:\\Users\\alfre\\OneDrive\\Documentos\\Paradox Interactive\\Crusader Kings III\\mod\\accessible-ck3-no-ocr\\gui\\frontend_bookmarks.gui",
     "original_sha256": "C96C97B80B444EADD53FFF8ACC6AFD944DAE0FF4EEC6A0CFF72D388AF2FFF022",
     "restored_sha256": "C96C97B80B444EADD53FFF8ACC6AFD944DAE0FF4EEC6A0CFF72D388AF2FFF022",
     "attempts": [

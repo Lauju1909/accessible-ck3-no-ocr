@@ -7,5 +7,5 @@ __pycache__/
 *.pyc
 
 # Releases locales (tools/build_release.py)
-/alfreds-accessible-ck3-*/
-/alfreds-accessible-ck3-*.zip
+/accessible-ck3-no-ocr-*/
+/accessible-ck3-no-ocr-*.zip

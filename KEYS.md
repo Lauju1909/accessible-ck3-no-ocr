@@ -1,4 +1,4 @@
-# Alfred's Accessible CK3 keyboard guide
+# Accessible CK3 (No OCR) keyboard guide
 
 Mod version: **0.10.0 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Reviewed on 6 December 2026.
 

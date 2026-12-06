@@ -24,6 +24,6 @@ El jugador confirmó «Funciona» en la sesión `f02d457e-d591-4afa-a468-a86eddf
 
 El resumen cambió de «Del arroyo al trono», 1066, a «Comienzos humildes», 867, y después a «Espadas de la fe», 1178. La captura aportada coincide con este último estado y muestra a Muzaffar al-Din Gökböri. `bookmarks_confirm_guard` recibió una sola llamada, exclusivamente sobre el resumen; ninguna activación de colección cayó en el bloqueador. Atrás regresó a Nueva partida en los dos recorridos y no se inició campaña.
 
-Las 58 salidas Tolk fueron aceptadas, `reader.stderr.txt` quedó vacío y no aparecen errores de Alfred/AAC en `error.log`. La evidencia estructurada está en [validacion-jugador-0.1.10.json](evidencia/validacion-jugador-0.1.10.json).
+Las 58 salidas Tolk fueron aceptadas, `reader.stderr.txt` quedó vacío y no aparecen errores del mod (AAC) en `error.log`. La evidencia estructurada está en [validacion-jugador-0.1.10.json](evidencia/validacion-jugador-0.1.10.json).
 
 Límites: no se probó Escape, repetición automática manteniendo Intro ni el comienzo de campaña. La sesión confirma selección y protección de Empezar, no fichas de personaje ni pantallas posteriores.

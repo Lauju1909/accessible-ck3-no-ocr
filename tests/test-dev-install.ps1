@@ -268,7 +268,7 @@ Test-Case 'perfil nuevo vuelve a estar sin dlc_load.json' {
     Install-Test $dir
     Uninstall-DevPayload $dir | Out-Null
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $dir 'dlc_load.json'))) 'No retiró la configuración que creó.'
-    Assert-True (-not (Test-Path -LiteralPath (Join-Path $dir 'mod/alfreds-accessible-ck3'))) 'Quedaron archivos gestionados.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $dir 'mod/accessible-ck3-no-ocr'))) 'Quedaron archivos gestionados.'
 }
 Test-Case 'cambios de mods posteriores sobreviven a actualización y desinstalación' {
     $dir = Join-Path $testRoot 'edicion-config'

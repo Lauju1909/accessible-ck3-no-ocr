@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 # Cargar la utilidad de este host, incluso si el BAT hereda PSModulePath de PowerShell 7.
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
-$script:DevId = 'alfreds-accessible-ck3'
+$script:DevId = 'accessible-ck3-no-ocr'
 $script:ManagedFiles = @('gui/frontend_main.gui','gui/frontend_bookmarks.gui','descriptor.mod','aac-manifest.json','aac-runtime/companion/main.py','aac-runtime/companion/protocol.py','aac-runtime/companion/speech.py','aac-runtime/companion/keyboard_trace.py','aac-runtime/companion/gui_diagnostics.py','aac-runtime/companion/collection_model.py','aac-runtime/mod/Tolk.dll','aac-runtime/mod/nvdaControllerClient64.dll')
 $script:WindowFiles = @('gui/game_rules.gui','gui/window_dlc_info.gui','aac-runtime/companion/control_model.py','aac-runtime/companion/window_state.py','aac-runtime/companion/identity_model.py')
 $script:ManagedFiles += $script:WindowFiles
@@ -300,7 +300,7 @@ function Test-DevDescriptorOwned($Paths) {
     $path = $Paths.Target.Replace('\','/')
     $pathMatches = [regex]::Matches($text, '(?m)^\s*path\s*=\s*"([^"]*)"\s*$')
     $nameMatches = [regex]::Matches($text, '(?m)^\s*name\s*=\s*"([^"]*)"\s*$')
-    return ($pathMatches.Count -eq 1 -and $nameMatches.Count -eq 1 -and $pathMatches[0].Groups[1].Value -eq $path -and $nameMatches[0].Groups[1].Value -eq "Alfred's Accessible CK3")
+    return ($pathMatches.Count -eq 1 -and $nameMatches.Count -eq 1 -and $pathMatches[0].Groups[1].Value -eq $path -and $nameMatches[0].Groups[1].Value -eq "Accessible CK3 (No OCR)")
 }
 function Read-DevReceipt($Paths) {
     Assert-NoLinks $Paths.Receipt

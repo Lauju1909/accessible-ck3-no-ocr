@@ -141,7 +141,7 @@ class SheetTests(unittest.TestCase):
 
     def make_character(self, identifier, name):
         return character(identifier, name, 51, IsLocalPlayer=True, IsPlayer=True, IsDeadAndValid=False,
-            GetDeathOrBirthDateInfo='Nació en 1015', GetHealthInfo='Salud: buena', GetHumanName='Alfred',
+            GetDeathOrBirthDateInfo='Nació en 1015', GetHealthInfo='Salud: buena', GetHumanName='Harold',
             GetAIPersonalityNoTooltip='', GetSexuality='heterosexual', HasDynasty=True,
             GetHouse=Obj(GetBaseNameNoTooltip='Yngling', GetID=77, IsPlayerMember=True,
                          HasHouseRelationWith=lambda other: False),
