@@ -54,8 +54,10 @@ ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)(?::[A-Za-z0-9_:]*)?!')
 # Run de las 0.3.6 (15:00): la relación «Tu Médico personal» trae el icono del puesto.
 # 0.7.9 (sesión 57eedcc7): los iconos de nivel de fama y devoción también preceden a su nombre; dichos como «Nivel de
 # fama» daban «Progreso a: Nivel de fama. Distinguido» y «Tu nivel de fama es Nivel de fama. Ilustre (3)».
+# 0.9.3 (sesión f8130438): los avisos de Tab abren con un icono que su texto ya dice («[médico] No tienes médico
+# personal», «[condado] Eres el primero en la línea…»).
 SILENT_ICONS = re.compile(r'(?:dynasty_prestige_icon|army_quality_icon|piety_level|prestige_level)_\d+\w*|aptitude'
-                          r'|\w+_court_position_icon')
+                          r'|\w+_court_position_icon|court_physician_icon|hostage|child_icon|county_icon|cs_knight_icon')
 # Iconos sin significado conocido; se omiten (suelen acompañar a su etiqueta) y se registran.
 unknown_icons: set[str] = set()
 

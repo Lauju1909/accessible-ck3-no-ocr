@@ -4,6 +4,10 @@ La guarda de literales cuenta, por archivo de tools/ y companion/, los textos en
 catálogos y los compara con tests/translation_pending.json: al traducir una superficie baja su cuenta y hay que
 regenerar la lista con `python tests/test_translation.py --pending`; un texto nuevo en español la hace fallar.
 Es heurística (acentos y palabras españolas frecuentes): una palabra suelta sin acento, como «Oro», se le escapa.
+
+0.9.3 (docs/traduccion-gui-0.9.3.md): un literal de la GUI que está en `gui_phrases_english.PHRASES` ya no cuenta,
+porque la generación lo cambia por Localize. `GeneratedPhraseTests` mira la salida generada: todas las frases se usan,
+solo dentro de expresiones, y las superficies traducidas no conservan español.
 """
 from __future__ import annotations
 
@@ -19,10 +23,12 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'companion')]
 from build_mod import GAME
+from generation_cache import generate
 import campaign_summary as summary
 import gui_expr
 import gui_text
 from gui_source import parse
+import translate_gui
 from protocol import ClockState, Decoder, Item
 from test_gui_diagnostics import GuiEvaluator
 from translation import Environment, game_localize
@@ -35,7 +41,13 @@ EXEMPT = {
     'tools/build_release.py', 'tools/update_game_contract.py', 'tools/check_engine_api.py', 'tools/survey_window.py',
     'tools/latency_report.py', 'tools/check_probe.py', 'tools/check_character_probe.py', 'tools/check_tutorial_probe.py',
     'tools/check_bookmark_collections_probe.py', 'tools/gui_text_spanish.py', 'companion/voice_text_spanish.py',
+    'tools/translate_gui.py', 'tools/gui_phrases_english.py',
 }
+# 0.9.3: superficies cuya GUI generada ya no lleva español (la vista de condado queda fuera, UNTRANSLATED_OUTPUTS).
+TRANSLATED_OUTPUTS = ('gui/window_character.gui', 'gui/hud.gui', 'gui/frontend_ingame_menu.gui',
+                      'gui/window_save_game.gui', 'gui/frontend_load.gui', 'gui/frontend_main.gui',
+                      'gui/frontend_bookmarks.gui', 'gui/settings/setting_types.gui', 'gui/window_message_settings.gui',
+                      'gui/window_resign_confirmation.gui', 'gui/window_tutorial.gui')
 SPANISH = re.compile(r'[áéíóúñÁÉÍÓÚÑ¿¡]|\b(?:de|del|la|las|el|los|en|por|para|con|sin|una?|al|que|sus?|más|años?|intro|'
                      r'mayús|espacio|retroceso|supr|pág|abrir|cerrar|disponible|ninguno|ninguna|sí)\b', re.IGNORECASE)
 GUI_LITERAL = re.compile(r"'([^'\n]*)'")
@@ -95,8 +107,8 @@ def spanish_texts(path: Path) -> list[str]:
             continue
         literals = GUI_LITERAL.findall(value)
         if literals:
-            texts += [literal for literal in literals if SPANISH.search(literal)]
-        elif SPANISH.search(value):
+            texts += [literal for literal in literals if SPANISH.search(literal) and literal not in gui_text.PHRASES]
+        elif SPANISH.search(value) and value not in gui_text.PHRASES:
             texts.append(value)
     return texts
 
@@ -149,6 +161,85 @@ class CatalogTests(unittest.TestCase):
     def test_unknown_key_is_refused_at_generation(self):
         with self.assertRaises(KeyError):
             gui_text.t('no_such_text')
+
+
+class PhraseTests(unittest.TestCase):
+    def test_phrases_become_localize_only_inside_expressions(self):
+        gui = ('# \'Ubicación: \' en un comentario\n'
+               'text = "Ubicación: [Concatenate(\'Ubicación: \', Localize(\'Ninguno.\'))]"\n'
+               'raw = "[Select_CString(x, \'Ninguno.\', \'[no]\')]"\n')
+        used: set[str] = set()
+        out = gui_text.localize_phrases(gui, used)
+        key = f"Localize('AAC_{gui_text.phrase_key('Ubicación: ')}')"
+        none = f"Localize('AAC_{gui_text.phrase_key('Ninguno.')}')"
+        self.assertEqual(out, ('# \'Ubicación: \' en un comentario\n'
+                               f'text = "Ubicación: [Concatenate({key}, Localize(\'Ninguno.\'))]"\n'
+                               f'raw = "[Select_CString(x, {none}, \'[no]\')]"\n'))
+        self.assertEqual(used, {'Ubicación: ', 'Ninguno.'})
+        # Expresión suelta (la usan las pruebas): un literal tras un Localize no se desalinea.
+        self.assertEqual(gui_text.localize_phrases("Concatenate(Localize('AAC_x'), 'Ninguno.')"),
+                         f"Concatenate(Localize('AAC_x'), {none})")
+
+    def test_phrase_texts_by_language_and_rules(self):
+        key = gui_text.phrase_key('Ubicación: ')
+        self.assertEqual(gui_text.text(key, 'spanish'), 'Ubicación: ')
+        self.assertEqual(gui_text.text(key, 'english'), 'Location: ')
+        self.assertEqual(gui_text.text(key, 'german'), 'Location: ')
+        self.assertEqual(gui_text.resolve(f'AAC_{key}', 'english'), 'Location: ')
+        for bad in ({'guerra': 'war'}, {'Mar ': 'Sea '}, {'Oro: ': "Gold's: "}, {'Oro: ': '[Gold]'}, {'Oro: ': ' '}):
+            with self.subTest(bad=bad):
+                saved = dict(gui_text.PHRASES)
+                gui_text.PHRASES.update(bad)
+                gui_text._PHRASE_KEYS.update({gui_text.phrase_key(k): k for k in bad})
+                try:
+                    with self.assertRaises(ValueError):
+                        gui_text.check()
+                finally:
+                    gui_text.PHRASES.clear()
+                    gui_text.PHRASES.update(saved)
+                    gui_text._PHRASE_KEYS.clear()
+                    gui_text._PHRASE_KEYS.update({gui_text.phrase_key(k): k for k in saved})
+
+
+class GeneratedPhraseTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.output = Path(cls.folder.name)
+        cls.manifest = generate(GAME, cls.output, '0aac0093-0000-4000-8000-000000000093', False)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def gui(self, relative: str) -> str:
+        return (self.output / relative).read_text(encoding='utf-8-sig')
+
+    def test_every_phrase_is_used_and_only_inside_expressions(self):
+        translation = self.manifest['translation']
+        self.assertEqual((translation['phrases'], translation['phrases_used']), (len(gui_text.PHRASES),) * 2)
+        marker = f"Localize('{gui_text.PREFIX}p"
+        for path in sorted((self.output / 'gui').rglob('*.gui')):
+            text = path.read_text(encoding='utf-8-sig')
+            if marker in text:
+                inside = sum(expression.count(marker) for expression in translate_gui.expressions(text))
+                self.assertEqual(text.count(marker), inside, path.relative_to(self.output).as_posix())
+
+    def test_translated_surfaces_have_no_spanish_left(self):
+        for relative in TRANSLATED_OUTPUTS + tuple(
+                path.relative_to(self.output).as_posix() for path in (self.output / 'gui').glob('event_window*/*.gui')):
+            with self.subTest(relative=relative):
+                self.assertEqual(dict(translate_gui.spanish_tokens(self.gui(relative))), {})
+
+    def test_county_view_waits_for_its_budget_task(self):
+        self.assertNotIn(f"Localize('{gui_text.PREFIX}p", self.gui('gui/window_county_view.gui'))
+
+    def test_localization_files_carry_the_phrases(self):
+        key = f"{gui_text.PREFIX}{gui_text.phrase_key('Ubicación: ')}"
+        english = (self.output / 'localization/english/aac_ui_l_english.yml').read_text(encoding='utf-8-sig')
+        spanish = (self.output / 'localization/spanish/aac_ui_l_spanish.yml').read_text(encoding='utf-8-sig')
+        self.assertIn(f' {key}:0 "Location: "', english)
+        self.assertIn(f' {key}:0 "Ubicación: "', spanish)
 
 
 class LocalizationFileTests(unittest.TestCase):
@@ -339,6 +430,18 @@ class EnglishCompanionTests(unittest.TestCase):
                              ('backspace', 'capital A', 'question mark'))
         self.assertEqual(key_text(0x41, 'A'), 'mayúscula A')
 
+    def test_save_name_row_turns_on_the_typing_echo_in_both_languages(self):
+        # 0.9.3 (sesión f8130438): la hoja llega como Item con el texto en `name`, como la construye main.py.
+        from main import is_typing
+        row = lambda text, window='pause_save_sheet': Item(SESSION, window, 1, 1, 'name', 'name', 'save_window', True,
+                                                           text, '', role='text')
+        with voice_text.speaking('english'):
+            self.assertTrue(is_typing(row('Type the name. Enter or Escape finish. Control Enter saves')))
+            self.assertFalse(is_typing(row('Suggested name: autosave')))
+            self.assertFalse(is_typing(row('Type the name.', window='pause_load_sheet')))
+        with voice_text.speaking('spanish'):
+            self.assertTrue(is_typing(row('Escribe el nombre. Intro o Escape terminan. Control Intro guarda')))
+
 
 class SpanishLiteralGuardTests(unittest.TestCase):
     def test_spanish_texts_outside_the_catalogs_only_shrink(self):
@@ -354,6 +457,7 @@ class SpanishLiteralGuardTests(unittest.TestCase):
 
     def test_translated_surfaces_have_no_spanish_left(self):
         for relative in ('tools/campaign_summary.py', 'tools/gui_expr.py', 'tools/gui_text.py', 'companion/voice_text.py',
+                         'tools/event_names.py',
                          'companion/character_sheet_model.py', 'companion/collection_model.py', 'companion/event_model.py',
                          'companion/province_model.py', 'companion/station_model.py', 'companion/protocol.py'):
             self.assertEqual(spanish_texts(ROOT / relative), [], relative)

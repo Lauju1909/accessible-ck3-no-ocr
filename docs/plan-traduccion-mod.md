@@ -34,6 +34,7 @@ Los recuentos son aproximados: salen de buscar caracteres y palabras españolas 
 - El generador escribe `localization/<idioma>/aac_ui_l_<idioma>.yml` para los nueve idiomas de `province_navigation.LANGUAGES`: el español en `spanish` y el inglés en `english` y en los otros siete, que quedan con el texto inglés hasta que se traduzcan. El juego carga el de su idioma, así que el inglés por defecto sale sin detectar nada. Hay que tener en cuenta que, si falta una clave, CK3 muestra la clave en vez de usar el inglés.
 - Los archivos se escriben en UTF-8 con BOM (`utf-8-sig`), como `aac_province` y `aac_events`.
 - Fuente única de textos: dos catálogos, inglés y español, por ejemplo `tools/i18n/en.py` y `tools/i18n/es.py`, o un JSON, con el mismo conjunto de claves. El inglés es el de referencia: una clave sin texto en español usa el inglés.
+- **Hecho en 0.9.3** ([traduccion-gui-0.9.3.md](traduccion-gui-0.9.3.md)): las frases que los generadores escriben en español no se cambian una a una en el código. `tools/gui_phrases_english.py` las traduce (frase española → inglesa) y `gui_text.localize_output` las cambia por `Localize('AAC_p…')` al final de la generación. `tools/translate_gui.py <generación>` lista las que faltan. Para traducir una ventana basta con añadir sus frases a ese módulo.
 
 **Compañera: catálogo por idioma.**
 

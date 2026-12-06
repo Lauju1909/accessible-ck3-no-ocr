@@ -12,7 +12,7 @@ from new_game import BOOKMARKS, BOOKMARKS_HASH, CONFIRM_ACTIONS, confirm_receive
 import main_menu
 from shortcut_diagnostics import TARGETS, COLLECTION_TARGETS, STATES, EXPERIMENTS, instrument, transport
 
-VERSION = '0.9.2-experimental'
+VERSION = '0.9.3-experimental'
 GAME_VERSION = '1.21.1.1'
 COLLECTION_PROBE_VERSION = '0.1.6-collections-probe.4'
 
@@ -412,6 +412,8 @@ def generate(game: Path, output: Path, session: str, test: bool,
 
         collection_contract = instrument_payload(game, output, session, auto_open=False)
     generate_events(game, output, session, details, province_overlays)
+    # 0.9.3: las frases que el generador escribe en español pasan a Localize al final, sobre todos los .gui del mod.
+    phrases_used = gui_text.localize_output(output)
     # 0.9.2: en todas las variantes, porque las expresiones comunes (gui_expr) ya piden Localize('AAC_…').
     gui_text.write_localization(game, output)
     version = probe_version if character_probe else COLLECTION_PROBE_VERSION if collection_probe else VERSION
@@ -461,7 +463,9 @@ def generate(game: Path, output: Path, session: str, test: bool,
     manifest['game_version'] = GAME_VERSION
     manifest['translation'] = {'enabled': True, 'languages': list(gui_text.LANGUAGES), 'catalogs': sorted(gui_text.CATALOGS),
                                'reference': gui_text.REFERENCE, 'language_key': gui_text.LANGUAGE_KEY,
-                               'language_mark': gui_text.LANGUAGE_MARK, 'keys': len(gui_text.keys())}
+                               'language_mark': gui_text.LANGUAGE_MARK, 'keys': len(gui_text.keys()),
+                               'phrases': len(gui_text.PHRASES), 'phrases_used': len(phrases_used),
+                               'untranslated_outputs': sorted(gui_text.UNTRANSLATED_OUTPUTS)}
     manifest['semantic_controls'] = {c.identity: c.contract() for c in CONTROLS} if collection_reading else {}
     manifest['semantic_controls'].update(rule_contracts)
     manifest['semantic_controls'].update(dlc_contracts)

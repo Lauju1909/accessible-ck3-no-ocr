@@ -187,6 +187,8 @@ RULES = {
     'click': r'\b(?:haz )?clic\b',
     # El efecto nativo inserta el terreno entre «Ventaja» y su valor: el icono no se dice.
     'advantage_terrain': r' en [^:\r\n.!?]+:[ \t\xa0]*\Z',
+    # 0.9.3: La fila de la hoja de guardar donde se escribe el nombre (el hook deja pasar las letras).
+    'typing_row': r'Escribe el nombre\b',
 }
 
 # Iconos presentes directa o indirectamente en las descripciones de 867/1066/1178.

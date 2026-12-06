@@ -1,10 +1,10 @@
 # Alfred's Accessible CK3: what works today and what is missing
 
-Mod version: **0.9.2 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Status reviewed on 6 December 2026.
+Mod version: **0.9.3 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Status reviewed on 6 December 2026.
 
 This document tries to be honest: it says what the mod already lets you do with a screen reader, what cannot be done yet, and the known bugs. The keys for each window are in [KEYS.md](KEYS.md). Spanish version: `ESTADO.md`.
 
-**Important: the mod still speaks mostly Spanish.** Texts that come from the game are read in the game's language. The translation of the mod's own words (labels, counts, notices) into English has started in 0.9.2, and only a few of them follow the game's language so far. See "Language" below.
+**Important: the mod still speaks mostly Spanish.** Texts that come from the game are read in the game's language. The translation of the mod's own words (labels, counts, notices) into English started in 0.9.2. In 0.9.3 it covers the companion's own speech, the character window (F1), the top panel, events and the menus. Most other windows are still in Spanish. See "Language" below.
 
 ## What it is
 
@@ -26,13 +26,13 @@ So far more than 70 in-game windows and panels have their own reading, plus the 
 - **Always start with `start.bat`**, with NVDA already running, not from Steam or the Paradox launcher. Otherwise the companion does not start and you will hear nothing.
 - **Single player only.** In multiplayer the mod does nothing.
 - **Language**: the mod speaks in the game's language when it has a translation for it: English and Spanish for now. With the game in any other language it uses English. The translation started in 0.9.2 and covers only part of the mod so far:
-  - the campaign summary (Alt+Z);
-  - the clock (Shift+Z, Space, Z and X);
+  - the campaign summary (Alt+Z) and the clock (Shift+Z, Space, Z and X);
   - decimal numbers and ages in every window ("+1.7", "41 years");
-  - the state words of menu and lobby options (checked, selected, unavailable, loading);
-  - the section names of the main menu.
+  - the companion's own speech: icon names, error notices, loading, the map, stationing and the echo while typing;
+  - since 0.9.3: the character window (F1), the top panel (Tab, alerts, diplomacy, domicile), events, the pause menu, saving and loading, settings, the main menu and New Game;
+  - common words in every window, such as "No additional information", "None" or "1 of 4".
 
-  Everything else is still in Spanish, for example «Cultura», «Rasgos», «1 de 4» (1 of 4) or «Campaña» (campaign). Texts that come from the game are read in the game's language. The English translation has not been tested in the game yet, and almost all testing has been done with the game in Spanish.
+  The other windows (realm, court, council, county view and the rest) still mix English common words with labels in Spanish, for example «Señorío» or «Consejo». Texts that come from the game are read in the game's language. The player tested the summary, the clock, the companion's speech, F1, Tab, the pause menu, saving, settings and the main menu with the game in English; events and New Game have not been tested in English yet. Almost all testing has been done with the game in Spanish.
 - **Ironman, achievements and other mods**: not checked, and nothing is promised. The mod replaces many game windows, so it is likely to clash with other interface mods.
 - **Memory**: in the developer's measurements, CK3 uses about 9 GB in a campaign with the mod, against about 8 GB without it.
 - **The mouse exception**: the game only lets you station men-at-arms with a click on the map. In that case, when you ask for it with the keyboard, the companion makes that click at the point the game itself sets, checks the result and tells you, including if it fails. Then it puts the pointer back.

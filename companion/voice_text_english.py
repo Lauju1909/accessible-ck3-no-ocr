@@ -186,6 +186,8 @@ RULES = {
     'click': r'\bclick\b',
     # Text after «Advantage» and before its value («Advantage in Hills: [icon] +5»): the icon is not read.
     'advantage_terrain': r' in [^:\r\n.!?]+:[ \t\xa0]*\Z',
+    # 0.9.3: The save sheet row where the name is typed (the hook lets letters through there).
+    'typing_row': r'Type the name\b',
 }
 
 # Icons inside game texts (collection_model.DESCRIPTION_ICONS): the spoken name of each icon. Taken from the game's own

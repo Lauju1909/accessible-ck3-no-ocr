@@ -27,6 +27,14 @@ from station_model import Mouse, StationProbe
 import voice_text
 
 
+def is_typing(item: Item) -> bool:
+    """0.6.2: el nombre de la partida se escribe en la fila de la hoja de guardar que dice «Escribe el nombre».
+
+    0.9.3 (sesión f8130438): la hoja llega convertida en Item y el texto de la fila va en `name`; se leía un `text` que
+    Item no tiene y el eco de las letras nunca se activaba. La regla `typing_row` reconoce la fila en los dos idiomas."""
+    return item.window == 'pause_save_sheet' and bool(voice_text.rule('typing_row').match(item.name))
+
+
 def collection_item(view: CollectionView) -> Item:
     message = view.message
     return Item(message.session, message.window, message.generation, message.revision,
@@ -149,8 +157,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 'generation': item.generation, 'revision': item.revision,
                 'expanded': bool(events.latest and events.latest.expanded),
                 'editing': is_editing(events.latest),
-                # 0.6.2: el nombre de la partida se escribe con la hoja de guardar (su fila dice «Escribe el nombre»).
-                'typing': item.window == 'pause_save_sheet' and str(getattr(item, 'text', '')).startswith('Escribe el nombre'),
+                'typing': is_typing(item),
                 'name_row': getattr(item, 'kind', '') == 'name',
                 'can_activate': not event_read_error and 'activate' in item.actions}
 

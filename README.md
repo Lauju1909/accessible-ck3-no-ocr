@@ -7,7 +7,7 @@ Crusader Kings III accessibility for blind players with a screen reader, using t
 - **[Keyboard guide](KEYS.md)**: how to play the game with the mod, window by window.
 - **[Third-party components and their licenses](THIRD-PARTY-NOTICES.md)**.
 
-**The mod still speaks mostly Spanish.** Texts that come from the game are read in the game's language. The translation of the mod's own words into the game's language (English or Spanish; English for any other language) started in 0.9.2 with the campaign summary, the clock and numbers.
+**The mod still speaks mostly Spanish.** Texts that come from the game are read in the game's language. The translation of the mod's own words into the game's language (English or Spanish; English for any other language) started in 0.9.2 with the campaign summary, the clock, numbers and the companion's speech; 0.9.3 adds the character window (F1), the top panel, events and the menus.
 
 Copyright © 2026 Alfred. The code of this project is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License, version 3](LICENSE). It comes with no warranty. Third-party libraries keep their own licenses. Crusader Kings III files are not part of the project: a release package includes adapted copies of some of them, which remain the property of Paradox Interactive and are not under the GPL.
 
@@ -23,6 +23,12 @@ Accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla
 Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia. Los archivos de Crusader Kings III no forman parte del proyecto: el paquete de una release incluye copias adaptadas de algunos de ellos, que siguen siendo de Paradox Interactive y no están bajo la GPL.
 
 Lo que sigue es el historial de entregas, de la más reciente a la más antigua.
+
+## 0.9.3: F1, el panel superior, los eventos y los menús en el idioma del juego
+
+Con el juego en inglés, las frases que escriben las ventanas del mod pasan al inglés en la ventana del personaje (F1), el panel superior (Tab, alertas, diplomacia, domicilio), los eventos, el menú de pausa, guardar, cargar y salir, los ajustes, el menú principal, Nueva partida y las lecciones del tutorial. Las palabras comunes de todas las hojas («Sin información adicional», «Ninguno», «1 de 4», «. Intro para abrir») también cambian, así que las demás ventanas quedan mezcladas hasta su turno. La vista de condado sigue entera en español: espera a que se arreglen dos expresiones demasiado grandes. Con el juego en español no cambia nada.
+
+Por dentro, las 407 frases traducidas están en `tools/gui_phrases_english.py` y el generador las cambia por la localización del mod al final, sin tocar el código de cada ventana. `tools/translate_gui.py` lista las que faltan (unas 1800). La compañera reconocía en español la fila donde se escribe el nombre de la partida; ahora la reconoce en los dos idiomas. Probado por el jugador con el juego en inglés: F1, Tab, el menú de pausa, guardar, los ajustes y el menú principal. En esa prueba salieron dos fallos, corregidos y probados después: salir de la partida seguía en español, y el eco de las letras al escribir el nombre de la partida no funcionaba desde 0.6.3, porque la compañera buscaba el texto de la fila en el campo equivocado. Detalle en [docs/traduccion-gui-0.9.3.md](docs/traduccion-gui-0.9.3.md).
 
 ## 0.9.2: empieza la traducción al idioma del juego
 

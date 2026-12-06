@@ -1,3 +1,46 @@
+## Estado: 0.9.3 experimental, GUI de F1, HUD, eventos y menús traducida y probada en inglés por el jugador, con sus correcciones
+
+Pedido del jugador (6 de diciembre de 2026, «Si. Adelante.»): la entrega 0.9.3 del plan de traducción, empezando por F1, el menú de pausa y los eventos, con la vista de condado aparte. Detalle en [docs/traduccion-gui-0.9.3.md](docs/traduccion-gui-0.9.3.md).
+
+**Implementado**:
+
+- **Paso final de la generación** (`gui_text.localize_output`, llamado en `build_mod.generate` tras `generate_events`):
+  - cambia por `Localize('AAC_p<sha1>')` cada literal de una expresión `[...]` que coincide entero con una frase de `tools/gui_phrases_english.py`;
+  - no toca comentarios ni argumentos de `Localize`; queda fuera `gui/window_county_view.gui` (`UNTRANSLATED_OUTPUTS`);
+  - el `.yml` español lleva la frase y los demás la inglesa; `check()` rechaza valores de protocolo (`PROTOCOL_VALUES`), comillas simples y `FORBIDDEN`.
+- **407 frases**: F1, listas de personajes, HUD (Tab, alertas, diplomacia, domicilio), eventos, menú de pausa, guardar, cargar, ajustes, mensajes, menú principal y nueva partida. Las frases comunes cambian en todas las ventanas.
+- **Compañera**: la fila de escribir el nombre de la hoja de guardar se reconoce con la regla `typing_row` (`main.py`), no con `startswith('Escribe el nombre')`.
+- **Herramienta** `tools/translate_gui.py <generación> [archivo.gui …]`: frases que faltan por archivo (unas 1800).
+- **Corregido antes de entregar**: la regex `(?<!Localize\()'…'` se desalineaba tras un `Localize('…')` y se saltaba frases; ahora `gui_text.LITERAL` consume el `Localize` entero.
+
+**Comprobado técnicamente**:
+
+- `test_translation` (27 pruebas, con una generación completa): todas las frases usadas y solo dentro de expresiones, superficies traducidas sin español, vista de condado sin frases, `.yml` correctos.
+- Otros 13 módulos que leen la GUI generada o la hoja de guardar (`test_character_details`, `test_events`, `test_front_menus`, `test_gui_diagnostics`, `test_interaction_menu_outliner`, `test_main_menu`, `test_neighbors_sheet`, `test_settings_sheet`, `test_setup_foundations`, `test_character_sheet`, `test_pause_save_load`, `test_pause_exit`, `test_keyboard_trace`): correctos.
+- `test_expression_budget` sigue con el **fallo previo** de la vista de condado (447.619 y 478.066 caracteres); la mayor expresión del HUD sigue en 22.179.
+- `tests/translation_pending.json`: de 1745 a 1410 textos. `check_docs` correcto.
+- Sin ejecutar: la suite completa y `test-dev-install.ps1`.
+
+**Probado por el jugador en inglés** (sesión f8130438), según el registro:
+
+- F1 entero en inglés: «Location: Dubhlinn. In your capital. Enter to view the holding, Control Enter to go to the map», «Stress: level 0, 0 of 300 points», «Key people. Spouse: … Opinion of you: +97», la legitimidad («Aspiring ruler, 1 of 5. Legitimacy level for Count Rank…»), vecinas por tierra y por mar, títulos, derechos y diplomacia;
+- Tab («Alerts. No alerts», «Diplomacy. No diplomatic notices», «Tips, 6 unread… Danger. New»), el menú de pausa («Save Game, key 1»), guardar («Suggested name: …», «Type the name…», «Saving game»), los ajustes y el menú principal;
+- 410 mensajes con `AACLANG=english`; ningún `console.cpp:1245`, `protocol_error` ni clave `AAC_p` sin resolver; `error.log` solo con una línea del juego;
+- en español, como se esperaba: la vista de condado, la ficha de la casa y las demás ventanas sin traducir.
+
+**Hallado en la prueba y corregido** (probado después, sesión b43cae01):
+
+- Salir de la partida seguía en español («Guardar la partida como autosave_exit: sí», «Saliendo al menú principal»): 8 frases de `pause_exit_sheet`, y de paso las 8 del tutorial.
+- **El eco al escribir el nombre de la partida no se activaba desde 0.6.3**: `main.py` leía `item.text`, y la hoja llega convertida en `Item`, con el texto en `name`; `typing` era siempre falso. Ahora `main.is_typing(item)`, probado en los dos idiomas (`test_save_name_row_turns_on_the_typing_echo_in_both_languages`).
+- Cinco iconos de los avisos de Tab salían como desconocidos (`court_physician_icon`, `hostage`, `child_icon`, `county_icon`, `cs_knight_icon`). Acompañan a un texto que ya dice lo mismo: pasan a `SILENT_ICONS`.
+- No es del mod: los apodos («'el/la Viejo'», «'el Cabezón'») y «las Isles» en inglés vienen del `gamestate` de la partida, empezada con el juego en español (29 apariciones de «el/la Viejo»).
+
+Comprobado técnicamente tras las correcciones: `test_translation`, `test_pause_exit`, `test_pause_save_load`, `test_character_sheet` y `test_tutorial` (109 pruebas). Pendientes: 1392 textos.
+
+**Probado por el jugador en inglés** (sesión b43cae01): el eco al escribir el nombre de la partida («s», «a», «v», «e», «space», «backspace», «delete», 79 `typed_key`) y salir («Exit Game. Save the game as autosave_exit: yes.», «Exit to Main Menu, Control Enter key.»). 58 mensajes con `AACLANG=english`; ningún `console.cpp:1245` ni clave sin resolver; `error.log` solo con la línea del juego.
+
+**Siguiente**: el resto de las ventanas con `translate_gui.py`; el eco no se ha probado con el juego en español.
+
 ## Estado: 0.9.2 experimental, infraestructura de la traducción y voz de la compañera, probadas en inglés por el jugador
 
 Pedido del jugador (6 de diciembre de 2026): revisar el plan de traducción ([docs/plan-traduccion-mod.md](docs/plan-traduccion-mod.md)) y empezar a implementarlo. **Implementado** (fase 1 del plan más una superficie de cada camino):
