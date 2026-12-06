@@ -4,7 +4,7 @@ Crusader Kings III accessibility for blind players with NVDA, using the keyboard
 
 Instrucciones en español: LEEME.txt.
 
-Important: the mod still speaks mostly Spanish. Texts that come from the game are read in the game's language. The translation of the mod's own words into the game's language (English or Spanish; English for any other game language) started in version 0.9.2 with the campaign summary, the clock, numbers and the companion's speech. Version 0.9.3 adds the character window (F1), the top panel, events and the menus. The other windows and the installer's messages are still mostly in Spanish.
+Language: the mod speaks the game's language (English or Spanish; English for any other game language) in almost every window. Texts that come from the game are read in the game's language. The translation of the mod's own words started in version 0.9.2; since version 0.9.4 it covers every window except the county view. The county view and the installer's messages are still in Spanish.
 
 
 REQUIREMENTS

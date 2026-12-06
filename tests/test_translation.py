@@ -41,7 +41,7 @@ EXEMPT = {
     'tools/build_release.py', 'tools/update_game_contract.py', 'tools/check_engine_api.py', 'tools/survey_window.py',
     'tools/latency_report.py', 'tools/check_probe.py', 'tools/check_character_probe.py', 'tools/check_tutorial_probe.py',
     'tools/check_bookmark_collections_probe.py', 'tools/gui_text_spanish.py', 'companion/voice_text_spanish.py',
-    'tools/translate_gui.py', 'tools/gui_phrases_english.py',
+    'tools/translate_gui.py', 'tools/gui_phrases_english.py', 'tools/gui_phrases_english_sheets.py',
 }
 # 0.9.3: superficies cuya GUI generada ya no lleva español (la vista de condado queda fuera, UNTRANSLATED_OUTPUTS).
 TRANSLATED_OUTPUTS = ('gui/window_character.gui', 'gui/hud.gui', 'gui/frontend_ingame_menu.gui',
@@ -226,8 +226,12 @@ class GeneratedPhraseTests(unittest.TestCase):
                 self.assertEqual(text.count(marker), inside, path.relative_to(self.output).as_posix())
 
     def test_translated_surfaces_have_no_spanish_left(self):
-        for relative in TRANSLATED_OUTPUTS + tuple(
-                path.relative_to(self.output).as_posix() for path in (self.output / 'gui').glob('event_window*/*.gui')):
+        # 0.9.4: toda la GUI generada salvo UNTRANSLATED_OUTPUTS (la vista de condado, con las hojas que viven en ella).
+        outputs = sorted(path.relative_to(self.output).as_posix() for path in (self.output / 'gui').rglob('*.gui'))
+        self.assertTrue(set(TRANSLATED_OUTPUTS) <= set(outputs))
+        for relative in outputs:
+            if relative in gui_text.UNTRANSLATED_OUTPUTS:
+                continue
             with self.subTest(relative=relative):
                 self.assertEqual(dict(translate_gui.spanish_tokens(self.gui(relative))), {})
 
@@ -467,12 +471,12 @@ class SpanishLiteralGuardTests(unittest.TestCase):
             path = Path(folder) / 'sample.py'
             path.write_text('"""Módulo de la sección."""\n'
                             'A = "\'Oro: \', \'Ningún vecino: \'"\n'
-                            "B = f\"Select_CString({x}, ': marcada', ': sin marcar')\"\n"
+                            "B = f\"Select_CString({x}, ': marcada', ': sin rellenar')\"\n"
                             "C = 'Ninguno disponible'\n"
                             "def f():\n    raise ValueError('Inventario incompatible de la GUI')\n"
                             "D = 'help help AAC1|' + 'GetVariableSystem'\n", encoding='utf-8')
             # «Oro» se escapa (palabra suelta sin acento): la guarda es heurística.
-            self.assertEqual(spanish_texts(path), ['Ningún vecino: ', ': sin marcar', 'Ninguno disponible'])
+            self.assertEqual(spanish_texts(path), ['Ningún vecino: ', ': sin rellenar', 'Ninguno disponible'])
 
 
 if __name__ == '__main__':

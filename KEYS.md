@@ -1,12 +1,12 @@
 # Alfred's Accessible CK3 keyboard guide
 
-Mod version: **0.9.3 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Reviewed on 6 December 2026.
+Mod version: **0.9.4 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Reviewed on 6 December 2026.
 
 This guide explains how to play CK3 with the mod, window by window. What already works and what is missing is in [STATUS.md](STATUS.md). Spanish version: `ATAJOS.md`.
 
 Keys marked **(game)** are CK3's own: the mod does not change them, but it reads the window they open or announces what they do. The rest are added by the mod.
 
-Many of the mod's own spoken messages are still in Spanish. The translation into the game's language started in 0.9.2 with the campaign summary (Alt+Z), the clock, numbers and the companion's speech; 0.9.3 adds the character window (F1), the top panel, events and the menus. Where this guide quotes something you will hear in Spanish, it gives the Spanish words followed by their meaning in English.
+The mod's own spoken messages follow the game's language in almost every window. The translation started in 0.9.2 with the campaign summary (Alt+Z), the clock, numbers and the companion's speech; 0.9.3 added the character window (F1), the top panel, events and the menus, and 0.9.4 every other window except the county view, which is still in Spanish. Where this guide quotes something you will hear in Spanish, it gives the Spanish words followed by their meaning in English.
 
 ## How it works
 
@@ -17,7 +17,7 @@ Two rules apply almost everywhere:
 - **Enter chooses, opens or expands.** It opens a person's sheet, expands a group, picks an option from a list. It never does anything that cannot be undone.
 - **Ctrl+Enter performs the final action**: sending an interaction, appointing someone, declaring a war, taking a decision, building, saving or loading. If the action is not available, Ctrl+Enter tells you why.
 
-If a game window opens that the mod does not read yet, you will hear «Ventana del juego sin lectura todavía» (game window not readable yet). Escape closes it.
+If a game window opens that the mod does not read yet, you will hear "Game window not read yet". Escape closes it.
 
 ## Common keys in windows
 
@@ -77,7 +77,7 @@ Since CK3 1.21 the 1, 2, 3, 4 and 0 keys do nothing in the main menu: use the ar
 
 ## In the campaign: general keys
 
-They work in the campaign when no mod window has the focus; the map keys also work with a county view open. When you return to the campaign you hear «Campaña» (campaign).
+They work in the campaign when no mod window has the focus; the map keys also work with a county view open. When you return to the campaign you hear "Campaign".
 
 **Time**
 
@@ -185,7 +185,7 @@ When an event appears it takes the focus and says its title. While it is open, t
 - **Ctrl+1 to Ctrl+4 (game)**: the sheet's tabs.
 - **Enter on a person**: opens their sheet. **Backspace (game)**: back to the previous sheet.
 - **Enter on House or Dynasty**: house and dynasty. **On Faith or Culture**: their views. **On Memories**: the memories. **On the lifestyle**: its window. **On an empty slot** ("Find spouse"…): the interaction.
-- **Location**: **Enter** centres the camera and opens that place's view; **Ctrl+Enter** centres the camera, closes the sheet and says «Cámara en» (camera on).
+- **Location**: **Enter** centres the camera and opens that place's view; **Ctrl+Enter** centres the camera, closes the sheet and says "Camera on".
 - **A war (Diplomacy category)**: **Enter** opens the other side's sheet; **Ctrl+Enter** opens the war overview.
 - **Ctrl+Shift+G**: realm neighbours.
 - **Ctrl+Shift+L**: lifestyle (or education focus, for a child).
@@ -293,7 +293,7 @@ It opens with Enter on a holding in My Realm, from a tip, with a neighbour (Ctrl
 
 ## Royal court (Shift+F2)
 
-- **Enter on a tab**: activates it. So do **Ctrl+1 to Ctrl+3 (game)** and **Ctrl+4 (mod, Visuals)**. Only the Throne Room is read; Grandeur, Artifacts and Visuals say «Lectura pendiente» (reading pending).
+- **Enter on a tab**: activates it. So do **Ctrl+1 to Ctrl+3 (game)** and **Ctrl+4 (mod, Visuals)**. Only the Throne Room is read; Grandeur, Artifacts and Visuals say "Reading pending".
 - **Enter on "Hold court" or "Request audience"**: opens the decision's detail.
 
 ## Faith, culture and beliefs
@@ -347,7 +347,7 @@ It opens with Enter on House or Dynasty in the F1 sheet.
 
 ## Pause menu (Escape)
 
-- **Up and Down**: browse the menu; blocked items say «no disponible» (not available) and Shift+V says why.
+- **Up and Down**: browse the menu; blocked items say "not available" and Shift+V says why.
 - **Enter**: opens Save, Load, Quit or Settings.
 - **1, 2, 3 and 0 (game)**: Save, Load, Change character and Settings; the mod says what they do.
 - **Escape**: back to the campaign.
@@ -365,7 +365,7 @@ It opens with Enter on House or Dynasty in the F1 sheet.
 - **Ctrl+Space**: checks a box or presses "Reset reactive advice".
 - **1, 2 and 3 (game)**: Game, Graphics and Audio pages.
 - **Alt+V** repeats and **Shift+V** reads the setting's help.
-- **Ctrl+Enter or Escape**: save and close; you hear «Configuración guardada» (settings saved).
+- **Ctrl+Enter or Escape**: save and close; you hear "Settings saved".
 
 ## Keys the mod protects or gives way to
 

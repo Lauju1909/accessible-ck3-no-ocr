@@ -20,7 +20,11 @@ import gui_text  # noqa: E402
 LETTERS = re.compile(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}')
 # Literales técnicos: variables, identificadores, tipos, rutas de foco y separadores del transporte.
 TECHNICAL = re.compile(r'^(?:[a-z0-9_:./~\-]*|\([a-zA-Z0-9]+\).*|[A-Z0-9_]+|[A-Za-z0-9_]+/.*|.*\|.*|help help.*|'
-                       r'\w*_\w*|AAC\w*~.*|Get[A-Z]\w*|N[A-Z][a-z]\w*|\s*AACLANG=|\s*x+)$')
+                       r'\w*_\w*|AAC\w*~.*|Get[A-Z]\w*|N[A-Z][a-z]\w*|\s*AACLANG=|\s*x+|'
+                       # 0.9.4: rutas de foco (`campaign>…`), pares de diagnóstico (`foco=`), la huella de eventos, el
+                       # VFX de las ventanas de evento, identificadores CamelCase y del juego, y nombres propios.
+                       r'[\w>]*>[\w>]*|.*=\s*|\s*calentado|\s*fp|\w+ p|widget = .*|\s*container = .*|#\w+\s*|'
+                       r'(?:[A-Z][a-z]+){2,}|[\w.]+\.[A-Z]\w+|\w+:/.*|YouTube|Discord)$')
 SPANISH = re.compile(r'[áéíóúñÁÉÍÓÚÑ¿¡]|\b(?:de|del|la|las|el|los|en|por|para|con|sin|una?|al|que|sus?|más|años?|'
                      r'intro|mayús|tecla|espacio|retroceso|supr|pág|abrir|cerrar|disponible|ninguno|ninguna|sí|tu|tus|'
                      r'es|no|se|ya|hay|y|o)\b', re.IGNORECASE)

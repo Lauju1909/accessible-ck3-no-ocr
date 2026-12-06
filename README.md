@@ -7,7 +7,7 @@ Crusader Kings III accessibility for blind players with a screen reader, using t
 - **[Keyboard guide](KEYS.md)**: how to play the game with the mod, window by window.
 - **[Third-party components and their licenses](THIRD-PARTY-NOTICES.md)**.
 
-**The mod still speaks mostly Spanish.** Texts that come from the game are read in the game's language. The translation of the mod's own words into the game's language (English or Spanish; English for any other language) started in 0.9.2 with the campaign summary, the clock, numbers and the companion's speech; 0.9.3 adds the character window (F1), the top panel, events and the menus.
+**The mod speaks the game's language in almost every window** (English or Spanish; English for any other language). The county view and the installer are still in Spanish. Texts that come from the game are read in the game's language. The translation of the mod's own words started in 0.9.2 with the campaign summary, the clock, numbers and the companion's speech; 0.9.3 added the character window (F1), the top panel, events and the menus, and 0.9.4 the rest of the windows except the county view.
 
 Copyright © 2026 Alfred. The code of this project is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License, version 3](LICENSE). It comes with no warranty. Third-party libraries keep their own licenses. Crusader Kings III files are not part of the project: a release package includes adapted copies of some of them, which remain the property of Paradox Interactive and are not under the GPL.
 
@@ -23,6 +23,10 @@ Accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla
 Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia. Los archivos de Crusader Kings III no forman parte del proyecto: el paquete de una release incluye copias adaptadas de algunos de ellos, que siguen siendo de Paradox Interactive y no están bajo la GPL.
 
 Lo que sigue es el historial de entregas, de la más reciente a la más antigua.
+
+## 0.9.4: el resto de las ventanas en el idioma del juego
+
+Con el juego en inglés, pasan al inglés todas las ventanas del mod que faltaban salvo la vista de condado: el reino (F2), el título, la fe, las creencias personales, la cultura, la casa y la dinastía, el domicilio, la diarquía, el ejército, el combate, las guerras, el consejo, la corte, las actividades, el estilo de vida, el matrimonio, las interacciones, la barra lateral, las conjuras, las facciones, las pestes, las decisiones y los diálogos del juego, además de la exploración geográfica y las reglas de Nueva partida. Los términos son los del juego en inglés (Rite, Tenet, Barter Goods, Scales of Power…). Siguen en español la vista de condado y las hojas que viven en ella (condado, edificios, tipo de posesión), los nombres de los atajos que dice la compañera y el instalador. Con el juego en español no cambia nada. Sin probar en el juego. Detalle en [docs/traduccion-hojas-0.9.4.md](docs/traduccion-hojas-0.9.4.md).
 
 ## 0.9.3: F1, el panel superior, los eventos y los menús en el idioma del juego
 

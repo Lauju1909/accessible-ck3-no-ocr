@@ -443,7 +443,9 @@ def notifier(session: str, name: str, count: str, notice: str, category: str, te
     publish = f"GetVariableSystem.HasValue('{go}', 'yes')"
     rollover = f"EqualTo_string({get('aac_revision')}, {get('aac_sg_nrollover')})"
     wire = join([f"'help help {PROTOCOL}|{session}|'", get('aac_generation'), "'|'", get('aac_revision'),
-                 f"'|{notice}|0|{category}|scalar|-1|0|AAC_CATEGORY||AAC_TAB||AAC_TEXT|{text}|AAC_END|'"])
+                 f"'|{notice}|0|{category}|scalar|-1|0|AAC_CATEGORY||AAC_TAB||AAC_TEXT|'",
+                 # 0.9.4: el texto va en su propio literal para que el paso final lo traduzca (gui_text.localize_output).
+                 f"'{text}'", "'|AAC_END|'"])
     statements = '\n'.join((
         set_value(go, f"Select_CString(And({warmed}, And({up}, And({CAMPAIGN}, And(GetVariableSystem.HasValue('{calm}', 'yes'), "
                       f"EqualTo_string({get(NOTIFY)}, ''))))), 'yes', '')"),

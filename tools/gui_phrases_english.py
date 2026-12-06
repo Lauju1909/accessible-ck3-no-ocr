@@ -471,3 +471,20 @@ PHRASES = {
     'Usa las flechas arriba y abajo para leer este diálogo. Intro solo activa Cerrar cuando está enfocado.':
         'Use the up and down arrows to read this dialog. Enter only activates Close when it is focused.',
 }
+
+
+def _merge(*parts: dict[str, str]) -> dict[str, str]:
+    """Une los diccionarios de frases; una clave repetida es un error (tendría dos traducciones)."""
+    merged: dict[str, str] = {}
+    for part in parts:
+        repeated = sorted(set(merged) & set(part))
+        if repeated:
+            raise ValueError(f'Frases repetidas entre módulos: {repeated}')
+        merged.update(part)
+    return merged
+
+
+# 0.9.4 (docs/traduccion-hojas-0.9.4.md): las hojas de campaña y el vestíbulo van en su propio módulo.
+from gui_phrases_english_sheets import PHRASES as _SHEETS  # noqa: E402
+
+PHRASES = _merge(PHRASES, _SHEETS)

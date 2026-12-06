@@ -75,4 +75,5 @@ Cada fase es una entrega con su sección en `AGENTS.md` y `README.md`, su `docs/
 
 ## Fallos que corregir
 
+- **Resuelto en 0.9.4 (sesión 649b589e): no es del mod.** La partida guardada lleva los nombres de las fes y los ritos en el idioma con que se empezó (`catholic` → «Catolicismo», «católica»). Con una partida empezada en inglés saldrán en inglés.
 - **«Catolicismo» con el juego en inglés** (run `dd736d45`, anuncio de Alt+X: «Rito: Catolicismo»). Los textos del juego deben salir siempre en el idioma del juego. El nombre no está en el mod generado. Empezar por averiguar de dónde sale: la expresión del rito en `county_sheet.py` o en la consulta de provincia (`province_navigation`, `companion/province_model.py`), alguna tabla de nombres generada desde la localización española, o la partida guardada, creada con el juego en español. Después, comprobar con el juego en inglés que dice «Catholicism».

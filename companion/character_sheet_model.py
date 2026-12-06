@@ -56,8 +56,10 @@ ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)(?::[A-Za-z0-9_:]*)?!')
 # fama» daban «Progreso a: Nivel de fama. Distinguido» y «Tu nivel de fama es Nivel de fama. Ilustre (3)».
 # 0.9.3 (sesión f8130438): los avisos de Tab abren con un icono que su texto ya dice («[médico] No tienes médico
 # personal», «[condado] Eres el primero en la línea…»).
+# 0.9.4 (sesión 649b589e): las categorías de bienes comerciales van seguidas de su nombre («[tejidos] Fabric»).
 SILENT_ICONS = re.compile(r'(?:dynasty_prestige_icon|army_quality_icon|piety_level|prestige_level)_\d+\w*|aptitude'
-                          r'|\w+_court_position_icon|court_physician_icon|hostage|child_icon|county_icon|cs_knight_icon')
+                          r'|\w+_court_position_icon|court_physician_icon|hostage|child_icon|county_icon|cs_knight_icon'
+                          r'|trade_category_\w+')
 # Iconos sin significado conocido; se omiten (suelen acompañar a su etiqueta) y se registran.
 unknown_icons: set[str] = set()
 

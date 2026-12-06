@@ -1,3 +1,32 @@
+## Estado: 0.9.4 experimental, GUI de las hojas de campaña y del vestíbulo traducida y probada en inglés por el jugador, con correcciones sin probar
+
+Pedido del jugador (6 de diciembre de 2026, «Continúa con el resto de las traducciones»): traducir el resto de las ventanas con el mecanismo de 0.9.3. Detalle en [docs/traduccion-hojas-0.9.4.md](docs/traduccion-hojas-0.9.4.md).
+
+**Implementado**:
+
+- **1331 frases** en `tools/gui_phrases_english_sheets.py` (total 1738): reino, título, pretendientes, elección, fe, creencias, rito, cultura, divergir, casa y dinastía, domicilio, diarquía, ejército, combate, batalla, militar, guerras, consejo, corte, actividades, estilo de vida, matrimonio, contratos, interacciones, barra lateral, memorias, conjuras, facciones, pestes, decisiones, situaciones, diálogos, el vestíbulo de Nueva partida (exploración geográfica, ficha del gobernante) y las reglas.
+- Términos del juego tomados de su localización inglesa (Rite, Faith, Tenet, Barter Goods, Herd, Station, Kurultai, Scales of Power…).
+- `gui_phrases_english._merge` fusiona los dos módulos y se niega ante una frase repetida.
+- `translate_gui.TECHNICAL` filtra rutas de foco, diagnóstico, huella de eventos e identificadores: la lista solo muestra frases y textos nativos del juego.
+- `test_translation`: toda la GUI generada sin español salvo `UNTRANSLATED_OUTPUTS`.
+
+**Comprobado técnicamente**: las frases nuevas que aparecen en comparaciones (313) son comparaciones de cambio con la misma expresión en los dos lados; «activado/desactivado» de los ajustes se compara con una variable escrita por la misma expresión. Las claves de salto (`elegido`, `soldados`, `cerradas`) no se traducen. La compañera no reconoce estas frases. Suite completa (1139 pruebas, 925 s): solo falla `test_expression_budget` con el **fallo previo** de la vista de condado (447.619 y 478.066 caracteres). Corregidas en la entrega: `test_station_probe` compara `map_icon_layer.gui` con la salida ya localizada (el «sí» del diagnóstico del planificador, frase de 0.9.3), el ejemplo del detector usa un texto que no es frase y `translation_pending.json` baja de 1392 a 462 textos (casi todos de la vista de condado y de las descripciones de atajos del manifiesto). Sin ejecutar: `test-dev-install.ps1` (el instalador no cambia). Instalado y lanzado con `start.bat`.
+
+**Prueba del jugador en inglés** (sesión 649b589e, según el registro): F1, el consejo, la corte, los caballeros, el reino, la diarquía, el ejército, la automatización, los hombres de armas, la fe, el menú de interacciones, la exploración geográfica de Nueva partida y el menú de pausa sonaron en inglés («Gold: 2.8. Vassals 1.1. Tributaries 0.0. Domain 1.6», «Head of Rite: …», «Rite divergence: 37%», «Assign Commanders: Limited. Ctrl+Enter: change», «Region. Europe. 4 of 21»). 866 mensajes con `AACLANG=english`; ningún `console.cpp:1245` ni clave `AAC_p` sin resolver; `error.log` solo con la línea del juego (`COURT_WINDOW_NO_COURTIERS`) y errores de script del juego.
+
+**Hallado en la prueba y corregido** (sin probar todavía en el juego):
+
+- «Nueva pista.»: el texto de los avisos del panel de pistas iba dentro del literal del protocolo y el paso final no lo veía. `suggestions_panel.notifier` lo pone en su propio literal; frases «Nueva pista», «Nueva alerta» y «Nuevo aviso diplomático».
+- «Dismiss, a Sichfraidh»: el `', a '` del destinatario (`interaction_parts`) no lo detectaba `translate_gui` (una sola letra). Frase `', a '` → `', to '`.
+- «Faith católica.»: `'Fe '` pasa a «Faith: ».
+- El icono `trade_category_fabrics` de F1 va seguido de su nombre («Fabric»): `trade_category_\w+` entra en `SILENT_ICONS`.
+- **No es del mod**: «Catolicismo», «católica», «cristiana romana», «insularistas» y «el Papacy». La partida guardada, empezada con el juego en español, lleva los nombres de las fes y los ritos (`catholic` → «Catolicismo», «católica»; `roman_rite` → «Rito romano», «cristiana romana»; `insular_celtic` → «Insularismo»). Cierra el fallo «Catolicismo» del plan de traducción.
+- Esperado: «Titular: Tú», «sin titular. Intro: abrir el título» y «condado en …» son de la vista de condado, que sigue en español.
+
+Comprobado técnicamente tras las correcciones: `test_translation`, `test_suggestions_panel`, `test_character_sheet` y `test_interaction_menu_outliner`. Pendientes: 461 textos.
+
+**Pendiente**: la vista de condado y sus hojas (condado, edificios, tipo de posesión), los nombres de los atajos del manifiesto, el instalador, instalar las correcciones (CK3 estaba abierto) y probarlas.
+
 ## Estado: 0.9.3 experimental, GUI de F1, HUD, eventos y menús traducida y probada en inglés por el jugador, con sus correcciones
 
 Pedido del jugador (6 de diciembre de 2026, «Si. Adelante.»): la entrega 0.9.3 del plan de traducción, empezando por F1, el menú de pausa y los eventos, con la vista de condado aparte. Detalle en [docs/traduccion-gui-0.9.3.md](docs/traduccion-gui-0.9.3.md).
