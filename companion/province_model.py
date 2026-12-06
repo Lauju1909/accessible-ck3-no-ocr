@@ -4,8 +4,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-DIRECTIONS = {'n': 'norte', 'ne': 'noreste', 'e': 'este', 'se': 'sureste',
-              's': 'sur', 'so': 'suroeste', 'o': 'oeste', 'no': 'noroeste'}
+from voice_text import t
+
+# Rumbos del mapa (0.9.2): el código viaja en AACP1; se dicen con t('dir_<código>'), en el idioma del juego.
+DIRECTIONS = ('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')
 KINDS = ('query', 'neighbor', 'select', 'view', 'home', 'locate')
 SOURCES = ('capital', 'view', 'focus')
 SLOTS = ('-', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0')
@@ -37,23 +39,24 @@ class ProvinceMessage:
     def speech(self) -> str:
         if self.kind in ('neighbor', 'select'):
             if self.direction == 'none':
-                return 'Sin vecina en esa posición.'
+                return t('no_neighbor_here')
             if not self.neighbor_name:
-                return 'No se pudo resolver la vecina. El error quedó registrado.'
+                return t('neighbor_error')
             if self.kind == 'select':
                 # La selección válida abre la vista y no publica: aquí solo llega lo no seleccionable.
-                return f'{self.neighbor_name} no se puede seleccionar.'
-            sea = ', por mar' if self.passage == 'mar' else ''
+                return t('cannot_select_named', self.neighbor_name)
+            sea = t('comma_by_sea') if self.passage == 'mar' else ''
             # 0.4: el gobernante de la vecina, como en Alt+X («tú» si es tuya).
-            holder = f' Gobernante: {self.neighbor_holder}.' if self.neighbor_holder else ''
-            return f'{self.neighbor_name}, {DIRECTIONS[self.direction]}{sea}.{holder}'
-        holder = self.holder or 'sin gobernante'
+            holder = t('ruler_sentence', self.neighbor_holder) if self.neighbor_holder else ''
+            return f"{self.neighbor_name}, {t('dir_' + self.direction)}{sea}.{holder}"
+        holder = self.holder or t('no_ruler')
+        info = t('county_info', self.name, self.culture, self.faith, holder)
         if self.kind == 'home':
-            return f'Cámara en tu capital. {self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
+            return t('camera_home', info)
         if self.kind == 'locate':
             # 0.7.5: Ctrl+Intro sobre la ubicación de un personaje en F1.
-            return f'Cámara en {self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
-        return f'{self.name}. Cultura: {self.culture}. Rito: {self.faith}. Gobernante: {holder}.'
+            return t('camera_on', info)
+        return info
 
 
 def parse_province(payload: bytes, session: str) -> ProvinceMessage | None:
@@ -108,13 +111,13 @@ def bearing(centers: dict[str, list[float]], origin: str, target: str) -> str:
         return ''
     (x0, y0), (x, y) = centers[origin], centers[target]
     angle = math.degrees(math.atan2(x - x0, y0 - y)) % 360
-    return DIRECTIONS[('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')[int(((angle + 22.5) % 360) // 45)]]
+    return t('dir_' + DIRECTIONS[int(((angle + 22.5) % 360) // 45)])
 
 
 def _count(value: str, one: str, many: str) -> str:
     if value.endswith('+'):
-        return f'más de {value[:-1]} {many}'
-    return f'{value} {one if value == "1" else many}'
+        return t('more_than', value[:-1], t(many))
+    return f'{value} {t(one) if value == "1" else t(many)}'
 
 
 def neighbor_text(text: str, centers: dict[str, list[float]]) -> str:
@@ -128,30 +131,30 @@ def neighbor_text(text: str, centers: dict[str, list[float]]) -> str:
     """
     fields = text.split('~')
     if len(fields) >= 8 and fields[7] in ('-', ''):
-        return 'Sin datos de este vecino.'
+        return t('no_neighbor_data')
     if len(fields) != 13 or fields[0] != 'AACNB':
         return text.removeprefix('AACNB~')
     _, origin, _, kind, state, vassals, counties, title, ruler, capital, passage, soldiers, war = fields
     if title == '-' or not title:
-        return 'Sin datos de este vecino.'
+        return t('no_neighbor_data')
     parts = [title if kind == 'c' else ruler]
     direction = bearing(centers, origin, capital)
     if direction:
         parts.append(direction)
     if passage == 'mar':
-        parts.append('por mar')
+        parts.append(t('by_sea'))
     elif passage == 'senor' and kind != 'c':
-        parts.append('su señor')
+        parts.append(t('their_liege'))
     sentences = [', '.join(parts) + '.']
-    might = [f'soldados {soldiers}' if soldiers not in ('', '-') else '', 'en guerra' if war == 'guerra' else '']
+    might = [t('soldiers_count', soldiers) if soldiers not in ('', '-') else '', t('at_war') if war == 'guerra' else '']
     if any(might):
         sentences.append(', '.join(m for m in might if m) + '.')
     if state in ('des', 'ple'):
-        found = [_count(vassals, 'vasallo', 'vasallos') if vassals not in ('0', '-') else '',
-                 _count(counties, 'condado propio', 'condados propios') if counties not in ('0', '-') else '']
+        found = [_count(vassals, 'vassal', 'vassals') if vassals not in ('0', '-') else '',
+                 _count(counties, 'own_county', 'own_counties') if counties not in ('0', '-') else '']
         found = [f for f in found if f]
-        tail = [' y '.join(found)] if found else []
-        tail.append('desplegado' if state == 'des' else 'plegado')
+        tail = [t('list_and').join(found)] if found else []
+        tail.append(t('expanded') if state == 'des' else t('collapsed'))
         sentences.append(', '.join(tail) + '.')
     return ' '.join(sentences)
 
@@ -191,17 +194,17 @@ class LocationMap:
 # Umbrales del juego en píxeles del mapa (common/script_values/00_distance_values.txt: squared_distance_small, _medium,
 # _large); el juego no nombra estas bandas ante el jugador. Solo se usan sin camino por tierra ni estrecho (el canal de la
 # Mancha no tiene estrecho: de Irlanda a Francia solo se va por mar).
-BANDS = ((150, 'cerca'), (250, 'a media distancia'), (650, 'lejos'))
+BANDS = ((150, 'band_near'), (250, 'band_medium'), (650, 'band_far'))
 
 
 def band(origin: list, target: list) -> str:
     distance = math.hypot(target[0] - origin[0], target[1] - origin[1])
-    return next((name for limit, name in BANDS if distance <= limit), 'muy lejos')
+    return t(next((name for limit, name in BANDS if distance <= limit), 'band_very_far'))
 
 
 def _direction(origin: list, target: list) -> str:
     angle = math.degrees(math.atan2(target[0] - origin[0], origin[1] - target[1])) % 360
-    return DIRECTIONS[('n', 'ne', 'e', 'se', 's', 'so', 'o', 'no')[int(((angle + 22.5) % 360) // 45)]]
+    return t('dir_' + DIRECTIONS[int(((angle + 22.5) % 360) // 45)])
 
 
 def location_text(text: str, data: LocationMap) -> str:
@@ -214,27 +217,27 @@ def location_text(text: str, data: LocationMap) -> str:
     if len(fields) != 6 or fields[0] != 'AACLOC':
         return text.removeprefix('AACLOC~')
     _, kind, origin_id, target_id, game, hint = fields
-    mine = 'tu capital' if kind == 'c' else 'tu ubicación'
+    mine = t('your_capital') if kind == 'c' else t('your_location')
     origin, target = data.provinces.get(origin_id), data.provinces.get(target_id)
     where = ''
     if origin and target:
         if origin_id == target_id:
-            where = f'en {mine}'
+            where = t('in_place', mine)
         else:
             direction = _direction(origin, target)
             if not target[2]:
-                where = f'en el mar, {direction} de {mine}'
+                where = t('at_sea_from', direction, mine)
             elif not origin[2]:
-                where = f'{direction} de {mine}'
+                where = t('direction_of', direction, mine)
             elif origin[2] == target[2]:
-                where = f'{direction}, en el condado de {mine}'
+                where = t('in_county_of', direction, mine)
             else:
                 hops = data.hops(origin[2], target[2])
                 if hops is None:
-                    where = f'{direction} de {mine}, por mar, {band(origin, target)}'
+                    where = t('by_sea_from', direction, mine, band(origin, target))
                 elif hops == 1:
-                    where = f'{direction}, condado vecino de {mine}'
+                    where = t('next_county_of', direction, mine)
                 else:
-                    where = f'{direction}, a {hops} condados de {mine}'
+                    where = t('counties_from', direction, hops, mine)
     parts = [game.rstrip('.'), where[:1].upper() + where[1:], hint]
     return '. '.join(part for part in parts if part)

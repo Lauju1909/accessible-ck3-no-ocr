@@ -14,9 +14,14 @@ from gui_source import parse
 from keyboard_trace import KeyEdges
 from protocol import Decoder, SummaryState
 from test_gui_diagnostics import GuiEvaluator
+from translation import game_localize
 
 SESSION = 'summary-test'
 ENTRIES = [e.key for e in summary.ENTRIES]
+# 0.9.2: los nombres de los recursos y de sus niveles son los del juego (game_concept_*).
+CONCEPTS = tuple(f'game_concept_{k}' for k in ('gold', 'treasury', 'barter_goods', 'prestige', 'prestige_level', 'piety',
+                 'piety_level', 'provisions', 'influence', 'influence_level', 'dynasty_prestige', 'dynasty_prestige_level',
+                 'herd', 'soldiers', 'domain_limit'))
 
 
 def number(value):
@@ -55,7 +60,7 @@ class SummaryTests(unittest.TestCase):
                                          GetInfluenceItem=item(0, 0), GetDynastyPrestigeItem=item(475, 1.2, 'Ilustre')),
             GetPlayerArmyComposition=SimpleNamespace(GetMaxNumberOfSoldiers=3200, GetArmyQualityName='Buena',
                                                      CalcQualityLevel=2),
-            IsLandlessAdventurer=lambda c: False, IsNomad=lambda c: False,
+            IsLandlessAdventurer=lambda c: False, IsNomad=lambda c: False, Localize=game_localize('spanish', CONCEPTS),
             GetCurrentDate=SimpleNamespace(GetStringLong='15º de septiembre de 1066 d. C.'), GetCurrentGameSpeed=3,
             IsManuallyPaused=True, IsPausedByEvent=False, IsPausedBySuccession=False, GetPausedByEventReason='',
             FixedPointToInt=lambda v: int(v), Multiply_CFixedPoint=lambda a, b: a * number(b),
@@ -101,7 +106,7 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(self.press('aac_summary_down').speech,
                          'Piedad: 200, +1,5 al mes. Nivel de devoción: Devoto.')
         self.assertEqual(self.press('aac_summary_down').speech,
-                         'Renombre: 475, +1,2 al mes. Nivel de renombre: Ilustre.')
+                         'Renombre: 475, +1,2 al mes. Nivel de esplendor: Ilustre.')
         self.assertEqual(self.press('aac_summary_down').speech,
                          'Soldados: 3140 de 3200. Calidad del ejército: Buena, nivel 2.')
         self.assertEqual(self.press('aac_summary_down').speech, 'Límite de dominio: 6 de 6.')

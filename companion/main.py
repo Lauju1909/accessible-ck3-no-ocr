@@ -24,6 +24,7 @@ from control_model import ControlSnapshot
 from window_state import WindowStack, WindowTransition
 from identity_model import IdentityObservation, IdentityStore
 from station_model import Mouse, StationProbe
+import voice_text
 
 
 def collection_item(view: CollectionView) -> Item:
@@ -188,6 +189,14 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
     spoken_section: str | None = None  # sección del último elemento del menú principal dicho (0.6.22)
     keyboard_error_reported = False
     recorder.write({'event': 'start', 'pid': pid, 'session': manifest['session'], 'diagnostic': diagnostic, 'offset': offset})
+    # 0.9.2: la voz sigue al idioma del juego. Hasta la primera marca de un mensaje (AACLANG), el de pdx_settings.txt
+    # del perfil (padre de logs/); sin él, el inglés con el que arranca voice_text.
+    profile_language = voice_text.settings_language(log.parent.parent)
+    if profile_language:
+        voice_text.set_language(profile_language)
+    recorder.write({'event': 'language', 'source': 'settings' if profile_language else 'default',
+                    'game_language': voice_text.game_language(), 'language': voice_text.language()})
+    language_marks = voice_text.LanguageMarks()
     if gui_config:
         recorder.write({'event': 'gui_diagnostic_started', **gui_config})
     try:
@@ -211,7 +220,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                 if event.get('event') == 'keyboard_trace_error' and keyboard.event_navigation and not keyboard_error_reported:
                     keyboard_error_reported = True
                     if speech and process.foreground():
-                        speech.say('La protección del teclado de eventos no está disponible. El error quedó registrado.')
+                        speech.say(voice_text.t('event_keyboard_error'))
             not_loaded = loads.expired(time.monotonic())
             if not_loaded is not None:
                 recorder.write({'event': 'game_load_missing', 'text': not_loaded, 'foreground': process.foreground()})
@@ -251,12 +260,17 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                     last_item = None
                     recorder.write({'event': 'log_restarted'})
                     if speech and active:
-                        speech.say('Se ha reiniciado la conexión con el menú.')
+                        speech.say(voice_text.t('menu_reconnected'))
                 with log.open('rb') as stream:
                     stream.seek(offset)
                     chunk = stream.read(1024*1024)
                     offset += len(chunk)
                 read_perf = time.perf_counter()
+                # Antes de decodificar: los mensajes de este mismo bloque ya se dicen en el idioma que publican.
+                published = language_marks.feed(chunk)
+                if published is not None and voice_text.set_language(published):
+                    recorder.write({'event': 'language', 'source': 'game', 'game_language': voice_text.game_language(),
+                                    'language': voice_text.language()})
                 # Conservar todos los receptores sin mover el foco. Solo la sonda
                 # optativa puede producir un aviso, después de procesar ventanas.
                 if station is not None:
@@ -481,28 +495,28 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                                     'icons': sorted(sheet_icons.unknown_icons - reported_icons)})
                     reported_icons |= sheet_icons.unknown_icons
                 if decoder.errors and stack.path == ('bookmarks', 'character') and last_item is None:
-                    notice = 'No se pudo leer este campo de la ficha. Puedes pasar al siguiente o volver con Escape. El error quedó registrado.'
+                    notice = voice_text.t('character_field_error')
                     recorder.write({'event': 'character_field_error', 'text': notice})
                     if speech and active:
                         speech.say(notice)
                 if active and speech and any(error.startswith('AACT1:') for error in decoder.errors):
-                    speech.say('No se pudo leer la fecha y el estado del juego. El error qued\u00f3 registrado.')
+                    speech.say(voice_text.t('clock_error'))
                 if active and speech and any(error.startswith('AACF1:') for error in decoder.errors):
-                    speech.say('No se pudo leer este dato de la ficha. El error quedó registrado. Puedes seguir con las flechas.')
+                    speech.say(voice_text.t('sheet_data_error'))
                 if active and speech and any(error.startswith('AACR1:') for error in decoder.errors):
-                    speech.say('No se pudo leer este dato. El error quedó registrado.')
+                    speech.say(voice_text.t('data_error'))
                 if active and speech and any(error.startswith('AACA1:') for error in decoder.errors):
-                    speech.say('No se pudo leer esta pista. El error quedó registrado.')
+                    speech.say(voice_text.t('hint_error'))
                 if active and speech and any(error.startswith('AACNT1:') for error in decoder.errors):
-                    speech.say('No se pudo leer un aviso del juego. El error quedó registrado. Está en el registro de mensajes, tecla M.',
+                    speech.say(voice_text.t('notice_error'),
                                interrupt=False)
                 if active and speech and any(error.startswith('AACP1:') for error in decoder.errors):
-                    speech.say('No se pudo leer la provincia. El error quedó registrado.')
+                    speech.say(voice_text.t('province_error'))
                 if any(error.startswith('AACE1:') for error in decoder.errors):
                     event_read_error = True
                     last_item = None
                     if active and speech:
-                        speech.say('No se pudo leer este elemento del evento. El error quedó registrado. Puedes seguir con las flechas.')
+                        speech.say(voice_text.t('event_item_error'))
                 decoder.errors.clear()
                 for error in collections.errors:
                     recorder.write({'event': 'collection_error', 'error': error})
@@ -525,12 +539,12 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
             activation.observe(event_stamp())
             # Con un diálogo leído encima (interacción, matrimonio) la ficha está tapada, no muda.
             if sheet_watch.expire(time.monotonic()) and not (stack.path and stack.path[-1] in dialog_surfaces):
-                notice = 'La ficha de personaje no respondió. El error quedó registrado.'
+                notice = voice_text.t('character_sheet_silent')
                 recorder.write({'event': 'character_sheet_unconfirmed', 'text': notice})
                 if speech and active:
                     speech.say(notice)
             if activation.expire(time.monotonic()):
-                notice = 'No se confirmó el regreso a la campaña. El teclado queda libre.'
+                notice = voice_text.t('campaign_unconfirmed')
                 recorder.write({'event': 'event_activation_unconfirmed', 'stamp': list(activation.stamp), 'text': notice})
                 if speech and active:
                     speech.say(notice)
@@ -572,7 +586,7 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
         for event in keyboard.drain():
             recorder.write(event)
         if speech:
-            speech.close('Conexión con Crusader Kings cerrada.' if active and not process.alive() else '')
+            speech.close(voice_text.t('game_closed') if active and not process.alive() else '')
         process.close()
         recorder.close()
 

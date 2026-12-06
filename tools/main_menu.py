@@ -28,6 +28,7 @@ from dataclasses import dataclass
 
 from gui_expr import SHIFT_ONLY, YES, any_of, chain
 from gui_source import Block
+from gui_text import language_pad
 from shortcut_diagnostics import get, join, set_value
 
 ORDER = ('continue', 'new', 'load', 'host', 'join', 'exit', 'achievements', 'encyclopedia', 'credits', 'account', 'settings')
@@ -47,9 +48,9 @@ INDEX = 'PdxGuiWidget.GetIndexInDataModel'
 HOLD = 'FrontEndMainView.ShouldHoldForCharacters'
 WEEK_PRESENT = f'And(FrontEndMainView.ShouldShowChallengeCharacter, Not({HOLD}))'
 GROUPS = ('menu', 'week', 'socials', 'dlc', 'version')
-# Lo que se dice al entrar en una sección distinta (la compañera lo antepone, protocol.HEADINGS).
-HEADINGS = {'single': 'Un jugador', 'multi': 'Multijugador', 'week': 'Personaje de la semana',
-            'socials': 'Redes sociales', 'dlc': 'DLC'}
+# Secciones con encabezado al entrar en ellas: la compañera dice su nombre en el idioma del juego (protocol.HEADINGS,
+# catálogo de voz desde 0.9.2).
+HEADINGS = ('single', 'multi', 'week', 'socials', 'dlc')
 
 
 def has_count(name: str) -> str:
@@ -409,7 +410,7 @@ def message(session: str, logical: str, identity: str, section: str, available: 
              f"Select_CString({available}, 'enabled', 'disabled'))")
     detail = f"Select_CString({TIP}, {tooltip}, Select_CString({available}, '', {description}))"
     return join([f"'help help AAC1|{session}|main|'", get('aac_generation'), "'|'", get('aac_revision'),
-                 f"'|{logical}|{identity}|{section}|'", state, "'|'", label, "'|'", detail, "'|AAC_END|'", PAD])
+                 f"'|{logical}|{identity}|{section}|'", state, "'|'", label, "'|'", detail, "'|AAC_END|'", language_pad(PAD)])
 
 
 def focused(key: str, listed: str | None = None) -> str:

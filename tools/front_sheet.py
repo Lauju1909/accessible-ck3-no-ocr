@@ -14,6 +14,7 @@ Los mensajes usan los protocolos de las hojas de la pausa (AACPL1, AACST1): la c
 from __future__ import annotations
 
 from gui_expr import ACTIVE
+from gui_text import language_pad
 from sheet_engine import Sheet
 from shortcut_diagnostics import get, set_value
 
@@ -32,7 +33,7 @@ def transport(prefix: str, live: str, outbox: str) -> str:
     ready = f"And(EqualTo_string({get(cool)}, ''), Not(EqualTo_string({get(outbox)}, '')))"
     emit = '\n'.join((
         set_value(wire, get(outbox)), set_value(outbox, "''"), set_value(cool, f"'{COOLDOWN}'"),
-        f'on_finish = "[ExecuteConsoleCommand(Concatenate(GetVariableSystem.Get(\'{wire}\'), {PAD}))]"'))
+        f'on_finish = "[ExecuteConsoleCommand(Concatenate(GetVariableSystem.Get(\'{wire}\'), {language_pad(PAD)}))]"'))
     # Al mostrarse se descarta lo que quedara a medias: un _show del emisor cortado al cerrar dejaría al hijo visible
     # sin transición y no volvería a disparar (lección de 0.6.22.1).
     return f'''widget = {{ name = {prefix}transport size = {{ 1 1 }} alwaystransparent = yes

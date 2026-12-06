@@ -7,7 +7,7 @@ Crusader Kings III accessibility for blind players with a screen reader, using t
 - **[Keyboard guide](KEYS.md)**: how to play the game with the mod, window by window.
 - **[Third-party components and their licenses](THIRD-PARTY-NOTICES.md)**.
 
-**The mod currently speaks Spanish.** Texts that come from the game are read in the game's language, but the mod's own words are still in Spanish. An English translation is planned.
+**The mod still speaks mostly Spanish.** Texts that come from the game are read in the game's language. The translation of the mod's own words into the game's language (English or Spanish; English for any other language) started in 0.9.2 with the campaign summary, the clock and numbers.
 
 Copyright © 2026 Alfred. The code of this project is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License, version 3](LICENSE). It comes with no warranty. Third-party libraries keep their own licenses. Crusader Kings III files are not part of the project: a release package includes adapted copies of some of them, which remain the property of Paradox Interactive and are not under the GPL.
 
@@ -23,6 +23,17 @@ Accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla
 Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia. Los archivos de Crusader Kings III no forman parte del proyecto: el paquete de una release incluye copias adaptadas de algunos de ellos, que siguen siendo de Paradox Interactive y no están bajo la GPL.
 
 Lo que sigue es el historial de entregas, de la más reciente a la más antigua.
+
+## 0.9.2: empieza la traducción al idioma del juego
+
+El mod empieza a hablar en el idioma del juego: en español con el juego en español y en inglés con el juego en inglés o en cualquier otro idioma. Por ahora solo una parte:
+
+- el resumen de campaña (Alt+Z), con los nombres de los recursos tal como los dice el juego;
+- el reloj (Mayús+Z, Espacio, Z y X);
+- los decimales y las edades en todas las ventanas (con el juego en inglés, «+1.7» y «41 years»);
+- los estados de las opciones (activado, seleccionado, no disponible, cargando) y las secciones del menú principal.
+
+El resto sigue en español. Con el juego en español, lo único que cambia es que el resumen dice «Nivel de esplendor», como el propio juego, en vez de «Nivel de renombre». Por debajo queda la base para traducir lo demás: los textos del mod van en catálogos de inglés y español, el mod instala su localización en los nueve idiomas de CK3 y la compañera sabe en qué idioma está el juego. Una prueba cuenta los textos que quedan en español (1910) y falla si aparece uno nuevo. Probado por el jugador con el juego en inglés: Alt+Z, el reloj, los decimales y las edades. Después se tradujo toda la voz propia de la compañera: los nombres de los iconos (con las palabras del juego), los avisos de error, la carga de partida, los eventos, las vecinas y la ubicación en el mapa, el acantonamiento, los avisos de las hojas y el eco al escribir; probado después por el jugador, salvo los edificios, las vecinas, los eventos y el acantonamiento. Las frases que escriben las ventanas del mod (F1, vista de condado, menú de pausa) siguen en español. Detalle en [docs/traduccion-infraestructura-0.9.2.md](docs/traduccion-infraestructura-0.9.2.md).
 
 ## 0.9.1: documentación en inglés
 

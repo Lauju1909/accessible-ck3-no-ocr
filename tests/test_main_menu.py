@@ -346,7 +346,7 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(entry.name, 'Versión del juego: Crozier (1.20.1.2). Suma de verificación MJ: a858 (modificado)')
 
     def test_headings_match_between_generator_and_companion(self) -> None:
-        self.assertEqual(main_menu.HEADINGS, HEADINGS)
+        self.assertEqual(set(main_menu.HEADINGS), set(HEADINGS))
 
     def test_a_tooltip_request_is_a_new_message_for_the_focus_filter(self) -> None:
         decoder = self.decoder()

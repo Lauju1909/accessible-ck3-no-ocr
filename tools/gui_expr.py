@@ -6,6 +6,7 @@ de ninguna hoja.
 """
 from __future__ import annotations
 
+from gui_text import t
 from shortcut_diagnostics import join
 
 ACTIVE = 'And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))'
@@ -58,8 +59,8 @@ def signed(value: str) -> str:
 
 
 def years(value: str) -> str:
-    """Edad con «año» en singular (0.3.5: se oía «1 años» en F1 y en la ficha del lobby)."""
-    return f"Concatenate(IntToString({value}), Select_CString(EqualTo_int32({value}, {ONE}), ' año', ' años'))"
+    """Edad con «año» en singular (0.3.5: se oía «1 años» en F1 y en la ficha del lobby); en el idioma del juego (0.9.2)."""
+    return f"Concatenate(IntToString({value}), Select_CString(EqualTo_int32({value}, {ONE}), {t('year')}, {t('years')}))"
 
 
 def listing(parts: list[tuple[str, str]]) -> str:
@@ -82,9 +83,9 @@ def tenths(value: str) -> str:
 
 def whole(value: str) -> str:
     """Entero redondeado como el formato nativo |0, sin «-0»."""
-    t = tenths(value)
-    return join([f"Select_CString(LessThan_int32({t}, '(int32)-4'), '-', '')",
-                 f"IntToString(Divide_int32(Add_int32(Abs_int32({t}), '(int32)5'), '(int32)10'))"])
+    tens = tenths(value)
+    return join([f"Select_CString(LessThan_int32({tens}, '(int32)-4'), '-', '')",
+                 f"IntToString(Divide_int32(Add_int32(Abs_int32({tens}), '(int32)5'), '(int32)10'))"])
 
 
 def truncated(value: str) -> str:
@@ -99,20 +100,20 @@ def truncated(value: str) -> str:
 
 
 def balance(value: str) -> str:
-    """Balance mensual con signo y un decimal, como el formato nativo |=1 («+9,7»)."""
-    t = tenths(value)
-    return join([f"Select_CString(LessThan_int32({t}, '(int32)0'), '-', '+')",
-                 f"IntToString(Divide_int32(Abs_int32({t}), '(int32)10'))", "','",
-                 f"IntToString(Modulo_int32(Abs_int32({t}), '(int32)10'))"])
+    """Balance mensual con signo y un decimal, como el formato nativo |=1 («+9,7»; «+9.7» en inglés, 0.9.2)."""
+    tens = tenths(value)
+    return join([f"Select_CString(LessThan_int32({tens}, '(int32)0'), '-', '+')",
+                 f"IntToString(Divide_int32(Abs_int32({tens}), '(int32)10'))", t('decimal'),
+                 f"IntToString(Modulo_int32(Abs_int32({tens}), '(int32)10'))"])
 
 
 def decimal(value: str) -> str:
-    """Un decimal redondeado, como el formato nativo |1 («2,7»), sin «-0,0»."""
+    """Un decimal redondeado, como el formato nativo |1 («2,7»; «2.7» en inglés, 0.9.2), sin «-0,0»."""
     hundredths = f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)100'))"
-    t = f"Divide_int32(Add_int32(Abs_int32({hundredths}), '(int32)5'), '(int32)10')"
+    tens = f"Divide_int32(Add_int32(Abs_int32({hundredths}), '(int32)5'), '(int32)10')"
     return join([f"Select_CString(LessThan_int32({hundredths}, '(int32)-4'), '-', '')",
-                 f"IntToString(Divide_int32({t}, '(int32)10'))", "','",
-                 f"IntToString(Modulo_int32({t}, '(int32)10'))"])
+                 f"IntToString(Divide_int32({tens}, '(int32)10'))", t('decimal'),
+                 f"IntToString(Modulo_int32({tens}, '(int32)10'))"])
 
 
 # --- modelos ---

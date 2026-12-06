@@ -499,7 +499,10 @@ class CampaignTransportTests(unittest.TestCase):
         # 0.5.15: el relleno lo añade solo el emisor.
         command = self.e.commands[-1]
         self.assertTrue(command.endswith(CONSOLE_PAD[1:-1]))
-        return command[:-len(CONSOLE_PAD[1:-1])]
+        # 0.9.2: el idioma del juego va delante del relleno (gui_text.language_pad).
+        command = command[:-len(CONSOLE_PAD[1:-1])]
+        self.assertTrue(command.endswith(' AACLANG=spanish'))
+        return command[:-len(' AACLANG=spanish')]
 
     def test_interrupted_emitter_recovers_when_the_next_campaign_shows_the_transport(self) -> None:
         # 0.6.22.1 (sesión ca4c2365): salir de la partida cortó el _show del emisor con un mensaje

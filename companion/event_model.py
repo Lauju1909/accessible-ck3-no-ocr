@@ -6,10 +6,11 @@ from typing import Literal
 import re
 
 from collection_model import DESCRIPTION_ICONS, _clean_description
+from voice_text import t
 
 EventKind = Literal['campaign', 'title', 'description', 'option', 'tooltip', 'name', 'suggest', 'person']
-EVENT_ICONS = {**DESCRIPTION_ICONS, 'opinion_icon': 'Opinión', 'culture_icon': 'Cultura',
-               'dynasty_prestige_icon': 'Renombre', 'development_icon': 'Desarrollo'}
+# 0.9.2: los iconos propios de los eventos (opinión, cultura, renombre, desarrollo) ya están en la tabla común.
+EVENT_ICONS = DESCRIPTION_ICONS
 
 
 def clean_event_text(value: str) -> str:
@@ -89,7 +90,7 @@ def parse_event(payload: bytes, session: str, surfaces: list[str]) -> EventMessa
     if not named:
         description = clean_event_text(description)
     if not name.strip() and kind in ('description', 'tooltip'):
-        name = 'Sin descripción.' if kind == 'description' else 'Sin información adicional.'
+        name = t('no_description') if kind == 'description' else t('no_extra_info')
     if not name.strip():
         raise ValueError('Fila de evento sin texto.')
     return EventMessage(sid, len(generation), len(revision), surface, kind, ordinal, size,
@@ -112,28 +113,28 @@ class EventReader:
         parts: list[str] = []
         new_event = previous is None or previous.generation != message.generation or previous.kind == 'campaign'
         if message.kind == 'campaign':
-            return 'Campaña.'
+            return t('campaign')
         if message.kind in ('name', 'suggest'):
             return name_speech(previous, message, new_event)
         if message.kind == 'person':
-            return '. '.join((['Evento'] if new_event else []) + [message.name])
+            return '. '.join(([t('event')] if new_event else []) + [message.name])
         if new_event:
-            parts.append('Evento')
+            parts.append(t('event'))
         if message.kind == 'option':
-            parts.append(f'Opción {message.index + 1} de {message.count}')
+            parts.append(t('option_of', message.index + 1, message.count))
         elif message.kind == 'tooltip':
-            parts.append(f'Consecuencias de la opción {message.index + 1}')
+            parts.append(t('option_consequences', message.index + 1))
         parts.append(message.name)
         if not message.enabled and message.kind == 'option':
-            parts.append('No disponible')
+            parts.append(t('unavailable'))
             if message.description:
                 parts.append(message.description)
         if new_event or message.kind == 'title' or (previous and (previous.expanded, previous.preview) != (message.expanded, message.preview)):
-            parts.append('Opciones expandidas' if message.expanded else 'Opciones no expandidas')
+            parts.append(t('options_expanded') if message.expanded else t('options_collapsed'))
             if message.preview:
-                parts.append('Vista previa de una opción')
+                parts.append(t('option_preview'))
         if new_event and message.count == 0:
-            parts.append('Sin opciones de respuesta en este momento')
+            parts.append(t('no_options'))
         return '. '.join(parts)
 
 
@@ -179,9 +180,9 @@ def name_text(message: EventMessage) -> tuple[str, str]:
 def echo(old: str, new: str) -> str:
     """Lo que cambió al escribir: letras añadidas, letras borradas o el nombre entero."""
     def say(chars: str) -> str:
-        return ' '.join('espacio' if c == ' ' else c for c in chars)
+        return ' '.join(t('space') if c == ' ' else c for c in chars)
     if new == old:
-        return new or 'vacío'
+        return new or t('empty')
     # Parte común por delante y por detrás: lo demás es lo escrito o lo borrado (también si el
     # cursor no estaba al final).
     head = 0
@@ -194,29 +195,29 @@ def echo(old: str, new: str) -> str:
     if added and not removed:
         return say(added)
     if removed and not added:
-        return 'borrado ' + say(removed)
-    return new or 'vacío'
+        return t('deleted', say(removed))
+    return new or t('empty')
 
 
 def name_speech(previous: EventMessage | None, message: EventMessage, new_event: bool) -> str:
     status, text = name_text(message)
     same = (previous is not None and previous.kind == message.kind and previous.identity == message.identity)
-    prefix = ['Evento'] if new_event else []
+    prefix = [t('event')] if new_event else []
     if message.kind == 'suggest':
         if same and previous.description != message.description:
-            return f'Nombre: {text or "vacío"}'
-        return '. '.join(prefix + [message.name, f'Nombre actual: {text or "vacío"}'])
+            return t('name_now', text or t('empty'))
+        return '. '.join(prefix + [message.name, t('current_name', text or t('empty'))])
     if same:
         old_status, old_text = name_text(previous)
         if message.expanded and not previous.expanded:
-            return f'Editando. {text or "vacío"}'
+            return t('editing', text or t('empty'))
         if message.expanded and text != old_text:
             return echo(old_text, text)
         if previous.expanded and not message.expanded:
-            return ('Cancelado. ' if status == 'cancel' else 'Aplicado. ') + (text or 'vacío')
+            return t('cancelled' if status == 'cancel' else 'applied', text or t('empty'))
     if message.expanded:
-        return f'Editando. {text or "vacío"}'
-    return '. '.join(prefix + [f'{message.name}: {text or "sin nombre"}', 'Intro edita'])
+        return t('editing', text or t('empty'))
+    return '. '.join(prefix + [f'{message.name}: {text or t("no_name")}', t('enter_edits')])
 
 
 class EventEnterGuard:

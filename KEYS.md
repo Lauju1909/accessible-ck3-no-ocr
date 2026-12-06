@@ -1,12 +1,12 @@
 # Alfred's Accessible CK3 keyboard guide
 
-Mod version: **0.9.1 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Reviewed on 6 December 2026.
+Mod version: **0.9.2 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Reviewed on 6 December 2026.
 
 This guide explains how to play CK3 with the mod, window by window. What already works and what is missing is in [STATUS.md](STATUS.md). Spanish version: `ATAJOS.md`.
 
 Keys marked **(game)** are CK3's own: the mod does not change them, but it reads the window they open or announces what they do. The rest are added by the mod.
 
-The mod's own spoken messages are in Spanish for now. Where this guide quotes something you will hear, it gives the Spanish words followed by their meaning in English.
+The mod's own spoken messages are still mostly in Spanish: the translation into the game's language started in 0.9.2 with the campaign summary (Alt+Z), the clock and numbers. Where this guide quotes something you will hear in Spanish, it gives the Spanish words followed by their meaning in English.
 
 ## How it works
 

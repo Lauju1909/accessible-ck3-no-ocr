@@ -10,6 +10,7 @@ from breakdown_parts import Breakdowns
 from gui_expr import signed
 from sheet_engine import Act, Category, NestedRows, Rows, Scalar, Sheet, sheet_options
 from shortcut_diagnostics import join
+from gui_text import t
 
 SPEC = campaign_sheets.spec('vassal_contract')
 SOURCE = 'game/gui/interaction_modify_vassal_window.gui'
@@ -56,7 +57,7 @@ def taxes(value: str) -> str:
     cents = f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)100'))"
     fraction = f"Modulo_int32(Abs_int32({cents}), '(int32)100')"
     return join([f"Select_CString(LessThan_int32({cents}, '(int32)0'), '-', '+')",
-                 f"IntToString(Divide_int32(Abs_int32({cents}), '(int32)100'))", "','",
+                 f"IntToString(Divide_int32(Abs_int32({cents}), '(int32)100'))", t('decimal'),
                  f"Select_CString(LessThan_int32({fraction}, '(int32)10'), '0', '')", f'IntToString({fraction})'])
 
 

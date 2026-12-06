@@ -1,6 +1,95 @@
-## Estado: 0.9.1 experimental, documentación para jugadores en inglés
+## Estado: 0.9.2 experimental, infraestructura de la traducción y voz de la compañera, probadas en inglés por el jugador
 
-Pedido del jugador (6 de diciembre de 2026): la comunidad es sobre todo anglófona; como mínimo el inglés debe estar listo, empezando por la documentación. **Implementado**: `STATUS.md`, `KEYS.md` y `THIRD-PARTY-NOTICES.md` en inglés (idioma principal); sus parejas en español son `ESTADO.md`, `ATAJOS.md` y `COMPONENTES-DE-TERCEROS.md` (antes `THIRD-PARTY-NOTICES.md`). `README.md` empieza en inglés, con un bloque «En español». La release lleva `README.txt` (inglés) y `LEEME.txt` en la raíz y la documentación en `documents/english` y `documents/spanish`; `build_release.py` (`check_docs`) se niega si falta un documento o si alguno de los cuatro con versión no dice la del mod y la del juego. Los documentos en inglés avisan de que el mod habla en español y citan lo que se oye en español con su traducción. **Revisado el registro** de la sesión del jugador con CK3 en inglés (run `dd736d45`, release `431a7402`): los textos del juego salen en inglés y los del mod en español, mezclados («Cultura: Norse-Gael», «Intrigue: Intriga. +2», «Oro: 16, +1,7 al mes»); sin `console.cpp:1245` ni errores del mod; «Catolicismo» salió en español sin explicar; dos «Ventana del juego sin lectura» en F1 sin tecla previa; iconos desconocidos `trade_category_fabrics` y `court_physician_icon`. **Siguiente**: traducir el mod (claves de localización por idioma en la GUI con inglés en los idiomas sin traducción, catálogo de la compañera según el idioma que publique el juego, números y nombres de teclas). Detalle en [docs/documentacion-ingles-0.9.1.md](docs/documentacion-ingles-0.9.1.md).
+Pedido del jugador (6 de diciembre de 2026): revisar el plan de traducción ([docs/plan-traduccion-mod.md](docs/plan-traduccion-mod.md)) y empezar a implementarlo. **Implementado** (fase 1 del plan más una superficie de cada camino):
+
+- **GUI** (`tools/gui_text.py`): `t('clave')` → `Localize('AAC_clave')` y `KeyError` al generar si la clave falta.
+  - Catálogos `gui_text_english.py` (referencia) y `gui_text_spanish.py`, con las mismas claves. `check()` rechaza `[ ] $ # @ £ § " \ |` y los saltos de línea.
+  - `write_localization` escribe `localization/<idioma>/aac_ui_l_<idioma>.yml` en los nueve idiomas (español en `spanish`, inglés en los demás) con `AAC_LANG`, en todas las variantes. `check_collisions` compara los hashes murmur3 con las claves del juego y con las demás del mod.
+  - Manifiesto `translation`.
+- **Marca del idioma sin comando de consola nuevo**: `gui_text.language_pad` pone ` AACLANG=<idioma>` entre `|AAC_END|` y el relleno en el emisor de campaña, los mensajes del menú principal y el emisor de `front_sheet`.
+- **Compañera** (`companion/voice_text.py`, catálogos `voice_text_english.py` y `voice_text_spanish.py`, `t(clave, **valores)`):
+  - al arrancar, el idioma de `pdx_settings.txt` del perfil; si no hay, inglés;
+  - `LanguageMarks` lee la marca del texto en bruto antes de decodificar, aunque llegue partida entre dos lecturas;
+  - el evento `language` de `reader.jsonl` registra cada cambio, con su `source`.
+- **Traducido**:
+  - en `gui_expr`, el separador decimal de `balance`/`decimal` y «año/años»: unas 25 hojas; también el separador propio de `county_sheet`, `culture_sheet`, `domicile_common` y `vassal_contract_sheet`;
+  - el resumen de campaña completo. Los recursos y sus niveles usan `game_concept_*`; en español, «Nivel de renombre» pasa a «Nivel de esplendor», como el juego;
+  - en la compañera: los estados de `Item.speech`, los encabezados del menú principal (`main_menu.HEADINGS` queda como lista de secciones), «Sin información adicional», el reloj y «Resumen cerrado».
+- **Pruebas**:
+  - `tests/translation.py`: el entorno de `GuiEvaluator` (`Environment`) resuelve `AAC_` en español por defecto antes que la `Localize` de cada prueba; `derive()` sustituye las copias `{**environment}`; `game_localize` da los textos reales del juego; la voz queda en español al importarlo.
+  - `tests/test_translation.py`: catálogos, los nueve `.yml`, colisiones, marca, `pdx_settings.txt`, Alt+Z y reloj en inglés.
+  - Guarda de literales: un trinquete por archivo contra `tests/translation_pending.json` (1910 textos en 126 archivos; se regenera con `python tests/test_translation.py --pending`).
+- **Instalador**: bloque `TranslationFiles` en `dev-common.ps1`, actualización desde 0.9.1 (`$beforeTranslationInventory`) y caso nuevo en `tests/test-dev-install.ps1` (sin ejecutar).
+  - **Al revés no funciona**: los `.bat` de la release local 0.9.1 (`alfreds-accessible-ck3-0.9.1/`) no conocen el inventario 0.9.2 y dicen «Inventario de instalación incompatible» al arrancar e instalar. Le pasó al jugador el 6 de diciembre de 2026, tras instalar 0.9.2 desde el repositorio. La instalación estaba bien: el `start.bat` de la raíz la lee (218 archivos). Con una instalación más nueva hay que usar los `.bat` de la raíz o una release generada con la misma versión.
+
+**Comprobado técnicamente**:
+
+- 72 de 83 módulos de prueba (unas 1100 pruebas), con expectativas actualizadas: versión, marca de idioma, «Nivel de esplendor», encabezados y claves del mod en `test_personal_beliefs_sheet`.
+- **Fallo previo** en `test_expression_budget`: dos `onclick` del cursor de la vista de condado de 447.619 y 478.066 caracteres. Son idénticos al generar desde HEAD y no tienen `Localize`; probablemente vienen de Distritos (0.9.0). La mayor expresión del HUD sigue en 22.179.
+- `check_docs` correcto.
+- Sin ejecutar: `test-dev-install.ps1`.
+
+**Visto en el registro, sin confirmar por el jugador** (sesión 332519fd, CK3 en inglés, instalación anterior a los separadores de las cuatro hojas):
+
+- evento `language` con `source: settings` y `language: english`;
+- 63 mensajes con `AACLANG=english`, del menú y de la partida; ningún `console.cpp:1245`;
+- CK3 conserva los espacios de los extremos de los valores del `.yml`: «1st of January, 1067 AD. Speed 3. Paused.» y «… of Dubhlinn. 41 years.»;
+- encabezados del menú en inglés («Multiplayer. Host Game»);
+- `error.log` sin líneas del mod;
+- Alt+Z no se usó.
+
+**Probado por el jugador en inglés** (sesión 4f86e4ee, con los cuatro separadores), según el registro:
+
+- Alt+Z dice «Gold: 16, +1.7 per month.», «Level of Fame: Established.» y «Summary closed.»;
+- el reloj dice «Paused.», «Speed 3.» y «Running.»;
+- los números: «Oro: 2.7» y «5 years»;
+- 104 mensajes marcados; los 17 sin marca son los `AACD1`;
+- ningún `console.cpp:1245` y `error.log` limpio.
+
+**Fallo**: «Level of Splendor: Renombre. Insignificant.». El nivel del juego lleva `@dynasty_prestige_icon!` y la tabla de iconos de la compañera, en español, lo dice «Renombre». «Rito: Catolicismo» sale de la GUI (`GetFaith.GetNameNoTooltip`); sin investigar.
+
+**Implementado después de la sesión 4f86e4ee, sin probar en el juego** (pedido del jugador: «Continúa con el resto»): toda la voz propia de la compañera sale de sus catálogos.
+
+- **Iconos**:
+  - la tabla de 135 iconos pasa a `ICONS` de `voice_text_english.py` y `voice_text_spanish.py`, con los nombres ingleses del propio juego (`game_concept_*`);
+  - las variantes de las hojas, a `SHEET_ICONS`;
+  - `voice_text.Localized('ICONS', …)` es un `Mapping` que lee el idioma en uso en cada consulta, y lo usan `collection_model.DESCRIPTION_ICONS`, `event_model.EVENT_ICONS` y `character_sheet_model.SHEET_ICONS`.
+- **Reglas que leen texto del juego**: `RULES` y `voice_text.rule(clave)`, sin distinguir mayúsculas salvo la conjunción, que va con `(?-i:…)`:
+  - el estrés tras su icono («de estrés» / «[icon]20 Stress»);
+  - la conjunción de una lista de iconos (`y|e|o|u` / `and|or`);
+  - el sueldo (`/mes` / `/month`);
+  - los clics de los tooltips de Pistas («clic» / «click» → Intro/Enter, «clic secundario» / «right-click» → Supr/Delete).
+- **Avisos y frases**:
+  - los avisos de error de `main.py`;
+  - la carga de partida («Continuando partida» / «Continuing game»);
+  - los eventos (opciones, consecuencias, nombres);
+  - el mapa (rumbos, vecinas, distancias, ubicación de F1, «Rito» / «Faith»);
+  - el acantonamiento;
+  - los avisos comunes de las hojas y de Pistas;
+  - las colecciones de Nueva partida;
+  - el eco al escribir (`CHARACTERS`, «mayúscula A» / «capital A»).
+- `voice_text.t` acepta valores por posición (`{0}`).
+- Alt+Z ya no dice el icono del renombre delante del nivel: «Level of Splendor: Insignificant.», en español también.
+- Pruebas: `test_translation.EnglishCompanionTests` y la comprobación de las tablas de los catálogos.
+- **Sigue en español** (parte de la GUI, 0.9.3):
+  - las frases que escribe el generador (F1, vista de condado, menú de pausa, eventos, menú y Nueva partida);
+  - el `label` y la `instruction` de los contratos de colección (`setup_identities`);
+  - `main.py` reconoce la escritura del nombre de la partida por el texto de la GUI «Escribe el nombre», así que hay que cambiarlo a la vez que `pause_save_sheet`.
+
+Instalado y lanzado (sesión 744f94d6); pasan 48 módulos de prueba afectados (877 pruebas). **Siguiente**: que el jugad**Probado por el jugador en inglés** (sesión 744f94d6; el jugador revisó y autorizó el commit), según el registro:
+
+- carga y campaña: «Continuing game», «Campaign.»;
+- mapa: «Earldom of Dubhlinn. Culture: Norse-Gael. Faith: Catolicismo. Ruler: you.»;
+- F1: «In your capital» y «Rasgos. Lustful. 1 of 4.»;
+- Alt+Z: «Level of Splendor: Insignificant.», sin el icono, y los tooltips de Mayús+V en inglés;
+- 125 mensajes, todos con `AACLANG=english` salvo los 12 `AACD1`;
+- ningún `console.cpp:1245`, `protocol_error` ni icono desconocido; `error.log` solo con la línea del juego.
+
+No se probaron: un edificio de la vista de condado, las vecinas, un evento ni el acantonamiento.
+
+**Siguiente**: la GUI como entrega 0.9.3, empezando por F1, el menú de pausa y los eventos; la vista de condado espera a la tarea del presupuesto de sus expresiones. experimental, documentación para jugadores en inglés
+
+Pedido del jugador (6 de diciembre de 2026): la comunidad es sobre todo anglófona; como mínimo el inglés debe estar listo, empezando por la documentación. **Implementado**: `STATUS.md`, `KEYS.md` y `THIRD-PARTY-NOTICES.md` en inglés (idioma principal); sus parejas en español son `ESTADO.md`, `ATAJOS.md` y `COMPONENTES-DE-TERCEROS.md` (antes `THIRD-PARTY-NOTICES.md`). `README.md` empieza en inglés, con un bloque «En español». La release lleva `README.txt` (inglés) y `LEEME.txt` en la raíz y la documentación en `documents/english` y `documents/spanish`; `build_release.py` (`check_docs`) se niega si falta un documento o si alguno de los cuatro con versión no dice la del mod y la del juego. Los documentos en inglés avisan de que el mod habla en español y citan lo que se oye en español con su traducción. **Revisado el registro** de la sesión del jugador con CK3 en inglés (run `dd736d45`, release `431a7402`): los textos del juego salen en inglés y los del mod en español, mezclados («Cultura: Norse-Gael», «Intrigue: Intriga. +2», «Oro: 16, +1,7 al mes»); sin `console.cpp:1245` ni errores del mod; «Catolicismo» salió en español sin explicar; dos «Ventana del juego sin lectura» en F1 sin tecla previa; iconos desconocidos `trade_category_fabrics` y `court_physician_icon`. **Siguiente**: traducir el mod (claves de localización por idioma en la GUI con inglés en los idiomas sin traducción, catálogo de la compañera según el idioma que publique el juego, números y nombres de teclas); plan para una sesión nueva en [docs/plan-traduccion-mod.md](docs/plan-traduccion-mod.md). Detalle en [docs/documentacion-ingles-0.9.1.md](docs/documentacion-ingles-0.9.1.md).
 
 ## Estado anterior: 0.9.1 experimental, release local con Python propio y el mod ya generado, comprobada técnicamente
 

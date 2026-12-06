@@ -75,7 +75,7 @@ class SheetHarness:
 
     # --- evaluación ---
     def evaluate(self, expression: str, **context):
-        environment = {**self.e.environment, **context}
+        environment = self.e.environment.derive(context)
         return eval(literal(expression[1:-1] if expression.startswith('[') else expression), {'__builtins__': {}}, environment)
 
     def execute(self, block, event: str = 'on_finish', **context) -> None:

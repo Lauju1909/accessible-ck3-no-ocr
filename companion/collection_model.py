@@ -6,156 +6,14 @@ from collections.abc import Mapping
 import re
 import time
 
+import voice_text
 
-LABELS = {'groups': 'Grupos de fechas', 'scenarios': 'Escenarios', 'characters': 'Personajes destacados'}
 
-# Iconos presentes directa o indirectamente en las descripciones de 867/1066/1178.
-DESCRIPTION_ICONS = {
-    # game_concept_*_i, localización original de habilidades.
-    'skill_diplomacy_icon': 'Diplomacia',
-    'skill_martial_icon': 'Marcial',
-    'skill_stewardship_icon': 'Administración',
-    'skill_intrigue_icon': 'Intriga',
-    'skill_learning_icon': 'Aprendizaje',
-    'skill_prowess_icon': 'Destreza',
-    # Efectos y posturas presentes en GetFullDescription de rasgos.
-    'stress_gain_icon': 'Ganancia de estrés',
-    'stress_loss_icon': 'Pérdida de estrés',
-    # «Malos augurios de Oriel» (0.7.6.1, sesión af1283c7): «Ganas 20 [stress_critical_icon] de Estrés (crítico)».
-    'stress_critical_icon': 'Estrés crítico',
-    'dread_icon': 'Temor',
-    'command_modifier_icon': 'Modificador de mando',
-    'advantage_icon': 'Ventaja',
-    'sin_icon': 'Pecaminoso',
-    'virtue_icon': 'Virtuoso',
-    'gold_icon': 'Oro',
-    'spiritual_fulfillment_icon': 'Realización espiritual',
-    # 0.6.23 (duelo, sesión 2fc5d921): tras «Pierdes 12 de realización espiritual» se rechazaba la opción entera.
-    'spiritual_fulfillment_gain_icon': 'Ganancia de realización espiritual',
-    'spiritual_fulfillment_loss_icon': 'Pérdida de realización espiritual',
-    # «Celebrar corte: Conclusión» (0.6.23, sesión 192156a9); game_concept_legitimacy.
-    'legitimacy_icon': 'Legitimidad',
-    'influence_icon': 'Influencia',
-    'time_icon': 'Tiempo',
-    'piety_icon': 'Piedad',
-    # Carta de un dogma adoptado (0.7.8.1, sesión bf8e3ebc): «el fervor [fervor_i] anual»; game_concept_fervor_i.
-    'fervor_icon': 'Fervor',
-    'prestige_icon': 'Prestigio',
-    'scheme_success_icon': 'Probabilidad de éxito',
-    'scheme_secrecy_icon': 'Secretismo',
-    'scheme_phase_duration_icon': 'Duración de la fase de la conjura',
-    'travel_speed_icon': 'Velocidad de viaje',
-    'travel_safety_icon': 'Seguridad de viaje',
-    'epidemic_icon': 'Resistencia a la peste',
-    'parochial_icon': 'Provinciano',
-    'glory_hound_icon': 'Cazador de gloria',
-    'courtly_icon': 'Refinado',
-    'zealot_icon': 'Fervoroso',
-    'minority_icon': 'Minoritario',
-    'belligerent_icon': 'Beligerante',
-    'barons_and_minor_landholders_icon': 'Terrateniente menor',
-    'story_content_icon': 'Contenido especial de historia',
-    'legends_of_ck_icon': 'Leyendas de Crusader Kings III',
-    'diplomacy_lifestyle_icon': 'Estilo de vida: diplomacia',
-    'learning_lifestyle_icon': 'Estilo de vida: aprendizaje',
-    'intrigue_lifestyle_icon': 'Estilo de vida: intriga',
-    'stewardship_lifestyle_icon': 'Estilo de vida: administración',
-    'martial_lifestyle_icon': 'Estilo de vida: marcial',
-    'warning_icon': 'Advertencia',
-    # 0.7.8.1 (sesión bf8e3ebc, carta de un dogma adoptado): el resto de iconos de los conceptos game_concept_*_i de CK3 1.20,
-    # con el nombre de su concepto (a mano los que solo tienen icono); un icono desconocido rechaza la fila entera.
-    'activity_coronation': 'Coronación',
-    'activity_hike': 'Caminata',
-    'activity_inspection': 'Inspección',
-    'activity_monument_expedition': 'Expedición monumental',
-    'alert_icon': 'Alerta',
-    'alliance_icon': 'Aliado',
-    'artifact_icon': 'Artefacto',
-    'attrition_icon': 'Desgaste',
-    'barter_goods_icon': 'Bienes de trueque',
-    'barter_icon': 'Trueque',
-    'builder_icon': 'Constructor',
-    'cautious_icon': 'Cauteloso',
-    'celestial_military_administration': 'Carrera profesional militar',
-    'celestial_standard_administration': 'Carrera profesional civil',
-    'conqueror_icon': 'Conquistador',
-    'control_icon': 'Control',
-    'council_icon': 'Consejo',
-    'county_fertility_icon': 'Fertilidad de condado',
-    'court_position_icon': 'Puesto en la corte',
-    'crime_icon': 'Delito',
-    'cs_weak_hook_icon': 'Anzuelo',
-    'cultural_acceptance_icon': 'Aceptación cultural',
-    'culture_icon': 'Cultura',
-    'development_icon': 'Desarrollo',
-    'disobedience_icon': 'Desobediencia',
-    'divergence_icon': 'Divergencia',
-    'domain_icon': 'Dominio',
-    'dynasty_house_unity': 'Unidad de la casa',
-    'dynasty_prestige_icon': 'Renombre',
-    'election_icon': 'Elector',
-    'embarked_icon': 'Embarcado',
-    'fort_icon': 'Nivel de fortaleza',
-    'governor_efficiency': 'Eficiencia de gobernador',
-    'great_project_icon': 'Gran proyecto',
-    'harrying_widget': 'Tormento del Norte',
-    'herd_icon': 'Rebaño',
-    'implicit_claim': 'Derecho implícito',
-    'intimidated_icon': 'Intimidado',
-    'knight_icon': 'Caballero',
-    'law_icon': 'Ley',
-    'legend_icon': 'Leyenda',
-    'loot_icon': 'Botín',
-    'merit_icon': 'Mérito',
-    'movement_power_icon': 'Poder del movimiento',
-    'obedience_icon': 'Obediencia',
-    'opinion_icon': 'Opinión',
-    'personality_icon': 'Personalidad',
-    'pious_builder_icon': 'Constructor piadoso',
-    'pressed_claim': 'Derecho',
-    'provisions_icon': 'Provisiones',
-    'raid_icon': 'Asalto',
-    'scheme_agent_icon': 'Agente',
-    'scheme_opportunity_icon': 'Ventaja de la conjura',
-    'scheme_success_growth_icon': 'Crecimiento de la probabilidad de éxito',
-    'scheme_success_max_icon': 'Probabilidad de éxito máxima',
-    'silk_road_icon': 'Ruta de la Seda',
-    'soldier_icon': 'Soldado',
-    'stress_icon': 'Estrés',
-    'task_contract_icon': 'Contratos',
-    'task_contract_tier_icon': 'Nivel de contrato',
-    'tax_collector_icon': 'Contribuyente',
-    'terrified_icon': 'Aterrorizado',
-    'titles_icon': 'Título',
-    'travel_danger_icon': 'Peligro',
-    'treasury_icon': 'Tesoro',
-    'tutorial_education_trait_icon': 'Rasgo de educación',
-    'unpredictable_icon': 'Impredecible',
-    'unpressed_claim': 'Derecho no reivindicado',
-    'unspent_strong_hook_icon': 'Anzuelo fuerte',
-    'warlike_icon': 'Belicoso',
-    # Iconos de *_government_with_icon en la localización de CK3 1.20.0.3.
-    'government_type_feudal': 'Gobierno feudal',
-    'government_type_clan': 'Gobierno de clan',
-    'government_type_republic': 'Gobierno republicano',
-    'government_type_tribal': 'Gobierno tribal',
-    'government_type_theocracy': 'Gobierno teocrático',
-    'government_type_holy_order': 'Orden militar',
-    'government_type_monastic_holy_order': 'Orden militar monástica',
-    'government_type_ecclesiastical': 'Gobierno eclesiástico',
-    'government_type_mercenary': 'Gobierno mercenario',
-    'government_type_administrative': 'Gobierno administrativo',
-    'government_type_adventurer': 'Aventurero sin tierras',
-    'government_type_nomad': 'Gobierno nómada',
-    'government_type_herder': 'Gobierno de pastores',
-    'government_type_mandala': 'Gobierno mandala',
-    'government_type_wanua': 'Gobierno wanua',
-    'government_type_meritocratic': 'Gobierno meritocrático',
-    'government_type_steppe_admin': 'Gobierno administrativo de la estepa',
-    'government_type_ritsuryo': 'Gobierno ritsuryō',
-    'government_type_soryo': 'Gobierno sōryō',
-    'government_type_celestial': 'Gobierno celestial',
-}
+# Claves de voice_text de los nombres de las colecciones de Nueva partida (0.9.2).
+LABELS = {'groups': 'label_groups', 'scenarios': 'label_scenarios', 'characters': 'label_characters'}
+
+# Iconos de las descripciones: catálogos ICONS de voice_text_<idioma>.py (0.9.2), en el idioma del juego.
+DESCRIPTION_ICONS = voice_text.Localized('ICONS')
 
 
 def _describe_icon(match: re.Match[str], icons: Mapping[str, str] | None = None) -> str:
@@ -166,13 +24,13 @@ def _describe_icon(match: re.Match[str], icons: Mapping[str, str] | None = None)
     meaning = meanings[icon]
     label = re.escape(meaning)
     before, after = match.string[:match.start()], match.string[match.end():]
-    # Los efectos de estrés de los eventos escriben el concepto tras el icono («Ganas 20 [icono] de Estrés (crítico)»);
-    # leer el icono daba «Pierdes 8 Ganancia de estrés. de estrés» (0.7.6.1, sesión af1283c7).
-    if icon.startswith('stress_') and re.match(r'[ \t\xa0]*(?:\x15![ \t\xa0]*)*de[ \t\xa0]+estr[eé]s(?!\w)', after, re.IGNORECASE):
+    # El efecto de estrés escribe el concepto junto al icono: «Ganas 20 [icono] de Estrés», «You gained [icon]20 Stress»
+    # (voice_text_<idioma>.RULES['stress_after']; 0.7.6.1, sesión af1283c7).
+    if icon.startswith('stress_') and voice_text.rule('stress_after').match(after):
         return ' '
-    # El efecto nativo inserta el terreno entre «Ventaja» y su valor.
+    # El efecto nativo inserta el terreno entre «Ventaja» y su valor (voice_text_<idioma>.RULES).
     if icon == 'advantage_icon' and re.search(
-            r'(?<!\w)' + label + r' en [^:\r\n.!?]+:[ \t\xa0]*\Z', before, re.IGNORECASE):
+            r'(?<!\w)' + label + voice_text.rule('advantage_terrain').pattern, before, re.IGNORECASE):
         return ' '
     # Comparar solo etiquetas completas contiguas, sin cruzar líneas ni
     # quitar repeticiones que pertenezcan al texto original del juego.
@@ -180,8 +38,8 @@ def _describe_icon(match: re.Match[str], icons: Mapping[str, str] | None = None)
             or re.match(r'[ \t\xa0]*' + label + r'(?!\w)', after, re.IGNORECASE)):
         return ' '
     rest = after.lstrip(' \t\xa0')
-    # Una lista de iconos («A, B y C») sigue sin punto: la conjunción continúa la frase (0.6.15, posturas vasallas).
-    ending = ' ' if rest.startswith((':', ',', ';', '.', '!', '?')) or re.match(r'(?:y|e|o|u)[ \t\xa0]', rest) else '. '
+    # Una lista de iconos («A, B y C», «A, B and C») sigue sin punto: la conjunción continúa la frase (0.6.15).
+    ending = ' ' if rest.startswith((':', ',', ';', '.', '!', '?')) or voice_text.rule('list_continues').match(rest) else '. '
     return ' ' + meaning + ending
 
 
@@ -390,7 +248,7 @@ class CollectionStore:
         return CollectionView(m, identity or 'aac_collection_' + m.collection, name, description, state, source)
 
     def _label(self, collection: str) -> str:
-        return str(self.contract[collection].get('label', LABELS.get(collection, collection)))
+        return str(self.contract[collection].get('label', voice_text.t(LABELS[collection]) if collection in LABELS else collection))
 
     def accept(self, m: CollectionMessage) -> CollectionView | None:
         if m.session != self.session or m.collection not in self.contract:
@@ -405,7 +263,7 @@ class CollectionStore:
             if m.kind == 'begin' and stamp > self.watermark:
                 self.observe(m.session, m.window, *stamp)
                 self.errors.append('Contexto de colección ajeno al contrato.')
-                return self._view(m, self._label(m.collection), 'Contexto no reconocido. Colección no disponible.', 'error')
+                return self._view(m, self._label(m.collection), voice_text.t('collection_context'), 'error')
             return None
         if m.kind == 'begin':
             if stamp <= self.watermark:
@@ -413,7 +271,7 @@ class CollectionStore:
             self.observe(m.session, m.window, *stamp)
             self.transaction = Transaction(m)
             self.navigation_key = None
-            return self._view(m, self._label(m.collection), 'Cargando colección. Puedes cambiar de sección con izquierda o derecha.', 'loading')
+            return self._view(m, self._label(m.collection), voice_text.t('collection_loading'), 'loading')
         if m.kind == 'navigate':
             key = (m.collection, m.context)
             if (stamp <= self.watermark or self.transaction is not None
@@ -422,7 +280,7 @@ class CollectionStore:
             self.observe(m.session, m.window, *stamp)
             rows = self.collections.get(key, ())
             if not rows:
-                return self._view(m, self._label(m.collection), 'Colección vacía. No hay elementos visibles.', 'empty')
+                return self._view(m, self._label(m.collection), voice_text.t('collection_empty'), 'empty')
             if spec.get('focus') == 'engine':
                 return self._engine_focus(m, rows)
             position = self.positions[key][1]
@@ -439,32 +297,32 @@ class CollectionStore:
             assert m.row is not None
             row = m.row
             if row.index in tx.rows:
-                tx.invalid = 'Índice duplicado.'
+                tx.invalid = voice_text.t('invalid_index')
             if row.visible and (row.status != 'known' or row.identity not in spec['identities']):
-                tx.invalid = 'Identidad desconocida o ambigua.'
+                tx.invalid = voice_text.t('invalid_identity')
             if row.visible and m.collection == 'characters' and not row.identity.startswith(m.context + ':'):
-                tx.invalid = 'Personaje de otro escenario.'
+                tx.invalid = voice_text.t('invalid_scenario_character')
             members = spec.get('members', {})
             if row.visible and members and row.identity not in members.get(m.context, []):
-                tx.invalid = 'Escenario de otro grupo.'
+                tx.invalid = voice_text.t('invalid_group_scenario')
             if row.visible and any(r.visible and r.identity == row.identity for r in tx.rows.values()):
-                tx.invalid = 'Identidad duplicada.'
+                tx.invalid = voice_text.t('invalid_duplicate')
             tx.rows[row.index] = row
             return None
         self.transaction = None
         key = (m.collection, m.context)
         if m.kind == 'error' or tx.invalid or set(tx.rows) != set(range(m.count)):
-            reason = tx.invalid or 'Colección incompleta o no disponible.'
+            reason = tx.invalid or voice_text.t('collection_incomplete')
             self.errors.append(reason)
             self.collections.pop(key, None)
-            return self._view(m, self._label(m.collection), reason + ' Cambia de sección para reintentar.', 'error')
+            return self._view(m, self._label(m.collection), voice_text.t('retry_section', reason), 'error')
         rows = tuple(tx.rows[i] for i in range(m.count) if tx.rows[i].visible)
         selected = tuple(row.identity for row in rows if row.selected)
         if m.collection in ('groups', 'scenarios') and rows and len(selected) != 1:
-            reason = 'Selección nativa ausente o ambigua.'
+            reason = voice_text.t('selection_ambiguous')
             self.errors.append(reason)
             self.collections.pop(key, None)
-            return self._view(m, self._label(m.collection), reason + ' Colección no disponible.', 'error')
+            return self._view(m, self._label(m.collection), voice_text.t('collection_unavailable', reason), 'error')
         if selected:
             previous = self.selections.get(m.collection, '')
             if previous and previous != selected[0]:
@@ -478,7 +336,7 @@ class CollectionStore:
         self.navigation_count = m.count
         if not rows:
             self.positions.pop(key, None)
-            return self._view(m, self._label(m.collection), 'Colección vacía. No hay elementos visibles.', 'empty')
+            return self._view(m, self._label(m.collection), voice_text.t('collection_empty'), 'empty')
         if spec.get('focus') == 'engine':
             return self._engine_focus(m, rows)
         old_id, old_index = self.positions.get(key, ('', 0))
@@ -488,25 +346,25 @@ class CollectionStore:
             position = 0
         elif m.intent != 'stay':
             position = max(0, min(len(rows) - 1, position + (1 if m.intent == 'down' else -1)))
-        notice = 'El elemento anterior desapareció; foco trasladado. ' if changed else ''
+        notice = voice_text.t('focus_moved') if changed else ''
         return self._focused(m, rows, position, notice)
 
     def _engine_focus(self, m: CollectionMessage, rows: tuple[CollectionRow, ...]) -> CollectionView:
         position = next((i for i, row in enumerate(rows) if row.identity == m.focus_identity), None)
         if position is None:
             self.errors.append('Foco del motor ausente de la colección visible.')
-            return self._view(m, self._label(m.collection), 'Foco no disponible. Cambia de sección para reintentar.', 'error')
+            return self._view(m, self._label(m.collection), voice_text.t('focus_unavailable'), 'error')
         return self._focused(m, rows, position)
 
     def _focused(self, m: CollectionMessage, rows: tuple[CollectionRow, ...], position: int,
                  notice: str = '') -> CollectionView:
         row = rows[position]
         self.positions[(m.collection, m.context)] = (row.identity, position)
-        state = 'Seleccionado' if row.selected else 'No seleccionado'
-        availability = 'Disponible' if row.enabled else 'No disponible'
-        action = (str(self.contract[m.collection].get('instruction', 'Pulsa Intro para seleccionar.'))
-                  if row.enabled else 'No se puede seleccionar.')
-        metadata = f'{notice}{position + 1} de {len(rows)}. {state}. {availability}. {action}'
+        state = voice_text.t('selected') if row.selected else voice_text.t('not_selected')
+        availability = voice_text.t('available') if row.enabled else voice_text.t('unavailable')
+        action = (str(self.contract[m.collection].get('instruction', voice_text.t('press_enter_select')))
+                  if row.enabled else voice_text.t('cannot_select'))
+        metadata = voice_text.t('collection_row', notice, position + 1, len(rows), state, availability, action)
         description = f'{metadata}\n\n{row.description}' if row.description else metadata
         return self._view(m, row.name, description, 'complete', row.identity)
 
@@ -518,4 +376,4 @@ class CollectionStore:
         self.collections.pop((tx.begin.collection, tx.begin.context), None)
         self.errors.append('Tiempo de espera agotado al recibir la colección.')
         return self._view(tx.begin, self._label(tx.begin.collection),
-                          'Lectura incompleta: se agotó el tiempo de espera. Cambia de sección para reintentar.', 'error')
+                          voice_text.t('collection_timeout'), 'error')

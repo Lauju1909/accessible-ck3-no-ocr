@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import re
 
 from collection_model import _clean_description
-from event_model import EVENT_ICONS
+import voice_text
 
 NOTICES = ('', 'open', 'category', 'tab', 'nohistory', 'dismiss', 'reset', 'readall', 'activate', 'native', 'newtip', 'newalert',
            'newdiplo', 'nativekey')
@@ -40,16 +40,11 @@ LINK = re.compile(r'\x15(?:ONCLICK|TOOLTIP):[A-Z_]+(?:,[^\s\x15]*)?[ \t]+')
 FORMAT = re.compile(r'\x15(?:(?:[A-Z];){2,}[ \t]?|(?!!)[A-Za-z_][A-Za-z0-9_]*(?::[0-9]+)?;?[ \t]?)')
 
 
-# Run d3e9cc6f: los tooltips de rasgos, recursos y derechos usan iconos con
-# variantes por fe y nivel. Nombres de los conceptos nativos en español.
-SHEET_ICONS = {**EVENT_ICONS, 'control_icon': 'Control', 'supply_icon': 'Suministro',
-               'soldier_icon': 'Levas', 'knight_icon': 'Caballeros',
-               'pressed_claim': 'Derecho reivindicado', 'unpressed_claim': 'Derecho no reivindicado',
-               # Run 40fddfa9: requisitos del detalle de una decisión (texticons_trigger.gui). Run
-               # a658fd02: la variante inactiva aparece también en requisitos normales cumplidos.
-               'trigger_pass': 'Cumple', 'trigger_fail': 'No cumple',
-               'trigger_pass_inactive': 'Cumple', 'trigger_fail_inactive': 'No cumple', 'fervor_icon': 'Fervor'}
-ICON_PATTERNS = ((re.compile(r'piety_icon\w*'), 'Piedad'), (re.compile(r'prestige_icon\w*'), 'Prestigio'))
+# Run d3e9cc6f: los tooltips de rasgos, recursos y derechos usan iconos con variantes por fe y nivel. La tabla común
+# más SHEET_ICONS de voice_text_<idioma>.py, en el idioma del juego (0.9.2).
+SHEET_ICONS = voice_text.Localized('ICONS', 'SHEET_ICONS')
+# Variantes de piedad y prestigio por fe y nivel: se dicen con el nombre del icono base.
+ICON_PATTERNS = ((re.compile(r'piety_icon\w*'), 'piety_icon'), (re.compile(r'prestige_icon\w*'), 'prestige_icon'))
 # Run dd93601f (0.3.6): la aptitud de un candidato trae parámetros («aptitude:4:inherit_color!»);
 # sin ellos el \x16 quedaba suelto y la compañera rechazaba el mensaje (caracteres de control).
 ICON = re.compile(r'[\x16@]([A-Za-z0-9_]+)(?::[A-Za-z0-9_:]*)?!')
@@ -68,7 +63,7 @@ unknown_icons: set[str] = set()
 def icon_meaning(icon: str) -> str | None:
     if icon in SHEET_ICONS:
         return SHEET_ICONS[icon]
-    return next((meaning for pattern, meaning in ICON_PATTERNS if pattern.fullmatch(icon)), None)
+    return next((SHEET_ICONS[base] for pattern, base in ICON_PATTERNS if pattern.fullmatch(icon)), None)
 
 
 # 0.6: la línea de cada batalla del tooltip de la puntuación bélica (BATTLE_RESULT_POSTFIX) trae bajas y soldados del
@@ -79,7 +74,7 @@ BATTLE = re.compile(r'(-?[0-9][0-9.,]*)' + GAP + r'[\x16@]soldier_icon!' + GAP +
 
 
 def clean_sheet_text(value: str) -> str:
-    value = BATTLE.sub(r'\1 bajas, \2 soldados contra \3 soldados, \4 bajas', FORMAT.sub('', LINK.sub('', value)))
+    value = BATTLE.sub(lambda match: voice_text.t('battle', *match.groups()), FORMAT.sub('', LINK.sub('', value)))
     icons: dict[str, str] = {}
     for icon in set(ICON.findall(value)):
         meaning = icon_meaning(icon)
@@ -89,13 +84,12 @@ def clean_sheet_text(value: str) -> str:
         else:
             icons[icon] = meaning
     value = ICON.sub(lambda match: match.group(0) if match.group(1) in icons else ' ', value)
-    # Run dd93601f: los salarios terminan en «icono!/mes» y se oía «0.16 Oro. /mes».
-    return re.sub(r'\. ?/mes\b', ' al mes', _clean_description(value, {**SHEET_ICONS, **icons}))
+    # Run dd93601f: los salarios terminan en «icono!/mes» y se oía «0.16 Oro. /mes» (voice_text_<idioma>.RULES).
+    return voice_text.rule('per_month').sub(voice_text.t('per_month'), _clean_description(value, {**SHEET_ICONS, **icons}))
 
 
-# Decisión del jugador (docs/plan-pistas.md): los tooltips del panel dicen la tecla, no el clic.
-SECONDARY_CLICK = re.compile(r'\b(?:[Hh]az )?[Cc]lic secundario\b')
-CLICK = re.compile(r'\b(?:[Hh]az )?[Cc]lic\b')
+# Decisión del jugador (docs/plan-pistas.md): los tooltips del panel dicen la tecla, no el clic
+# (voice_text_<idioma>.RULES 'click' y 'secondary_click', 0.9.2).
 
 
 DOUBLE_STOP = re.compile(r'(?<![.])[.][.](?![.])')
@@ -114,7 +108,8 @@ LINES = re.compile(r'[ \t]*(?:\r?\n[ \t]*)+(?:\.[ \t]*)?')
 
 
 def keys_for_clicks(text: str) -> str:
-    return CLICK.sub('Intro', SECONDARY_CLICK.sub('Supr', text))
+    text = voice_text.rule('secondary_click').sub(voice_text.t('key_delete'), text)
+    return voice_text.rule('click').sub(voice_text.t('key_enter'), text)
 
 
 def capitalized(label: str) -> str:
@@ -150,15 +145,15 @@ class CharacterSheetMessage:
         if self.surface == 'suggestions':
             return self.suggestion_speech
         if self.notice == 'nohistory':
-            return 'No hay ninguna ficha anterior.'
+            return voice_text.t('no_previous_sheet')
         # Motor de hojas 0.3.4: avisos comunes a cualquier hoja nueva.
         if self.notice == 'nativekey':
             # Tecla del juego que actuó en la ventana (decisión del jugador: se anuncia).
             return self.text.rstrip('.') + '.'
         if self.notice == 'native':
-            return 'Ventana del juego sin lectura todavía. La hoja queda en espera; Escape la cierra.'
+            return voice_text.t('native_sheet')
         if self.notice == 'activate':
-            return 'Activada.'
+            return voice_text.t('activated')
         if self.detail:
             if self.category in PERSON_CATEGORIES or self.category.startswith(('fam_', 'rel_')):
                 # La relación detallada llega una por línea: «heredero jugable, hijo, Administrador, Caballero».
@@ -171,7 +166,7 @@ class CharacterSheetMessage:
         parts: list[str] = []
         # Al abrir basta el nombre con la edad; «Ficha de personaje. Identidad» sobraba (run d3e9cc6f).
         if self.notice == 'tab' and self.tab_label:
-            parts.append(f'Pestaña {capitalized(self.tab_label)}')
+            parts.append(voice_text.t('tab_named', capitalized(self.tab_label)))
         # Poca verbosidad: la categoría que se llama como su pestaña («Dominio») no se repite.
         # 0.4.3 (run fbd78cb3): la categoría que se llama como su primer elemento (el título de una
         # confirmación o del enfoque de educación) se oía dos veces: «Elegir enfoque de educación.
@@ -182,7 +177,7 @@ class CharacterSheetMessage:
             parts.append(capitalized(self.category_label))
         parts.append(self.text)
         if self.kind == 'row' and self.notice in ('open', 'category', 'tab'):
-            parts.append(f'{self.index + 1} de {self.count}')
+            parts.append(voice_text.t('n_of_m', self.index + 1, self.count))
         # Run fbd78cb3: una descripción del juego acabada en punto y seguida de otra («…guerras..
         # Gracias a tu educación…»).
         return tidy_stops('. '.join(part.rstrip('.') for part in parts if part) + '.')
@@ -193,17 +188,17 @@ class CharacterSheetMessage:
         if self.notice in CAMPAIGN_NOTICES:
             return self.text.rstrip('.') + '.'
         if self.notice == 'readall':
-            return 'Todo leído.'
+            return voice_text.t('all_read')
         if self.notice == 'native':
             # Run 2b0c6604: el Intro siguiente lo recibía esa ventana mientras se oía el panel.
-            return 'Ventana del juego sin lectura todavía. El panel queda en espera; Escape la cierra.'
+            return voice_text.t('native_panel')
         if self.notice == 'activate':
             # Intro ejecuta la acción nativa; la ventana que abre puede no ser accesible aún.
-            return 'Activada.'
+            return voice_text.t('activated')
         if self.detail:
             return keys_for_clicks(self.text)
         parts = {'open': [self.category_label], 'category': [self.category_label],
-                 'dismiss': ['Descartada'], 'reset': ['Restablecidas']}.get(self.notice, [])
+                 'dismiss': [voice_text.t('dismissed')], 'reset': [voice_text.t('reset_done')]}.get(self.notice, [])
         # Run 143a6d8b: una etiqueta que acaba en punto más «. Nueva» sonaba «de 11.. Nueva».
         # 0.7.10: una oferta diplomática trae líneas («Título», «Remitente: …»): se leen como frases.
         parts.append(tidy_stops(LINES.sub('. ', self.text.strip())))
@@ -240,7 +235,7 @@ def parse_sheet(payload: bytes, session: str, categories: dict[str, str], surfac
         raise ValueError(f'Dato {protocol} con ordinal de fila.')
     category_label, tab_label, body = (clean_sheet_text(v) for v in (category_label, tab_label, body))
     if not body.strip():
-        body = 'Sin texto.'
+        body = voice_text.t('no_text')
     if any('|' in v for v in (category_label, tab_label)) or len(body) > 65536:
         raise ValueError(f'Texto {protocol} inválido.')
     return CharacterSheetMessage(sid, len(gen), len(rev), notice, detail == '1', category, kind, ordinal, size,

@@ -10,6 +10,7 @@ from identity_model import IdentityObservation, parse_identity
 from event_model import EventMessage, parse_event
 from province_model import ProvinceMessage, parse_province
 from character_sheet_model import CharacterSheetMessage, clean_sheet_text, parse_sheet
+from voice_text import t
 
 PREFIX = b'Running console command: help help AAC1|'
 PREFIX2 = b'Running console command: help help AAC2|'
@@ -71,26 +72,26 @@ class Item:
         if self.role in ('checkbox', 'adjustable', 'choice', 'edit') or self.value:
             details = [self.name]
             if self.checked is not None:
-                details.append('Activado' if self.checked else 'Desactivado')
+                details.append(t('checked') if self.checked else t('unchecked'))
             if self.value:
                 details.append(self.value)
             if self.selected is not None:
-                details.append('Seleccionado' if self.selected else 'No seleccionado')
+                details.append(t('selected') if self.selected else t('not_selected'))
             if not self.enabled:
-                details.append('No disponible')
+                details.append(t('unavailable'))
             if self.busy:
-                details.append('Cargando')
+                details.append(t('loading'))
             if self.description:
                 details.append(self.description)
             return '. '.join(details)
         if self.enabled:
             return f'{self.name}. {self.description}'.strip() if self.window != 'main' and self.description else self.name
-        return f'{self.name}. No disponible. {self.description}'.strip()
+        return f"{self.name}. {t('unavailable')}. {self.description}".strip()
 
-# Menú principal (0.6.22): lo que se dice al entrar en una sección distinta (tools/main_menu.HEADINGS).
-HEADINGS = {'single': 'Un jugador', 'multi': 'Multijugador', 'week': 'Personaje de la semana',
-            'socials': 'Redes sociales', 'dlc': 'DLC'}
-NO_TOOLTIP = 'Sin información adicional.'
+# Menú principal (0.6.22): lo que se dice al entrar en una sección distinta (tools/main_menu.HEADINGS); clave del
+# catálogo de voz (0.9.2).
+HEADINGS = {'single': 'section_single', 'multi': 'section_multi', 'week': 'section_week',
+            'socials': 'section_socials', 'dlc': 'section_dlc'}
 
 
 # Estilos encadenados («#high;bold»): la limpieza de las hojas solo retira el primero y dejaría «bold» en la voz.
@@ -115,7 +116,7 @@ def announcement(item: 'Item', previous_section: str | None) -> str:
     heading = HEADINGS.get(item.section)
     if item.window != 'main' or item.tooltip or previous_section is None or item.section == previous_section or not heading:
         return item.speech
-    return f'{heading}. {item.speech}'
+    return f'{t(heading)}. {item.speech}'
 
 
 @dataclass(frozen=True)
@@ -138,16 +139,16 @@ class ClockState:
     @property
     def speech(self) -> str:
         if self.kind in ('speed_down', 'speed_up'):
-            return f'Velocidad {self.speed}.'
-        state = 'En pausa' if self.paused else 'Corriendo'
+            return t('speed', speed=self.speed)
+        state = t('paused') if self.paused else t('running')
         if self.succession:
-            state += ' por la sucesi\u00f3n'
+            state += t('by_succession')
         elif self.event:
-            state += ' por evento'
+            state += t('by_event')
         if self.paused and self.reason:
             state += '. ' + self.reason
         separator = ' ' if self.date.endswith(('.', '!', '?')) else '. '
-        return f'{self.date}{separator}Velocidad {self.speed}. {state}.' if self.kind == 'query' else state + '.'
+        return f"{self.date}{separator}{t('speed', speed=self.speed)} {state}." if self.kind == 'query' else state + '.'
 
 
 def parse_clock(payload: bytes, session: str) -> ClockState | None:
@@ -191,7 +192,7 @@ class SummaryState:
     @property
     def speech(self) -> str:
         if self.kind == 'close':
-            return 'Resumen cerrado.'
+            return t('summary_closed')
         if self.kind == 'detail':
             return self.text
         return self.text.rstrip('.') + '.'
@@ -213,7 +214,10 @@ def parse_summary(payload: bytes, session: str, entries: list[str]) -> SummarySt
     if kind not in SUMMARY_KINDS or entry not in entries:
         raise ValueError('Solicitud o valor AACS1 ajeno al contrato.')
     # Los nombres de nivel y de calidad pueden traer formato o iconos nativos.
-    text = clean_sheet_text(fields[1]).strip()
+    # 0.9.2 (sesión 4f86e4ee): el nivel del renombre trae el icono del renombre delante de su nombre y se oía
+    # «Nivel de esplendor: Renombre. Insignificante»; se omite, como los iconos numerados de nivel.
+    body = re.sub(r'[\x16@]dynasty_prestige_icon!', '', fields[1]) if entry == 'renown' else fields[1]
+    text = clean_sheet_text(body).strip()
     # Mayús+V trae tooltips nativos con desgloses largos.
     if (kind != 'close' and not text) or len(text) > 65536 or '|' in text:
         raise ValueError('Texto AACS1 invalido.')
@@ -404,7 +408,7 @@ class Decoder:
         if state.startswith('tooltip'):
             return Item(session, window, len(generation), len(revision), logical, identity, section,
                         state == 'tooltip', name, description, tooltip=True,
-                        speech_override=description or NO_TOOLTIP)
+                        speech_override=description or t('no_tooltip'))
         return Item(session, window, len(generation), len(revision), logical, identity, section,
                     state == 'enabled', name, description)
 

@@ -5,6 +5,7 @@ import ctypes
 from ctypes import wintypes
 from queue import Empty, Full, Queue
 from event_model import EventEnterGuard, EventKeyGuard
+import voice_text
 import threading
 import time
 
@@ -23,26 +24,24 @@ KEYS = {0x25: 'left', 0x26: 'up', 0x27: 'right', 0x28: 'down', 0x0D: 'enter', 0x
         # 0.4.4: E y S (Ctrl+Mayús+E y Ctrl+Mayús+S de la sonda de acantonamiento).
         0x45: 'e', 0x53: 's'}
 # 0.6.2: eco de lo que se escribe en un campo de texto del juego (nombre de la partida al guardar).
-NAMES = {' ': 'espacio', '_': 'guion bajo', '-': 'guion', '.': 'punto', ',': 'coma', ';': 'punto y coma', ':': 'dos puntos',
-         "'": 'apóstrofo', '"': 'comillas', '(': 'abre paréntesis', ')': 'cierra paréntesis', '/': 'barra', chr(92): 'barra invertida',
-         '+': 'más', '*': 'asterisco', '=': 'igual', '!': 'exclamación', '?': 'interrogación', '@': 'arroba', '#': 'almohadilla',
-         '&': 'ampersand', '%': 'por ciento', '$': 'dólar', '<': 'menor que', '>': 'mayor que'}
-EDITING_KEYS = {0x08: 'borrar', 0x2E: 'suprimir', 0x25: 'izquierda', 0x27: 'derecha', 0x24: 'inicio', 0x23: 'fin'}
+# Nombres de signos y teclas de edición: CHARACTERS de voice_text_<idioma>.py (0.9.2), en el idioma del juego.
+NAMES = voice_text.Localized('CHARACTERS')
+EDITING_KEYS = {0x08: 'backspace', 0x2E: 'delete', 0x25: 'left', 0x27: 'right', 0x24: 'home', 0x23: 'end'}
 
 
 def spoken(character: str) -> str:
     """Una letra se dice tal cual (las mayúsculas, avisadas), un signo por su nombre."""
-    if character in NAMES:
+    if len(character) == 1 and character in NAMES:
         return NAMES[character]
     if character.isalpha() and character.isupper():
-        return f'mayúscula {character}'
+        return voice_text.t('capital_letter', character)
     return character
 
 
 def key_text(vk: int, character: str) -> str:
     """Lo que se dice de una pulsación: su nombre si edita, si no el carácter que produce (vacío si ninguno)."""
     if vk in EDITING_KEYS:
-        return EDITING_KEYS[vk]
+        return NAMES[EDITING_KEYS[vk]]
     character = ''.join(c for c in character if c.isprintable())
     return spoken(character) if character else ''
 

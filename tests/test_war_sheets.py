@@ -629,7 +629,7 @@ class RegistryTests(unittest.TestCase):
         root = next(b for b in parse(hud).children if b.get('name') == 'meta_info')
         natives = [b for b in root.children if b.kind not in ('size', 'state')]
         e = GuiEvaluator()
-        env = {**e.environment, 'IsGameViewOpen': lambda view: False, 'IsObserver': True, 'LiveMode': False}
+        env = e.environment.derive({'IsGameViewOpen': lambda view: False, 'IsObserver': True, 'LiveMode': False})
 
         def shown(expression, **values):
             e.values.clear()

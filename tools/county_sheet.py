@@ -24,6 +24,7 @@ from breakdown_parts import Breakdowns
 from gui_expr import ONE, PLAIN, INDEX, YES, any_of, balance, more, num, plus, tick, whole, decimal
 from sheet_engine import Act, Category, Rows, Scalar, Sheet, Variant, sheet_options
 from shortcut_diagnostics import get, join, set_value
+from gui_text import t
 
 SPEC = campaign_sheets.spec('county')
 SOURCE = 'game/gui/window_county_view.gui'
@@ -47,7 +48,7 @@ def hundredths(value: str) -> str:
     h = f"FixedPointToInt(Multiply_CFixedPoint({value}, '(CFixedPoint)100'))"
     fraction = f"Modulo_int32(Abs_int32({h}), '(int32)100')"
     return join([f"Select_CString(LessThan_int32({h}, {ZERO}), '-', '')",
-                 f"IntToString(Divide_int32(Abs_int32({h}), '(int32)100'))", "','",
+                 f"IntToString(Divide_int32(Abs_int32({h}), '(int32)100'))", t('decimal'),
                  f"Select_CString(LessThan_int32({fraction}, '(int32)10'), '0', '')", f'IntToString({fraction})'])
 
 

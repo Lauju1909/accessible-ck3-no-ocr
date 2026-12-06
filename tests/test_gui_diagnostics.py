@@ -18,6 +18,7 @@ from gui_source import Block, parse
 from shortcut_diagnostics import LIMIT, callbacks, Target, instrument, initialization
 from tutorial import adapt_tutorial
 from new_game import protect_bookmarks, BOOKMARKS
+from translation import Environment
 
 SESSION = 'diagnostic-test'
 CONTEXT = 'gg|rrrr|tutorial|new|close||0|1|1'
@@ -113,7 +114,8 @@ class GuiEvaluator:
     def __init__(self) -> None:
         self.values: dict[str, str] = {}
         self.commands: list[str] = []
-        self.environment = {
+        # 0.9.2: Localize resuelve los textos del mod (AAC_…) con el catálogo español (tests/translation.py).
+        self.environment = Environment({
             'GetVariableSystem': SimpleNamespace(Get=lambda key: self.values.get(key, ''),
                 Set=lambda key, value: self.values.__setitem__(key, value),
                 Clear=lambda key: self.values.pop(key, None), Exists=lambda key: key in self.values,
@@ -125,7 +127,7 @@ class GuiEvaluator:
             'ExecuteConsoleCommand': self.commands.append,
             'GameSetup': SimpleNamespace(ShouldShowTutorialPrompt=True),
             'GameIsMultiplayer': False,
-        }
+        })
 
     def run(self, block: Block, event: str = 'on_finish') -> None:
         for prop in block.properties:
@@ -254,11 +256,11 @@ class LoadWatchTests(unittest.TestCase):
 
     def test_missing_marker_warns_once_and_a_late_load_is_announced(self) -> None:
         """Run f3092a33: el Intro anunciado no llegó al juego y el jugador esperó 27 s en el menú."""
-        from gui_diagnostics import LoadWatch, NOT_LOADED_NOTICE
+        from gui_diagnostics import LoadWatch
         watch = LoadWatch()
         watch.key(self.enter(), 100.0)
         self.assertIsNone(watch.expired(114.9))
-        self.assertEqual(watch.expired(115.0), NOT_LOADED_NOTICE)
+        self.assertEqual(watch.expired(115.0), 'La partida no ha empezado a cargar. Pulsa Intro en Continuar otra vez')
         self.assertIsNone(watch.expired(130.0))
         self.assertEqual(watch.feed(self.LINE, 131.0), ('Cargando partida', True))
         self.assertIsNone(watch.expired(200.0))

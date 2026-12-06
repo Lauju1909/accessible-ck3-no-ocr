@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import re
 
+import voice_text
+
 PREFIX = b'Running console command: help help AACD1|'
 END = b'|AAC_DEND|'
 MAX_MESSAGE = 32768
@@ -62,15 +64,16 @@ class GuiDiagnostic:
                 'timing': 'received; context sampled in engine; callback context captured before action'}
 
 
-CONTINUE_NOTICE = 'Continuando partida'
-LOADING_NOTICE = 'Cargando partida'
+# Avisos de carga: claves de voice_text (0.9.2), en el idioma del juego.
+CONTINUE_NOTICE = 'continuing_game'
+LOADING_NOTICE = 'loading_game'
 LOAD_MARKER = b"Setting idler 'Load Save'"
 ENTER_WINDOW = 60.0
 # 0.9.0 (run f3092a33): un Intro un segundo después de traer CK3 al frente se anunció y el juego no lo recibió; el
 # jugador esperó 27 s en el menú. La marca llega 4-9 s después de un Intro que carga (run 061f3ec8): sin ella a los
 # 15 s se avisa, y si la carga llega después se dice «Cargando partida».
 LOAD_TIMEOUT = 15.0
-NOT_LOADED_NOTICE = 'La partida no ha empezado a cargar. Pulsa Intro en Continuar otra vez'
+NOT_LOADED_NOTICE = 'game_not_loading'
 
 
 class LoadWatch:
@@ -99,7 +102,7 @@ class LoadWatch:
                 and snapshot.get('focus') == 'continue'):
             self.enter = now
             self.warned = False
-            return CONTINUE_NOTICE
+            return voice_text.t(CONTINUE_NOTICE)
         return None
 
     def expired(self, now: float) -> str | None:
@@ -107,7 +110,7 @@ class LoadWatch:
         if self.enter is None or self.warned or now - self.enter < LOAD_TIMEOUT:
             return None
         self.warned = True
-        return NOT_LOADED_NOTICE
+        return voice_text.t(NOT_LOADED_NOTICE)
 
     def feed(self, chunk: bytes, now: float) -> tuple[str | None, bool]:
         """Devuelve (aviso pendiente, marca de carga confirmada tras un Intro anunciado)."""
@@ -118,8 +121,8 @@ class LoadWatch:
         recent = self.enter is not None and now - self.enter <= ENTER_WINDOW
         warned, self.enter, self.warned = self.warned, None, False
         if recent and warned:
-            return LOADING_NOTICE, True     # se avisó de que no cargaba: la carga llegó tarde y se dice
-        return (None, True) if recent else (LOADING_NOTICE, False)
+            return voice_text.t(LOADING_NOTICE), True     # se avisó de que no cargaba: la carga llegó tarde y se dice
+        return (None, True) if recent else (voice_text.t(LOADING_NOTICE), False)
 
 
 class CharacterProbeFeedback:

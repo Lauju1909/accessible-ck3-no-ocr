@@ -228,7 +228,7 @@ class ClockTests(unittest.TestCase):
         receivers = [b for b in parse(adapt(original, shortcuts, SESSION)).descendants()
                      if any(p.key == 'shortcut' and p.value == 'increase_speed_2' for p in b.properties)]
         self.assertEqual(len(receivers), 2)
-        env = {**self.e.environment, 'GetVariableSystem': self.e.environment['GetVariableSystem']}
+        env = self.e.environment.derive({'GetVariableSystem': self.e.environment['GetVariableSystem']})
         for focus, category in campaign_sheets.FILTER_VIEWS:
             for block in receivers:
                 self.e.values.update(aac_campaign_focus=focus)

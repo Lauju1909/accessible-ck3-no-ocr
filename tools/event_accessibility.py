@@ -10,6 +10,7 @@ from pathlib import Path
 from gui_source import Block, apply_edits, parse
 import event_names
 from shortcut_diagnostics import boolean, get, join, set_value
+from gui_text import language_pad
 from campaign_clock import TIMELINE
 import campaign_sheets
 import notifications
@@ -519,7 +520,8 @@ def campaign_emitter() -> str:
         set_value('aac_console_last', get('aac_console_wire')),
         # El enfriamiento empieza con el comando: el emisor deja de verse hasta 5 pasos después.
         set_value('aac_console_age', "''"), set_value('aac_console_ready', "''"), set_value('aac_console_quiet', "''"),
-        f'on_finish = "[ExecuteConsoleCommand(Concatenate(GetVariableSystem.Get(\'aac_console_wire\'), {CONSOLE_PAD}))]"'))
+        # 0.9.2: el idioma del juego viaja tras |AAC_END|, delante del relleno (gui_text.language_pad).
+        f'on_finish = "[ExecuteConsoleCommand(Concatenate(GetVariableSystem.Get(\'aac_console_wire\'), {language_pad(CONSOLE_PAD)}))]"'))
     return f'''widget = {{ name = aac_campaign_transport size = {{ 1 1 }} alwaystransparent = yes
         visible = "[And(HasGameStartedForTheFirstTime, Not(GameHasMultiplePlayers))]"
         state = {{ name = aac_console_clock_wait trigger_on_create = yes duration = {float(CONSOLE_TICK) - 0.01:.2f} next = aac_console_clock_step on_finish = "[NOP]" }}

@@ -21,16 +21,16 @@ from dataclasses import dataclass
 import ctypes
 from ctypes import wintypes
 
+from voice_text import t
+
 
 PREFIX = b'Running console command: help help AACSP1|'
 END = b'|AAC_END|'
 SETTLE = 0.3             # el puntero vuelve al centro antes del clic
 UP_DELAY = 0.08
 RESULT_WAIT = 4.0
-STATS = ('daño', 'dureza', 'persecución', 'pantalla', 'asedio')   # nombres del juego
-REFUSALS = {'current': 'ya está acantonado allí.',
-            'leased': 'no está en tu dominio: la posesión está cedida.',
-            'other': 'el juego no lo permite.'}
+STATS = ('stat_damage', 'stat_toughness', 'stat_pursuit', 'stat_screen', 'stat_siege')   # claves de voice_text
+REFUSALS = {'current': 'refuse_current', 'leased': 'refuse_leased', 'other': 'refuse_other'}
 
 INPUT_MOUSE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP = 0, 0x0002, 0x0004
 
@@ -83,18 +83,18 @@ def target_text(fields: tuple[str, ...]) -> str:
     total = count.rstrip('+')
     # Run fc08a29a (decisión del jugador): la posición en la lista va al final.
     text = f'{barony}' + (f' ({kind})' if kind else '') + f', {county}.'
-    position = f' {index} de {total}.'
+    position = t('position_of', index, total)
     if in_domain == '0':
         # Run c7324dfe: templos cedidos («no está en tu dominio» en el tooltip del juego).
-        return text + ' No está en tu dominio: la posesión está cedida. No se puede acantonar aquí.' + position
+        return text + t('station_leased') + position
     if stats:
-        text += ' ' + ', '.join(f'{label} {number(value)}' for label, value in zip(STATS, stats)).capitalize() + '.'
+        text += ' ' + ', '.join(f'{t(label)} {number(value)}' for label, value in zip(STATS, stats)).capitalize() + '.'
     if current == '1':
-        text += ' Acantonamiento actual.'
+        text += t('station_current')
     elif occupant:
-        text += f' Ya hay acantonado: {occupant}; el juego pedirá sustituirlo.'
+        text += t('station_occupied', occupant)
     if count.endswith('+') and index == total:
-        text += ' Hay más baronías que no caben en la lista.'
+        text += t('station_more')
     return text + position
 
 
@@ -191,9 +191,7 @@ class StationProbe:
             return self.regiment(record, f, now)
         if m.kind == 'mode' and len(f) >= 4:
             regiment, origin, count, flags = f[:4]
-            text = (f'Modo acantonar: {regiment}, ' + (f'acantonado en {origin}' if origin else 'sin acantonar')
-                    + f'. Baronías del dominio: {count.rstrip("+")}. Arriba y Abajo para elegir; '
-                    'Intro acantona en la elegida; Escape cancela. ')
+            text = t('station_mode', regiment, t('stationed_in', origin) if origin else t('not_stationed'), count.rstrip('+'))
             record['flags'] = flags
             if len(f) > 4:
                 text += target_text(f[4:])
@@ -206,7 +204,7 @@ class StationProbe:
             self.hover = f[0] if f else ''
             return [(record, '')]
         if m.kind == 'refuse' and len(f) >= 2:
-            return [(record, f'No se puede acantonar en {place(f[0])[1]}: {REFUSALS.get(f[1], REFUSALS["other"])}')]
+            return [(record, t('cannot_station', place(f[0])[1], t(REFUSALS.get(f[1], REFUSALS['other']))))]
         if m.kind == 'click' and f:
             return [(record, '')] + self.start_click(place(f[0]), f[1] if len(f) > 1 else '', now)
         return [(record, '')]
@@ -220,7 +218,7 @@ class StationProbe:
             if origin == c['name']:
                 self.click, self.last_maa = None, f[0]
                 return [(record, ''), ({'event': 'station_click_result', 'target': c['id'], 'stationed': True},
-                                       f'{regiment}: acantonado en {origin}.')]
+                                       t('regiment_stationed', regiment, origin))]
             return [(record, '')]
         # 0.4.4: la vista del regimiento la lee su hoja (regiment_sheet, AACRG1); este aviso solo
         # sirve para comprobar el resultado de un clic.
@@ -253,14 +251,14 @@ class StationProbe:
         hwnd = self.mouse.window()
         if hwnd is None:
             return [({'event': 'station_click_aborted', 'reason': 'background'},
-                     'No se hizo clic: Crusader Kings no está en primer plano.')]
+                     t('click_background'))]
         if self.saved is None:
             self.saved = self.mouse.cursor()
         cx, cy = self.mouse.center(hwnd)
         moved = self.mouse.move_cursor(cx, cy)
         self.click = dict(id=ident, name=name, phase='settle', deadline=now + SETTLE, started=now, origin=None)
         return [({'event': 'station_pointer', 'screen': [cx, cy], 'moved': moved, 'target': ident, 'hover': hover},
-                 f'Acantonando en {name}.')]
+                 t('stationing_in', name))]
 
     def poll(self, now: float) -> Out:
         c = self.click
@@ -278,6 +276,6 @@ class StationProbe:
         # pidió confirmar la sustitución y la respuesta está pendiente).
         self.click = None
         origin = c['origin']
-        where = f' Sigue acantonado en {origin}.' if origin else (' Sigue sin acantonar.' if origin == '' else '')
+        where = t('still_stationed', origin) if origin else (t('still_not_stationed') if origin == '' else '')
         return [({'event': 'station_click_result', 'target': c['id'], 'stationed': False, 'origin': origin},
-                 f'No se confirmó el acantonamiento en {c["name"]}.{where} Si el juego pidió confirmar, responde en su ventana.')]
+                 t('station_unconfirmed', c['name'], where))]

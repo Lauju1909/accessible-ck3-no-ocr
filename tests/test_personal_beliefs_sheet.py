@@ -327,7 +327,8 @@ class PersonalBeliefsTests(unittest.TestCase):
                 match = re.match(r'\s*([\w.]+):\d*\s*"(.*)"', line)
                 if match:
                     loc[match.group(1)] = match.group(2)
-        keys = set(re.findall(r"Localize\('(\w+)'\)", pb.SHEET.window_widgets('x')))
+        # Los textos propios del mod (0.9.2, gui_text) son fijos por construcción (gui_text.check).
+        keys = {k for k in re.findall(r"Localize\('(\w+)'\)", pb.SHEET.window_widgets('x')) if not k.startswith('AAC_')}
         self.assertTrue(keys)
         for key in keys:
             self.assertIn(key, loc)

@@ -381,7 +381,7 @@ class RealmSheetTests(unittest.TestCase):
 
     # --- simulador de modelos anidados ---
     def evaluate(self, expression, **context):
-        environment = {**self.e.environment, **context}
+        environment = self.e.environment.derive(context)
         return eval(expression[1:-1] if expression.startswith('[') else expression, {'__builtins__': {}}, environment)
 
     def execute(self, block, event='on_finish', **context):

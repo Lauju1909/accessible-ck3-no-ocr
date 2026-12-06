@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from gui_expr import ACTIVE, ALT_ONLY, PLAIN, SHIFT_ONLY, balance, chain, tenths, tick, whole
+from gui_text import t
 from gui_source import apply_edits, parse
 from shortcut_diagnostics import get, join, set_value
 from campaign_clock import SPEED
@@ -29,7 +30,7 @@ TOGGLE = f'And({LIVE}, {ALT_ONLY})'
 NAV = f'And({LIVE}, And({OPEN}, {PLAIN}))'
 REPEAT = f'And({LIVE}, And({OPEN}, {ALT_ONLY}))'
 DETAIL = f'And({LIVE}, And({OPEN}, {SHIFT_ONLY}))'
-NO_DETAIL = "'Sin información adicional.'"
+NO_DETAIL = t('no_info')
 P = 'GetPlayer'
 KINDS = ('open', 'move', 'detail', 'close')
 VARIABLES = ('aac_summary_open', 'aac_summary_cursor', 'aac_summary_request', 'aac_summary_generation',
@@ -37,10 +38,16 @@ VARIABLES = ('aac_summary_open', 'aac_summary_cursor', 'aac_summary_request', 'a
              'aac_level_prestige', 'aac_level_piety')
 
 
+def concept(key: str) -> str:
+    """Nombre del juego para un recurso o su nivel (0.9.2): `game_concept_<clave>` en el idioma del juego."""
+    return f"Localize('game_concept_{key}')"
+
+
 def resource(label: str, value: str, monthly: str, level: tuple[str, str] | None = None) -> str:
-    parts = [f"'{label}: '", whole(value), "', '", balance(monthly), "' al mes'"]
+    """«Oro: 378, +9,7 al mes»; `label` y el nombre del nivel son conceptos del juego (0.9.2)."""
+    parts = [concept(label), "': '", whole(value), "', '", balance(monthly), t('per_month')]
     if level:
-        parts += [f"'. {level[0]}: '", level[1]]
+        parts += ["'. '", concept(level[0]), "': '", level[1]]
     return join(parts)
 
 
@@ -84,47 +91,47 @@ def value_tooltip(breakdown: str, item: str) -> str:
 # Mismo orden que la pantalla: la barra superior de izquierda a derecha y después el reloj.
 ARMY = 'GetPlayerArmyComposition'
 DOMICILE = f'{P}.GetDomicile'
-PAUSE = (f"Select_CString(IsPausedBySuccession, 'En pausa por la sucesión', "
-         f"Select_CString(IsPausedByEvent, Concatenate('En pausa por evento. ', GetPausedByEventReason), "
-         f"Select_CString(IsManuallyPaused, 'En pausa', 'Corriendo')))")
+PAUSE = (f"Select_CString(IsPausedBySuccession, {t('paused_succ')}, "
+         f"Select_CString(IsPausedByEvent, Concatenate({t('paused_event')}, GetPausedByEventReason), "
+         f"Select_CString(IsManuallyPaused, {t('paused')}, {t('running')})))")
 ENTRIES = (
     # Oro, tesoro y trueque usan en la barra un desglose de ingresos y gastos
     # (widget_gold_breakdown_tooltip); su texto equivalente es el tooltip de la ficha.
-    Entry('gold', resource('Oro', f'{P}.GetGold', 'InGameTopbar.GetGoldBalance'), detail=f'{P}.GetGoldTooltipWithBalance'),
-    Entry('treasury', resource('Tesoro', f'{P}.GetTreasury', 'InGameTopbar.GetTreasuryBalance'), f'{P}.HasTreasury',
+    Entry('gold', resource('gold', f'{P}.GetGold', 'InGameTopbar.GetGoldBalance'), detail=f'{P}.GetGoldTooltipWithBalance'),
+    Entry('treasury', resource('treasury', f'{P}.GetTreasury', 'InGameTopbar.GetTreasuryBalance'), f'{P}.HasTreasury',
           f'{P}.GetTreasuryTooltipWithBalance'),
-    Entry('barter', resource('Bienes de trueque', f"{P}.GetCurrency('barter_goods')", 'InGameTopbar.GetBarterGoodsBalance'),
+    Entry('barter', resource('barter_goods', f"{P}.GetCurrency('barter_goods')", 'InGameTopbar.GetBarterGoodsBalance'),
           f'{P}.HasBarterGoods', f'{P}.GetBarterGoodsTooltipWithBalance'),
-    Entry('prestige', resource('Prestigio', f'{P}.GetPrestige', 'InGameTopbar.GetPrestigeItem.GetBalance',
-                               ('Nivel de fama', 'InGameTopbar.GetPrestigeItem.GetCurrentLevelName')),
+    Entry('prestige', resource('prestige', f'{P}.GetPrestige', 'InGameTopbar.GetPrestigeItem.GetBalance',
+                               ('prestige_level', 'InGameTopbar.GetPrestigeItem.GetCurrentLevelName')),
           detail=value_tooltip(f'{P}.GetPrestigeTooltipWithBalance', 'InGameTopbar.GetPrestigeItem')),
-    Entry('piety', resource('Piedad', f'{P}.GetPiety', 'InGameTopbar.GetPietyItem.GetBalance',
-                            ('Nivel de devoción', 'InGameTopbar.GetPietyItem.GetCurrentLevelName')),
+    Entry('piety', resource('piety', f'{P}.GetPiety', 'InGameTopbar.GetPietyItem.GetBalance',
+                            ('piety_level', 'InGameTopbar.GetPietyItem.GetCurrentLevelName')),
           detail=value_tooltip(f'{P}.GetPietyTooltipWithBalance', 'InGameTopbar.GetPietyItem')),
-    Entry('provisions', join(["'Provisiones: '", whole(f'{DOMICILE}.GetProvisions'), "' de '", f'{DOMICILE}.GetProvisionsMax',
-                              f"Select_CString({DOMICILE}.IsProvisionsCritical, '. Nivel crítico', Select_CString({DOMICILE}.IsProvisionsLow, '. Nivel bajo', ''))"]),
+    Entry('provisions', join([concept('provisions'), "': '", whole(f'{DOMICILE}.GetProvisions'), t('of'), f'{DOMICILE}.GetProvisionsMax',
+                              f"Select_CString({DOMICILE}.IsProvisionsCritical, {t('level_critical')}, Select_CString({DOMICILE}.IsProvisionsLow, {t('level_low')}, ''))"]),
           f'IsLandlessAdventurer({P})', f'{DOMICILE}.GetProvisionsBreakdown'),
-    Entry('influence', resource('Influencia', f'{P}.GetInfluence', 'InGameTopbar.GetInfluenceItem.GetBalance',
-                                ('Nivel de influencia', 'InGameTopbar.GetInfluenceItem.GetCurrentLevelName')),
+    Entry('influence', resource('influence', f'{P}.GetInfluence', 'InGameTopbar.GetInfluenceItem.GetBalance',
+                                ('influence_level', 'InGameTopbar.GetInfluenceItem.GetCurrentLevelName')),
           f"{P}.GetGovernment.HasMechanic('administrative')",
           value_tooltip(f'{P}.GetInfluenceTooltipWithBalance', 'InGameTopbar.GetInfluenceItem')),
-    Entry('renown', resource('Renombre', f'{P}.GetDynasty.GetPrestige', 'InGameTopbar.GetDynastyPrestigeItem.GetBalance',
-                             ('Nivel de renombre', 'InGameTopbar.GetDynastyPrestigeItem.GetCurrentLevelName')),
+    Entry('renown', resource('dynasty_prestige', f'{P}.GetDynasty.GetPrestige', 'InGameTopbar.GetDynastyPrestigeItem.GetBalance',
+                             ('dynasty_prestige_level', 'InGameTopbar.GetDynastyPrestigeItem.GetCurrentLevelName')),
           detail=value_tooltip(f'{P}.GetDynasty.GetPrestigeBreakdown', 'InGameTopbar.GetDynastyPrestigeItem')),
-    Entry('herd', join(["'Grey: '", whole(f'{DOMICILE}.GetHerd'),
-                        f"Select_CString({DOMICILE}.IsAboveHerdLimit, '. Por encima del límite', '')"]),
+    Entry('herd', join([concept('herd'), "': '", whole(f'{DOMICILE}.GetHerd'),
+                        f"Select_CString({DOMICILE}.IsAboveHerdLimit, {t('above_limit')}, '')"]),
           f'IsNomad({P})', f'{DOMICILE}.GetHerdBreakdown'),
     # Barra nativa: tropas actuales, máximo (barra de progreso) y calidad (icono de rombos).
-    Entry('soldiers', join(["'Soldados: '", 'IntToString(InGameTopbar.GetCurrentTroopsCount)',
-                            f"Select_CString(NotEqualTo_int32({ARMY}.GetMaxNumberOfSoldiers, '(int32)0'), Concatenate(' de ', IntToString({ARMY}.GetMaxNumberOfSoldiers)), '')",
-                            "'. Calidad del ejército: '", f'{ARMY}.GetArmyQualityName',
-                            "', nivel '", f'IntToString({ARMY}.CalcQualityLevel)']),
+    Entry('soldiers', join([concept('soldiers'), "': '", 'IntToString(InGameTopbar.GetCurrentTroopsCount)',
+                            f"Select_CString(NotEqualTo_int32({ARMY}.GetMaxNumberOfSoldiers, '(int32)0'), Concatenate({t('of')}, IntToString({ARMY}.GetMaxNumberOfSoldiers)), '')",
+                            t('army_quality'), f'{ARMY}.GetArmyQualityName',
+                            t('quality_level'), f'IntToString({ARMY}.CalcQualityLevel)']),
           detail='InGameTopbar.GetMilitaryTooltip'),
-    Entry('domain', join(["'Límite de dominio: '", f'IntToString({P}.GetDomainSize)', "' de '", f'IntToString({P}.GetDomainLimit)',
-                          f"Select_CString(GreaterThan_int32({P}.GetDomainSize, {P}.GetDomainLimit), '. Superado', '')"]),
+    Entry('domain', join([concept('domain_limit'), "': '", f'IntToString({P}.GetDomainSize)', t('of'), f'IntToString({P}.GetDomainLimit)',
+                          f"Select_CString(GreaterThan_int32({P}.GetDomainSize, {P}.GetDomainLimit), {t('exceeded')}, '')"]),
           f'Not(IsLandlessAdventurer({P}))', f'{P}.GetDomainLimitTooltip'),
-    Entry('date', join(["'Fecha: '", 'GetCurrentDate.GetStringLong'])),
-    Entry('speed', join(["'Velocidad '", SPEED])),
+    Entry('date', join([t('date'), 'GetCurrentDate.GetStringLong'])),
+    Entry('speed', join([t('speed'), SPEED])),
     Entry('pause', PAUSE),
 )
 FIRST = ENTRIES[0].key
@@ -248,6 +255,7 @@ def adapt_hud(source: str, session: str) -> str:
 def contract() -> dict[str, object]:
     return dict(enabled=True, protocol='AACS1', root='ingame_topbar', focus='campaign', moves_focus=False,
                 entries=[e.key for e in ENTRIES],
-                shortcuts={'toggle': 'Alt+Z', 'items': 'Arriba/Abajo', 'repeat': 'Alt+V', 'detail': 'Mayús+V',
-                           'close': 'Alt+Z o Escape'},
+                # 0.9.2: nombres de teclas en inglés, como KEYS.md.
+                shortcuts={'toggle': 'Alt+Z', 'items': 'Up/Down', 'repeat': 'Alt+V', 'detail': 'Shift+V',
+                           'close': 'Alt+Z or Escape'},
                 script_effects=False, human_validation=False)

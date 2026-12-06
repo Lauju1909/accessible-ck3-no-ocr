@@ -251,7 +251,7 @@ class NativeKeyTests(unittest.TestCase):
         e = GuiEvaluator()
         e.environment.update(HasGameStartedForTheFirstTime=True, GameHasMultiplePlayers=False,
                              PlayerCanRaiseAnyRallyPoint=True)
-        check = lambda: eval(raise_all.get('enabled')[1:-1], {'__builtins__': {}}, {**e.environment})
+        check = lambda: eval(raise_all.get('enabled')[1:-1], {'__builtins__': {}}, e.environment.derive())
         for focus, enabled in (('military', True), ('campaign', True), ('native', True), ('character', False),
                                ('suggestions', False), ('event', False), ('decision_detail', False)):
             e.values['aac_campaign_focus'] = focus
