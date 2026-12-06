@@ -3,12 +3,17 @@
 Accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla, solo con el teclado.
 
 - **[Qué se puede hacer hoy y qué falta](ESTADO.md)**: requisitos, funciones probadas, lo que aún no se puede hacer y fallos conocidos.
+- **[Instalar, jugar y desinstalar](ESTADO.md#instalar-jugar-y-desinstalar)**: con el paquete de una release (`install.bat`, `start.bat`, `uninstall.bat`) o desde el código fuente.
 - **[Atajos de teclado](ATAJOS.md)**: cómo se maneja el juego con el mod, ventana por ventana.
 - **[Componentes de terceros y sus licencias](THIRD-PARTY-NOTICES.md)**.
 
-Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia, y los archivos de Crusader Kings III no forman parte del proyecto.
+Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia. Los archivos de Crusader Kings III no forman parte del proyecto: el paquete de una release incluye copias adaptadas de algunos de ellos, que siguen siendo de Paradox Interactive y no están bajo la GPL.
 
 Lo que sigue es el historial de entregas, de la más reciente a la más antigua.
+
+## 0.9.1: release local con Python propio
+
+Ya se puede armar un paquete como el de una release: una carpeta y un zip con `install.bat`, `start.bat` y `uninstall.bat`, que llevan su propio Python y el mod ya generado. Quien lo use no necesita instalar Python: descomprime, cierra CK3, ejecuta `install.bat`, y para jugar abre NVDA y ejecuta `start.bat`. `install.bat` comprueba que tu CK3 es exactamente la versión 1.21.1.1 y copia el mod en unos 20 segundos; con otra versión lo dice y no instala nada. El instalador busca ahora el juego en todas tus bibliotecas de Steam, también con `dev_install.bat`. `dev_install.bat` sigue generando el mod, y ahora tarda unos dos minutos, porque el generador ya no vuelve a leer lo que acaba de leer. Si algo falla, el error se dice en una sola línea. El paquete trae un `LEEME.txt` con los pasos. Comprobado en una carpeta y un perfil de prueba; falta que lo pruebe el jugador en su perfil. Detalle en [docs/release-local-0.9.1.md](docs/release-local-0.9.1.md).
 
 ## 0.9.1: Mayús+F9 abre Actividades
 
@@ -1006,11 +1011,13 @@ Para continuar, usar el [diseño de DLC e Ironman](docs/nueva-partida.md#continu
 
 ## Usar la instalación de desarrollo
 
+Requiere Python 3 (probado con 3.12) con numpy y Pillow. Para jugar sin instalar Python está el paquete de una release; sus pasos, en [ESTADO.md](ESTADO.md#instalar-jugar-y-desinstalar).
+
 Con CK3 cerrado y NVDA abierto:
 
-- `dev_install.bat` instala o actualiza el mod.
-- La instalación y el arranque buscan CK3 primero en `C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III` y después en `D:\SteamLibrary\steamapps\common\Crusader Kings III`. Muestran la carpeta elegida; para otra ubicación, usa `-GameRoot "ruta completa de Crusader Kings III"`.
-- `dev_start.bat` verifica el mod ya instalado y arranca CK3 con la compañera del lector, usando el perfil habitual.
+- `dev_install.bat` genera el mod a partir de tu copia de CK3 (unos dos minutos) y lo instala o actualiza.
+- La instalación y el arranque buscan CK3 en las bibliotecas de Steam (registro y `libraryfolders.vdf`) y después en `C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III` y `D:\SteamLibrary\steamapps\common\Crusader Kings III`. Muestran la carpeta elegida; para otra ubicación, usa `-GameRoot "ruta completa de Crusader Kings III"`.
+- `dev_start.bat` verifica el mod ya instalado y arranca CK3 en modo depuración con la compañera del lector, usando el perfil habitual. `start.bat` hace lo mismo sin el modo depuración.
 - `dev_start_collection_probe.bat` arranca la sonda de identidades previamente instalada con `dev_install.bat -CollectionProbe`. Equivale a `dev_start.bat -CollectionProbe`. Al entrar en Nueva partida publica grupos, escenarios y personajes, cambia una vez de escenario y no inicia campaña.
 - `check_collection_probe.bat` valida después las dos generaciones publicadas y rechaza identidades desconocidas, ambiguas o arrastradas.
 - `dev_uninstall.bat` retira los archivos gestionados y revierte su cambio de activación, conservando partidas y otros mods.
@@ -1074,4 +1081,4 @@ El transporte sigue siendo experimental: mensajes semánticos propios en el rast
 
 - [Investigación del diálogo de bienvenida al tutorial](docs/tutorial-bienvenida.md) — fuentes nativas de lectura, cierre, personajes y plan de validación.
 
-Se reutilizan las DLL locales existentes. No redistribuirlas sin resolver su procedencia y obligaciones de licencia, ni redistribuir los archivos completos generados desde CK3.
+Se reutilizan las DLL locales existentes. No redistribuirlas sin resolver su procedencia y obligaciones de licencia. Desde 0.9.1 la release incluye el mod generado desde CK3, por decisión del jugador; el repositorio sigue sin archivos del juego.

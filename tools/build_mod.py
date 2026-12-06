@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import uuid
-from gui_source import Block, apply_edits, parse
+from gui_source import Block, apply_edits, parse, parse_cache
 from tutorial import adapt_tutorial, contracts
 from new_game import BOOKMARKS, BOOKMARKS_HASH, CONFIRM_ACTIONS, confirm_receiver, protect_bookmarks
 import main_menu
@@ -141,6 +141,7 @@ def verify_game_contract(game: Path) -> None:
             raise ValueError(f'Contrato de versión no reconocido: {relative}')
 
 
+@parse_cache()
 def generate(game: Path, output: Path, session: str, test: bool,
              experiment: str = 'baseline', *,
              collection_probe: bool = False, character_probe: bool = False) -> dict[str, object]:

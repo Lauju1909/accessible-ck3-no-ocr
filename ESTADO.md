@@ -1,6 +1,6 @@
 # Alfred's Accessible CK3: qué se puede hacer hoy y qué falta
 
-Versión del mod: **0.9.1 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 5 de diciembre de 2026.
+Versión del mod: **0.9.1 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 6 de diciembre de 2026.
 
 Este documento quiere ser sincero: dice lo que el mod ya permite hacer con lector de pantalla, lo que todavía no se puede hacer y los fallos que se conocen. Las teclas de cada ventana están en [ATAJOS.md](ATAJOS.md).
 
@@ -20,9 +20,7 @@ Hasta ahora hay más de 70 ventanas y paneles de la partida con lectura propia, 
 ## Antes de empezar: requisitos y límites
 
 - **Windows** y **NVDA**. NVDA es el único lector probado. El acompañante habla a través de la biblioteca Tolk, que en teoría admite otros lectores, pero nadie lo ha comprobado.
-- **CK3 1.21.1.1 de Steam, exactamente esa versión.** El instalador se niega a generar el mod con otra versión. Tras cada parche del juego hay que esperar a que el mod se adapte.
-- **Python 3**, instalado y disponible en la línea de órdenes. El mod no se distribuye ya hecho: se genera en tu equipo a partir de los archivos de tu propia copia de CK3, porque no se pueden redistribuir archivos del juego. La generación tarda alrededor de un minuto.
-- **Instalación de desarrollo.** Hoy la única forma de instalarlo es la del desarrollador: descargar el proyecto, cerrar CK3 y ejecutar `dev_install.bat`. El instalador busca CK3 en `C:\Program Files (x86)\Steam` y en `D:\SteamLibrary`; si lo tienes en otra carpeta, hay que indicársela con `-GameRoot "ruta de Crusader Kings III"`. `dev_uninstall.bat` lo desinstala sin tocar tus partidas ni tus otros mods.
+- **CK3 1.21.1.1 de Steam, exactamente esa versión.** El instalador se niega a instalar el mod con otra versión. Tras cada parche del juego hay que esperar a que el mod se adapte.
 - **Arranca siempre con `start.bat`**, con NVDA ya abierto, y no desde Steam ni desde el lanzador de Paradox. Si no, el acompañante no se pone en marcha y no oirás nada.
 - **Solo partidas de un jugador.** En multijugador el mod no hace nada.
 - **Idioma**: los mensajes propios del mod están en español y solo se ha probado con el juego en español.
@@ -30,6 +28,28 @@ Hasta ahora hay más de 70 ventanas y paneles de la partida con lectura propia, 
 - **Memoria**: en las mediciones del desarrollador, CK3 ocupa en partida unos 9 GB con el mod, frente a unos 8 GB sin él.
 - **La excepción del ratón**: el juego solo permite acantonar hombres de armas con un clic en el mapa. En ese caso, a petición tuya con el teclado, el acompañante hace ese clic en el punto que fija el propio juego, comprueba el resultado y te lo dice, también si falla. Después devuelve el puntero a su sitio.
 - **Es experimental**: puede haber fallos y algún cierre del juego. Más abajo se explica qué registros ayudan a encontrarlos.
+
+## Instalar, jugar y desinstalar
+
+Lo normal es usar el paquete de una release: un zip con `install.bat`, `start.bat` y `uninstall.bat`. Lleva su propio Python y el mod ya preparado, así que no hay que instalar nada más. Su archivo `LEEME.txt` repite estos pasos.
+
+1. Descomprime el zip en una carpeta tuya, por ejemplo en Documentos, y no dentro de la carpeta del juego. Conserva esa carpeta mientras uses el mod: `start.bat` y `uninstall.bat` la necesitan.
+2. Cierra CK3 y ejecuta `install.bat`. Busca el juego en tus bibliotecas de Steam, comprueba que es la versión 1.21.1.1, copia el mod en la carpeta de mods del juego (dentro de Documentos) y lo activa. Tarda unos 20 segundos. Al terminar dice el resultado y espera a que pulses una tecla.
+3. Para jugar, abre NVDA y ejecuta `start.bat`. Arranca CK3 y el acompañante.
+4. Para desinstalar, cierra CK3 y ejecuta `uninstall.bat`. Retira el mod y lo desactiva. Tus partidas y tus otros mods se conservan.
+
+Si algo falla, el instalador lo dice en una línea que empieza por «Error:». Los casos más probables:
+
+- **CK3 está abierto**: hay que cerrarlo; el instalador no lo cierra.
+- **Otra versión del juego**: dice para qué versión es el mod y cuál tienes, y no instala nada. Hay que esperar a una versión del mod para tu versión del juego.
+- **Un archivo del juego distinto del que espera el mod**: lo nombra. Verifica la integridad de los archivos del juego en Steam y vuelve a probar.
+- **El juego no está en una biblioteca de Steam**: indícale la carpeta. En el Explorador, con la carpeta del paquete abierta, pulsa Alt+D, escribe `cmd` y pulsa Intro; en la consola, escribe `install.bat -GameRoot "D:\Juegos\Crusader Kings III"` con tu ruta. `start.bat` admite la misma opción.
+
+**Actualizar el mod**: descomprime el paquete nuevo en otra carpeta y ejecuta su `install.bat`, que sustituye a la versión anterior. Después puedes borrar la carpeta vieja.
+
+**Después de un parche de CK3**, `start.bat` se niega a arrancar con el mod. Mientras no haya una versión adaptada, desinstálalo con `uninstall.bat` para jugar sin él desde Steam.
+
+**Desde el código fuente**, como el desarrollador, hace falta Python 3 (probado con 3.12) con numpy y Pillow. `dev_install.bat` genera el mod a partir de tu copia de CK3, porque el repositorio no lleva archivos del juego, y tarda unos dos minutos. Después se usan `start.bat` (o `dev_start.bat`, que arranca el juego en modo depuración) y `dev_uninstall.bat`.
 
 ## Cómo se indica el estado de cada función
 

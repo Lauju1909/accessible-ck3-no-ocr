@@ -164,14 +164,84 @@ $script:ManagedFiles += $script:ArmyFiles
 $script:EventFiles += $script:ArmyFiles
 $script:ManagedFiles = @($script:ManagedFiles | Select-Object -Unique)
 
+# 0.9.1: la carpeta app/ de una release (tools/build_release.py) lleva aac-release.json y su propio Python.
+$script:DevAppRoot = Split-Path $PSScriptRoot -Parent
+$script:DevRelease = Test-Path -LiteralPath (Join-Path $script:DevAppRoot 'aac-release.json') -PathType Leaf
+$script:DevInstaller = if ($script:DevRelease) { 'install.bat' } else { 'dev_install.bat' }
+
+# En la release el error se dice en una sola línea: la ruta del script y el detalle de PowerShell son ruido
+# para el lector de pantalla. En desarrollo se conserva el error completo.
+function Exit-DevError($ErrorRecord) {
+    if ($script:DevRelease) {
+        [Console]::Error.WriteLine("Error: $($ErrorRecord.Exception.Message)")
+        exit 1
+    }
+    Write-Error $ErrorRecord
+    exit 1
+}
+
+# En una release solo vale el Python incluido: si falta, no se recurre al del PATH (ocultaría una release rota).
+# -E y -s lo aíslan de las variables PYTHON*, del registro y de los paquetes del usuario.
+function Resolve-DevPython {
+    if ($script:DevRelease) {
+        $python = Join-Path $script:DevAppRoot 'python/python.exe'
+        $pythonw = Join-Path $script:DevAppRoot 'python/pythonw.exe'
+        foreach ($path in @($python, $pythonw)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Falta el Python de la release: $path. Vuelve a descomprimir la release completa." }
+        }
+        return @{ Exe=$python; Gui=$pythonw; Flags=@('-E', '-s', '-B') }
+    }
+    $python = (Get-Command python -ErrorAction Stop).Source
+    $pythonw = Join-Path (Split-Path $python -Parent) 'pythonw.exe'
+    if (-not (Test-Path -LiteralPath $pythonw -PathType Leaf)) { $pythonw = $python }
+    return @{ Exe=$python; Gui=$pythonw; Flags=@('-B') }
+}
+
+# Rutas de biblioteca de steamapps/libraryfolders.vdf ("path" con barras invertidas dobles).
+function ConvertFrom-DevSteamLibraryFolders([string]$Text) {
+    foreach ($match in [regex]::Matches($Text, '"path"\s+"((?:[^"\\]|\\.)*)"')) {
+        $match.Groups[1].Value.Replace('\\', '\')
+    }
+}
+# 0.9.1: carpetas de CK3 en las bibliotecas de Steam. La ruta de Steam sale del registro y libraryfolders.vdf
+# lista las demás bibliotecas; la existencia del juego la comprueba Resolve-DevGameRoot.
+function Get-DevSteamGameRoots {
+    $libraries = [Collections.Generic.List[string]]::new()
+    foreach ($key in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'HKLM:\SOFTWARE\Valve\Steam')) {
+        foreach ($name in @('SteamPath', 'InstallPath')) {
+            $steam = (Get-ItemProperty -LiteralPath $key -Name $name -ErrorAction SilentlyContinue).$name
+            if (-not $steam) { continue }
+            $libraries.Add($steam)
+            $vdf = [IO.Path]::Combine($steam, 'steamapps\libraryfolders.vdf')
+            if (Test-Path -LiteralPath $vdf -PathType Leaf) {
+                foreach ($library in ConvertFrom-DevSteamLibraryFolders ([IO.File]::ReadAllText($vdf))) { $libraries.Add($library) }
+            }
+        }
+    }
+    $roots = [Collections.Generic.List[string]]::new()
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($library in $libraries) {
+        try { $root = [IO.Path]::GetFullPath([IO.Path]::Combine($library, 'steamapps\common\Crusader Kings III')).TrimEnd('\','/') } catch { continue }
+        if ($seen.Add($root)) { $roots.Add($root) }
+    }
+    return @($roots)
+}
+
 function Resolve-DevGameRoot([string]$GameRoot) {
     $candidates = if ($GameRoot) { @($GameRoot) } else {
-        @('C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
-          'D:\SteamLibrary\steamapps\common\Crusader Kings III')
+        # Primero las bibliotecas que declara Steam; después las rutas habituales, sin repetir.
+        $list = [Collections.Generic.List[string]]::new()
+        $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($candidate in @(Get-DevSteamGameRoots) + @('C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III',
+                                                             'D:\SteamLibrary\steamapps\common\Crusader Kings III')) {
+            if ($candidate -and $seen.Add($candidate.TrimEnd('\','/'))) { $list.Add($candidate) }
+        }
+        @($list)
     }
     foreach ($candidate in $candidates) {
-        if ((Test-Path -LiteralPath (Join-Path $candidate 'binaries/ck3.exe') -PathType Leaf) -and
-            (Test-Path -LiteralPath (Join-Path $candidate 'launcher/launcher-settings.json') -PathType Leaf)) {
+        # Combine y no Join-Path: Join-Path falla si la unidad no existe (una biblioteca externa desconectada).
+        if ((Test-Path -LiteralPath ([IO.Path]::Combine($candidate, 'binaries\ck3.exe')) -PathType Leaf) -and
+            (Test-Path -LiteralPath ([IO.Path]::Combine($candidate, 'launcher\launcher-settings.json')) -PathType Leaf)) {
             return [IO.Path]::GetFullPath($candidate).TrimEnd('\','/')
         }
     }

@@ -1,0 +1,58 @@
+Alfred's Accessible CK3 {version}
+
+Accesibilidad de Crusader Kings III para jugadores ciegos con NVDA, solo con el teclado. Es experimental.
+
+
+REQUISITOS
+
+- Windows de 64 bits y NVDA.
+- Crusader Kings III {game_version} de Steam, exactamente esa versión.
+- No hace falta instalar Python: el paquete lleva el suyo en la carpeta app.
+
+
+INSTALAR
+
+1. Descomprime el paquete en una carpeta tuya, por ejemplo en Documentos. No lo pongas dentro de la carpeta del juego.
+2. Cierra CK3.
+3. Ejecuta install.bat. Busca el juego en tus bibliotecas de Steam, comprueba que es la versión {game_version}, copia el mod en la carpeta de mods del juego (dentro de Documentos) y lo activa. Tarda unos 20 segundos. Al terminar dice el resultado y espera a que pulses una tecla.
+
+Si algo falla, lo dice en una línea que empieza por «Error:»:
+
+- Si CK3 está abierto, ciérralo y repite. El instalador no lo cierra.
+- Si tu copia de CK3 es de otra versión, dice para qué versión es el mod y cuál tienes, y no instala nada. Hay que esperar a una versión del mod para tu versión del juego.
+- Si un archivo del juego no es el que espera el mod, lo nombra y no instala nada. Verifica la integridad de los archivos del juego en Steam y repite.
+- Si el juego no está en una biblioteca de Steam, indícale dónde está. En el Explorador, con esta carpeta abierta, pulsa Alt+D, escribe cmd y pulsa Intro. En la consola, escribe esta orden con tu ruta:
+  install.bat -GameRoot "D:\Juegos\Crusader Kings III"
+  start.bat admite la misma opción.
+
+
+JUGAR
+
+Con NVDA abierto, ejecuta start.bat. Arranca CK3 y el programa acompañante, que es el que habla con NVDA.
+
+No abras el juego desde Steam ni desde el lanzador de Paradox: el acompañante no se pondría en marcha y no oirías nada.
+
+
+DESINSTALAR
+
+Cierra CK3 y ejecuta uninstall.bat. Retira el mod y lo desactiva. Tus partidas y tus otros mods se conservan.
+
+Conserva esta carpeta mientras uses el mod: start.bat y uninstall.bat la necesitan.
+
+
+ACTUALIZAR EL MOD
+
+Descomprime el paquete nuevo en otra carpeta, cierra CK3 y ejecuta su install.bat. Sustituye a la versión anterior. Después puedes borrar la carpeta vieja.
+
+
+DESPUÉS DE UN PARCHE DE CK3
+
+Si el juego cambia de versión, start.bat se niega a arrancar con el mod. Hay que esperar a una versión del mod adaptada al parche. Mientras tanto, si quieres jugar sin el mod desde Steam, desinstálalo con uninstall.bat.
+
+
+MÁS INFORMACIÓN
+
+- ESTADO.md: qué se puede hacer hoy, qué falta y los fallos conocidos.
+- ATAJOS.md: las teclas, ventana por ventana.
+- Si algo falla, guarda los registros antes de volver a jugar, porque start.bat los vacía. Están en Documentos\Paradox Interactive\Crusader Kings III: aac-dev-logs\current\reader.jsonl, logs\debug.log y logs\error.log, y la carpeta crashes si el juego se cerró de golpe.
+- LICENSE y THIRD-PARTY-NOTICES.md: las licencias del mod y de los componentes que incluye.

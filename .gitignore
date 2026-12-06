@@ -5,3 +5,7 @@ runtime/
 
 __pycache__/
 *.pyc
+
+# Releases locales (tools/build_release.py)
+/alfreds-accessible-ck3-*/
+/alfreds-accessible-ck3-*.zip

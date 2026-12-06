@@ -1,5 +1,7 @@
 """Lectura mínima de bloques GUI; conserva posiciones y no reescribe el juego."""
 from __future__ import annotations
+from collections import OrderedDict
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import re
 
@@ -33,7 +35,44 @@ class Block:
 def unquote(value: str) -> str:
     return value[1:-1] if value.startswith('"') and value.endswith('"') else value
 
+# 0.9.1: en una generación se analiza 1231 veces texto GUI y casi la mitad repite uno ya leído: hud.gui crece
+# con cada hoja hasta 9 MB, y apply_edits valida el resultado que el llamador vuelve a leer. Con esta caché de
+# los últimos 64 textos la generación baja de unos 130 a unos 80 s, con la misma salida y unos 175 MB más de
+# memoria en el pico (sin límite serían 2,3 GB). Solo la activa build_mod.generate: allí nadie modifica los
+# árboles, que se comparten entre llamadas. Fuera de ella (las pruebas sí los amplían), cada parse da un árbol
+# nuevo.
+PARSE_CACHE_SIZE = 64
+_parse_cache: OrderedDict[str, Block] | None = None
+
+
+@contextmanager
+def parse_cache():
+    """Reutiliza el árbol de un texto ya analizado mientras dure el bloque (también sirve de decorador)."""
+    global _parse_cache
+    previous = _parse_cache
+    _parse_cache = OrderedDict()
+    try:
+        yield
+    finally:
+        _parse_cache = previous
+
+
 def parse(source: str) -> Block:
+    cache = _parse_cache
+    if cache is None:
+        return _parse(source)
+    tree = cache.get(source)
+    if tree is None:
+        tree = _parse(source)
+        cache[source] = tree
+        if len(cache) > PARSE_CACHE_SIZE:
+            cache.popitem(last=False)
+    else:
+        cache.move_to_end(source)
+    return tree
+
+
+def _parse(source: str) -> Block:
     tokens = [m for m in TOKEN.finditer(source) if not m.group().startswith('#')]
     root = Block('document', -1)
     stack = [root]

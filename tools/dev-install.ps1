@@ -12,22 +12,37 @@ try {
     Write-Output "Carpeta de CK3: $GameRoot"
     $UserDir = Resolve-DevPreferredUserDir $UserDir
     $repo = Split-Path $PSScriptRoot -Parent
-    $payload = Join-Path $repo ('out/dev-builds/' + [Guid]::NewGuid().ToString())
-    $python = (Get-Command python -ErrorAction Stop).Source
-    $buildArguments = @('-B', "$PSScriptRoot/build_mod.py", '--game', $GameRoot, '--output', $payload)
-    if ($CollectionProbe) { $buildArguments += '--collection-probe' }
-    if ($CharacterProbe) { $buildArguments += '--character-probe' }
-    & $python @buildArguments
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el mod; no se ha instalado nada.' }
+    $python = Resolve-DevPython
+    if ($script:DevRelease) {
+        # 0.9.1: la release trae el mod ya generado (app/payload). Solo se copia si el juego es exactamente
+        # aquel para el que se generó: la versión y los archivos contratados.
+        if ($CollectionProbe -or $CharacterProbe) { throw 'La release no incluye las sondas de desarrollo.' }
+        $payload = Join-Path $repo 'payload'
+        $manifestPath = Join-Path $payload 'aac-manifest.json'
+        if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'Falta el mod en la release. Vuelve a descomprimir la release completa.' }
+        Write-Output 'Comprobando la versión de CK3.'
+        # El motivo lo escribe launch_manifest.py en la consola; aquí solo se detiene la instalación.
+        $null = & $python.Exe @($python.Flags) "$PSScriptRoot/launch_manifest.py" --manifest $manifestPath --game $GameRoot --mode normal --installer $script:DevInstaller --release
+        if ($LASTEXITCODE -ne 0) { throw 'No se ha instalado nada.' }
+    } else {
+        $payload = Join-Path $repo ('out/dev-builds/' + [Guid]::NewGuid().ToString())
+        $buildArguments = @($python.Flags) + @("$PSScriptRoot/build_mod.py", '--game', $GameRoot, '--output', $payload)
+        if ($CollectionProbe) { $buildArguments += '--collection-probe' }
+        if ($CharacterProbe) { $buildArguments += '--character-probe' }
+        Write-Output 'Generando el mod a partir de tu copia de CK3. Tarda unos dos minutos; no cierres esta ventana.'
+        & $python.Exe @buildArguments
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el mod; no se ha instalado nada.' }
+    }
     Install-DevPayload -Payload $payload -Repo $repo -UserDir $UserDir -GameRoot $GameRoot
+    $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($CharacterProbe) {
         Write-Output 'Sonda de carga y Alt+D instalada en disco. La carga en CK3 aún no está comprobada.'
     } elseif ($CollectionProbe) {
         Write-Output 'Para arrancar la sonda con la compañera del lector: dev_start_collection_probe.bat.'
         Write-Output 'Sonda de colecciones instalada. Al entrar en Nueva partida publicará identidades y cambiará una vez de escenario; nunca inicia una campaña.'
+    } elseif ($script:DevRelease) {
+        Write-Output "Instalación terminada: Alfred's Accessible CK3 $($manifest.version) para CK3 $($manifest.game_version). Para jugar, abre NVDA y ejecuta start.bat."
     } else {
-        $manifest = Get-Content -LiteralPath (Join-Path $payload 'aac-manifest.json') -Raw | ConvertFrom-Json
-        Write-Output 'Para arrancar con la compañera del lector: dev_start.bat.'
-        Write-Output "$($manifest.version), CK3 $($manifest.game_version): G abre regiones; Intro entra y Retroceso vuelve. Alt+V abre la ficha y Shift+V lee la información. En Elegir otro personaje, Alt+R abre Reglas, X aumenta la dificultad y Z la reduce. Ctrl+Intro empieza con el personaje seleccionado; sin selección lo anuncia. En campaña, Shift+Z lee fecha, velocidad y pausa; Espacio anuncia el estado resultante; Z y X anuncian la velocidad resultante. En eventos: flechas recorren título, descripción y opciones; Inicio/Fin saltan a los extremos; Alt+E muestra o pliega consecuencias; Intro activa la opción enfocada; Alt+V repite. Los atajos del fondo ceden durante el evento. Provincias (solo en Campaña): Alt+X lee el condado de la vista de provincia o, sin ella, el de la capital; Ctrl+Mayús+1 a 0 anuncian las vecinas en sentido horario desde el norte, con nombre y rumbo; pulsar otra vez la misma cifra sin soltar Ctrl+Mayús abre su vista de provincia. Los mares se anuncian pero no se seleccionan. Esta nueva navegación está pendiente de prueba con teclado y lector."
+        Write-Output "Instalado $($manifest.version) para CK3 $($manifest.game_version). Para arrancar: dev_start.bat (modo depuración) o start.bat."
     }
-} catch { Write-Error $_; exit 1 }
+} catch { Exit-DevError $_ }

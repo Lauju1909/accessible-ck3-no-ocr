@@ -1,5 +1,20 @@
 # Instalación de desarrollo
 
+## Estado actual (0.9.1, 6 de diciembre de 2026)
+
+Hay dos formas de instalar. Los pasos para el jugador están en [ESTADO.md](../ESTADO.md#instalar-jugar-y-desinstalar).
+
+- **Desde el código fuente** (esta página): `dev_install.bat`, `dev_start.bat`, `start.bat` y `dev_uninstall.bat`, en la raíz del proyecto. Requieren el `python` del PATH, probado con 3.12, con numpy y Pillow. `dev_install.bat` genera el mod a partir de la copia de CK3 del jugador (unos 80 s, más la copia) y lo instala.
+- **Con el paquete de una release**: `install.bat`, `start.bat` y `uninstall.bat` usan los mismos scripts en modo release, con su propio Python y el mod ya generado. `install.bat` comprueba la versión y los archivos contratados del juego y copia; no genera. Detalle en [release-local-0.9.1.md](release-local-0.9.1.md).
+
+Cambios de 0.9.1 que afectan a los dos caminos:
+
+- El juego se busca primero en las bibliotecas que declara Steam (registro y `steamapps\libraryfolders.vdf`) y después en `C:\Program Files (x86)\Steam\…` y `D:\SteamLibrary\…`. `-GameRoot` sigue sirviendo para otra carpeta.
+- En modo release, los errores se dicen en una línea («Error: …») y los mensajes nombran `install.bat`.
+- `tests/test-dev-install.ps1` pasa el primer caso (instalar, actualizar y desinstalar) y se detiene en el segundo («actualizar la sonda 0.3.8»: «Inventario de instalación incompatible»), un fallo previo a 0.9.1.
+
+Lo que sigue es el historial de la instalación de desarrollo desde 0.1.x. Las versiones y recuentos de pruebas que cita son de su fecha; la sección «Archivos gestionados» sigue vigente.
+
 **Actualización posterior: 0.1.8 instalada.** Corrige la navegación de colecciones y conserva las protecciones anteriores. [Pruebas, instalación y pendientes](navegacion-colecciones-0.1.8.md). Los estados de versión siguientes son históricos.
 
 Los puntos de entrada son `dev_install.bat`, `dev_uninstall.bat` y `dev_start.bat`, en la raíz del proyecto. Se revisaron los scripts de Battle Brothers y Kenshi como referencia funcional; esta implementación es propia y usa las rutas y el formato de mods de CK3.
