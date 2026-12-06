@@ -46,6 +46,10 @@ Los términos salen de la localización inglesa del juego (`tests/translation.ga
 - Las pruebas de las hojas del condado siguen leyendo en español: el entorno de `GuiEvaluator` resuelve las claves `AAC_` en español por defecto.
 - Sin ejecutar: la suite completa y `test-dev-install.ps1`.
 
+## Prueba del jugador (sesión 9e007f78)
+
+Con el juego en inglés, la vista de condado y la construcción hablaron en inglés: resumen, de iure, estadísticas y modificadores, baronías, posesión seleccionada, distritos, edificio, niveles, costes («Next level cost: Gold. 100 (you cannot afford it)»), poner en cola y reemplazar. Sin errores de transporte ni claves sin resolver; `error.log` solo con líneas del juego. No se probaron el tipo de posesión, arrasar, las capitales ni una obra real.
+
 ## Corrección: los nombres de los atajos
 
 0.9.3 y 0.9.4 daban como pendientes «los nombres de los atajos y las instrucciones del manifiesto, que lee la compañera». No es así: son el campo `shortcuts` del contrato de cada hoja en `aac-manifest.json` (por ejemplo, «Izquierda/Derecha (baronía anterior o siguiente)»), una descripción interna que la compañera no lee. El jugador no los encontró en el juego. Lo que queda en `translation_pending.json` tampoco llega a la voz: descripciones de contrato, mensajes de diagnóstico que van a `reader.jsonl` y piezas de frases ya traducidas.
@@ -54,4 +58,4 @@ Los términos salen de la localización inglesa del juego (`tests/translation.ga
 
 - Reducir las dos expresiones del cursor de la vista de condado por debajo de 128 KB (por ejemplo, calculando una vez la visibilidad de cada fila en una variable). Las dos del cursor de la construcción están justo por debajo (126.846 y 121.894).
 - El instalador en inglés.
-- La prueba del jugador de la vista de condado con el juego en inglés y en español.
+- La prueba de la vista de condado con el juego en español, y en inglés el tipo de posesión, arrasar, las capitales y una obra real.

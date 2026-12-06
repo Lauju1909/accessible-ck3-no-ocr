@@ -2,5 +2,6 @@
 setlocal
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0app\tools\dev-uninstall.ps1" %*
 set "result=%errorlevel%"
-pause
+echo Press any key to close this window.
+pause >nul
 exit /b %result%

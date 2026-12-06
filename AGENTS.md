@@ -1,4 +1,14 @@
-## Estado: 0.9.5 experimental, vista de condado traducida, sin probar en el juego
+## Estado: 0.10.0 experimental, instalador en inglés
+
+Pedido del jugador (6 de diciembre de 2026, «Ahora necesito que traduzcas el instalador»): fase 4 del plan de traducción, con su decisión de un instalador solo en inglés. Detalle en [docs/instalador-ingles-0.10.0.md](docs/instalador-ingles-0.10.0.md).
+
+**Implementado**: mensajes en inglés en `dev-common.ps1`, `dev-install.ps1`, `dev-start.ps1`, `dev-uninstall.ps1`, `dev-logs.ps1` y `launch_manifest.py` (64 mensajes); los `.bat` de la release y de desarrollo cambian `pause` por «Press any key to close this window.» y `pause >nul`; el inventario incompatible explica qué hacer. Siguen en español el generador (`build_mod.py`, solo desarrollo) y las herramientas de sondas. Documentación para jugadores en los dos idiomas, con el comienzo inglés de cada error en `ESTADO.md` y `LEEME.txt`. Versión 0.10.0.
+
+**Comprobado técnicamente**: `test-dev-start.ps1` (11), `test-dev-logs.ps1` (6) y `test-dev-game-root.ps1` (13) correctos; `test_front_menus`, `test_interaction_menu_outliner`, `test_neighbors_sheet`, `test_station_probe` y `test_translation` (93) correctos; `check_docs` correcto.
+
+**`test-dev-install.ps1` estaba roto desde antes** (no se ejecutaba desde 0.9.2; el fallo no depende de los mensajes: `Read-DevReceipt` rechaza los inventarios que la prueba simula. No se ejecutó con el código anterior para confirmarlo). Los casos de inventarios antiguos quitaban `window_diarchy.gui`, `window_activity_planner.gui` y `window_army.gui`, que van en el contrato de eventos desde 0.2.3 y por tanto en todos los inventarios reales; `EventFiles` los repite y el borrado fallaba la segunda vez; y el caso de 0.7.6 dejaba los archivos de 0.7.15 en adelante. Corregido solo en la prueba: los bucles no quitan lo que ya estaba en 0.3.8 (`BeforeProposalFiles`), las listas con `EventFiles` van sin repetidos, el caso de 0.7.6 quita también actividades, ejército y traducción, y se retira el caso «antes de la diarquía», que simulaba un inventario que nunca existió. Resultado: 44 de 45 casos en una ejecución completa y el 45.º, ya corregido, por separado. El instalador no cambia de lógica.
+
+## Estado: 0.9.5 experimental, vista de condado traducida y probada en inglés por el jugador
 
 Pedido del jugador (6 de diciembre de 2026, «Si. Haslo así.»): traducir ya la vista de condado y dejar aparte la reducción de las dos expresiones gigantes de su cursor. Detalle en [docs/traduccion-condado-0.9.5.md](docs/traduccion-condado-0.9.5.md).
 
@@ -12,6 +22,10 @@ Pedido del jugador (6 de diciembre de 2026, «Si. Haslo así.»): traducir ya la
 - Versión 0.9.5; documentación para jugadores en los dos idiomas (`LEEME.txt` gana la nota de idioma que ya tenía `README.txt`).
 
 **Comprobado técnicamente**: `translate_gui.py` no deja frases en la vista de condado; las frases solo se comparan con `''` (detalle vacío); la compañera no las reconoce; `check_docs` correcto. Pruebas de los módulos afectados (`test_translation`, `test_county_sheet`, `test_county_building_sheet`, `test_expression_budget`, `test_front_menus`, `test_interaction_menu_outliner`, `test_neighbors_sheet`, `test_station_probe`; 127 pruebas, 191 s): solo falla `test_expression_budget` con el **fallo previo**, con los mismos tamaños (447.619 y 478.066). Sin ejecutar: la suite completa y `test-dev-install.ps1`.
+
+**Prueba del jugador en inglés** (sesión 9e007f78, según el registro): la vista de condado y la construcción hablaron en inglés: «Earldom of Dubhlinn, your county», «De Jure: Duchy of Meath, no holder. Enter: open the title», «County Popular Opinion of you: -15», «Control: 42 (-0.10 per month)», «Culture: Norse-Gael, acceptance 25%, not your culture», «Baronies. Dubhlinn, Castle, terrain Plains, county capital, selected. 1 of 5», «Baile Átha Troim, no holding», «Districts. Holding District: City Holding District. Enter: open», «District 1: Villages District», «Building slots used: 2 of 2», «Slot 1: Village Butcher», «Next level cost: Gold. 100 (you cannot afford it)», «Queue Farming Villages II. Ctrl+Enter», «Replace the building. Ctrl+Enter: replace». 57 mensajes AACCO1 y 58 AACCB1, 302 con `AACLANG=english`; ningún `console.cpp:1245` ni clave `AAC_p` sin resolver; `error.log` solo con líneas del juego; cierre normal. «Faith: Catolicismo» viene de la partida, empezada en español (0.9.4). No se probaron el tipo de posesión, arrasar, las capitales ni una obra real (no había oro).
+
+**Confirmado por el jugador** (6 de diciembre de 2026): «Lo he probado. Funciona bien.»
 
 **Corrección** (pregunta del jugador: no encontraba los atajos en español): los «nombres de los atajos del manifiesto» que 0.9.3 y 0.9.4 daban como pendientes no llegan a la voz. Son el campo `shortcuts` del contrato de cada hoja (`main_tab_sheet.contract`) en `aac-manifest.json`, y la compañera no lee ese campo (ninguna referencia en `companion/`). Los demás textos de `translation_pending.json` son igual de internos: descripciones de contrato, mensajes de diagnóstico de `reader.jsonl` (`speech.py`, `identity_model.py`, `main.py`) y piezas de frases ya traducidas; la GUI generada no conserva español. Corregidos `STATUS.md`, `ESTADO.md` y `README.md`: solo el instalador sigue en español.
 

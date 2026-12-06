@@ -1,7 +1,7 @@
 ﻿# Requiere dev-common.ps1. Solo reinicia registros conocidos; no recorre subcarpetas.
 function Reset-DevLogs([string]$UserDir) {
     if (Get-RunningCk3) {
-        throw 'Cierra CK3 antes de reiniciar sus registros. No se modifica un log en uso.'
+        throw 'Close CK3 before its logs are reset. A log in use is not changed.'
     }
     $profileRoot = Resolve-DevUserDir $UserDir
     $gameLogs = Join-Path $profileRoot 'logs'
@@ -21,7 +21,7 @@ function Reset-DevLogs([string]$UserDir) {
     foreach ($path in $targets) {
         Assert-NoLinks $path
         if ((Test-Path -LiteralPath $path) -and -not (Test-Path -LiteralPath $path -PathType Leaf)) {
-            throw "Se esperaba un archivo de registro: $path"
+            throw "Expected a log file: $path"
         }
     }
     [IO.Directory]::CreateDirectory($gameLogs) | Out-Null

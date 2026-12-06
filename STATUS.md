@@ -1,10 +1,10 @@
 # Alfred's Accessible CK3: what works today and what is missing
 
-Mod version: **0.9.5 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Status reviewed on 6 December 2026.
+Mod version: **0.10.0 experimental**. Game version: **Crusader Kings III 1.21.1.1**. Status reviewed on 6 December 2026.
 
 This document tries to be honest: it says what the mod already lets you do with a screen reader, what cannot be done yet, and the known bugs. The keys for each window are in [KEYS.md](KEYS.md). Spanish version: `ESTADO.md`.
 
-**Language: the mod speaks the game's language in almost every window.** Texts that come from the game are read in the game's language. The translation of the mod's own words (labels, counts, notices) into English started in 0.9.2; since 0.9.5 it covers every window, the county view included. The installer is still in Spanish. See "Language" below.
+**Language: the mod speaks the game's language in every window.** Texts that come from the game are read in the game's language. The translation of the mod's own words (labels, counts, notices) into English started in 0.9.2; since 0.9.5 it covers every window, the county view included. Since 0.10.0 the installer speaks English, whatever the language of the game or of Windows. See "Language" below.
 
 ## What it is
 
@@ -34,7 +34,7 @@ So far more than 70 in-game windows and panels have their own reading, plus the 
   - since 0.9.5: the county view, with its county, construction and holding type sheets;
   - common words in every window, such as "No additional information", "None" or "1 of 4".
 
-  With the game in English, only the installer is still in Spanish (earlier versions of this page also listed the names of the shortcuts, but nothing reads them aloud). The player tested most of what was translated in 0.9.4 with the game in English; the county view (0.9.5) has not been tested in the game yet. Texts that come from the game are read in the game's language. The player tested the summary, the clock, the companion's speech, F1, Tab, the pause menu, saving, settings and the main menu with the game in English; events and New Game have not been tested in English yet. Almost all testing has been done with the game in Spanish.
+  With the game in English, nothing of the mod is left in Spanish. Earlier versions of this page listed the names of the shortcuts as pending, but nothing reads them aloud; the installer is in English since 0.10.0. The player tested most of what was translated in 0.9.4 with the game in English; the county view (0.9.5) was tested in English too: county, baronies, districts and construction. Texts that come from the game are read in the game's language. The player tested the summary, the clock, the companion's speech, F1, Tab, the pause menu, saving, settings and the main menu with the game in English; events and New Game have not been tested in English yet. Almost all testing has been done with the game in Spanish.
 - **Ironman, achievements and other mods**: not checked, and nothing is promised. The mod replaces many game windows, so it is likely to clash with other interface mods.
 - **Memory**: in the developer's measurements, CK3 uses about 9 GB in a campaign with the mod, against about 8 GB without it.
 - **The mouse exception**: the game only lets you station men-at-arms with a click on the map. In that case, when you ask for it with the keyboard, the companion makes that click at the point the game itself sets, checks the result and tells you, including if it fails. Then it puts the pointer back.
@@ -49,7 +49,7 @@ The usual way is the release package: a zip with `install.bat`, `start.bat` and 
 3. To play, start NVDA and run `start.bat`. It starts CK3 and the companion.
 4. To uninstall, close CK3 and run `uninstall.bat`. It removes the mod and disables it. Your saves and your other mods are kept.
 
-The installer's messages are in Spanish for now. If something fails, it says so in a line that starts with «Error:». The most likely cases:
+The installer's messages are in English (since 0.10.0), whatever the language of the game or of Windows. If something fails, it says so in a line that starts with «Error:». The most likely cases:
 
 - **CK3 is running**: close it; the installer does not close it.
 - **A different game version**: it says which version the mod is for and which one you have, and installs nothing. You have to wait for a version of the mod for your game version.

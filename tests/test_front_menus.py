@@ -305,7 +305,7 @@ class FrontGenerationTests(unittest.TestCase):
         self.assertEqual(source.count('ExecuteConsoleCommand'), 2)
         self.assertIn(f"GetVariableSystem.Get('{ss.SAVED}')", source)
         self.assertEqual(self.manifest['front_menus']['load']['protocol'], 'AACPL1')
-        self.assertEqual(self.manifest['version'], '0.9.5-experimental')
+        self.assertEqual(self.manifest['version'], '0.10.0-experimental')
 
     def test_load_view_is_generated_with_the_event_guards_and_settings_window_still_never_calls_the_console(self):
         load = self.read('gui/frontend_load.gui')

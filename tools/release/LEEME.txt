@@ -4,7 +4,7 @@ Accesibilidad de Crusader Kings III para jugadores ciegos con NVDA, solo con el 
 
 English instructions: README.txt.
 
-Idioma: el mod habla en el idioma del juego (inglés o español; inglés con cualquier otro idioma del juego) en todas las ventanas. Los textos que vienen del juego se leen en el idioma del juego. La traducción de las palabras propias del mod empezó en la versión 0.9.2 y desde la 0.9.5 cubre todas las ventanas, también la vista de condado. Los mensajes del instalador siguen en español.
+Idioma: el mod habla en el idioma del juego (inglés o español; inglés con cualquier otro idioma del juego) en todas las ventanas. Los textos que vienen del juego se leen en el idioma del juego. La traducción de las palabras propias del mod empezó en la versión 0.9.2 y desde la 0.9.5 cubre todas las ventanas, también la vista de condado. Los mensajes del instalador están en inglés, sea cual sea el idioma del juego o de Windows.
 
 
 REQUISITOS
@@ -20,12 +20,12 @@ INSTALAR
 2. Cierra CK3.
 3. Ejecuta install.bat. Busca el juego en tus bibliotecas de Steam, comprueba que es la versión {game_version}, copia el mod en la carpeta de mods del juego (dentro de Documentos) y lo activa. Tarda unos 20 segundos. Al terminar dice el resultado y espera a que pulses una tecla.
 
-Si algo falla, lo dice en una línea que empieza por «Error:»:
+Si algo falla, lo dice en inglés, en una línea que empieza por «Error:»:
 
-- Si CK3 está abierto, ciérralo y repite. El instalador no lo cierra.
-- Si tu copia de CK3 es de otra versión, dice para qué versión es el mod y cuál tienes, y no instala nada. Hay que esperar a una versión del mod para tu versión del juego.
-- Si un archivo del juego no es el que espera el mod, lo nombra y no instala nada. Verifica la integridad de los archivos del juego en Steam y repite.
-- Si el juego no está en una biblioteca de Steam, indícale dónde está. En el Explorador, con esta carpeta abierta, pulsa Alt+D, escribe cmd y pulsa Intro. En la consola, escribe esta orden con tu ruta:
+- Si CK3 está abierto («Close CK3 before…»), ciérralo y repite. El instalador no lo cierra.
+- Si tu copia de CK3 es de otra versión («This version of the mod is for CK3…»), dice para qué versión es el mod y cuál tienes, y no instala nada. Hay que esperar a una versión del mod para tu versión del juego.
+- Si un archivo del juego no es el que espera el mod («A file of your copy of CK3 is not the one the mod expects…»), lo nombra y no instala nada. Verifica la integridad de los archivos del juego en Steam y repite.
+- Si el juego no está en una biblioteca de Steam («CK3 was not found…»), indícale dónde está. En el Explorador, con esta carpeta abierta, pulsa Alt+D, escribe cmd y pulsa Intro. En la consola, escribe esta orden con tu ruta:
   install.bat -GameRoot "D:\Juegos\Crusader Kings III"
   start.bat admite la misma opción.
 

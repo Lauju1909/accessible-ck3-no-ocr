@@ -17,33 +17,33 @@ def inspect_manifest(manifest_path: Path, game: Path, mode: str, installer: str 
     collection = manifest.get('collection_probe', {}).get('enabled', False)
     if (bool(character), bool(collection)) != (mode == 'character', mode == 'collection'):
         flag = {'normal': '', 'character': ' -CharacterProbe', 'collection': ' -CollectionProbe'}[mode]
-        raise ValueError(f'La variante instalada no corresponde al iniciador. Ejecuta {installer}{flag}.')
+        raise ValueError(f'The installed variant does not match this launcher. Run {installer}{flag}.')
     if manifest.get('test_navigation') or manifest.get('gui_diagnostics', {}).get('experiment') != 'baseline':
-        raise ValueError(f'La instalación contiene una variante de investigación. Ejecuta {installer}.')
+        raise ValueError(f'The installation contains a research variant. Run {installer}.')
     metadata = json.loads((game / 'launcher/launcher-settings.json').read_text(encoding='utf-8-sig'))
     if metadata.get('rawVersion') != manifest['game_version']:
         if release:
-            raise ValueError(f'Esta versión del mod es para CK3 {manifest["game_version"]} y tu juego es CK3 '
-                             f'{metadata.get("rawVersion")}. Hace falta una versión del mod para tu versión del juego.')
-        raise ValueError(f'La versión de CK3 cambió; actualiza el mod con {installer}.')
+            raise ValueError(f'This version of the mod is for CK3 {manifest["game_version"]} and your game is CK3 '
+                             f'{metadata.get("rawVersion")}. You need a version of the mod for your version of the game.')
+        raise ValueError(f'The CK3 version changed; update the mod with {installer}.')
     hashes = manifest.get('hashes')
     if not isinstance(hashes, dict) or not hashes:
-        raise ValueError(f'Falta el contrato de archivos del juego. Ejecuta {installer}.')
+        raise ValueError(f'The contract of game files is missing. Run {installer}.')
     for relative, expected in hashes.items():
         path = (game / relative).resolve()
         if not path.is_relative_to(game.resolve()):
-            raise ValueError(f'Ruta de contrato fuera del juego: {relative}')
+            raise ValueError(f'Contract path outside the game: {relative}')
         if not path.is_file():
-            raise ValueError(f'Falta un archivo de tu copia de CK3: {relative}. Verifica la integridad de los archivos '
-                             'del juego en Steam.')
+            raise ValueError(f'A file is missing from your copy of CK3: {relative}. Verify the integrity of the game '
+                             'files in Steam.')
         with path.open('rb') as stream:
             actual = hashlib.file_digest(stream, 'sha256').hexdigest().upper()
         if actual != expected:
             if release:
-                raise ValueError(f'Un archivo de tu copia de CK3 no es el que espera el mod: {relative}. Verifica la '
-                                 'integridad de los archivos del juego en Steam; si sigue igual, hace falta una versión '
-                                 'del mod para tu versión del juego.')
-            raise ValueError(f'El archivo del juego cambió: {relative}. Actualiza el mod con {installer}.')
+                raise ValueError(f'A file of your copy of CK3 is not the one the mod expects: {relative}. Verify the '
+                                 'integrity of the game files in Steam; if it stays the same, you need a version of the '
+                                 'mod for your version of the game.')
+            raise ValueError(f'A game file changed: {relative}. Update the mod with {installer}.')
     return {'session': session, 'version': manifest['version'], 'game_version': manifest['game_version']}
 
 

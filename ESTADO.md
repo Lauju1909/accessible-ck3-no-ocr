@@ -1,6 +1,6 @@
 # Alfred's Accessible CK3: qué se puede hacer hoy y qué falta
 
-Versión del mod: **0.9.5 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 6 de diciembre de 2026.
+Versión del mod: **0.10.0 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 6 de diciembre de 2026.
 
 Este documento quiere ser sincero: dice lo que el mod ya permite hacer con lector de pantalla, lo que todavía no se puede hacer y los fallos que se conocen. Las teclas de cada ventana están en [ATAJOS.md](ATAJOS.md). Versión en inglés: `STATUS.md`.
 
@@ -32,7 +32,7 @@ Hasta ahora hay más de 70 ventanas y paneles de la partida con lectura propia, 
   - desde 0.9.5: la vista de condado, con sus hojas de condado, construcción y tipo de posesión;
   - las palabras comunes de todas las ventanas, como «Sin información adicional», «Ninguno» o «1 de 4».
 
-  Con el juego en inglés solo sigue en español el instalador (versiones anteriores de esta página nombraban también los nombres de los atajos, pero nada los lee en voz). El jugador probó en inglés casi todo lo traducido en 0.9.4; la vista de condado (0.9.5) no se ha probado todavía en el juego. Los textos que vienen del juego se leen en el idioma del juego. El jugador probó en inglés el resumen, el reloj, la voz del acompañante, F1, Tab, el menú de pausa, guardar, los ajustes y el menú principal; los eventos y Nueva partida aún no se han probado en inglés. Con el juego en español, el único cambio audible es que el resumen dice «Nivel de esplendor» en vez de «Nivel de renombre», como el propio juego. Casi todas las pruebas se han hecho con el juego en español.
+  Con el juego en inglés ya no queda nada del mod en español. Versiones anteriores de esta página daban como pendientes los nombres de los atajos, pero nada los lee en voz; el instalador está en inglés desde 0.10.0. El jugador probó en inglés casi todo lo traducido en 0.9.4; la vista de condado (0.9.5) también se probó en inglés: condado, baronías, distritos y construcción. Los textos que vienen del juego se leen en el idioma del juego. El jugador probó en inglés el resumen, el reloj, la voz del acompañante, F1, Tab, el menú de pausa, guardar, los ajustes y el menú principal; los eventos y Nueva partida aún no se han probado en inglés. Con el juego en español, el único cambio audible es que el resumen dice «Nivel de esplendor» en vez de «Nivel de renombre», como el propio juego. Casi todas las pruebas se han hecho con el juego en español.
 - **Ironman, logros y otros mods**: no se han comprobado y no se promete nada. El mod sustituye muchas ventanas del juego, así que es probable que choque con otros mods de interfaz.
 - **Memoria**: en las mediciones del desarrollador, CK3 ocupa en partida unos 9 GB con el mod, frente a unos 8 GB sin él.
 - **La excepción del ratón**: el juego solo permite acantonar hombres de armas con un clic en el mapa. En ese caso, a petición tuya con el teclado, el acompañante hace ese clic en el punto que fija el propio juego, comprueba el resultado y te lo dice, también si falla. Después devuelve el puntero a su sitio.
@@ -47,12 +47,12 @@ Lo normal es usar el paquete de una release: un zip con `install.bat`, `start.ba
 3. Para jugar, abre NVDA y ejecuta `start.bat`. Arranca CK3 y el acompañante.
 4. Para desinstalar, cierra CK3 y ejecuta `uninstall.bat`. Retira el mod y lo desactiva. Tus partidas y tus otros mods se conservan.
 
-Si algo falla, el instalador lo dice en una línea que empieza por «Error:». Los casos más probables:
+Los mensajes del instalador están en inglés (desde 0.10.0), sea cual sea el idioma del juego o de Windows. Si algo falla, el instalador lo dice en una línea que empieza por «Error:». Los casos más probables:
 
-- **CK3 está abierto**: hay que cerrarlo; el instalador no lo cierra.
-- **Otra versión del juego**: dice para qué versión es el mod y cuál tienes, y no instala nada. Hay que esperar a una versión del mod para tu versión del juego.
-- **Un archivo del juego distinto del que espera el mod**: lo nombra. Verifica la integridad de los archivos del juego en Steam y vuelve a probar.
-- **El juego no está en una biblioteca de Steam**: indícale la carpeta. En el Explorador, con la carpeta del paquete abierta, pulsa Alt+D, escribe `cmd` y pulsa Intro; en la consola, escribe `install.bat -GameRoot "D:\Juegos\Crusader Kings III"` con tu ruta. `start.bat` admite la misma opción.
+- **CK3 está abierto** («Close CK3 before…»): hay que cerrarlo; el instalador no lo cierra.
+- **Otra versión del juego** («This version of the mod is for CK3…»): dice para qué versión es el mod y cuál tienes, y no instala nada. Hay que esperar a una versión del mod para tu versión del juego.
+- **Un archivo del juego distinto del que espera el mod** («A file of your copy of CK3 is not the one the mod expects…»): lo nombra. Verifica la integridad de los archivos del juego en Steam y vuelve a probar.
+- **El juego no está en una biblioteca de Steam** («CK3 was not found…»): indícale la carpeta. En el Explorador, con la carpeta del paquete abierta, pulsa Alt+D, escribe `cmd` y pulsa Intro; en la consola, escribe `install.bat -GameRoot "D:\Juegos\Crusader Kings III"` con tu ruta. `start.bat` admite la misma opción.
 
 **Actualizar el mod**: descomprime el paquete nuevo en otra carpeta y ejecuta su `install.bat`, que sustituye a la versión anterior. Después puedes borrar la carpeta vieja.
 

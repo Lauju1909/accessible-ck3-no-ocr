@@ -192,7 +192,7 @@ function Resolve-DevPython {
         $python = Join-Path $script:DevAppRoot 'python/python.exe'
         $pythonw = Join-Path $script:DevAppRoot 'python/pythonw.exe'
         foreach ($path in @($python, $pythonw)) {
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Falta el Python de la release: $path. Vuelve a descomprimir la release completa." }
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Python is missing from the release: $path. Extract the complete release again." }
         }
         return @{ Exe=$python; Gui=$pythonw; Flags=@('-E', '-s', '-B') }
     }
@@ -250,13 +250,13 @@ function Resolve-DevGameRoot([string]$GameRoot) {
             return [IO.Path]::GetFullPath($candidate).TrimEnd('\','/')
         }
     }
-    throw "No se encontró CK3 (binaries/ck3.exe y launcher/launcher-settings.json). Rutas comprobadas: $($candidates -join '; '). Puedes indicar otra carpeta con -GameRoot."
+    throw "CK3 was not found (binaries/ck3.exe and launcher/launcher-settings.json). Folders checked: $($candidates -join '; '). You can give another folder with -GameRoot."
 }
 
 function Resolve-DevUserDir([string]$UserDir) {
     if (-not $UserDir) {
         $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
-        if (-not $documents) { throw 'Windows no pudo resolver Documentos.' }
+        if (-not $documents) { throw 'Windows could not find the Documents folder.' }
         $UserDir = Join-Path $documents 'Paradox Interactive/Crusader Kings III'
     }
     return [IO.Path]::GetFullPath($UserDir).TrimEnd('\','/')
@@ -274,7 +274,7 @@ function Assert-NoLinks([string]$Path) {
         if (Test-Path -LiteralPath $cursor) {
             if ((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
                 if (-not ('AacDevPathInfo' -as [type])) { Add-Type -Path "$PSScriptRoot/DevPathInfo.cs" }
-                if (-not [AacDevPathInfo]::IsCloudPlaceholder($cursor)) { throw "Destino con enlace o junction no admitido: $cursor" }
+                if (-not [AacDevPathInfo]::IsCloudPlaceholder($cursor)) { throw "A destination with a link or junction is not supported: $cursor" }
             }
         }
         $parent = Split-Path $cursor -Parent
@@ -290,7 +290,7 @@ function Get-DevPaths([string]$UserDir) {
 }
 function Get-HashOrNull([string]$Path) {
     if (Test-Path -LiteralPath $Path -PathType Leaf) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
-    if (Test-Path -LiteralPath $Path) { throw "Se esperaba un archivo: $Path" }
+    if (Test-Path -LiteralPath $Path) { throw "Expected a file: $Path" }
     return $null
 }
 # 0.5.3: el lanzador de Paradox reescribe el .mod del perfil (otro orden, CRLF, sin salto final) y el hash deja de
@@ -306,7 +306,7 @@ function Read-DevReceipt($Paths) {
     Assert-NoLinks $Paths.Receipt
     if (-not (Test-Path -LiteralPath $Paths.Receipt)) { return $null }
     $receipt = Get-Content -LiteralPath $Paths.Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($receipt.schema -ne 1 -or $receipt.owner -ne $script:DevId -or $receipt.user_dir -ne $Paths.Root) { throw 'Manifiesto de instalación ajeno o incompatible.' }
+    if ($receipt.schema -ne 1 -or $receipt.owner -ne $script:DevId -or $receipt.user_dir -ne $Paths.Root) { throw 'The installation record belongs to another installation or is incompatible.' }
     $names = @($receipt.files.PSObject.Properties.Name)
     $keyboardFiles = @($script:BeforeGeographyFiles | Where-Object { $_ -ne 'aac-runtime/companion/gui_diagnostics.py' })
     $previousFiles = @($keyboardFiles | Where-Object { $_ -ne 'aac-runtime/companion/keyboard_trace.py' })
@@ -358,24 +358,24 @@ function Read-DevReceipt($Paths) {
             if (-not @(Compare-Object ($beforeWindows | Sort-Object) ($names | Sort-Object)).Count) { $preWindowsInventory = $true }
         }
     }
-    if (-not $beforeTranslationInventory -and -not $beforeArmyInventory -and -not $beforePlannerInventory -and -not $beforeActivityInventory -and -not $beforeDecisionOptionInventory -and -not $beforeEpidemicsInventory -and -not $beforeRiteCreationInventory -and -not $beforeDiarchyInventory -and -not $beforeLessonInventory -and -not $beforeClaimantsInventory -and -not $beforeNamePopeInventory -and -not $beforeNameWidgetInventory -and -not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Inventario de instalación incompatible.' }
+    if (-not $beforeTranslationInventory -and -not $beforeArmyInventory -and -not $beforePlannerInventory -and -not $beforeActivityInventory -and -not $beforeDecisionOptionInventory -and -not $beforeEpidemicsInventory -and -not $beforeRiteCreationInventory -and -not $beforeDiarchyInventory -and -not $beforeLessonInventory -and -not $beforeClaimantsInventory -and -not $beforeNamePopeInventory -and -not $beforeNameWidgetInventory -and -not $beforeVassalInventory -and -not $beforeHouseDetailInventory -and -not $beforeDynastyHouseInventory -and -not $beforeKillListInventory -and -not $beforeAutomationInventory -and -not $beforeLevyInventory -and -not $beforeMaaTypeInventory -and -not $beforeStationInventory -and -not $beforeEducationFocusInventory -and -not $beforeWarChoiceInventory -and -not $beforeProposalInventory -and -not $probeShortcutInventory -and -not $beforeInteractionInventory -and -not $beforeDialogInventory -and -not $beforeDecisionDetailInventory -and -not $beforeSheetInventory -and -not $beforeProvinceInventory -and -not $beforeEventLocalizationInventory -and -not $beforeEventInventory -and -not $beforeClockInventory -and -not $currentInventory -and -not $beforeGeographyInventory -and -not $legacyInventory -and -not $previousInventory -and -not $keyboardInventory -and -not $preCollectionsInventory -and -not $preWindowsInventory) { throw 'Incompatible installation inventory. The installed mod may come from another version: use the install, start and uninstall files of the version you installed.' }
     foreach ($relative in $names) {
         $path = Join-Path $Paths.Target $relative
         Assert-NoLinks $path
         $hash = Get-HashOrNull $path
-        if ($hash -and $hash -ne $receipt.files.$relative) { throw "Archivo instalado modificado; se conserva: $path" }
+        if ($hash -and $hash -ne $receipt.files.$relative) { throw "An installed file was modified, so it is kept: $path" }
     }
     Assert-NoLinks $Paths.Descriptor
     $hash = Get-HashOrNull $Paths.Descriptor
-    if ($hash -and $hash -ne $receipt.descriptor_hash -and -not (Test-DevDescriptorOwned $Paths)) { throw 'El descriptor instalado fue modificado; se conserva.' }
+    if ($hash -and $hash -ne $receipt.descriptor_hash -and -not (Test-DevDescriptorOwned $Paths)) { throw 'The installed descriptor was modified, so it is kept.' }
     return $receipt
 }
 function Read-DevConfig([string]$Path) {
     if (Test-Path -LiteralPath $Path) {
         $config = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($null -eq $config -or $config -isnot [pscustomobject]) { throw 'dlc_load.json no es un objeto válido.' }
-        if (-not $config.PSObject.Properties['enabled_mods'] -or $config.enabled_mods -isnot [array]) { throw 'enabled_mods no es una lista; no se modifica la configuración.' }
-        foreach ($entry in $config.enabled_mods) { if ($entry -isnot [string]) { throw 'enabled_mods contiene un valor no textual.' } }
+        if ($null -eq $config -or $config -isnot [pscustomobject]) { throw 'dlc_load.json is not a valid object.' }
+        if (-not $config.PSObject.Properties['enabled_mods'] -or $config.enabled_mods -isnot [array]) { throw 'enabled_mods is not a list; the configuration is not changed.' }
+        foreach ($entry in $config.enabled_mods) { if ($entry -isnot [string]) { throw 'enabled_mods contains a value that is not text.' } }
         return $config
     }
     return [pscustomobject]@{ enabled_mods=@(); disabled_dlcs=@() }
@@ -414,7 +414,7 @@ function Invoke-DevTransaction($Changes) {
                 }
             } catch { $rollbackErrors.Add("${path}: $($_.Exception.Message)") }
         }
-        if ($rollbackErrors.Count) { throw "Fallo: $failure. Reversión incompleta: $($rollbackErrors -join '; ')" }
+        if ($rollbackErrors.Count) { throw "Failure: $failure. Incomplete rollback: $($rollbackErrors -join '; ')" }
         foreach ($dir in ($createdDirs | Sort-Object Length -Descending)) {
             if ((Test-Path -LiteralPath $dir) -and -not @(Get-ChildItem -LiteralPath $dir -Force).Count) { [IO.Directory]::Delete($dir) }
         }
@@ -425,7 +425,7 @@ function ConvertTo-DevBytes($Value) { return ,([Text.Encoding]::UTF8.GetBytes(($
 
 function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [string]$GameRoot) {
     $manifest = Get-Content -LiteralPath (Join-Path $Payload 'aac-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($manifest.gui_diagnostics -and $manifest.gui_diagnostics.experiment -ne 'baseline') { throw 'Las variantes de atajos son solo para perfiles de investigación; no se instalan con este instalador.' }
+    if ($manifest.gui_diagnostics -and $manifest.gui_diagnostics.experiment -ne 'baseline') { throw 'Shortcut variants are only for research profiles; this installer does not install them.' }
     if ($manifest.character_probe -and $manifest.character_probe.enabled) {
         $probe = $manifest.character_probe
         if ($probe.protocol -ne 'AACD1' -or $probe.target -ne 'character_probe_key' -or
@@ -433,7 +433,7 @@ function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [
             $probe.reads_character_fields -ne $false -or $probe.automatic_input -ne $false -or
             $probe.marker -ne ('character-callback-probe-1:' + $manifest.session) -or
             $manifest.collection_probe.enabled -or $manifest.test_navigation) {
-            throw 'Contrato de sonda Alt+D no instalable.'
+            throw 'The Alt+D probe contract cannot be installed.'
         }
     }
     if ($manifest.collection_probe -and $manifest.collection_probe.enabled) {
@@ -441,20 +441,20 @@ function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [
             $manifest.collection_probe.mode -ne 'installed-keyboard-entry' -or
             $manifest.collection_probe.starts_campaign -ne $false -or
             $manifest.collection_probe.activation_policy -ne 'visible-known-only') {
-            throw 'Contrato de sonda de colecciones no instalable.'
+            throw 'The collection probe contract cannot be installed.'
         }
     }
     $paths = Get-DevPaths $UserDir
     $game = [IO.Path]::GetFullPath($GameRoot).TrimEnd('\','/')
-    if ($paths.Root -eq $game -or $paths.Root.StartsWith($game+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'El perfil de usuario no puede estar dentro de la instalación base.' }
+    if ($paths.Root -eq $game -or $paths.Root.StartsWith($game+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'The user profile cannot be inside the game installation.' }
     $receipt = Read-DevReceipt $paths
     if (-not $receipt) {
-        if ((Test-Path -LiteralPath $paths.Descriptor) -or ((Test-Path -LiteralPath $paths.Target) -and @(Get-ChildItem -LiteralPath $paths.Target -Force).Count)) { throw 'El destino ya existe sin un manifiesto propio; no se sobrescribe.' }
+        if ((Test-Path -LiteralPath $paths.Descriptor) -or ((Test-Path -LiteralPath $paths.Target) -and @(Get-ChildItem -LiteralPath $paths.Target -Force).Count)) { throw 'The destination already exists without an installation record of this mod; it is not overwritten.' }
     }
     if ($receipt) {
         foreach ($relative in $script:ManagedFiles) {
             if (-not $receipt.files.PSObject.Properties[$relative] -and (Test-Path -LiteralPath (Join-Path $paths.Target $relative))) {
-                throw "Archivo nuevo del payload ocupado por un archivo ajeno: $relative"
+                throw "A new mod file is taken by a file that does not belong to the mod: $relative"
             }
         }
     }
@@ -469,7 +469,7 @@ function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [
     $hashes = [ordered]@{}
     foreach ($relative in $script:ManagedFiles) {
         $source = if ($relative.StartsWith('aac-runtime/')) { Join-Path $Repo $relative.Substring(12) } else { Join-Path $Payload $relative }
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Falta el archivo: $source" }
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing file: $source" }
         $bytes = [IO.File]::ReadAllBytes($source)
         $changes[(Join-Path $paths.Target $relative)] = $bytes
         $hashes[$relative] = (Get-FileHash -LiteralPath $source).Hash
@@ -481,7 +481,7 @@ function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [
         }
     }
     $descriptor = [IO.File]::ReadAllText((Join-Path $Payload 'descriptor.mod')) + "path=`"$($paths.Target.Replace('\','/'))`"`n"
-    if ($paths.Target.Contains('"')) { throw 'Ruta no admitida por el descriptor.' }
+    if ($paths.Target.Contains('"')) { throw 'The descriptor does not support this path.' }
     $changes[$paths.Descriptor] = [Text.Encoding]::UTF8.GetBytes($descriptor)
     $configBytes = if ($added) { ConvertTo-DevBytes $config } elseif ($configHash) { [IO.File]::ReadAllBytes($paths.Config) } else { ConvertTo-DevBytes $config }
     if ($added -or -not $configHash) { $changes[$paths.Config] = $configBytes }
@@ -501,12 +501,12 @@ function Install-DevPayload([string]$Payload, [string]$Repo, [string]$UserDir, [
         $changes[$paths.Receipt] = ConvertTo-DevBytes $newReceipt
         Invoke-DevTransaction $changes
     } finally { $sha.Dispose() }
-    Write-Output "Instalado y registrado en dlc_load.json: $($paths.Target)"
+    Write-Output "Installed and registered in dlc_load.json: $($paths.Target)"
 }
 function Uninstall-DevPayload([string]$UserDir) {
     $paths = Get-DevPaths $UserDir
     $receipt = Read-DevReceipt $paths
-    if (-not $receipt) { Write-Output 'No hay una instalación gestionada que retirar.'; return }
+    if (-not $receipt) { Write-Output 'There is no installation of the mod to remove.'; return }
     Assert-NoLinks $paths.Config
     $configHash = Get-HashOrNull $paths.Config
     $changes = [ordered]@{}
@@ -531,7 +531,7 @@ function Uninstall-DevPayload([string]$UserDir) {
         Assert-NoLinks $dir
         if ((Test-Path -LiteralPath $dir) -and -not @(Get-ChildItem -LiteralPath $dir -Force).Count) { [IO.Directory]::Delete($dir) }
     }
-    Write-Output 'Instalación retirada. Los archivos ajenos, partidas y registros se conservan.'
+    Write-Output 'Installation removed. Other files, saved games and logs are kept.'
 }
 
 # 0.5.2: un ck3.exe que Windows no termina de liberar (0 identificadores, sin ventana, unos 60 KB) no es un
