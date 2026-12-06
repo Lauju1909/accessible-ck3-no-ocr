@@ -1,6 +1,6 @@
 # Alfred's Accessible CK3: qué se puede hacer hoy y qué falta
 
-Versión del mod: **0.9.4 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 6 de diciembre de 2026.
+Versión del mod: **0.9.5 experimental**. Versión del juego: **Crusader Kings III 1.21.1.1**. Estado revisado el 6 de diciembre de 2026.
 
 Este documento quiere ser sincero: dice lo que el mod ya permite hacer con lector de pantalla, lo que todavía no se puede hacer y los fallos que se conocen. Las teclas de cada ventana están en [ATAJOS.md](ATAJOS.md). Versión en inglés: `STATUS.md`.
 
@@ -29,9 +29,10 @@ Hasta ahora hay más de 70 ventanas y paneles de la partida con lectura propia, 
   - la voz propia del acompañante: los nombres de los iconos, los avisos de error, la carga, el mapa, el acantonamiento y el eco al escribir;
   - desde 0.9.3: la ventana del personaje (F1), el panel superior (Tab, alertas, diplomacia, domicilio), los eventos, el menú de pausa, guardar y cargar, los ajustes, el menú principal y Nueva partida;
   - desde 0.9.4: todas las demás ventanas salvo la vista de condado: el reino, el título, la fe, la cultura, la casa, el domicilio, la diarquía, el ejército, las guerras, el consejo, la corte, las actividades, el matrimonio, las interacciones, la barra lateral, las conjuras, las facciones, las pestes, las decisiones, la exploración geográfica y las reglas de Nueva partida;
+  - desde 0.9.5: la vista de condado, con sus hojas de condado, construcción y tipo de posesión;
   - las palabras comunes de todas las ventanas, como «Sin información adicional», «Ninguno» o «1 de 4».
 
-  Con el juego en inglés siguen en español la vista de condado (y sus hojas de condado, edificios y tipo de posesión), los nombres de los atajos que dice el acompañante y el instalador. Lo traducido en 0.9.4 no se ha probado todavía en el juego. Los textos que vienen del juego se leen en el idioma del juego. El jugador probó en inglés el resumen, el reloj, la voz del acompañante, F1, Tab, el menú de pausa, guardar, los ajustes y el menú principal; los eventos y Nueva partida aún no se han probado en inglés. Con el juego en español, el único cambio audible es que el resumen dice «Nivel de esplendor» en vez de «Nivel de renombre», como el propio juego. Casi todas las pruebas se han hecho con el juego en español.
+  Con el juego en inglés solo sigue en español el instalador (versiones anteriores de esta página nombraban también los nombres de los atajos, pero nada los lee en voz). El jugador probó en inglés casi todo lo traducido en 0.9.4; la vista de condado (0.9.5) no se ha probado todavía en el juego. Los textos que vienen del juego se leen en el idioma del juego. El jugador probó en inglés el resumen, el reloj, la voz del acompañante, F1, Tab, el menú de pausa, guardar, los ajustes y el menú principal; los eventos y Nueva partida aún no se han probado en inglés. Con el juego en español, el único cambio audible es que el resumen dice «Nivel de esplendor» en vez de «Nivel de renombre», como el propio juego. Casi todas las pruebas se han hecho con el juego en español.
 - **Ironman, logros y otros mods**: no se han comprobado y no se promete nada. El mod sustituye muchas ventanas del juego, así que es probable que choque con otros mods de interfaz.
 - **Memoria**: en las mediciones del desarrollador, CK3 ocupa en partida unos 9 GB con el mod, frente a unos 8 GB sin él.
 - **La excepción del ratón**: el juego solo permite acantonar hombres de armas con un clic en el mapa. En ese caso, a petición tuya con el teclado, el acompañante hace ese clic en el punto que fija el propio juego, comprueba el resultado y te lo dice, también si falla. Después devuelve el puntero a su sitio.

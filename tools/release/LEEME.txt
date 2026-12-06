@@ -4,6 +4,8 @@ Accesibilidad de Crusader Kings III para jugadores ciegos con NVDA, solo con el 
 
 English instructions: README.txt.
 
+Idioma: el mod habla en el idioma del juego (inglés o español; inglés con cualquier otro idioma del juego) en todas las ventanas. Los textos que vienen del juego se leen en el idioma del juego. La traducción de las palabras propias del mod empezó en la versión 0.9.2 y desde la 0.9.5 cubre todas las ventanas, también la vista de condado. Los mensajes del instalador siguen en español.
+
 
 REQUISITOS
 

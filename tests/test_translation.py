@@ -42,12 +42,13 @@ EXEMPT = {
     'tools/latency_report.py', 'tools/check_probe.py', 'tools/check_character_probe.py', 'tools/check_tutorial_probe.py',
     'tools/check_bookmark_collections_probe.py', 'tools/gui_text_spanish.py', 'companion/voice_text_spanish.py',
     'tools/translate_gui.py', 'tools/gui_phrases_english.py', 'tools/gui_phrases_english_sheets.py',
+    'tools/gui_phrases_english_county.py',
 }
-# 0.9.3: superficies cuya GUI generada ya no lleva español (la vista de condado queda fuera, UNTRANSLATED_OUTPUTS).
+# 0.9.3: superficies cuya GUI generada ya no lleva español (la vista de condado, desde 0.9.5).
 TRANSLATED_OUTPUTS = ('gui/window_character.gui', 'gui/hud.gui', 'gui/frontend_ingame_menu.gui',
                       'gui/window_save_game.gui', 'gui/frontend_load.gui', 'gui/frontend_main.gui',
                       'gui/frontend_bookmarks.gui', 'gui/settings/setting_types.gui', 'gui/window_message_settings.gui',
-                      'gui/window_resign_confirmation.gui', 'gui/window_tutorial.gui')
+                      'gui/window_resign_confirmation.gui', 'gui/window_tutorial.gui', 'gui/window_county_view.gui')
 SPANISH = re.compile(r'[áéíóúñÁÉÍÓÚÑ¿¡]|\b(?:de|del|la|las|el|los|en|por|para|con|sin|una?|al|que|sus?|más|años?|intro|'
                      r'mayús|espacio|retroceso|supr|pág|abrir|cerrar|disponible|ninguno|ninguna|sí)\b', re.IGNORECASE)
 GUI_LITERAL = re.compile(r"'([^'\n]*)'")
@@ -226,7 +227,7 @@ class GeneratedPhraseTests(unittest.TestCase):
                 self.assertEqual(text.count(marker), inside, path.relative_to(self.output).as_posix())
 
     def test_translated_surfaces_have_no_spanish_left(self):
-        # 0.9.4: toda la GUI generada salvo UNTRANSLATED_OUTPUTS (la vista de condado, con las hojas que viven en ella).
+        # 0.9.4: toda la GUI generada salvo UNTRANSLATED_OUTPUTS (vacío desde 0.9.5, que traduce la vista de condado).
         outputs = sorted(path.relative_to(self.output).as_posix() for path in (self.output / 'gui').rglob('*.gui'))
         self.assertTrue(set(TRANSLATED_OUTPUTS) <= set(outputs))
         for relative in outputs:
@@ -235,8 +236,16 @@ class GeneratedPhraseTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 self.assertEqual(dict(translate_gui.spanish_tokens(self.gui(relative))), {})
 
-    def test_county_view_waits_for_its_budget_task(self):
-        self.assertNotIn(f"Localize('{gui_text.PREFIX}p", self.gui('gui/window_county_view.gui'))
+    def test_county_view_is_translated_and_its_cursor_does_not_grow(self):
+        # 0.9.5: la vista de condado se traduce; sus dos onclick gigantes del cursor (test_expression_budget) no llevan
+        # texto, así que el paso final no los toca.
+        text = self.gui('gui/window_county_view.gui')
+        for phrase in ('Baronías', 'Distritos posibles', 'Sin tipos de posesión.'):
+            self.assertIn(f"Localize('{gui_text.PREFIX}{gui_text.phrase_key(phrase)}')", text)
+        giants = [expression for expression in translate_gui.expressions(text) if len(expression) > 128 * 1024]
+        self.assertEqual(len(giants), 2)
+        for expression in giants:
+            self.assertNotIn(f"Localize('{gui_text.PREFIX}p", expression)
 
     def test_localization_files_carry_the_phrases(self):
         key = f"{gui_text.PREFIX}{gui_text.phrase_key('Ubicación: ')}"

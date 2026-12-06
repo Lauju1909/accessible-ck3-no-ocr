@@ -486,5 +486,7 @@ def _merge(*parts: dict[str, str]) -> dict[str, str]:
 
 # 0.9.4 (docs/traduccion-hojas-0.9.4.md): las hojas de campaña y el vestíbulo van en su propio módulo.
 from gui_phrases_english_sheets import PHRASES as _SHEETS  # noqa: E402
+# 0.9.5 (docs/traduccion-condado-0.9.5.md): la vista de condado y sus hojas.
+from gui_phrases_english_county import PHRASES as _COUNTY  # noqa: E402
 
-PHRASES = _merge(PHRASES, _SHEETS)
+PHRASES = _merge(PHRASES, _SHEETS, _COUNTY)

@@ -7,7 +7,7 @@ Crusader Kings III accessibility for blind players with a screen reader, using t
 - **[Keyboard guide](KEYS.md)**: how to play the game with the mod, window by window.
 - **[Third-party components and their licenses](THIRD-PARTY-NOTICES.md)**.
 
-**The mod speaks the game's language in almost every window** (English or Spanish; English for any other language). The county view and the installer are still in Spanish. Texts that come from the game are read in the game's language. The translation of the mod's own words started in 0.9.2 with the campaign summary, the clock, numbers and the companion's speech; 0.9.3 added the character window (F1), the top panel, events and the menus, and 0.9.4 the rest of the windows except the county view.
+**The mod speaks the game's language in almost every window** (English or Spanish; English for any other language). The installer is still in Spanish. Texts that come from the game are read in the game's language. The translation of the mod's own words started in 0.9.2 with the campaign summary, the clock, numbers and the companion's speech; 0.9.3 added the character window (F1), the top panel, events and the menus, 0.9.4 the rest of the windows except the county view, and 0.9.5 the county view.
 
 Copyright © 2026 Alfred. The code of this project is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License, version 3](LICENSE). It comes with no warranty. Third-party libraries keep their own licenses. Crusader Kings III files are not part of the project: a release package includes adapted copies of some of them, which remain the property of Paradox Interactive and are not under the GPL.
 
@@ -23,6 +23,10 @@ Accesibilidad de Crusader Kings III para jugadores ciegos con lector de pantalla
 Copyright © 2026 Alfred. El código de este proyecto es software libre: puedes redistribuirlo y modificarlo bajo los términos de la [GNU General Public License, versión 3](LICENSE). Se distribuye sin ninguna garantía. Las bibliotecas de terceros conservan su propia licencia. Los archivos de Crusader Kings III no forman parte del proyecto: el paquete de una release incluye copias adaptadas de algunos de ellos, que siguen siendo de Paradox Interactive y no están bajo la GPL.
 
 Lo que sigue es el historial de entregas, de la más reciente a la más antigua.
+
+## 0.9.5: la vista de condado en el idioma del juego
+
+Con el juego en inglés, la vista de condado pasa al inglés con sus tres hojas: el condado (resumen, estadísticas y modificadores, baronías, posesión seleccionada y distritos), la construcción y el tipo de una posesión nueva. Los términos son los del juego en inglés (Holding District, Trade Post, Duchy District, Lessee, De Jure, Winter Severity…). Con esto todas las ventanas del mod hablan en el idioma del juego; sigue en español el instalador. Los «nombres de los atajos» que 0.9.4 daba como pendientes no se dicen en ningún sitio: son una descripción interna del paquete generado. Con el juego en español no cambia nada. La vista de condado esperaba porque dos expresiones de su cursor son demasiado grandes; se comprobó que no llevan texto y que traducir no las agranda, así que reducirlas queda como tarea aparte. Sin probar en el juego. Detalle en [docs/traduccion-condado-0.9.5.md](docs/traduccion-condado-0.9.5.md).
 
 ## 0.9.4: el resto de las ventanas en el idioma del juego
 

@@ -1,3 +1,22 @@
+## Estado: 0.9.5 experimental, vista de condado traducida, sin probar en el juego
+
+Pedido del jugador (6 de diciembre de 2026, «Si. Haslo así.»): traducir ya la vista de condado y dejar aparte la reducción de las dos expresiones gigantes de su cursor. Detalle en [docs/traduccion-condado-0.9.5.md](docs/traduccion-condado-0.9.5.md).
+
+**Investigado**: los dos `onclick` del cursor de la vista de condado (478.066 y 447.619 caracteres, fallo previo de `test_expression_budget`) no llevan texto: unos 3.400 literales técnicos, `'no_buildings'` 1.204 veces. Crecen con el cuadrado de las filas de Distritos (0.9.0: 8 casillas fijas × 6 estados), porque el cursor encadena las condiciones de visibilidad de todas las filas siguientes. Con las frases de 0.9.4, el paso final cambia 41 frases del archivo, que crece 1 KB, y las dos expresiones no cambian. Traducir no depende de reducirlas.
+
+**Implementado**:
+
+- **177 frases** en `tools/gui_phrases_english_county.py` (total 1915): condado (AACCO1), construcción (AACCB1) y tipo de posesión (AACHY1), con los términos ingleses del juego (Holding District, Trade Post, Duchy District, Special District, Great District, Entrepôt District, Lessee, De Jure, Winter Severity…).
+- `gui_text.UNTRANSLATED_OUTPUTS` queda vacío; `test_translation` mete la vista de condado en `TRANSLATED_OUTPUTS` y comprueba que las dos expresiones gigantes siguen sin frases.
+- `translation_pending.json`: de 461 a 325 textos (los que quedan del condado son piezas de frases y descripciones de atajos del manifiesto, que no se dicen).
+- Versión 0.9.5; documentación para jugadores en los dos idiomas (`LEEME.txt` gana la nota de idioma que ya tenía `README.txt`).
+
+**Comprobado técnicamente**: `translate_gui.py` no deja frases en la vista de condado; las frases solo se comparan con `''` (detalle vacío); la compañera no las reconoce; `check_docs` correcto. Pruebas de los módulos afectados (`test_translation`, `test_county_sheet`, `test_county_building_sheet`, `test_expression_budget`, `test_front_menus`, `test_interaction_menu_outliner`, `test_neighbors_sheet`, `test_station_probe`; 127 pruebas, 191 s): solo falla `test_expression_budget` con el **fallo previo**, con los mismos tamaños (447.619 y 478.066). Sin ejecutar: la suite completa y `test-dev-install.ps1`.
+
+**Corrección** (pregunta del jugador: no encontraba los atajos en español): los «nombres de los atajos del manifiesto» que 0.9.3 y 0.9.4 daban como pendientes no llegan a la voz. Son el campo `shortcuts` del contrato de cada hoja (`main_tab_sheet.contract`) en `aac-manifest.json`, y la compañera no lee ese campo (ninguna referencia en `companion/`). Los demás textos de `translation_pending.json` son igual de internos: descripciones de contrato, mensajes de diagnóstico de `reader.jsonl` (`speech.py`, `identity_model.py`, `main.py`) y piezas de frases ya traducidas; la GUI generada no conserva español. Corregidos `STATUS.md`, `ESTADO.md` y `README.md`: solo el instalador sigue en español.
+
+**Pendiente**: reducir las dos expresiones del cursor (y vigilar las dos de la construcción, 126.846 y 121.894, justo por debajo del límite), el instalador y la prueba del jugador en inglés y en español.
+
 ## Estado: 0.9.4 experimental, GUI de las hojas de campaña y del vestíbulo traducida y probada en inglés por el jugador, con correcciones sin probar
 
 Pedido del jugador (6 de diciembre de 2026, «Continúa con el resto de las traducciones»): traducir el resto de las ventanas con el mecanismo de 0.9.3. Detalle en [docs/traduccion-hojas-0.9.4.md](docs/traduccion-hojas-0.9.4.md).

@@ -45,8 +45,9 @@ PHRASES = gui_phrases_english.PHRASES
 # Valores de protocolo que la compañera interpreta: nunca pueden traducirse aunque parezcan palabras.
 PROTOCOL_VALUES = frozenset({'guerra', 'mar', 'sea', 'des', 'ple', 'senor', 'none', 'yes', 'no', 'known', 'unknown',
                              'ambiguous', 'cancel', 'apply', 'open', 'category', 'tab', 'row', 'scalar', 'empty'})
-# 0.9.3: la vista de condado espera a la tarea de sus expresiones gigantes (test_expression_budget).
-UNTRANSLATED_OUTPUTS = frozenset({'gui/window_county_view.gui'})
+# Salidas que el paso final no traduce. 0.9.3 dejó fuera la vista de condado por sus dos onclick gigantes del cursor;
+# 0.9.5 (docs/traduccion-condado-0.9.5.md) la traduce: esas expresiones no llevan texto y no crecen al traducir.
+UNTRANSLATED_OUTPUTS: frozenset[str] = frozenset()
 
 
 def phrase_key(phrase: str) -> str:
