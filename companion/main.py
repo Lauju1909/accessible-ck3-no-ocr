@@ -435,6 +435,8 @@ def run(log: Path, manifest_file: Path, pid: int, diagnostic: bool, audit: Path)
                             collections.observe(item.session, item.path[-1], item.generation, item.revision)
                         recorder.write({'event': item.surface, 'message': asdict(item), 'text': item.speech,
                                         'foreground': active})
+                        if active and speech and item.count > 1 and item.index in (0, item.count - 1):
+                            speech.boundary_tone('start' if item.index == 0 else 'end')
                         native = sheet_sources[item.surface]
                         item = Item(item.session, item.surface, item.generation, item.revision,
                             item.identity, item.identity, item.category, True, item.text, '', role='text',

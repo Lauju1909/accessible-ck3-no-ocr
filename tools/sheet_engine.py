@@ -911,6 +911,7 @@ class Sheet:
         statements += '\n' + self.guarded(changes, self.v('allowed'), 'onclick')
         return f'''button = {{ name = {name} size = {{ 1 1 }} alpha = 0
         shortcut = {shortcut} enabled = "[{enabled}]"
+        clicksound = ""
         {statements} {extra}
     }}'''
 

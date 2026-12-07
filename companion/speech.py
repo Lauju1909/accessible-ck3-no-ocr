@@ -48,6 +48,17 @@ class Speech:
     def silence(self) -> None:
         self.enqueue('')
 
+    def boundary_tone(self, edge: str) -> None:
+        """Play a short subtle tone when reaching the start or end of a list."""
+        freq = 740 if edge == 'start' else 480
+        def _beep() -> None:
+            try:
+                import winsound
+                winsound.Beep(freq, 22)
+            except Exception:
+                pass
+        Thread(target=_beep, name='AAC-Tone', daemon=True).start()
+
     def close(self, announcement: str = '') -> None:
         self.enqueue(Stop(announcement))
         self.worker.join(timeout=5)
