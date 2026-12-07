@@ -16,9 +16,10 @@ import re
 from typing import Iterator
 
 import voice_text_english
+import voice_text_german
 import voice_text_spanish
 
-MODULES = {'english': voice_text_english, 'spanish': voice_text_spanish}
+MODULES = {'english': voice_text_english, 'german': voice_text_german, 'spanish': voice_text_spanish}
 CATALOGS = {language: module.TEXTS for language, module in MODULES.items()}
 REFERENCE = 'english'
 GAME_LANGUAGES = ('english', 'french', 'german', 'japanese', 'korean', 'polish', 'russian', 'simp_chinese', 'spanish')

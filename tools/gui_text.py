@@ -27,14 +27,17 @@ from pathlib import Path
 import re
 
 import gui_phrases_english
+import gui_phrases_german
 import gui_text_english
+import gui_text_german
 import gui_text_spanish
 
 PREFIX = 'AAC_'
 LANGUAGE_KEY = 'AAC_LANG'
 # Los mismos nueve idiomas que la localización del mapa (province_navigation.LANGUAGES).
 LANGUAGES = ('english', 'french', 'german', 'japanese', 'korean', 'polish', 'russian', 'simp_chinese', 'spanish')
-CATALOGS = {'english': gui_text_english.TEXTS, 'spanish': gui_text_spanish.TEXTS}
+CATALOGS = {'english': gui_text_english.TEXTS, 'german': gui_text_german.TEXTS, 'spanish': gui_text_spanish.TEXTS}
+PHRASE_CATALOGS = {'english': gui_phrases_english.PHRASES, 'german': gui_phrases_german.PHRASES}
 REFERENCE = 'english'
 KEY = re.compile(r'[a-z][a-z0-9_]{0,23}')
 FORBIDDEN = re.compile(r'[\[\]$#@£§"\\|\r\n\x15\x16]')
@@ -68,7 +71,10 @@ def text(key: str, language: str = REFERENCE) -> str:
     """Texto de `key` (o de una frase, `p…`) en `language`; los idiomas sin catálogo usan el inglés."""
     if key in _PHRASE_KEYS:
         phrase = _PHRASE_KEYS[key]
-        return phrase if catalog_language(language) == 'spanish' else PHRASES[phrase]
+        lang = catalog_language(language)
+        if lang == 'spanish':
+            return phrase
+        return PHRASE_CATALOGS.get(lang, PHRASES).get(phrase, PHRASES[phrase])
     catalog = CATALOGS.get(language, CATALOGS[REFERENCE])
     return catalog.get(key, CATALOGS[REFERENCE][key])
 
@@ -200,6 +206,15 @@ def check() -> None:
                 raise ValueError(f'Frase no admitida: {phrase!r} -> {english!r}')
         if phrase.strip().lower() in PROTOCOL_VALUES:
             raise ValueError(f'Valor de protocolo en las frases: {phrase!r}')
+    for language, phrase_catalog in PHRASE_CATALOGS.items():
+        if language == REFERENCE:
+            continue
+        missing_p, extra_p = set(PHRASES) - set(phrase_catalog), set(phrase_catalog) - set(PHRASES)
+        if missing_p or extra_p:
+            raise ValueError(f'Frases de {language} distintas del inglés: faltan {len(missing_p)}, sobran {len(extra_p)}')
+        for phrase, translated in phrase_catalog.items():
+            if not isinstance(translated, str) or not translated.strip() or FORBIDDEN.search(translated) or "'" in translated:
+                raise ValueError(f'Frase no admitida en {language}: {phrase!r} -> {translated!r}')
     if set(_PHRASE_KEYS) & set(reference) or len(_PHRASE_KEYS) != len(PHRASES):
         raise ValueError('Clave de frase repetida o igual a una clave de texto.')
 

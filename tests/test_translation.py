@@ -42,7 +42,8 @@ EXEMPT = {
     'tools/latency_report.py', 'tools/check_probe.py', 'tools/check_character_probe.py', 'tools/check_tutorial_probe.py',
     'tools/check_bookmark_collections_probe.py', 'tools/gui_text_spanish.py', 'companion/voice_text_spanish.py',
     'tools/translate_gui.py', 'tools/gui_phrases_english.py', 'tools/gui_phrases_english_sheets.py',
-    'tools/gui_phrases_english_county.py',
+    'tools/gui_phrases_english_county.py', 'tools/gui_text_german.py', 'tools/gui_phrases_german.py',
+    'companion/voice_text_german.py',
 }
 # 0.9.3: superficies cuya GUI generada ya no lleva español (la vista de condado, desde 0.9.5).
 TRANSLATED_OUTPUTS = ('gui/window_character.gui', 'gui/hud.gui', 'gui/frontend_ingame_menu.gui',
@@ -129,7 +130,7 @@ def pending_counts() -> dict[str, int]:
 class CatalogTests(unittest.TestCase):
     def test_gui_catalogs_are_complete_and_valid(self):
         gui_text.check()
-        self.assertEqual(set(gui_text.CATALOGS), {'english', 'spanish'})
+        self.assertEqual(set(gui_text.CATALOGS), {'english', 'german', 'spanish'})
 
     def test_gui_catalog_rejects_engine_and_transport_characters(self):
         for bad in ('[Get]', '$X$', '#bold', '@icon!', 'a|b', 'a"b', 'line\nbreak', ''):
@@ -143,18 +144,22 @@ class CatalogTests(unittest.TestCase):
                     gui_text.CATALOGS['spanish']['of'] = saved
 
     def test_voice_catalogs_have_the_same_keys_and_fields(self):
-        english, spanish = voice_text.CATALOGS['english'], voice_text.CATALOGS['spanish']
-        self.assertEqual(set(english), set(spanish))
+        english = voice_text.CATALOGS['english']
         fields = lambda text: sorted(name for _, name, _, _ in string.Formatter().parse(text) if name)
-        for key in english:
-            self.assertEqual(fields(english[key]), fields(spanish[key]), key)
+        for language in ('german', 'spanish'):
+            other = voice_text.CATALOGS[language]
+            self.assertEqual(set(english), set(other), language)
+            for key in english:
+                self.assertEqual(fields(english[key]), fields(other[key]), (language, key))
 
     def test_voice_tables_have_the_same_keys(self):
         for table in ('ICONS', 'SHEET_ICONS', 'CHARACTERS', 'RULES'):
-            english, spanish = (getattr(voice_text.MODULES[language], table) for language in ('english', 'spanish'))
-            self.assertEqual(set(english), set(spanish), table)
+            english = getattr(voice_text.MODULES['english'], table)
             self.assertTrue(all(isinstance(value, str) and value for value in english.values()), table)
-        for language in ('english', 'spanish'):
+            for language in ('german', 'spanish'):
+                other = getattr(voice_text.MODULES[language], table)
+                self.assertEqual(set(english), set(other), (language, table))
+        for language in ('english', 'german', 'spanish'):
             for key, pattern in voice_text.MODULES[language].RULES.items():
                 re.compile(pattern)
                 self.assertFalse(any(ord(c) < 32 for c in pattern), (language, key))
@@ -185,7 +190,8 @@ class PhraseTests(unittest.TestCase):
         key = gui_text.phrase_key('Ubicación: ')
         self.assertEqual(gui_text.text(key, 'spanish'), 'Ubicación: ')
         self.assertEqual(gui_text.text(key, 'english'), 'Location: ')
-        self.assertEqual(gui_text.text(key, 'german'), 'Location: ')
+        self.assertEqual(gui_text.text(key, 'german'), 'Ort: ')
+        self.assertEqual(gui_text.text(key, 'french'), 'Location: ')
         self.assertEqual(gui_text.resolve(f'AAC_{key}', 'english'), 'Location: ')
         for bad in ({'guerra': 'war'}, {'Mar ': 'Sea '}, {'Oro: ': "Gold's: "}, {'Oro: ': '[Gold]'}, {'Oro: ': ' '}):
             with self.subTest(bad=bad):
@@ -273,9 +279,10 @@ class LocalizationFileTests(unittest.TestCase):
             for language, values in files.items():
                 self.assertEqual(set(values), keys, language)
                 self.assertEqual(values['AAC_LANG'], language)
-                expected = 'spanish' if language == 'spanish' else 'english'
+                expected = language if language in gui_text.CATALOGS else 'english'
                 self.assertEqual(values['AAC_per_month'], gui_text.text('per_month', expected), language)
             self.assertEqual(files['spanish']['AAC_decimal'], ',')
+            self.assertEqual(files['german']['AAC_decimal'], ',')
             self.assertEqual(files['french']['AAC_decimal'], '.')
 
     def test_keys_do_not_collide_with_game_keys(self):
@@ -316,7 +323,10 @@ class LanguageMarkTests(unittest.TestCase):
 
     def test_other_game_languages_speak_english(self):
         with voice_text.speaking('german'):
-            self.assertEqual((voice_text.game_language(), voice_text.language()), ('german', 'english'))
+            self.assertEqual((voice_text.game_language(), voice_text.language()), ('german', 'german'))
+            self.assertEqual(voice_text.t('paused'), 'Pausiert')
+        with voice_text.speaking('french'):
+            self.assertEqual((voice_text.game_language(), voice_text.language()), ('french', 'english'))
             self.assertEqual(voice_text.t('paused'), 'Paused')
         self.assertEqual(voice_text.language(), 'spanish')
 
