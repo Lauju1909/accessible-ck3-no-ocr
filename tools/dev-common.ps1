@@ -164,7 +164,7 @@ $script:ManagedFiles += $script:ArmyFiles
 $script:EventFiles += $script:ArmyFiles
 # 0.9.2: traducción: catálogos de voz de la compañera y textos propios de la interfaz en los nueve idiomas (gui_text).
 $script:BeforeTranslationFiles = @($script:ManagedFiles | Select-Object -Unique)
-$script:TranslationFiles = @('aac-runtime/companion/voice_text.py', 'aac-runtime/companion/voice_text_english.py', 'aac-runtime/companion/voice_text_spanish.py', 'localization/english/aac_ui_l_english.yml', 'localization/french/aac_ui_l_french.yml', 'localization/german/aac_ui_l_german.yml', 'localization/japanese/aac_ui_l_japanese.yml', 'localization/korean/aac_ui_l_korean.yml', 'localization/polish/aac_ui_l_polish.yml', 'localization/russian/aac_ui_l_russian.yml', 'localization/simp_chinese/aac_ui_l_simp_chinese.yml', 'localization/spanish/aac_ui_l_spanish.yml')
+$script:TranslationFiles = @('aac-runtime/companion/voice_text.py', 'aac-runtime/companion/voice_text_english.py', 'aac-runtime/companion/voice_text_german.py', 'aac-runtime/companion/voice_text_spanish.py', 'localization/english/aac_ui_l_english.yml', 'localization/french/aac_ui_l_french.yml', 'localization/german/aac_ui_l_german.yml', 'localization/japanese/aac_ui_l_japanese.yml', 'localization/korean/aac_ui_l_korean.yml', 'localization/polish/aac_ui_l_polish.yml', 'localization/russian/aac_ui_l_russian.yml', 'localization/simp_chinese/aac_ui_l_simp_chinese.yml', 'localization/spanish/aac_ui_l_spanish.yml')
 $script:ManagedFiles += $script:TranslationFiles
 $script:EventFiles += $script:TranslationFiles
 $script:ManagedFiles = @($script:ManagedFiles | Select-Object -Unique)
