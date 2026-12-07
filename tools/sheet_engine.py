@@ -1417,6 +1417,7 @@ class Sheet:
                         [(self.v('notice'), "''"), (self.v('detail'), "'yes'"), (self.v('sig'), "''")]) +
             self.confirm_buttons() +
             self.section_edge_buttons() +
+            self.window_edge_buttons() +
             self.menu_button() +
             self.category_keys() +
             self.extra_keys())
@@ -1439,6 +1440,17 @@ class Sheet:
         enabled = f'And({self.keys_live}, {CTRL_ONLY})'
         return (self.button(f'{self.p}section_start', '_ctrl_home', enabled, [(cursor, first), *self.quiet()]) +
                 self.button(f'{self.p}section_end', '_ctrl_end', enabled, [(cursor, last), *self.quiet()]))
+
+    def window_edge_buttons(self) -> str:
+        """Ctrl+Alt+Home and Ctrl+Alt+End: jump to the first or last item of the entire window."""
+        if not self.categories:
+            return ''
+        ctrl_alt = 'And(And(IsCtrlDown, IsAltDown), Not(IsShiftDown))'
+        first = chain([(c.visible, self.category_first(c)) for c in self.categories], self.g('cursor'))
+        last = chain([(c.visible, self.category_last(c)) for c in reversed(self.categories)], self.g('cursor'))
+        enabled = f'And({self.keys_live}, {ctrl_alt})'
+        return (self.button(f'{self.p}window_start', '_ctrl_alt_home', enabled, self.move(first, notice="'category'")) +
+                self.button(f'{self.p}window_end', '_ctrl_alt_end', enabled, self.move(last, notice="'category'")))
 
     @property
     def keys_live(self) -> str:
